@@ -1,11 +1,19 @@
 import pytest
+from openai import APITimeoutError
 
-from core.llm_client import DEFAULT_TEXT_MODEL, UnusableReplyError, generate_text
+from core.llm_client import (
+    DEFAULT_TEXT_MODEL,
+    RefusedError,
+    UnusableReplyError,
+    generate_json,
+    generate_text,
+)
 from tests.fake_openai import (
     ANSWERING_MODEL,
     CUT_OFF_REPLY,
     EMPTY_REPLY,
     FAKE_REPLY,
+    REFUSAL,
     FakeModel,
     Reply,
 )
@@ -76,3 +84,48 @@ def test_cut_off_reply_is_an_error(fake_model: FakeModel, reply: Reply):
 
     with pytest.raises(UnusableReplyError, match=f"did not finish.*{reply.finish_reason}"):
         generate_text("Any prompt")
+
+
+def test_refusal_is_not_reported_as_an_empty_reply(fake_model: FakeModel):
+    fake_model.queue(REFUSAL)
+
+    with pytest.raises(RefusedError, match="refused"):
+        generate_text("Any prompt")
+
+
+def test_words_of_a_refusal_are_not_repeated(fake_model: FakeModel):
+    fake_model.queue(REFUSAL)
+
+    with pytest.raises(RefusedError) as refused:
+        generate_text("Any prompt")
+    assert REFUSAL.refusal not in str(refused.value)
+
+
+SCHEMA = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+
+
+def ask_for_json(timeout_seconds: float = 5) -> str:
+    return generate_json("Any prompt", "Any role", "answer", SCHEMA, timeout_seconds).text
+
+
+def test_json_is_requested_with_a_strict_schema(fake_model: FakeModel):
+    ask_for_json()
+
+    assert fake_model.requests[-1]["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "answer", "strict": True, "schema": SCHEMA},
+    }
+
+
+def test_openai_is_asked_not_to_keep_the_request(fake_model: FakeModel):
+    ask_for_json()
+
+    assert fake_model.requests[-1]["store"] is False
+
+
+def test_slow_answer_is_given_up_after_one_attempt(fake_model: FakeModel):
+    fake_model.queue(Reply(seconds=0.5))
+
+    with pytest.raises(APITimeoutError):
+        ask_for_json(timeout_seconds=0.1)
+    assert len(fake_model.requests) == 1

@@ -6,6 +6,7 @@ Endpoints:
   POST /api/generate-section              — single section (RAG)
   POST /api/generate-handout              — full multi-section draft (persists, has no public link)
   GET  /api/patient-guides/{slug}         — what a patient link shows (api/patient_guides.py)
+  /api/guides                             — draft guides from a clinic's sheet (api/guides.py)
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from nanoid import generate as generate_nanoid
 from openai import OpenAIError
 from pydantic import BaseModel, Field
 
+from api.guides import router as guides_router
 from api.patient_guides import router as patient_guides_router
 from core.llm_client import UnusableReplyError
 from core.rag_pipeline import generate_handout_section
@@ -51,6 +53,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(guides_router)
 app.include_router(patient_guides_router)
 
 

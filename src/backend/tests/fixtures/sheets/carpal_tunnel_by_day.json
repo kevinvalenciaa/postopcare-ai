@@ -1,0 +1,84 @@
+{
+  "surgery": "Carpal tunnel release",
+  "lines": [
+    {
+      "text": "FIRST 24 HOURS: Rest with your hand raised above your heart.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "FIRST 24 HOURS: Do not drive.",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "FIRST 24 HOURS: Your fingers may feel numb from the numbing medicine. This is normal.",
+      "topic": "pain",
+      "action_level": "normal"
+    },
+    {
+      "text": "DAYS 2 TO 10: Keep the bandage clean and dry.",
+      "topic": "wound_care",
+      "action_level": "none"
+    },
+    {
+      "text": "DAYS 2 TO 10: Bend and straighten your fingers 10 times every hour.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "DAYS 2 TO 10: AVOID: gripping hard",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "DAYS 2 TO 10: AVOID: lifting more than 1 pound",
+      "topic": "lifting",
+      "action_level": "none"
+    },
+    {
+      "text": "DAYS 2 TO 10: AVOID: using vibrating tools",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "AFTER 2 WEEKS: Your stitches will be taken out in the office. Then you can wash your hand as usual.",
+      "topic": "wound_care",
+      "action_level": "none"
+    },
+    {
+      "text": "Can I type? Yes, after 2 days if it does not hurt.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "When can I go back to work? Desk work: 3 days. Heavy work: 6 weeks.",
+      "topic": "work",
+      "action_level": "none"
+    },
+    {
+      "text": "WHEN TO CALL: Fingers that are blue, white or cold",
+      "topic": "other",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "WHEN TO CALL: Pain that pills do not help",
+      "topic": "pain",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "WHEN TO CALL: Fever or chills",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Office: 402-555-0190. Nights and weekends: 402-555-0191.",
+      "topic": "other",
+      "action_level": "none"
+    }
+  ],
+  "left_out": [
+    "CARPAL TUNNEL RELEASE",
+    "What to expect and how to take care of your hand"
+  ]
+}

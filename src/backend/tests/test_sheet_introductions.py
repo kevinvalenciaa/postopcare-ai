@@ -1,0 +1,250 @@
+"""A list item keeps the words that introduce it, whatever the model says.
+
+"Do not:" followed by "lift more than 10 lb" must never become a line that allows lifting.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from core.sheets.assembly import assemble
+from core.sheets.pieces import split_into_pieces
+from core.sheets.reply import SortedLine, SortReply
+from db.models import ActionLevel, Topic
+
+
+def lines_from(sheet: str, *groups: list[str], left_out: tuple[str, ...] = ()) -> list[str]:
+    """The lines when the model groups pieces like this. Each piece is named by its text."""
+    pieces = split_into_pieces(sheet)
+    numbers = {piece.text: piece.number for piece in pieces}
+    reply = SortReply(
+        lines=[
+            SortedLine(
+                pieces=[numbers[text] for text in group],
+                topic=Topic.other,
+                action_level=ActionLevel.none,
+            )
+            for group in groups
+        ],
+        left_out=[numbers[text] for text in left_out],
+    )
+    return [line.text for line in assemble(pieces, reply).lines]
+
+
+def lines_without_help(sheet: str) -> list[str]:
+    """The lines when the model forgets every piece."""
+    return lines_from(sheet)
+
+
+@pytest.mark.parametrize(
+    ("sheet", "lines"),
+    [
+        (
+            "Do not:\n• lift more than 10 lb\n• drive",
+            ["Do not: lift more than 10 lb", "Do not: drive"],
+        ),
+        ("DO NOT\n- Drive\n- Swim", ["DO NOT: Drive", "DO NOT: Swim"]),
+        ("Avoid\n1. Driving\n2. Swimming", ["Avoid: Driving", "Avoid: Swimming"]),
+        ("AVOID THE FOLLOWING:\n* Driving", ["AVOID THE FOLLOWING: Driving"]),
+        ("Things to avoid\n• Driving", ["Things to avoid: Driving"]),
+        ("Activity restrictions\n• Driving", ["Activity restrictions: Driving"]),
+        ("You should not do any of these.\n• Drive", ["You should not do any of these. Drive"]),
+        ("Call 911 if\n• you can't breathe", ["Call 911 if: you can't breathe"]),
+        ("Call 911 if you have:\n• chest pain", ["Call 911 if you have: chest pain"]),
+        ("When to call us\n• Fever over 101", ["When to call us: Fever over 101"]),
+        ("Normal after surgery\n• Bruising", ["Normal after surgery: Bruising"]),
+        ("FIRST 24 HOURS\n• Rest", ["FIRST 24 HOURS: Rest"]),
+        ("For 2 weeks:\n• Do not drive", ["For 2 weeks: Do not drive"]),
+        ("Do not: • drive • swim", ["Do not: drive", "Do not: swim"]),
+        ("Do not:\n\n• drive\n\n• swim", ["Do not: drive", "Do not: swim"]),
+        ("Do not:\n•\ndrive\n•\nswim", ["Do not: drive", "Do not: swim"]),
+    ],
+)
+def test_marked_item_keeps_its_introduction_without_the_models_help(sheet: str, lines: list[str]):
+    assert lines_without_help(sheet) == lines
+
+
+@pytest.mark.parametrize(
+    ("sheet", "lines"),
+    [
+        (
+            "• Do not:\n   o drive\n   o swim\n• Walk every day",
+            ["Do not: drive", "Do not: swim", "Walk every day"],
+        ),
+        (
+            "• Do not:\no drive\no swim\n• Walk every day",
+            ["Do not: drive", "Do not: swim", "Walk every day"],
+        ),
+        (
+            "For 2 weeks\n• Do not:\n   - drive\n• Walk every day",
+            ["For 2 weeks: Do not: drive", "For 2 weeks: Walk every day"],
+        ),
+        (
+            "Things to avoid for 2 weeks:\n• Exercise\n   - running",
+            ["Things to avoid for 2 weeks: Exercise: running"],
+        ),
+        ("• Limit activity\n   - Stairs", ["Limit activity: Stairs"]),
+        ("ACTIVITY RESTRICTIONS\nDo not:\n• drive", ["Do not: drive"]),
+        ("When to call us\nCall 911 if:\n• chest pain", ["Call 911 if: chest pain"]),
+    ],
+)
+def test_nested_item_keeps_every_introduction_it_needs(sheet: str, lines: list[str]):
+    assert lines_without_help(sheet) == lines
+
+
+@pytest.mark.parametrize(
+    ("sheet", "lines"),
+    [
+        (
+            "Do not:\n• drive\nYou may shower after 2 days.",
+            ["Do not: drive", "You may shower after 2 days."],
+        ),
+        (
+            "Do not:\n• drive\n\nWOUND CARE\n• Keep the cuts dry",
+            ["Do not: drive", "Keep the cuts dry"],
+        ),
+        ("Do not:\n• drive\nYou may:\n• walk", ["Do not: drive", "You may: walk"]),
+        (
+            "Avoid:\n• driving\nCall us if:\n• you have a fever",
+            ["Avoid: driving", "Call us if: you have a fever"],
+        ),
+        (
+            "Do not:\nDrive\nIf you feel dizzy, sit down.",
+            ["Do not: Drive", "If you feel dizzy, sit down."],
+        ),
+    ],
+)
+def test_introduction_stops_where_its_list_ends(sheet: str, lines: list[str]):
+    assert lines_without_help(sheet) == lines
+
+
+def test_page_number_does_not_end_a_list():
+    sheet = "Do not:\n• drive\nPage 1 of 2\n• lift more than 10 lb"
+    assert lines_from(sheet, left_out=("Page 1 of 2",)) == [
+        "Do not: drive",
+        "Do not: lift more than 10 lb",
+    ]
+
+
+def test_item_that_says_dont_itself_needs_no_heading():
+    assert lines_without_help("RESTRICTIONS\n• No driving") == ["No driving"]
+
+
+def test_time_in_a_heading_stays_with_an_item_that_says_dont():
+    sheet = "Restrictions for 2 weeks:\n• No driving"
+    assert lines_without_help(sheet) == ["Restrictions for 2 weeks: No driving"]
+
+
+def test_introduction_cannot_be_left_out():
+    sheet = "Do not:\n• lift more than 10 lb"
+    assert lines_from(sheet, ["lift more than 10 lb"], left_out=("Do not:",)) == [
+        "Do not: lift more than 10 lb"
+    ]
+
+
+def test_items_of_one_list_are_separate_lines():
+    sheet = "Do not:\n• drive\n• swim"
+    assert lines_from(sheet, ["Do not:", "drive", "swim"]) == ["Do not: drive", "Do not: swim"]
+
+
+# Lists whose bullets were lost when the sheet was copied
+
+BULLETS_LOST = "Do not:\nDrive\nLift more than 10 lb\nTake your pain medicine with food"
+
+
+def test_list_without_bullets_ends_where_the_model_says():
+    lines = lines_from(
+        "Do not:\nDrive\nLift more than 10 lb\nYou may shower.",
+        ["Do not:", "Drive"],
+        ["Do not:", "Lift more than 10 lb"],
+        ["You may shower."],
+    )
+    assert lines == ["Do not: Drive", "Do not: Lift more than 10 lb", "You may shower."]
+
+
+def test_list_with_an_unclear_end_stays_as_it_is_on_the_sheet():
+    lines = lines_from(
+        BULLETS_LOST,
+        ["Do not:", "Drive"],
+        ["Do not:", "Lift more than 10 lb"],
+        ["Take your pain medicine with food"],
+    )
+    assert lines == [BULLETS_LOST]
+
+
+def test_list_without_bullets_stays_whole_without_the_models_help():
+    assert lines_without_help("Do not:\nDrive\nLift more than 10 lb") == [
+        "Do not:\nDrive\nLift more than 10 lb"
+    ]
+
+
+def test_paragraph_after_a_gap_is_not_part_of_the_list():
+    sheet = "Do not:\nDrive\nSwim\n\nWalk every day."
+    lines = lines_from(sheet, ["Do not:", "Drive"], ["Do not:", "Swim"], ["Walk every day."])
+    assert lines == ["Do not: Drive", "Do not: Swim", "Walk every day."]
+
+
+def test_model_cannot_put_a_dont_before_a_paragraph_that_stands_apart():
+    sheet = "Do not:\nDrive\n\nWalk every day."
+    lines = lines_from(sheet, ["Do not:", "Drive"], ["Do not:", "Walk every day."])
+    assert "Do not: Walk every day." not in lines
+
+
+def test_model_cannot_put_a_dont_before_a_permission():
+    sheet = "Do not:\n• drive\nYou may shower."
+    assert "You may shower." in lines_from(
+        sheet, ["Do not:", "drive"], ["Do not:", "You may shower."]
+    )
+
+
+# Headings and labels
+
+
+@pytest.mark.parametrize(
+    ("sheet", "line"),
+    [
+        ("DRIVING\nNone for 2 weeks.", "DRIVING: None for 2 weeks."),
+        ("Drain\nEmpty it twice a day.", "Drain: Empty it twice a day."),
+        ("Driving:\n2 weeks", "Driving: 2 weeks"),
+        ("Can I shower?\nYes, after 2 days.", "Can I shower? Yes, after 2 days."),
+        ("Avoid: Heavy lifting. Driving.", "Avoid: Heavy lifting. Driving."),
+        (
+            "LIFTING: Nothing over 10 lb. None at all for 2 days.",
+            "LIFTING: Nothing over 10 lb. None at all for 2 days.",
+        ),
+    ],
+)
+def test_words_that_need_their_heading_keep_it(sheet: str, line: str):
+    assert lines_without_help(sheet) == [line]
+
+
+def test_heading_is_not_repeated_where_the_line_is_clear():
+    assert lines_without_help("WOUND CARE\nKeep the cuts dry.") == ["Keep the cuts dry."]
+
+
+# Sentences
+
+
+@pytest.mark.parametrize(
+    "sheet",
+    [
+        "Keep it dry for 2 days. Then you may shower.",
+        "Do not drive for 2 days. After that, you may drive.",
+        "Don't drive or\ndrink alcohol.",
+        "No lifting over\n10 pounds for 2 weeks.",
+        "See Dr. Lee in 2 weeks.",
+        "See Dr. ____ on ____ at 9 a.m. Bring this sheet.",
+    ],
+)
+def test_sentences_that_lean_on_each_other_stay_together(sheet: str):
+    assert lines_without_help(sheet) == [" ".join(sheet.split())]
+
+
+def test_next_step_in_its_own_bullet_stays_with_the_step_before():
+    sheet = "• Keep it dry for 2 days.\n• Then you may shower."
+    assert lines_without_help(sheet) == ["Keep it dry for 2 days. Then you may shower."]
+
+
+def test_sentences_the_model_joins_are_one_line():
+    sheet = "Rest at home. Walk a little every hour."
+    assert lines_from(sheet, ["Rest at home.", "Walk a little every hour."]) == [sheet]

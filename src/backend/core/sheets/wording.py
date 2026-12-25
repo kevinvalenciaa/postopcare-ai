@@ -1,0 +1,395 @@
+"""How the words of a sheet hang together: what opens a list, what is a heading, and which
+sentences can stand on their own.
+
+When unsure, these lean towards keeping words together. A repeated heading is clumsy. A list item
+without its "Do not" says the opposite of the sheet.
+"""
+
+from __future__ import annotations
+
+import re
+
+from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
+from core.blanks import blanks
+from core.checks.subjects import subjects_in
+from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
+from core.wording import donts, straight_quotes
+
+_MAX_HEADING_WORDS = 9
+_MAX_LABEL_WORDS = 3
+
+# Sentences
+
+_SENTENCE_END = re.compile(r"[.!?][)\"'”’]*$")
+_ABBREVIATION = re.compile(
+    r"\b(?:dr|mr|mrs|ms|st|no|vs|approx|appt|ext|tel|e\.g|i\.e|a\.m|p\.m)\.$", re.IGNORECASE
+)
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])([)\"”’]*)\s+(?=[^a-z\s])")
+_LEANS_BACK = re.compile(
+    r"\W*(?:\d|(?:then|after (?:that|this)|afterwards?|until then|this|that|these|those|it|its|it's"
+    r"|they|them|none|nothing|but|however|and|or|nor|so|otherwise|instead|except|unless|not|only|just|even"
+    r"|especially|also|both|either|(?:if|when|once) (?:so|not|it|they|this|that|these)"
+    r"|do(?:ing)? (?:this|so|it))\b)",
+    re.IGNORECASE,
+)
+
+
+def ends_sentence(text: str) -> bool:
+    return bool(_SENTENCE_END.search(text)) and not _ABBREVIATION.search(text)
+
+
+def split_sentences(text: str) -> list[str]:
+    """The sentences that can stand alone. One that leans on the sentence before stays with it.
+
+    So "Keep it dry for 2 days. Then you may shower." is one part.
+    """
+    parts: list[str] = []
+    for sentence in _SENTENCE_BREAK.sub(r"\1\n", text).split("\n"):
+        if parts and _stays_with(parts[-1], sentence):
+            parts[-1] = f"{parts[-1]} {sentence}"
+        else:
+            parts.append(sentence)
+    return parts
+
+
+def _stays_with(before: str, sentence: str) -> bool:
+    is_an_answer = "?" in before and "?" not in sentence
+    return bool(
+        not ends_sentence(before)
+        or is_an_answer
+        or _LEANS_BACK.match(sentence)
+        or _is_a_label(before)
+        or _has_a_list_in_it(before)
+    )
+
+
+def _is_a_label(sentence: str) -> bool:
+    """ "1. DIET. Start with clear liquids." """
+    label = sentence.rstrip(".")
+    return label.isupper() and (is_heading(label) or opens_a_list(label))
+
+
+def _has_a_list_in_it(text: str) -> bool:
+    """ "Avoid: Heavy lifting. Driving." The words before the colon go with every part."""
+    label, colon, rest = text.partition(": ")
+    needs_the_rest = says_what_to_do(label) or _CUT_SHORT.search(label) is not None
+    return bool(colon and rest) and needs_the_rest and _points_ahead(f"{label}:")
+
+
+# Rows cut off by a line break
+
+_UNFINISHED = re.compile(
+    r"(?:[,;/&(–—+-]|\b(?:a|an|the|your|our|their|his|her|its|this|and|or|nor|but|of|to|for|from|in"
+    r"|on|at|by|with|without|than|as|about|until|after|before|between|over|under|per|into|if|when"
+    r"|while|because|that|which|who|not|don't|never|avoid|is|are|be|may|can|will|should|must|every"
+    r"|each|any|more|less|least|most|dr\.|no\.))$",
+    re.IGNORECASE,
+)
+
+
+def is_unfinished(text: str) -> bool:
+    last_word = text.rsplit(maxsplit=1)[-1]
+    return _UNFINISHED.search(straight_quotes(last_word)) is not None
+
+
+# Words that open a list
+
+_POINTS_AHEAD = re.compile(
+    r"\b(?:the following(?! (?:\w+ )?(?:day|morning|week|month)s?\b)|as follows"
+    r"|(?:listed|list|steps) below"
+    r"|any of (?:these|the below)|(?:these|other|some|the) (?:things|activities|signs|symptoms"
+    r"|problems|foods|items|steps|rules|limits|medicines|medications))\W*$"
+    r"|\bdo not do (?:any of )?these\W*$|\bany of the following\b",
+    re.IGNORECASE,
+)
+_CUT_SHORT = re.compile(
+    r"(?:\b(?:if|when|for|to|not|don't|dont|never|avoid|avoiding|no|with|have|has|experience|notice"
+    r"|develop|include|includes|including|like|such as|you may|you can|you should|you must"
+    r"|you cannot|you can't|unless|while|during|until)|:|^stop)$",
+    re.IGNORECASE,
+)
+_HEADING_THAT_COUNTS = re.compile(
+    r"(?:when|who|where|how|what|why) .+"
+    r"|(?:\w+ )?things .+"
+    r"|(?:\w+ )?(?:warning|danger|red flag|emergency)(?: signs?| symptoms?|s)?(?: .+)?"
+    r"|(?:emergenc(?:y|ies)|red flags|signs? (?:of|and) .+|symptoms? .+)"
+    r"|(?:\w+ ){0,3}(?:restrictions?|limits?|limitations?|precautions?|don'?ts|dont's)"
+    r"|(?:(?:usually|often|what is|what's|this is|it is|it's) )?(?:not )?"
+    r"(?:normal|common|expected)(?: .+)?"
+    r"|(?:not )?(?:allowed|permitted|recommended|safe|ok|okay)(?: to do)?|off limits|forbidden"
+    r"|(?:call|phone|contact|notify|go to|seek|get) (?!.*\b(?:if|for|when)\b)"
+    r"(?!.*\d{3}[-. ]\d{4}).+"
+    r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+",
+    re.IGNORECASE,
+)
+_WORDS_ABOUT_TIME = re.compile(
+    r"\b(?:the|your|first|next|last|days?|weeks?|months?|hours?|hrs?|after|before|until|of|at|home"
+    r"|to|and|for|in|during|from|surgery|operation|procedure|same|through|week|post-?op)\b|[\W\d]",
+    re.IGNORECASE,
+)
+
+
+def _points_ahead(text: str) -> bool:
+    """Whether a text says that a list follows, as "Do not:" and "Avoid the following" do."""
+    if text.endswith(":"):
+        return not is_section_name(text) and not is_title(text)
+    return _POINTS_AHEAD.search(text) is not None
+
+
+_REFERS_TO_A_LIST = re.compile(
+    r"\b(?:any|one|all|none) of (?:these|the above)\b|\bthe above\b"
+    r"|\bthese (?:signs|symptoms|problems)\b",
+    re.IGNORECASE,
+)
+
+
+def refers_to_a_list(text: str) -> bool:
+    """ "If you have any of these, call us." It needs the list, which can come first."""
+    return _REFERS_TO_A_LIST.search(text) is not None
+
+
+def opens_a_list(text: str) -> bool:
+    """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
+    text = straight_quotes(_last_sentence(text))
+    if _points_ahead(text) or text.endswith("?"):
+        return True
+    if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
+        return False
+    if is_section_name(text) or is_title(text):
+        return False
+    return bool(
+        _CUT_SHORT.search(text) or _HEADING_THAT_COUNTS.fullmatch(text) or only_gives_a_time(text)
+    )
+
+
+def only_gives_a_time(text: str) -> bool:
+    """ "First 24 hours" and "After 2 weeks:", unlike "After 2 weeks you may:"."""
+    return gives_a_time(text) and not _WORDS_ABOUT_TIME.sub("", text)
+
+
+def gives_a_time(text: str) -> bool:
+    return any(quantity.measure is Measure.time for quantity in quantities(text)) or bool(
+        vague_lengths(text)
+    )
+
+
+def _last_sentence(text: str) -> str:
+    return _SENTENCE_BREAK.sub(r"\1\n", text).split("\n")[-1]
+
+
+_BAN = re.compile(
+    r"\b(?:not|don'?ts?|dont's|never|avoid\w*|no|stop|cannot|can't|shouldn't|mustn't|without"
+    r"|restrictions?|limits?|limitations?|precautions?|forbidden)\b",
+    re.IGNORECASE,
+)
+_OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
+
+
+def is_a_ban(text: str) -> bool:
+    return _BAN.search(straight_quotes(text)) is not None
+
+
+def has_its_own_ban(text: str) -> bool:
+    """ "No driving" under the heading "Avoid" is clear, and "Avoid: No driving" isn't."""
+    return _OWN_BAN.match(straight_quotes(text)) is not None
+
+
+_SAYS_WHAT_TO_DO = re.compile(
+    r"\byou (?:may|can|should|must|will|might)\b|\bok(?:ay)? to\b|\b(?:normal|allowed|safe)\b",
+    re.IGNORECASE,
+)
+
+
+def says_what_to_do(introduction: str) -> bool:
+    """Whether it is enough on its own. "Exercise:" isn't, in a list of things to avoid."""
+    return bool(
+        is_a_ban(introduction)
+        or sends_to_emergency_care(introduction)
+        or says_to_call_the_clinic(introduction)
+        or _SAYS_WHAT_TO_DO.search(introduction)
+    )
+
+
+# "Do not:" can't go on with "You may shower", so the list has ended there.
+_NEW_RULE = re.compile(
+    r"(?:you(?:'ll)? (?:may|can(?!'t|not| not)|should|will|must|might|need)"
+    r"|call|please|we|do not|don't|never|always|follow|continue|resume|drink plenty|make sure"
+    r"|be sure|it is|it's|ok to|okay to|there (?:is|are|may)"
+    r"|(?:your|some|most|many) (?:\w+ ){1,3}(?:is|are|may|will|can|should))\b"
+    r"|.* (?:is|are) (?:encouraged|fine|ok|okay|allowed|good|important|normal)\b",
+    re.IGNORECASE,
+)
+_CONDITION = re.compile(r"(?:if|when)\b", re.IGNORECASE)
+
+
+def starts_a_new_rule(text: str, opener: str) -> bool:
+    text = straight_quotes(text)
+    return bool(_NEW_RULE.match(text)) or (is_a_ban(opener) and bool(_CONDITION.match(text)))
+
+
+# Headings
+
+_SECTION_WORDS = frozenset(
+    """
+    activity activities diet food foods eating drinking nutrition meals fluids medicine medicines
+    medication medications meds pain control management relief comfort wound wounds incision
+    incisions cut cuts care caring dressing dressings bandage bandages stitches staples hygiene
+    follow-up followup follow up appointment appointments visit visits questions contact
+    information info instructions discharge home recovery surgery surgical post-op postop
+    postoperative procedure operation general daily routine about your you the a an and or of for
+    after to at in on with other important notes note bowel bowels constipation nausea vomiting
+    anesthesia ice swelling therapy physical equipment sleep sleeping rest resting do
+    """.split()
+)
+_CAN_BE_BANNED = frozenset(
+    """
+    driving lifting exercise exercises sports sex bathing bath baths shower showers showering
+    washing swimming work school returning return stairs travel flying alcohol smoking walking
+    """.split()
+)
+_DOS_AND_DONTS = re.compile(r"do'?s (?:and|&) don'?ts", re.IGNORECASE)
+_TITLE = re.compile(
+    r"\b(?:instructions|discharge|surgery|procedure|center|clinic|hospital|medical group"
+    r"|associates|\w+(?:ectomy|plasty|scopy|otomy))\b|\b(?:repair|replacement|removal)$",
+    re.IGNORECASE,
+)
+
+
+def is_section_name(text: str) -> bool:
+    """Whether a text only names a subject, as "Wound care" does. "Driving" can also be an item."""
+    return _is_made_of(text, _SECTION_WORDS)
+
+
+def is_heading(text: str) -> bool:
+    if ends_sentence(text) or is_unfinished(text) or len(text.split()) > _MAX_HEADING_WORDS:
+        return False
+    if _is_made_of(text, _SECTION_WORDS | _CAN_BE_BANNED) or is_title(text):
+        return True
+    return _is_set_like_a_heading(text) and not _gives_advice(text)
+
+
+def is_label(text: str, following: str) -> bool:
+    """ "Drain" above "Empty it twice a day.", and "Driving" above "No driving for 2 weeks." """
+    is_short = len(text.split()) <= _MAX_LABEL_WORDS and text[0].isupper()
+    is_name = is_short and not (ends_sentence(text) or is_unfinished(text) or _gives_advice(text))
+    is_about_it = needs_its_heading(following) or subjects_in(text) & subjects_in(following)
+    return is_name and ends_sentence(following) and bool(is_about_it)
+
+
+def _is_made_of(text: str, known: frozenset[str]) -> bool:
+    plain = straight_quotes(text).lower().strip(" :")
+    words = re.findall(r"[a-z][a-z'-]*|\d+", plain)
+    return bool(_DOS_AND_DONTS.fullmatch(plain)) or bool(words) and known.issuperset(words)
+
+
+def is_title(text: str) -> bool:
+    """The sheet's own title, or the clinic's name."""
+    return (
+        bool(_TITLE.search(text))
+        and not _gives_advice(text)
+        and not _CUT_SHORT.search(text.rstrip(":"))
+    )
+
+
+def _is_set_like_a_heading(text: str) -> bool:
+    long_words = [word for word in re.findall(r"[^\W\d_][\w'’-]*", text) if len(word) > 3]
+    is_title_case = len(long_words) > 1 and all(word[0].isupper() for word in long_words)
+    return text.isupper() or is_title_case
+
+
+# Advice
+
+_COMMANDS = """
+    allow always apply ask avoid bend bring change check clean continue cough cover do don't drink
+    drive eat elevate empty encourage expect finish follow gently get give go have help hold ice
+    keep leave let lie lift limit make move never no offer pat place plan please put raise remove
+    replace rest return schedule see shower sit sleep slowly splint stand start stay stop take tell
+    try turn use wait walk wash watch wear write
+""".split()
+_COMMAND = re.compile(rf"\W*(?:{'|'.join(_COMMANDS)})\s+\w", re.IGNORECASE)
+_SPEAKS_TO_THE_PATIENT = re.compile(
+    r"\byou(?:'ll|'re)?\b.*\b(?:may|can|can't|cannot|should|will|must|might|need|have|are|feel)\b"
+    r"|\b(?:normal|common|expected|important)\b",
+    re.IGNORECASE,
+)
+
+
+_PART_BREAK = re.compile(r"(?<=[.:!?])\s+")
+
+
+def reads_like_a_sentence(text: str) -> bool:
+    return ends_sentence(text) or has_its_own_ban(text) or bool(_SPEAKS_TO_THE_PATIENT.search(text))
+
+
+def reads_like_advice(text: str) -> bool:
+    return any(map(_reads_like_advice, _PART_BREAK.split(text)))
+
+
+def _reads_like_advice(text: str) -> bool:
+    is_about_recovery = bool(subjects_in(text)) and not is_heading(text)
+    return _gives_advice(text) or is_about_recovery or bool(blanks(text))
+
+
+def _gives_advice(text: str) -> bool:
+    text = straight_quotes(text)
+    return bool(
+        donts(text)
+        or sets_a_limit(text)
+        or sends_to_emergency_care(text)
+        or says_to_call_the_clinic(text)
+        or _COMMAND.match(text)
+        or _SPEAKS_TO_THE_PATIENT.search(text)
+    )
+
+
+_ANSWER = re.compile(
+    r"\W*(?:none|nothing|not\b|no\W*$|no,|yes|ok\b|okay|after|before|until|for|in|as|only|once"
+    r"|\d|(?:up to|at least|about) \d)",
+    re.IGNORECASE,
+)
+_POINTS_BACK = re.compile(r"\b(?:it|them)\b", re.IGNORECASE)
+_MAX_WORDS_WITHOUT_A_VERB = 4
+
+
+def needs_its_heading(text: str) -> bool:
+    """ "None for 2 weeks" and "Clear liquids" don't say what they are about."""
+    first = split_sentences(text)[0]
+    is_bare = len(first.split()) <= _MAX_WORDS_WITHOUT_A_VERB and not reads_like_advice(first)
+    return is_bare or _ANSWER.match(first) is not None or points_back(first)
+
+
+def points_back(text: str) -> bool:
+    """ "Empty it twice a day", but not "If it hurts" or "Clean the drain and empty it"."""
+    match = _POINTS_BACK.search(text)
+    return match is not None and not subjects_in(text[: match.start()])
+
+
+_NEXT_STEP = re.compile(
+    r"\W*(?:then|after (?:that|this)|afterwards?|until then|otherwise|but|however|unless|except|or"
+    r"|if (?:so|not))\b",
+    re.IGNORECASE,
+)
+
+
+def is_next_step(text: str) -> bool:
+    """ "Then you may shower" says something else without the step before it."""
+    return _NEXT_STEP.match(text) is not None
+
+
+_ASKS_OR_NAMES = re.compile(r"(?:when|who|where|how|what|why|things|signs?)\b", re.IGNORECASE)
+
+
+def stands_alone(heading: str) -> bool:
+    """Whether a heading is advice by itself: "Call 911", but not "Avoid" or "When to call us"."""
+    return bool(
+        _gives_advice(heading)
+        and not _CUT_SHORT.search(heading)
+        and not _ASKS_OR_NAMES.match(heading)
+        and not heading.endswith("?")
+    )
+
+
+def joined(introduction: str, text: str) -> str:
+    """The checks and the patient page look for a colon after an introduction."""
+    has_a_mark = introduction[-1] in ":;,–—-.?!"
+    return f"{introduction}{'' if has_a_mark else ':'} {text}"

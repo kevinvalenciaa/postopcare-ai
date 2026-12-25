@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Iterable, Optional, Self
 
@@ -177,6 +178,7 @@ class Packet(_Part):
         ]
 
 
+@lru_cache
 def load_packets() -> dict[str, Packet]:
     """Every surgery's packet by file name, such as "knee_replacement".
 
@@ -186,6 +188,12 @@ def load_packets() -> dict[str, Packet]:
     return {
         path.stem: _merge(read_packet(path), labels) for path in sorted(PACKETS_DIR.glob("*.json"))
     }
+
+
+def packet_for(operation_name: str) -> Optional[Packet]:
+    """The packet with this name. None if we have no published source for the surgery."""
+    wanted = " ".join(operation_name.split()).casefold()
+    return next((p for p in load_packets().values() if p.name.casefold() == wanted), None)
 
 
 def read_packet(path: Path) -> Packet:

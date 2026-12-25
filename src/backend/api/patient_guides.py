@@ -11,26 +11,17 @@ import logging
 import os
 from datetime import date
 from enum import StrEnum, auto
-from typing import Annotated, Iterator, Literal, Optional, Union
+from typing import Annotated, Literal, Optional, Union
 
 import qrcode
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-from pydantic.alias_generators import to_camel
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException
+from pydantic import Field
 
+from api.shared import CamelModel, DatabaseSession
 from core.avoid_rule import is_avoid_line
 from core.licences import credit_for_line
 from db.guides import WithdrawnGuide, open_patient_link
-from db.models import (
-    ActionLevel,
-    GuideVersion,
-    Option,
-    Statement,
-    Topic,
-    VersionState,
-    get_session,
-)
+from db.models import ActionLevel, GuideVersion, Option, Statement, Topic, VersionState
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -88,11 +79,7 @@ CONDITION_OF_OPTION = {
 }
 
 
-class _PatientModel(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
-
-
-class LineOut(_PatientModel):
+class LineOut(CamelModel):
     text: str  # exactly as stored
     condition: Optional[str]  # set when the line is for some patients only
     group: LineGroup
@@ -101,7 +88,7 @@ class LineOut(_PatientModel):
     last_day: Optional[int]
 
 
-class OpenGuideOut(_PatientModel):
+class OpenGuideOut(CamelModel):
     status: Literal["open"] = "open"
     is_demo: bool
     operation_name: str
@@ -117,7 +104,7 @@ class OpenGuideOut(_PatientModel):
     qr_code: str  # an image of patient_url, as a data URL, so it prints without a request
 
 
-class WithdrawnGuideOut(_PatientModel):
+class WithdrawnGuideOut(CamelModel):
     status: Literal["withdrawn"] = "withdrawn"
     is_demo: bool
     daytime_phone: str
@@ -127,15 +114,8 @@ class WithdrawnGuideOut(_PatientModel):
 PatientGuideOut = Annotated[Union[OpenGuideOut, WithdrawnGuideOut], Field(discriminator="status")]
 
 
-def _session() -> Iterator[Session]:
-    with get_session() as session:
-        yield session
-
-
 @router.get("/api/patient-guides/{slug}", response_model=PatientGuideOut)
-def get_patient_guide(
-    slug: str, session: Annotated[Session, Depends(_session)]
-) -> OpenGuideOut | WithdrawnGuideOut:
+def get_patient_guide(slug: str, session: DatabaseSession) -> OpenGuideOut | WithdrawnGuideOut:
     opened = open_patient_link(session, slug)
     if opened is None:
         raise HTTPException(status_code=404, detail="No guide has this link")

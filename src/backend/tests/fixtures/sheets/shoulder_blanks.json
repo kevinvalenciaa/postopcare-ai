@@ -1,0 +1,90 @@
+{
+  "surgery": "Shoulder arthroscopy",
+  "lines": [
+    {
+      "text": "Sling: Wear your sling for ____ weeks. You may take it off to shower and to do your exercises.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Ice: 20 minutes on, 40 minutes off, for the first 3 days.",
+      "topic": "pain",
+      "action_level": "none"
+    },
+    {
+      "text": "Lifting: Nothing heavier than a cup of coffee with the arm that had surgery until your visit.",
+      "topic": "lifting",
+      "action_level": "none"
+    },
+    {
+      "text": "Driving: No driving while you wear the sling or take narcotics.",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "Bandage: Remove it after 2 days. Leave the paper strips on.",
+      "topic": "wound_care",
+      "action_level": "none"
+    },
+    {
+      "text": "Shower: OK after 2 days.",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not soak the shoulder.",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "[ ] No physical therapy until your first visit",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "[ ] Start physical therapy on ____",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Follow-up: See Dr. ____ on ____ at ____.",
+      "topic": "follow_up",
+      "action_level": "none"
+    },
+    {
+      "text": "NOTIFY US IMMEDIATELY FOR: Fever greater than 101.5 F",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "NOTIFY US IMMEDIATELY FOR: Numbness in your hand that lasts more than 24 hours",
+      "topic": "other",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "NOTIFY US IMMEDIATELY FOR: Drainage that is thick, yellow or bad smelling",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Phone: ____",
+      "topic": "other",
+      "action_level": "none"
+    },
+    {
+      "text": "GO TO THE NEAREST EMERGENCY ROOM FOR: Chest pain",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "GO TO THE NEAREST EMERGENCY ROOM FOR: Shortness of breath",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    }
+  ],
+  "left_out": [
+    "SHOULDER ARTHROSCOPY - DISCHARGE INSTRUCTIONS",
+    "Patient copy",
+    "Form 118 Rev. 4"
+  ]
+}

@@ -40,6 +40,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
+from db.random_ids import random_id
+
 load_dotenv()
 
 DEFAULT_DATABASE_URL = "sqlite:///./postopcare.db"
@@ -211,6 +213,10 @@ class Approver(Base):
 class Guide(Base):
     __tablename__ = "guides"
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Used in web addresses. Never empty, but SQLite can't add a column that says so.
+    public_id: Mapped[str] = mapped_column(
+        String(16), nullable=True, unique=True, index=True, default=random_id
+    )
     operation_name: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     versions: Mapped[list["GuideVersion"]] = relationship(
@@ -273,6 +279,8 @@ class Source(Base):
     fetched_on: Mapped[date] = mapped_column(Date)
     last_reviewed_on: Mapped[Optional[date]] = mapped_column(Date)
     review_due_on: Mapped[Optional[date]] = mapped_column(Date)
+    # Clinic's sheet only: its titles, page numbers and so on, which are in no line of the guide.
+    left_out: Mapped[Optional[list[str]]] = mapped_column(JSON(none_as_null=True))
     version: Mapped["GuideVersion"] = relationship(back_populates="sources")
 
 
@@ -318,7 +326,8 @@ class StatementEdit(Base):
 
 
 def make_engine(database_url: str) -> Engine:
-    engine = create_engine(database_url)
+    # An error would otherwise quote the row it failed on, and put a pasted sheet in the log.
+    engine = create_engine(database_url, hide_parameters=True)
     event.listen(engine, "connect", _enforce_rules)
     return engine
 
@@ -336,11 +345,11 @@ def get_engine() -> Engine:
     return make_engine(os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL))
 
 
-def migrate(engine: Engine) -> None:
+def migrate(engine: Engine, to: str = "head") -> None:
     """Bring a database up to date: an empty one, or one made before migrations."""
     config = Config(ALEMBIC_INI)
     config.attributes["engine"] = engine
-    command.upgrade(config, "head")
+    command.upgrade(config, to)
 
 
 def init_db() -> None:
