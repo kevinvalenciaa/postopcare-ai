@@ -23,11 +23,11 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from nanoid import generate as generate_nanoid
+from openai import OpenAIError
 from pydantic import BaseModel, Field
 
 from core.llm_client import UnusableReplyError
 from core.rag_pipeline import generate_handout_section
-from core.readability import score as readability_score
 from db.models import (
     Citation,
     Document,
@@ -106,14 +106,6 @@ class SectionOut(BaseModel):
     citationIds: list[int]
 
 
-class QualityMetricsOut(BaseModel):
-    overallScore: int
-    readabilityGrade: float
-    citationCoverage: int
-    completeness: int
-    safetyCheck: str
-
-
 class HandoutOut(BaseModel):
     id: str
     procedure: str
@@ -121,7 +113,6 @@ class HandoutOut(BaseModel):
     title: str
     sections: list[SectionOut]
     citations: list[CitationOut]
-    qualityMetrics: QualityMetricsOut
     slug: Optional[str] = None
     publicUrl: Optional[str] = None
     qrUrl: Optional[str] = None
@@ -154,20 +145,6 @@ def generate_section(req: GenerateSectionRequest):
     return result.to_dict()
 
 
-def _build_quality_metrics(sections_text: str, citation_count: int, sections_count: int) -> QualityMetricsOut:
-    rb = readability_score(sections_text)
-    coverage = min(100, int((citation_count / max(1, sections_count)) * 25))
-    completeness = min(100, int((sections_count / len(SECTION_ORDER)) * 100))
-    overall = int((coverage + completeness + max(0, 100 - rb.grade_level * 8)) / 3)
-    return QualityMetricsOut(
-        overallScore=overall,
-        readabilityGrade=round(rb.grade_level, 1),
-        citationCoverage=coverage,
-        completeness=completeness,
-        safetyCheck="passed" if rb.grade_level <= 9 else "flagged",
-    )
-
-
 def _new_slug() -> str:
     return generate_nanoid(SLUG_ALPHABET, SLUG_SIZE)
 
@@ -197,7 +174,6 @@ def _persist_handout(
     sections: list[SectionOut],
     citations: list[CitationOut],
     citation_source_by_id: dict[int, tuple[str, str]],
-    metrics: QualityMetricsOut,
     model_version: str,
 ) -> Handout:
     """Insert handout + sections + citations. Returns the saved Handout."""
@@ -224,8 +200,6 @@ def _persist_handout(
             section_name=section.type,
             body_md=section.content,
             body_html=None,
-            readability_grade=metrics.readabilityGrade,
-            readability_ease=None,
         )
         session.add(section_row)
         session.flush()
@@ -247,7 +221,6 @@ def _handout_to_dto(session, handout: Handout) -> HandoutOut:
     procedure = session.query(Procedure).filter_by(id=handout.procedure_id).first()
     proc_name = procedure.name if procedure else handout.procedure_id
     sections_out: list[SectionOut] = []
-    full_text: list[str] = []
     citation_map: dict[int, CitationOut] = {}
 
     for section_row in handout.sections:
@@ -271,13 +244,7 @@ def _handout_to_dto(session, handout: Handout) -> HandoutOut:
             content=section_row.body_md,
             citationIds=sorted(set(section_citation_ids)),
         ))
-        full_text.append(section_row.body_md)
 
-    metrics = _build_quality_metrics(
-        sections_text="\n\n".join(full_text),
-        citation_count=len(citation_map),
-        sections_count=len(sections_out),
-    )
     public_url = f"{PUBLIC_BASE_URL.rstrip('/')}/h/{handout.slug}"
     return HandoutOut(
         id=str(handout.id),
@@ -286,7 +253,6 @@ def _handout_to_dto(session, handout: Handout) -> HandoutOut:
         title=f"After Your {proc_name}: Recovery Guide",
         sections=sections_out,
         citations=sorted(citation_map.values(), key=lambda c: c.id),
-        qualityMetrics=metrics,
         slug=handout.slug,
         publicUrl=public_url,
         qrUrl=f"/api/handouts/{handout.slug}/qr.png",
@@ -305,15 +271,22 @@ def generate_handout(req: GenerateSectionRequest):
         sections_out: list[SectionOut] = []
         citation_meta: dict[str, dict] = {}
         citation_source_by_id: dict[int, tuple[str, str]] = {}
-        full_text_parts: list[str] = []
         answering_models: list[str] = []
 
-        for section_type, _section_title in SECTION_ORDER:
+        for section_type, section_title in SECTION_ORDER:
             try:
                 r = generate_handout_section(req.procedure_id, section_type, top_k=req.top_k)
             except ValueError as e:
                 logger.warning("Skipping section %s: %s", section_type, e)
                 continue
+            except (OpenAIError, RuntimeError) as e:
+                # Left unhandled, this response would lack CORS headers and the
+                # browser would hide it from the page.
+                logger.exception("Could not write section %s", section_type)
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"The AI model could not write the {section_title} section. The API log has the cause.",
+                ) from e
             section_citation_ids: list[int] = []
             for c in r.citations:
                 sid = c.get("source_id") or "unknown"
@@ -330,23 +303,17 @@ def generate_handout(req: GenerateSectionRequest):
                 content=r.text,
                 citationIds=sorted(set(section_citation_ids)),
             ))
-            full_text_parts.append(r.text)
             answering_models.append(r.model)
 
         citations_out = [
             CitationOut(id=meta["id"], title=citation_source_by_id.get(meta["id"], ("", ""))[1][:120])
             for meta in sorted(citation_meta.values(), key=lambda m: m["id"])
         ]
-        metrics = _build_quality_metrics(
-            sections_text="\n\n".join(full_text_parts),
-            citation_count=len(citations_out),
-            sections_count=len(sections_out),
-        )
 
         # Usually one name. OpenAI can move a model to a new version between sections.
         model_version = ", ".join(dict.fromkeys(answering_models))
         handout = _persist_handout(
-            session, proc, sections_out, citations_out, citation_source_by_id, metrics, model_version
+            session, proc, sections_out, citations_out, citation_source_by_id, model_version
         )
         public_url = f"{PUBLIC_BASE_URL.rstrip('/')}/h/{handout.slug}"
 
@@ -357,7 +324,6 @@ def generate_handout(req: GenerateSectionRequest):
             title=f"After Your {proc.name}: Recovery Guide",
             sections=sections_out,
             citations=citations_out,
-            qualityMetrics=metrics,
             slug=handout.slug,
             publicUrl=public_url,
             qrUrl=f"/api/handouts/{handout.slug}/qr.png",

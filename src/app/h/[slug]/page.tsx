@@ -4,6 +4,7 @@ import { Calendar, FileText } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { SectionCard } from '@/components/SectionCard';
 import { CitationsList } from '@/components/CitationsList';
+import { DraftNotice } from '@/components/DraftNotice';
 import { PrintButton } from './PrintButton';
 import { Handout } from '@/types';
 
@@ -76,6 +77,10 @@ export default async function PatientHandoutPage(
           </CardHeader>
         </Card>
 
+        <div className="mt-6">
+          <DraftNotice />
+        </div>
+
         <div className="mt-6 space-y-4">
           {handout.sections.map((section, index) => (
             <SectionCard
@@ -91,7 +96,7 @@ export default async function PatientHandoutPage(
         </div>
 
         <p className="mt-8 text-center text-xs text-gray-500 print:hidden">
-          PostOpCare — evidence-based recovery instructions. Always follow your surgeon&apos;s specific guidance.
+          PostOpCare. Always follow your surgeon&apos;s specific guidance.
         </p>
       </main>
     </div>
