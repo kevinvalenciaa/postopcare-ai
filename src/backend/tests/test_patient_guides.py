@@ -1,0 +1,165 @@
+import json
+from datetime import date
+from typing import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from api.patient_guides import CONDITION_OF_OPTION, SECTION_OF_TOPIC
+from db.models import GuideVersion, Option, Topic, get_session
+from tests.patient_links import (
+    GALLBLADDER_GUIDE,
+    approved_guide,
+    demo_guide,
+    draft_guide,
+    withdraw,
+)
+
+
+@pytest.fixture
+def session(client: TestClient) -> Iterator[Session]:
+    """The app's own database, which `client` has set up."""
+    with get_session() as session:
+        yield session
+
+
+def open_link(client: TestClient, session: Session, version: GuideVersion) -> dict:
+    session.commit()
+    response = client.get(f"/api/patient-guides/{version.patient_slug}")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def only_line(client: TestClient, session: Session, **line: object) -> dict:
+    """The one line of a guide, as the patient page gets it."""
+    content = GALLBLADDER_GUIDE | {"lines": [{"topic": "other", "text": "Rest today."} | line]}
+    return open_link(client, session, demo_guide(session, content))["lines"][0]
+
+
+# Which links open
+
+
+def test_demo_link_opens_and_says_it_is_a_demo(client: TestClient, session: Session):
+    guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
+    assert (guide["status"], guide["isDemo"]) == ("open", True)
+
+
+def test_approved_link_opens_and_is_not_a_demo(client: TestClient, session: Session):
+    guide = open_link(client, session, approved_guide(session, GALLBLADDER_GUIDE))
+    assert (guide["status"], guide["isDemo"]) == ("open", False)
+
+
+@pytest.mark.parametrize("publish, was_demo", [(demo_guide, True), (approved_guide, False)])
+def test_withdrawn_link_returns_only_the_phone_numbers(
+    client: TestClient, session: Session, publish, was_demo: bool
+):
+    version = publish(session, GALLBLADDER_GUIDE)
+    withdraw(session, version)
+
+    assert open_link(client, session, version) == {
+        "status": "withdrawn",
+        "isDemo": was_demo,
+        "daytimePhone": "555-0100",
+        "afterHoursPhone": "555-0199",
+    }
+
+
+@pytest.mark.parametrize("guessed_link", ["None", "null", "no-such-link"])
+def test_draft_does_not_open(client: TestClient, session: Session, guessed_link: str):
+    draft_guide(session, GALLBLADDER_GUIDE)
+    session.commit()
+    assert client.get(f"/api/patient-guides/{guessed_link}").status_code == 404
+
+
+# Lines
+
+
+def test_lines_keep_their_stored_text_and_order(client: TestClient, session: Session):
+    guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
+    assert [line["text"] for line in guide["lines"]] == [
+        line["text"] for line in GALLBLADDER_GUIDE["lines"]
+    ]
+
+
+@pytest.mark.parametrize("level", ["call_911", "call_clinic", "normal"])
+def test_line_with_an_action_level_is_grouped_by_it(
+    client: TestClient, session: Session, level: str
+):
+    line = only_line(client, session, action_level=level, text="Don't wait.")
+    assert line["group"] == level
+
+
+@pytest.mark.parametrize(
+    "text, group", [("Eat small meals.", "do"), ("Don't lift more than 10 lb.", "avoid")]
+)
+def test_line_without_an_action_level_is_grouped_by_its_wording(
+    client: TestClient, session: Session, text: str, group: str
+):
+    assert only_line(client, session, text=text)["group"] == group
+
+
+@pytest.mark.parametrize("level", ["call_911", "call_clinic"])
+def test_warning_goes_in_the_warning_section_whatever_its_topic(
+    client: TestClient, session: Session, level: str
+):
+    line = only_line(client, session, topic="food", action_level=level)
+    assert line["section"] == "warning_signs"
+
+
+@pytest.mark.parametrize("level", ["normal", "none"])
+def test_other_line_goes_in_the_section_of_its_topic(
+    client: TestClient, session: Session, level: str
+):
+    assert only_line(client, session, topic="food", action_level=level)["section"] == "food"
+
+
+@pytest.mark.parametrize("topic", Topic)
+def test_every_topic_has_a_section(topic: Topic):
+    assert topic in SECTION_OF_TOPIC
+
+
+@pytest.mark.parametrize("option", Option)
+def test_every_option_has_a_condition_to_show(option: Option):
+    assert CONDITION_OF_OPTION[option].endswith(":")
+
+
+def test_line_for_some_patients_carries_its_condition(client: TestClient, session: Session):
+    assert only_line(client, session, option="stitches")["condition"] == "If you have stitches:"
+
+
+def test_line_for_every_patient_has_no_condition(client: TestClient, session: Session):
+    assert only_line(client, session)["condition"] is None
+
+
+# Who made it
+
+
+def test_credits_are_the_quoted_sources_credits_each_once(client: TestClient, session: Session):
+    guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
+    sources = GALLBLADDER_GUIDE["sources"]
+    assert sorted(guide["credits"]) == sorted(source["credit"] for source in sources.values())
+
+
+def test_source_that_no_line_quotes_is_not_credited(client: TestClient, session: Session):
+    content = GALLBLADDER_GUIDE | {"lines": [{"topic": "other", "text": "Rest today."}]}
+    assert open_link(client, session, demo_guide(session, content))["credits"] == []
+
+
+def test_publisher_is_not_named_unless_the_credit_names_it(client: TestClient, session: Session):
+    guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
+    assert "NHS" not in json.dumps([guide["lines"], guide["credits"]])
+
+
+def test_approved_guide_names_who_signed_it(client: TestClient, session: Session):
+    version = approved_guide(session, GALLBLADDER_GUIDE)
+    guide = open_link(client, session, version)
+    assert (guide["signedByName"], guide["signedByRole"]) == ("Dr. Ada Okafor", "Surgeon")
+    assert date.fromisoformat(guide["signedOn"]) == version.signed_at.date()
+
+
+def test_qr_code_is_an_image_of_the_patient_page_address(client: TestClient, session: Session):
+    version = demo_guide(session, GALLBLADDER_GUIDE)
+    guide = open_link(client, session, version)
+    assert guide["patientUrl"] == f"http://localhost:3000/h/{version.patient_slug}"
+    assert guide["qrCode"].startswith("data:image/png;base64,")

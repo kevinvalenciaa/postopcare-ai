@@ -10,9 +10,13 @@ from tempfile import TemporaryDirectory
 from typing import Iterator
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 
 from tests.fake_openai import running_fake_openai
+
+# e2e/patient-guide.spec.ts uses both paths.
+PUBLISH_PATH = "/test/patient-links"
+FAILING_LINK = "/api/patient-guides/api-failure"
 
 
 @contextmanager
@@ -35,6 +39,30 @@ def offline_app() -> Iterator[FastAPI]:
         yield app
 
 
+def add_browser_test_helpers(app: FastAPI) -> None:
+    """Let a browser test publish a guide, and open a link that makes the API fail."""
+    # Imported here because the app must load its test settings first.
+    from db.models import get_session
+    from tests.patient_links import approved_guide, demo_guide, withdraw
+
+    @app.post(PUBLISH_PATH)
+    def publish_guide(content: dict, approved: bool = False, withdrawn: bool = False) -> str:
+        publish = approved_guide if approved else demo_guide
+        with get_session() as session:
+            version = publish(session, content)
+            if withdrawn:
+                withdraw(session, version)
+            session.commit()
+            return f"/h/{version.patient_slug}"
+
+    @app.middleware("http")
+    async def fail_on_request(request: Request, call_next) -> Response:
+        if request.url.path == FAILING_LINK:
+            return Response(status_code=500)
+        return await call_next(request)
+
+
 if __name__ == "__main__":
     with offline_app() as app:
+        add_browser_test_helpers(app)
         uvicorn.run(app, port=8000)

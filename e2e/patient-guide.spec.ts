@@ -1,0 +1,440 @@
+import AxeBuilder from '@axe-core/playwright';
+import { APIRequestContext, expect, Page, test } from '@playwright/test';
+import { extractText, getDocumentProxy } from 'unpdf';
+import gallbladderGuide from '../src/backend/tests/fixtures/gallbladder_guide.json';
+
+// Both are added by src/backend/tests/offline_app.py.
+const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
+const LINK_THAT_FAILS = '/h/api-failure';
+
+const DEMO_BANNER = 'Demo. Not reviewed by a clinician. Not medical advice.';
+const NOT_LOADED =
+  'We can’t load your guide. Call the number on your printed copy. In an emergency, call 911.';
+const TODAY = new Date('2026-03-10T09:00:00');
+const TWO_DAYS_AGO = '2026-03-08';
+const SCREENS = ['', '#help', '#guide'];
+const TOPICS = [
+  'pain',
+  'medicines',
+  'nausea',
+  'bleeding',
+  'infection',
+  'clot_signs',
+  'food',
+  'activity',
+  'lifting',
+  'showering',
+  'wound_care',
+  'driving',
+  'work',
+  'follow_up',
+  'other',
+];
+const ACTION_LEVELS = ['call_911', 'call_clinic', 'normal', 'none'];
+
+interface Line {
+  topic: string;
+  text: string;
+  [field: string]: unknown;
+}
+
+type State = { approved?: boolean; withdrawn?: boolean };
+
+/** Publishes a guide and returns the path of its patient page. */
+async function publish(request: APIRequestContext, content: object = gallbladderGuide, state: State = {}) {
+  const response = await request.post(PUBLISH_URL, { data: content, params: { ...state } });
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as string;
+}
+
+function guideWith(...lines: Line[]) {
+  return { ...gallbladderGuide, lines };
+}
+
+/** A line for every topic at every action level: far more than two pages. */
+function longGuide() {
+  return guideWith(
+    ...TOPICS.flatMap((topic) =>
+      ACTION_LEVELS.map((action_level) => ({
+        topic,
+        action_level,
+        text: `Line about ${topic} with level ${action_level}. ${'More words. '.repeat(20)}End of ${topic} ${action_level}.`,
+      }))
+    )
+  );
+}
+
+function group(page: Page, title: string) {
+  return page.getByRole('heading', { name: title, exact: true }).locator('..');
+}
+
+async function pickSurgeryDate(page: Page, date: string) {
+  await page.getByLabel('When was your surgery?').fill(date);
+}
+
+/** The text of each printed page, without spaces, so line breaks on paper don't matter. */
+async function printedPages(page: Page) {
+  const pdf = await getDocumentProxy(new Uint8Array(await page.pdf()));
+  const { text } = await extractText(pdf);
+  // Inter draws both apostrophes with one glyph, so the PDF returns the other character.
+  return text.map((pageText) => withoutSpaces(pageText.replaceAll('ʼ', '’')));
+}
+
+function withoutSpaces(text: string) {
+  return text.replace(/\s/g, '');
+}
+
+test.describe('Today', () => {
+  test.beforeEach(({ page }) => page.clock.setFixedTime(TODAY));
+
+  test('opens first, with the first 24 hours until a date is picked', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    await expect(page.getByRole('heading', { name: 'First 24 hours' })).toBeVisible();
+    await expect(group(page, 'Do')).toContainText('Have someone stay with you');
+    await expect(group(page, 'Do')).not.toContainText('You may shower after 48 hours.');
+  });
+
+  test('sorts the lines of the current day', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await pickSurgeryDate(page, TWO_DAYS_AGO);
+
+    await expect(page.getByRole('heading', { name: '2 days after surgery' })).toBeVisible();
+    await expect(group(page, 'Do')).toContainText('You may shower after 48 hours.');
+    await expect(group(page, 'Do')).not.toContainText('Have someone stay with you');
+    await expect(group(page, 'Avoid')).toContainText('Don’t lift more than 10 lb for 2 weeks.');
+    await expect(group(page, 'Usually normal')).toContainText('more tired than normal');
+  });
+
+  test('keeps the surgery date after a reload', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await pickSurgeryDate(page, TWO_DAYS_AGO);
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: '2 days after surgery' })).toBeVisible();
+  });
+
+  test('calls day 0 the day of surgery', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await pickSurgeryDate(page, '2026-03-10');
+
+    await expect(page.getByRole('heading', { name: 'Day of surgery' })).toBeVisible();
+  });
+
+  test('shows the first 24 hours for a date after today', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await pickSurgeryDate(page, '2026-03-11');
+
+    await expect(page.getByRole('heading', { name: 'First 24 hours' })).toBeVisible();
+    await expect(page.getByText('This date is after today')).toBeVisible();
+  });
+
+  test('hides an empty group', async ({ page, request }) => {
+    await page.goto(await publish(request, guideWith({ topic: 'food', text: 'Eat small meals.' })));
+
+    await expect(group(page, 'Do')).toBeVisible();
+    await expect(group(page, 'Avoid')).toBeHidden();
+    await expect(group(page, 'Usually normal')).toBeHidden();
+  });
+
+  test('puts its condition in front of a line for some patients', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    await expect(group(page, 'Do')).toContainText(
+      'If you have stitches: Your stitches need to come out at a follow-up visit.'
+    );
+  });
+});
+
+test('Today moves to the next day on a page left open overnight', async ({ page, request }) => {
+  await page.clock.install({ time: new Date('2026-03-10T23:58:00') });
+  await page.goto(await publish(request));
+  await pickSurgeryDate(page, TWO_DAYS_AGO);
+  await page.clock.runFor('05:00');
+
+  await expect(page.getByRole('heading', { name: '3 days after surgery' })).toBeVisible();
+});
+
+test.describe('Get help', () => {
+  test('shows whom to call for what, and that nobody is alerted', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await page.getByRole('link', { name: 'Get help' }).click();
+
+    await expect(group(page, 'Call 911')).toContainText('chest pain or trouble breathing');
+    await expect(group(page, 'Call us today')).toContainText('fever over 101°F');
+    await expect(group(page, 'Call us today')).toContainText('555-0100');
+    await expect(group(page, 'Call us today')).toContainText('555-0199');
+    await expect(group(page, 'Usually normal')).toContainText('more tired than normal');
+    await expect(page.getByText('This page doesn’t alert your clinic.')).toBeVisible();
+  });
+
+  test('is in view at the end of the full guide', async ({ page, request }) => {
+    await page.goto(`${await publish(request, longGuide())}#guide-who`);
+
+    await expect(page.getByRole('heading', { name: 'Who made this' })).toBeInViewport();
+    await expect(page.getByRole('link', { name: 'Get help' })).toBeInViewport();
+  });
+
+  test('works with the network off after one load', async ({ page, context, request }) => {
+    await page.goto(await publish(request));
+    await context.setOffline(true);
+
+    await page.getByRole('link', { name: 'Get help' }).click();
+    await expect(group(page, 'Call 911')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'First 24 hours' })).toBeVisible();
+    await page.getByRole('link', { name: 'Full guide' }).click();
+    await page.getByRole('link', { name: 'Get help' }).click();
+    await expect(group(page, 'Call us today')).toContainText('555-0100');
+  });
+
+  test('works without scripts', async ({ browser, request }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(await publish(request));
+
+    await page.getByRole('link', { name: 'Get help' }).click();
+
+    await expect(group(page, 'Call 911')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'First 24 hours' })).toBeHidden();
+    await context.close();
+  });
+
+  test('does not dial in a demo', async ({ page, request }) => {
+    await page.goto(`${await publish(request)}#help`);
+
+    await expect(page.getByRole('button', { name: 'Call 911' })).toBeVisible();
+    await expect(page.getByText('Call buttons don’t dial in this demo.')).toBeVisible();
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  });
+
+  test('dials from an approved guide', async ({ page, request }) => {
+    const content = { ...gallbladderGuide, after_hours_phone: '(555) 555-0199 ext. 12' };
+    await page.goto(`${await publish(request, content, { approved: true })}#help`);
+
+    const linkTo = (name: string) => page.getByRole('link', { name });
+    await expect(linkTo('Call 911')).toHaveAttribute('href', 'tel:911');
+    await expect(linkTo('Daytime')).toHaveAttribute('href', 'tel:5550100');
+    await expect(linkTo('After hours')).toHaveAttribute('href', 'tel:5555550199,12');
+  });
+});
+
+test.describe('Full guide', () => {
+  test('has every line open', async ({ page, request }) => {
+    const content = longGuide();
+    await page.goto(`${await publish(request, content)}#guide`);
+
+    for (const { text } of content.lines) {
+      await expect(page.locator('#guide').getByText(text)).toBeVisible();
+    }
+  });
+
+  test('keeps every warning in one section', async ({ page, request }) => {
+    const warnings = longGuide().lines.filter((line) => /call_/.test(String(line.action_level)));
+    await page.goto(`${await publish(request, longGuide())}#guide`);
+
+    await expect(group(page, 'Warning signs').getByRole('listitem')).toHaveCount(warnings.length);
+  });
+
+  test('jumps to a section and stays on the full guide', async ({ page, request }) => {
+    await page.goto(`${await publish(request)}#guide`);
+    await page.getByRole('link', { name: 'Follow-up' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Follow-up' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Full guide' })).toBeVisible();
+  });
+
+  test('ends with who signed it, the version and the credits', async ({ page, request }) => {
+    await page.goto(`${await publish(request, gallbladderGuide, { approved: true })}#guide`);
+
+    const whoMadeThis = group(page, 'Who made this');
+    await expect(whoMadeThis).toContainText('Approved by Dr. Ada Okafor (Surgeon) on');
+    await expect(whoMadeThis).toContainText('Version 1.');
+    for (const { credit } of Object.values(gallbladderGuide.sources)) {
+      await expect(whoMadeThis).toContainText(credit);
+    }
+  });
+});
+
+test.describe('Print', () => {
+  for (const screen of SCREENS) {
+    test(`holds the whole guide when opened from ${screen || '#today'}`, async ({
+      page,
+      request,
+    }) => {
+      const path = await publish(request);
+      await page.goto(path + screen);
+
+      const [first, second, ...others] = await printedPages(page);
+
+      expect(others).toEqual([]);
+      for (const text of [
+        DEMO_BANNER,
+        'Get help',
+        'Call 911 for chest pain or trouble breathing.',
+        'Call us if a cut is bleeding.',
+        'Daytime: 555-0100',
+        'After hours: 555-0199',
+        'First week',
+        'Keep the cuts dry for 2 days. (Day of surgery to 2 days after surgery)',
+        'Don’t lift more than 10 lb for 2 weeks.',
+      ]) {
+        expect(first).toContain(withoutSpaces(text));
+      }
+      for (const text of [
+        DEMO_BANNER,
+        'Pain and medicines',
+        'Wound care',
+        'Activity',
+        'Food and nausea',
+        'Follow-up',
+        'Who made this',
+        'Version 1.',
+        path,
+      ]) {
+        expect(second).toContain(withoutSpaces(text));
+      }
+      for (const { credit } of Object.values(gallbladderGuide.sources)) {
+        expect(second).toContain(withoutSpaces(credit));
+      }
+      for (const { text } of gallbladderGuide.lines) {
+        expect(first + second).toContain(withoutSpaces(text));
+      }
+    });
+  }
+
+  test('runs past two pages rather than cut a long guide', async ({ page, request }) => {
+    const content = longGuide();
+    await page.goto(await publish(request, content));
+
+    const pages = await printedPages(page);
+
+    expect(pages.length).toBeGreaterThan(2);
+    const [banner, pageNumber] = [withoutSpaces(DEMO_BANNER), /Page\d+of\d+/];
+    for (const printed of pages) expect(printed).toContain(banner);
+    // A line can start on one page and end on the next.
+    const guide = pages.map((text) => text.replace(banner, '').replace(pageNumber, '')).join('');
+    for (const { text } of content.lines) expect(guide).toContain(withoutSpaces(text));
+  });
+
+  test('has no demo banner on an approved guide', async ({ page, request }) => {
+    await page.goto(await publish(request, gallbladderGuide, { approved: true }));
+
+    expect((await printedPages(page)).join('')).not.toContain('Demo.');
+  });
+
+  test('includes the QR code, already loaded before printing', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    const qrCode = page.getByAltText('QR code for this guide');
+
+    expect(await qrCode.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await page.emulateMedia({ media: 'print' });
+    await expect(qrCode).toBeVisible();
+  });
+});
+
+test.describe('Withdrawn guide', () => {
+  test('says to call and shows none of its content', async ({ page, request }) => {
+    await page.goto(await publish(request, gallbladderGuide, { withdrawn: true }));
+
+    await expect(page.getByText('Your clinic has changed this guide. Call 555-0100.')).toBeVisible();
+    const html = await page.content();
+    for (const { text } of gallbladderGuide.lines) expect(html).not.toContain(text);
+    expect(html).not.toContain(gallbladderGuide.operation_name);
+  });
+
+  test('keeps the demo banner on screen and paper, and does not dial', async ({
+    page,
+    request,
+  }) => {
+    await page.goto(await publish(request, gallbladderGuide, { withdrawn: true }));
+
+    await expect(page.getByText(DEMO_BANNER)).toBeVisible();
+    await expect(page.locator('a')).toHaveCount(0);
+    const [printed] = await printedPages(page);
+    expect(printed).toContain(withoutSpaces(DEMO_BANNER));
+    expect(printed).toContain('555-0100');
+  });
+
+  test('dials if a clinician had approved it', async ({ page, request }) => {
+    await page.goto(await publish(request, gallbladderGuide, { approved: true, withdrawn: true }));
+
+    await expect(page.getByRole('link', { name: '555-0100' })).toHaveAttribute('href', 'tel:5550100');
+    await expect(page.getByText(DEMO_BANNER)).toBeHidden();
+  });
+});
+
+for (const [reason, path] of [
+  ['an unknown link', '/h/no-such-link'],
+  ['an API failure', LINK_THAT_FAILS],
+]) {
+  test(`${reason} shows whom to call and no way to the clinician tool`, async ({ page }) => {
+    await page.goto(path);
+
+    await expect(page.getByRole('heading')).toHaveText(NOT_LOADED);
+    await expect(page.locator('a')).toHaveCount(0);
+    expect(`${await page.title()} ${await page.innerText('body')}`).not.toMatch(/not found/i);
+  });
+}
+
+test('text that contains a script shows as plain text', async ({ page, request }) => {
+  const script = `<script>document.title = 'ran'</script><img src="x" onerror="document.title = 'ran'">`;
+  const content = { ...guideWith({ topic: 'food', text: script }), operation_name: script };
+  await page.goto(await publish(request, content));
+
+  await expect(group(page, 'Do')).toContainText(script);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(script);
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+  await expect(page).not.toHaveTitle('ran');
+});
+
+test('every screen works by keyboard', async ({ page, request }) => {
+  await page.goto(await publish(request));
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Get help' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#help')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Back to today' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#today')).toBeFocused();
+  await page.getByRole('link', { name: 'Full guide' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#guide')).toBeFocused();
+  await page.getByRole('link', { name: 'Wound care' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#guide-wound')).toBeFocused();
+});
+
+test.describe('Accessibility', () => {
+  async function expectNoViolations(page: Page) {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(violations).toEqual([]);
+  }
+
+  for (const [device, viewport] of Object.entries({
+    phone: { width: 390, height: 844 },
+    desktop: { width: 1280, height: 900 },
+  })) {
+    for (const screen of SCREENS) {
+      test(`${screen || '#today'} meets WCAG 2.1 AA on a ${device}`, async ({ page, request }) => {
+        await page.setViewportSize(viewport);
+        await page.goto((await publish(request)) + screen);
+        await expectNoViolations(page);
+      });
+    }
+
+    test(`the pages without a guide meet WCAG 2.1 AA on a ${device}`, async ({ page, request }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/h/no-such-link');
+      await expectNoViolations(page);
+      await page.goto(
+        await publish(request, gallbladderGuide, { approved: true, withdrawn: true })
+      );
+      await expectNoViolations(page);
+    });
+  }
+});
