@@ -1,0 +1,50 @@
+// What GET /api/patient-guides/{slug} returns. See src/backend/api/patient_guides.py.
+
+export type LineGroup = 'call_911' | 'call_clinic' | 'normal' | 'do' | 'avoid' | 'medicines';
+
+export type SectionId =
+  | 'warning_signs'
+  | 'medicines'
+  | 'wound'
+  | 'activity'
+  | 'food'
+  | 'follow_up'
+  | 'other';
+
+export interface GuideLine {
+  /** The approved wording. Show it exactly as it is. */
+  text: string;
+  /** Set when the line is for some patients only, such as "If you have stitches:". */
+  condition: string | null;
+  group: LineGroup;
+  section: SectionId;
+  /** Days after surgery. 0 is the day of surgery, and null means no limit. */
+  firstDay: number | null;
+  lastDay: number | null;
+}
+
+export interface ClinicPhones {
+  daytimePhone: string;
+  afterHoursPhone: string;
+}
+
+export interface OpenGuide extends ClinicPhones {
+  status: 'open';
+  isDemo: boolean;
+  operationName: string;
+  versionNumber: number;
+  lines: GuideLine[];
+  credits: string[];
+  signedByName: string;
+  signedByRole: string | null;
+  signedOn: string;
+  patientUrl: string;
+  qrCode: string;
+}
+
+export interface WithdrawnGuide extends ClinicPhones {
+  status: 'withdrawn';
+  isDemo: boolean;
+}
+
+export type PatientGuide = OpenGuide | WithdrawnGuide;
