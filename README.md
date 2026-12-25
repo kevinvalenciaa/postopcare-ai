@@ -89,6 +89,7 @@ The variables you need:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | yes | Embeddings and section generation |
+| `OPENAI_MODEL` | no | Model that writes the text. Defaults to `gpt-6-luna` |
 | `PINECONE_API_KEY` | yes | Vector store auth |
 | `PINECONE_INDEX_NAME` | yes | Defaults to `postopcare-rag` |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
