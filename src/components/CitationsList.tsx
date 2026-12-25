@@ -24,6 +24,8 @@ function formatAmaCitation(citation: Citation): string {
 }
 
 export function CitationsList({ citations }: CitationsListProps) {
+  if (citations.length === 0) return null;
+
   return (
     <Card>
       <CardHeader className="pb-3">

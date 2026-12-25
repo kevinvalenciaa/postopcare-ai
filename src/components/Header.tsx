@@ -21,7 +21,7 @@ export function Header() {
                 </Badge>
               </div>
               <p className="text-sm text-gray-600">
-                Evidence-based post-operative patient instructions
+                Draft post-operative instructions for patients
               </p>
             </div>
           </div>

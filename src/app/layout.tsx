@@ -9,8 +9,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "PostopCare - AI-Powered Post-Operative Instructions",
-  description:
-    "Generate evidence-based, citation-backed patient handouts for post-operative care in seconds.",
+  description: "Draft post-operative instructions for patients with an AI model.",
   keywords: [
     "post-operative care",
     "patient instructions",
