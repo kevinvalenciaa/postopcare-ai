@@ -1,0 +1,667 @@
+"""Settling a draft's problems, changing its lines and approving it."""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+import pytest
+from fastapi.testclient import TestClient
+from httpx import Response
+from sqlalchemy import select
+
+from core.checks import Kind
+from core.licences import Licence, RewordingNotAllowed, credit_for_line
+from core.review.decisions import suggestion_key
+from db.guides import publish_demo
+from db.models import (
+    Choice,
+    Guide,
+    GuideVersion,
+    Origin,
+    Statement,
+    VersionState,
+    get_session,
+)
+from ingestion.source_importer import load_packets
+from tests.fake_openai import FakeModel
+from tests.patient_links import draft_guide
+
+BLEEDING_LINE = "Call us right away if there is bleeding around your cuts."
+PHONES = {"daytime_phone": "555-0100", "after_hours_phone": "555-0199"}
+
+
+class ReviewScreen:
+    """A guide open in one browser tab. It sends the revision it last saw, as the page does."""
+
+    def __init__(self, client: TestClient, public_id: str) -> None:
+        self.client, self.address = client, f"/api/guides/{public_id}"
+        self.reload()
+
+    def reload(self) -> None:
+        self.shown = self.client.get(f"{self.address}/review").json()
+
+    def send(self, method: str, path: str, body: Optional[dict] = None) -> Response:
+        response = self.client.request(
+            method,
+            f"{self.address}{path}",
+            json=body,
+            headers={"If-Match": self.shown.get("revision", "")},
+        )
+        if response.is_success:
+            self.shown = response.json()
+        return response
+
+    def settle(self, method: str, path: str, body: Optional[dict] = None) -> None:
+        response = self.send(method, path, body)
+        assert response.status_code == 200, response.text
+
+    def line(self, text: str) -> dict[str, Any]:
+        return next(line for line in self.shown["lines"] if line["text"] == text)
+
+    @property
+    def texts(self) -> list[str]:
+        return [line["text"] for line in self.shown["lines"]]
+
+    def problem(self, kind: Kind) -> dict[str, Any]:
+        return next(problem for problem in self.shown["problems"] if problem["kind"] == kind)
+
+    def kinds(self) -> list[str]:
+        return [problem["kind"] for problem in self.shown["problems"]]
+
+    def suggestion(self, text: str) -> dict[str, Any]:
+        return next(each for each in self.shown["suggestions"] if each["text"] == text)
+
+    def reword(self, old: str, new: str, **fields: Any) -> Response:
+        line = self.line(old)
+        changed = {key: line[key] for key in ("id", "topic", "actionLevel")} | {"text": new}
+        return self.send("PUT", "/lines", {"lines": [changed | fields]})
+
+    def write(self, text: str, topic: str = "other", action_level: str = "none") -> Response:
+        return self.send("POST", "/lines", written(text, topic, action_level))
+
+    def delete(self, text: str) -> None:
+        self.settle("DELETE", f"/lines/{self.line(text)['id']}")
+
+    def keep(self, kind: Kind) -> Response:
+        return self.send("POST", "/problems/keep", {"key": self.problem(kind)["key"]})
+
+    def approve(self, **choices: bool) -> Response:
+        return self.send("POST", "/approval", choices)
+
+
+def written(text: str, topic: str = "other", action_level: str = "none") -> dict[str, str]:
+    return {"text": text, "topic": topic, "actionLevel": action_level}
+
+
+def stored_version(screen: ReviewScreen) -> GuideVersion:
+    """The latest version as the database has it. Its session stays open for its lines."""
+    public_id = screen.address.rsplit("/", 1)[1]
+    versions = select(GuideVersion).join(Guide).where(Guide.public_id == public_id)
+    return get_session().scalars(versions.order_by(GuideVersion.number.desc())).first()
+
+
+def stored_line(screen: ReviewScreen, text: str) -> Statement:
+    return next(line for line in stored_version(screen).statements if line.text == text)
+
+
+@pytest.fixture
+def sample(client: TestClient) -> ReviewScreen:
+    return ReviewScreen(client, client.post("/api/guides/sample").json()["id"])
+
+
+@pytest.fixture
+def settled(sample: ReviewScreen) -> ReviewScreen:
+    """The sample with its four problems settled."""
+    sample.settle("POST", "/suggestions/add", {"key": sample.suggestion(BLEEDING_LINE)["key"]})
+    sample.reword("You may shower after 24 hours.", "You may shower after 2 days.")
+    sample.reword("No heavy lifting.", "Don’t lift more than 10 lb for 2 weeks.")
+    sample.keep(Kind.no_source)
+    assert sample.shown["problems"] == []
+    return sample
+
+
+@pytest.fixture
+def approved(settled: ReviewScreen) -> ReviewScreen:
+    assert settled.approve().status_code == 200
+    return settled
+
+
+def open_draft(client: TestClient, *lines: dict[str, Any], **fields: Any) -> ReviewScreen:
+    """A draft of a surgery without published sources, written straight to the database."""
+    content = {"operation_name": "Tonsil removal", "lines": list(lines), **PHONES, **fields}
+    with get_session() as session:
+        draft = draft_guide(session, content)
+        session.commit()
+        return ReviewScreen(client, draft.guide.public_id)
+
+
+# Each way to settle a problem
+
+
+def test_missing_warning_sign_is_settled_with_the_suggested_line(sample: ReviewScreen):
+    [key] = sample.problem(Kind.missing)["suggestionKeys"]
+    sample.settle("POST", "/suggestions/add", {"key": key})
+    assert BLEEDING_LINE in sample.texts and Kind.missing not in sample.kinds()
+
+
+def test_missing_warning_sign_is_settled_with_a_written_line(sample: ReviewScreen):
+    sample.write("Call us if your cuts bleed through the bandage.", "bleeding", "call_clinic")
+    assert Kind.missing not in sample.kinds()
+
+
+def test_missing_phone_number_is_settled_by_typing_it(client: TestClient):
+    screen = open_draft(client, after_hours_phone=None)
+    phones = {"daytimePhone": "555-0100", "afterHoursPhone": "555-0111"}
+    screen.settle("PUT", "/phones", phones)
+    assert screen.shown["afterHoursPhone"] == "555-0111"
+    assert "phone_numbers" not in [problem["missing"] for problem in screen.shown["problems"]]
+
+
+def test_vague_limit_is_settled_with_numbers(sample: ReviewScreen):
+    [line] = sample.problem(Kind.vague)["fillIn"]["lines"]
+    assert line["parts"] == [
+        "Don’t lift more than ",
+        {"asksFor": "pounds"},
+        " for ",
+        {"asksFor": "time"},
+        ".",
+    ]
+    sample.reword("No heavy lifting.", "Don’t lift more than 10 lb for 2 weeks.")
+    assert Kind.vague not in sample.kinds()
+
+
+def test_contradiction_is_settled_by_one_answer_in_both_lines(sample: ReviewScreen):
+    fill_in = sample.problem(Kind.contradiction)["fillIn"]
+    assert fill_in["choices"] == ["24 hours", "2 days"]
+    lines = {line["id"]: line for line in sample.shown["lines"]}
+    changed = [
+        written("".join(part if isinstance(part, str) else "48 hours" for part in line["parts"]))
+        | {"id": line["lineId"], "topic": lines[line["lineId"]]["topic"]}
+        for line in fill_in["lines"]
+    ]
+    sample.settle("PUT", "/lines", {"lines": changed})
+    assert "You may shower after 48 hours." in sample.texts
+    assert "Keep the cuts dry for 48 hours." in sample.texts
+    assert Kind.contradiction not in sample.kinds()
+
+
+def test_blank_is_settled_by_filling_it_in(client: TestClient):
+    screen = open_draft(client, {"topic": "follow_up", "text": "See Dr. ____ in 2 weeks."})
+    screen.reword("See Dr. ____ in 2 weeks.", "See Dr. Okafor in 2 weeks.")
+    assert Kind.blank not in screen.kinds()
+
+
+def test_blank_is_settled_by_deleting_the_line(client: TestClient):
+    screen = open_draft(client, {"topic": "follow_up", "text": "See Dr. ____ in 2 weeks."})
+    screen.delete("See Dr. ____ in 2 weeks.")
+    assert Kind.blank not in screen.kinds()
+
+
+@pytest.mark.parametrize(
+    ("kind", "choice"),
+    [
+        (Kind.missing, Choice.not_needed),
+        (Kind.contradiction, Choice.both_right),
+        (Kind.vague, Choice.as_it_is),
+        (Kind.no_source, Choice.own_rule),
+    ],
+)
+def test_problem_can_be_kept(sample: ReviewScreen, kind: Kind, choice: Choice):
+    problem = sample.problem(kind)
+    assert problem["keepAs"] == choice
+    assert sample.keep(kind).status_code == 200
+    assert kind not in sample.kinds()
+    [decision] = sample.shown["decisions"]
+    assert (decision["choice"], decision["about"]) == (choice, problem["message"])
+
+
+QUOTED_ONLY = {
+    "sources": {
+        "page": {
+            "publisher": "AHRQ",
+            "title": "Lifting",
+            "url": "https://www.ahrq.gov/lifting",
+            "licence": Licence.ahrq,
+            "credit": "AHRQ",
+            "text": "Do not lift over 10 pounds for 2 weeks.",
+        }
+    }
+}
+REWORDED = {
+    "topic": "lifting",
+    "text": "Don’t lift more than 10 pounds for 2 weeks.",
+    "origin": Origin.source,
+    "source": "page",
+    "quote": "Do not lift over 10 pounds for 2 weeks.",
+}
+
+
+@pytest.mark.parametrize(
+    ("line", "fields", "kind"),
+    [
+        ({"topic": "other", "text": "Ask Dr. ____ about it."}, {}, Kind.blank),
+        ({"topic": "other", "text": "Rest."}, {"daytime_phone": None}, Kind.missing),
+        (REWORDED, QUOTED_ONLY, Kind.source_rights),
+        (REWORDED | {"quote": "Lift less than 10 pounds."}, QUOTED_ONLY, Kind.quote),
+    ],
+    ids=["blank", "phone number", "wording the terms forbid", "quote not on the page"],
+)
+def test_problem_only_a_change_can_settle(
+    client: TestClient, line: dict[str, Any], fields: dict[str, Any], kind: Kind
+):
+    screen = open_draft(client, line, **fields)
+    fixed = [problem for problem in screen.shown["problems"] if problem["keepAs"] is None]
+    assert [problem["kind"] for problem in fixed] == [kind]
+    refused = screen.send("POST", "/problems/keep", {"key": fixed[0]["key"]})
+    assert refused.status_code == 409
+
+
+def test_deleting_the_only_line_on_a_topic_raises_a_new_problem(sample: ReviewScreen):
+    sample.delete("Avoid stairs for 2 days.")
+    assert "No line is about how active to be." in [
+        problem["message"] for problem in sample.shown["problems"]
+    ]
+
+
+def test_settled_problem_stays_settled_after_another_change(sample: ReviewScreen):
+    sample.keep(Kind.vague)
+    sample.write("Walk a little every day.", "activity")
+    assert Kind.vague not in sample.kinds()
+
+
+def test_decision_on_a_problem_that_is_gone_is_not_listed(sample: ReviewScreen):
+    sample.keep(Kind.vague)
+    sample.delete("No heavy lifting.")
+    assert sample.shown["decisions"] == []
+
+
+# Changes to lines
+
+
+def test_reworded_line_is_the_clinicians_own(settled: ReviewScreen):
+    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
+    line = stored_line(settled, "Call us at once if your cuts bleed.")
+    assert (line.origin, line.source, line.quote) == (Origin.clinician, None, None)
+
+
+def test_line_moved_to_another_topic_keeps_its_source(settled: ReviewScreen):
+    settled.reword(BLEEDING_LINE, BLEEDING_LINE, topic="wound_care")
+    line = stored_line(settled, BLEEDING_LINE)
+    assert line.origin is Origin.source and line.source is not None and line.quote
+
+
+def test_first_wording_brings_the_source_back(sample: ReviewScreen):
+    sample.reword("No heavy lifting.", "Don’t lift.")
+    sample.reword("Don’t lift.", "No heavy lifting.")
+    line = stored_line(sample, "No heavy lifting.")
+    assert line.origin is Origin.clinic and line.source is not None
+    assert sample.shown["edits"] == []
+
+
+def test_days_come_from_the_new_words(sample: ReviewScreen):
+    sample.reword("No heavy lifting.", "Don’t lift more than 10 lb for 2 weeks.")
+    line = sample.line("Don’t lift more than 10 lb for 2 weeks.")
+    assert (line["firstDay"], line["lastDay"]) == (0, 13)
+
+
+def test_new_line_goes_last(sample: ReviewScreen):
+    sample.write("Walk a little every day.", "activity")
+    assert sample.texts[-1] == "Walk a little every day."
+
+
+def test_line_changed_twice_keeps_its_first_wording(sample: ReviewScreen):
+    sample.reword("No heavy lifting.", "Don’t lift more than 10 lb for 2 weeks.")
+    sample.reword("Don’t lift more than 10 lb for 2 weeks.", "Don’t lift for 2 weeks.")
+    [edit] = sample.shown["edits"]
+    assert edit["before"]["text"] == "No heavy lifting."
+    assert edit["after"]["text"] == "Don’t lift for 2 weeks."
+
+
+def test_deleted_line_is_listed_with_its_wording(sample: ReviewScreen):
+    sample.delete("No heavy lifting.")
+    [edit] = sample.shown["edits"]
+    assert (edit["before"]["text"], edit["after"]) == ("No heavy lifting.", None)
+
+
+def test_line_added_and_deleted_leaves_no_trace(sample: ReviewScreen):
+    sample.write("Walk a little every day.", "activity")
+    sample.delete("Walk a little every day.")
+    assert sample.shown["edits"] == []
+
+
+@pytest.mark.parametrize("change", ["reword", "delete", "add"])
+def test_undo_puts_the_guide_back(sample: ReviewScreen, change: str):
+    before = [{**line, "id": None} for line in sample.shown["lines"]]
+    {
+        "reword": lambda: sample.reword("No heavy lifting.", "Rest.", topic="other"),
+        "delete": lambda: sample.delete("No heavy lifting."),
+        "add": lambda: sample.write("Walk a little every day."),
+    }[change]()
+    sample.settle("DELETE", f"/edits/{sample.shown['edits'][0]['id']}")
+    assert [{**line, "id": None} for line in sample.shown["lines"]] == before
+    assert sample.shown["edits"] == []
+
+
+def test_undone_line_has_its_source_again(sample: ReviewScreen):
+    sample.reword("No heavy lifting.", "Rest.")
+    sample.settle("DELETE", f"/edits/{sample.shown['edits'][0]['id']}")
+    assert stored_line(sample, "No heavy lifting.").source.title == "The sheet you pasted"
+
+
+def test_undoing_a_decision_opens_the_problem_again(sample: ReviewScreen):
+    sample.keep(Kind.vague)
+    sample.settle("DELETE", f"/decisions/{sample.shown['decisions'][0]['id']}")
+    assert Kind.vague in sample.kinds()
+
+
+@pytest.mark.parametrize("text", ["", "   ", "10 – 14"])
+def test_line_without_words_is_refused(sample: ReviewScreen, text: str):
+    assert sample.write(text).status_code == 422
+
+
+# Details that may be about a patient
+
+
+def test_typed_date_is_shown_before_anything_is_saved(sample: ReviewScreen):
+    refused = sample.write("Come back on March 3, 2027.", "follow_up")
+    assert refused.status_code == 409
+    [detail] = refused.json()["patientDetails"]
+    assert detail["text"] == "March 3, 2027"
+    sample.reload()
+    assert "Come back on March 3, 2027." not in sample.texts
+
+
+def test_confirmed_detail_is_saved(sample: ReviewScreen):
+    text = "Come back on March 3, 2027."
+    found = sample.write(text, "follow_up").json()["patientDetails"]
+    sample.settle("POST", "/lines", written(text, "follow_up") | {"confirmedDetails": found})
+    assert text in sample.texts
+
+
+def test_detail_the_line_already_had_is_not_asked_about_again(client: TestClient):
+    text = "This sheet was revised March 2026."
+    screen = open_draft(client, {"topic": "other", "text": text})
+    assert screen.reword(text, text, topic="pain").status_code == 200
+
+
+# Suggested lines
+
+
+def test_nothing_is_added_by_default(sample: ReviewScreen):
+    assert {each["answer"] for each in sample.shown["suggestions"]} == {"unanswered"}
+
+
+def test_added_line_stays_in_the_section(sample: ReviewScreen):
+    sample.settle("POST", "/suggestions/add", {"key": sample.suggestion(BLEEDING_LINE)["key"]})
+    suggestion = sample.suggestion(BLEEDING_LINE)
+    assert suggestion["answer"] == "added"
+    assert suggestion["lineId"] == sample.line(BLEEDING_LINE)["id"]
+
+
+def test_added_line_quotes_the_whole_passage(sample: ReviewScreen):
+    suggestion = sample.suggestion(BLEEDING_LINE)
+    sample.settle("POST", "/suggestions/add", {"key": suggestion["key"]})
+    line = stored_line(sample, BLEEDING_LINE)
+    assert (line.origin, line.quote) == (Origin.source, suggestion["passage"]["text"])
+    assert line.source.url == suggestion["passage"]["link"]
+
+
+def test_every_suggested_line_can_be_added(sample: ReviewScreen):
+    for key in [each["key"] for each in sample.shown["suggestions"]]:
+        if key in [each["key"] for each in sample.shown["suggestions"]]:
+            sample.settle("POST", "/suggestions/add", {"key": key})
+    assert {each["answer"] for each in sample.shown["suggestions"]} == {"added"}
+    assert sample.kinds().count(Kind.quote) == sample.kinds().count(Kind.source_rights) == 0
+
+
+def test_skipped_line_stays_out_and_can_come_back(sample: ReviewScreen):
+    key = sample.suggestion(BLEEDING_LINE)["key"]
+    sample.settle("POST", "/suggestions/skip", {"key": key})
+    assert sample.suggestion(BLEEDING_LINE)["answer"] == "skipped"
+    assert BLEEDING_LINE not in sample.texts
+    sample.settle("POST", "/suggestions/add", {"key": key})
+    assert sample.shown["decisions"] == []
+
+
+def test_line_that_another_one_covers_is_no_longer_offered(sample: ReviewScreen):
+    sample.write("Call us if you have bleeding around your cuts.", "bleeding", "call_clinic")
+    assert BLEEDING_LINE not in [each["text"] for each in sample.shown["suggestions"]]
+
+
+def test_draft_older_than_a_source_gets_its_own_copy(sample: ReviewScreen):
+    suggestion = sample.suggestion(BLEEDING_LINE)
+    page = suggestion["passage"]["link"]
+    with get_session() as session:
+        draft = session.get_one(GuideVersion, stored_version(sample).id)
+        draft.sources = [each for each in draft.sources if each.url != page]
+        session.commit()
+    sample.settle("POST", "/suggestions/add", {"key": suggestion["key"]})
+    assert stored_line(sample, BLEEDING_LINE).source.url == page
+
+
+def test_surgery_without_a_published_source_has_no_suggestions(client: TestClient):
+    assert open_draft(client, {"topic": "other", "text": "Rest."}).shown["suggestions"] == []
+
+
+@pytest.mark.parametrize("packet", load_packets().values(), ids=lambda packet: packet.name)
+def test_no_two_suggested_lines_share_a_key(packet):
+    keys = [suggestion_key(line) for line in packet.suggested_lines]
+    assert len(keys) == len(set(keys))
+
+
+# Approval
+
+
+def test_settled_guide_opens_its_patient_page(settled: ReviewScreen, client: TestClient):
+    settled.settle("POST", "/approval", {})
+    assert settled.shown["status"] == "published"
+    slug = settled.shown["patientPath"].removeprefix("/h/")
+    patient_guide = client.get(f"/api/patient-guides/{slug}").json()
+    assert [line["text"] for line in patient_guide["lines"]] == settled.texts
+
+
+def test_approval_is_signed_as_a_demo(approved: ReviewScreen):
+    version = stored_version(approved)
+    assert version.state is VersionState.demo and version.approver_id is None
+    assert approved.shown["signedByName"] == "Demo reviewer"
+
+
+def test_open_problem_refuses_approval(settled: ReviewScreen):
+    settled.write("Ask Dr. ____ about your medicines.", "medicines")
+    refused = settled.approve()
+    assert refused.status_code == 409
+    assert [problem["kind"] for problem in refused.json()["review"]["problems"]] == [Kind.blank]
+    assert stored_version(settled).state is VersionState.draft
+
+
+def test_missing_phone_number_refuses_approval(settled: ReviewScreen):
+    settled.settle("PUT", "/phones", {"daytimePhone": "", "afterHoursPhone": "555-0199"})
+    assert settled.approve().status_code == 409
+    assert stored_version(settled).state is VersionState.draft
+
+
+def test_outdated_page_cannot_approve(settled: ReviewScreen, client: TestClient):
+    other_tab = ReviewScreen(client, settled.address.rsplit("/", 1)[1])
+    other_tab.write("Walk a little every day.", "activity")
+    refused = settled.approve()
+    assert refused.status_code == 412
+    assert refused.json()["review"] == other_tab.shown
+    assert stored_version(settled).state is VersionState.draft
+
+
+def test_change_without_a_revision_is_refused(sample: ReviewScreen, client: TestClient):
+    assert client.post(f"{sample.address}/approval", json={}).status_code == 422
+
+
+def test_outdated_page_cannot_change_a_line(sample: ReviewScreen, client: TestClient):
+    other_tab = ReviewScreen(client, sample.address.rsplit("/", 1)[1])
+    other_tab.write("Walk a little every day.", "activity")
+    assert sample.reword("No heavy lifting.", "Rest.").status_code == 412
+
+
+def test_published_changes_list_what_was_done(approved: ReviewScreen):
+    assert len(approved.shown["edits"]) == 3
+    assert [decision["choice"] for decision in approved.shown["decisions"]] == [Choice.own_rule]
+
+
+def test_decision_that_settles_nothing_is_not_published(sample: ReviewScreen):
+    sample.keep(Kind.vague)
+    sample.reword("No heavy lifting.", "Don’t lift more than 10 lb for 2 weeks.")
+    for kind in (Kind.missing, Kind.contradiction, Kind.no_source):
+        sample.keep(kind)
+    sample.settle("POST", "/approval", {})
+    assert Choice.as_it_is not in [each["choice"] for each in sample.shown["decisions"]]
+
+
+def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
+    """Each request that could change a version, naming rows it really has."""
+    version = stored_version(screen)
+    line, edit, decision = version.statements[0], version.edits[0], version.decisions[0]
+    changed = written(line.text, line.topic, line.action_level) | {"id": line.id}
+    suggestion = {"key": "suggestion:any"}
+    return [
+        ("PUT", "/phones", {"daytimePhone": "1", "afterHoursPhone": "2"}),
+        ("POST", "/lines", written("Rest.")),
+        ("PUT", "/lines", {"lines": [changed | {"text": "Rest."}]}),
+        ("DELETE", f"/lines/{line.id}", None),
+        ("POST", "/problems/keep", {"key": decision.key}),
+        ("POST", "/suggestions/add", suggestion),
+        ("POST", "/suggestions/skip", suggestion),
+        ("DELETE", f"/edits/{edit.id}", None),
+        ("DELETE", f"/decisions/{decision.id}", None),
+        ("POST", "/approval", {"closeOlderLinks": True}),
+    ]
+
+
+def test_no_endpoint_changes_a_published_version(approved: ReviewScreen):
+    before = approved.shown
+    for method, path, body in every_change(approved):
+        refused = approved.send(method, path, body)
+        assert refused.status_code == 409, f"{method} {path}: {refused.text}"
+    approved.reload()
+    assert approved.shown == before
+
+
+def test_every_endpoint_that_changes_a_guide_is_tried_on_a_published_one(
+    approved: ReviewScreen, client: TestClient
+):
+    tried = {(method, path.rstrip("0123456789")) for method, path, _ in every_change(approved)}
+    paths = client.get("/openapi.json").json()["paths"]
+    prefix = "/api/guides/{public_id}"
+    offered = {
+        (method.upper(), path.removeprefix(prefix).split("{")[0])
+        for path, methods in paths.items()
+        for method in methods
+        if path.startswith(prefix) and method != "get"
+    }
+    assert offered - tried == {("POST", "/draft")}
+
+
+def test_nothing_creates_an_approved_version(approved: ReviewScreen):
+    approved.settle("POST", "/draft")
+    approved.write("Walk a little every day.", "activity")
+    approved.settle("POST", "/approval", {"closeOlderLinks": True})
+    with get_session() as session:
+        states = set(session.scalars(select(GuideVersion.state)))
+    assert VersionState.approved not in states
+
+
+def test_guide_a_source_forbids_is_not_published(client: TestClient):
+    """The checks catch this first. Publishing refuses it on its own, too."""
+    screen = open_draft(client, REWORDED, **QUOTED_ONLY)
+    with pytest.raises(RewordingNotAllowed), get_session() as session:
+        publish_demo(session, session.get_one(GuideVersion, stored_version(screen).id))
+
+
+def test_line_a_source_forbids_is_not_saved(client: TestClient):
+    screen = open_draft(client, REWORDED, **QUOTED_ONLY)
+    refused = screen.reword(REWORDED["text"], REWORDED["text"], topic="activity")
+    assert refused.status_code == 409 and "terms" in refused.json()["detail"]
+
+
+# Credits on the patient page
+
+
+def credits(client: TestClient, screen: ReviewScreen) -> list[str]:
+    slug = screen.shown["patientPath"].removeprefix("/h/")
+    return client.get(f"/api/patient-guides/{slug}").json()["credits"]
+
+
+def test_added_line_is_credited_to_patients(approved: ReviewScreen, client: TestClient):
+    line = stored_line(approved, BLEEDING_LINE)
+    credit = credit_for_line(line.source, line.text, line.quote)
+    assert str(credit) in credits(client, approved)
+
+
+def test_edited_line_no_longer_credits_its_source(settled: ReviewScreen, client: TestClient):
+    line = stored_line(settled, BLEEDING_LINE)
+    credit = credit_for_line(line.source, line.text, line.quote)
+    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
+    settled.settle("POST", "/approval", {})
+    assert str(credit) not in credits(client, settled)
+
+
+# A new version
+
+
+def test_changing_a_published_guide_starts_a_draft(approved: ReviewScreen):
+    texts = approved.texts
+    approved.settle("POST", "/draft")
+    assert (approved.shown["status"], approved.shown["versionNumber"]) == ("draft", 2)
+    assert approved.shown["openVersion"] == 1
+    assert (approved.texts, approved.shown["edits"]) == (texts, [])
+
+
+def test_new_draft_keeps_what_was_settled(approved: ReviewScreen):
+    approved.settle("POST", "/draft")
+    assert approved.shown["problems"] == []
+    assert [each["choice"] for each in approved.shown["decisions"]] == [Choice.own_rule]
+
+
+def test_starting_a_draft_twice_gives_the_same_one(approved: ReviewScreen):
+    approved.settle("POST", "/draft")
+    first = approved.shown
+    approved.settle("POST", "/draft")
+    assert approved.shown == first
+
+
+def approve_second_version(screen: ReviewScreen, **choices: bool) -> str:
+    """The path of the first version's patient page, after a second one is approved."""
+    path = screen.shown["patientPath"]
+    screen.settle("POST", "/draft")
+    screen.write("Walk a little every day.", "activity")
+    screen.settle("POST", "/approval", choices)
+    return path
+
+
+def link_status(client: TestClient, path: str) -> str:
+    return client.get(f"/api/patient-guides/{path.removeprefix('/h/')}").json()["status"]
+
+
+def test_older_link_stays_open_by_default(approved: ReviewScreen, client: TestClient):
+    assert link_status(client, approve_second_version(approved)) == "open"
+
+
+def test_older_link_closes_when_asked(approved: ReviewScreen, client: TestClient):
+    older = approve_second_version(approved, closeOlderLinks=True)
+    assert link_status(client, older) == "withdrawn"
+    assert link_status(client, approved.shown["patientPath"]) == "open"
+
+
+def test_unknown_guide_is_not_found(client: TestClient):
+    assert client.get("/api/guides/nothing-here/review").status_code == 404
+
+
+# A pasted sheet for a surgery with no published source
+
+
+def test_pasted_sheet_without_a_published_source_can_be_approved(
+    client: TestClient, fake_model: FakeModel
+):
+    pasted = {"surgery": "Tonsil removal", "sheet": "Drink plenty of water."}
+    phones = {"daytimePhone": "555-0100", "afterHoursPhone": "555-0199"}
+    screen = ReviewScreen(client, client.post("/api/guides", json=pasted | phones).json()["id"])
+    while screen.shown["problems"]:
+        key = screen.shown["problems"][0]["key"]
+        screen.settle("POST", "/problems/keep", {"key": key})
+    assert screen.approve().status_code == 200
