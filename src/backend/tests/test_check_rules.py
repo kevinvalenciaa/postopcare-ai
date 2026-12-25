@@ -1,0 +1,529 @@
+"""Each rule on one or two lines. The guides around them are left incomplete on purpose."""
+
+from typing import Any, Optional
+
+import pytest
+
+from core.checks import Kind, Need
+from core.checks.warning_signs import SIGNS
+from db.models import ActionLevel
+from tests.planted_faults import find_problems
+
+GALLBLADDER = "keyhole_gallbladder_removal"
+KNEE = "knee_replacement"
+SHOWER_AFTER_48_HOURS = "surgery-shower"
+NO_BATH_FOR_2_WEEKS = "keyhole-bath"
+WAIT_TO_DRIVE = "drive"  # 6 weeks after a total knee replacement, 3 after a partial one
+AHRQ_LIFTING = "ahrq-lifting"  # may not be reworded
+
+
+def line(text: str, **fields: Any) -> dict[str, Any]:
+    return {"topic": "other", "text": text, "origin": "clinician"} | fields
+
+
+def quoting(passage: str, text: str, **fields: Any) -> dict[str, Any]:
+    return {"topic": "other", "text": text, "passage": passage} | fields
+
+
+def kinds(*lines: dict[str, Any], packet: Optional[str] = None) -> list[Kind]:
+    """The kinds of problem on the lines, without what the guide lacks."""
+    return [problem.kind for problem in problems(*lines, packet=packet)]
+
+
+def problems(*lines: dict[str, Any], packet: Optional[str] = None):
+    guide = {
+        "packet": packet,
+        "daytime_phone": "555-0100",
+        "after_hours_phone": "555-0199",
+        "lines": list(lines),
+    }
+    return [problem for problem in find_problems(guide) if problem.missing is None]
+
+
+def missing(*lines: dict[str, Any], **phones: str) -> set[str]:
+    guide = {"packet": None, "daytime_phone": "1", "after_hours_phone": "1", "lines": list(lines)}
+    return {problem.key for problem in find_problems(guide | phones) if problem.missing}
+
+
+# Numbers have to match the source
+
+
+@pytest.mark.parametrize(
+    ("passage", "text"),
+    [
+        (SHOWER_AFTER_48_HOURS, "You can shower 2 days after surgery."),
+        (NO_BATH_FOR_2_WEEKS, "Don’t take a bath for the first 14 days after surgery."),
+        ("back-to-work", "You may be able to go back to work 7 to 14 days after surgery."),
+    ],
+)
+def test_same_time_in_another_unit_is_not_a_change(passage: str, text: str):
+    assert kinds(quoting(passage, text), packet=GALLBLADDER) == []
+
+
+@pytest.mark.parametrize(
+    ("packet", "passage", "text"),
+    [
+        (GALLBLADDER, SHOWER_AFTER_48_HOURS, "You can shower 24 hours after surgery."),
+        (GALLBLADDER, NO_BATH_FOR_2_WEEKS, "Don’t take a bath for the first week after surgery."),
+        (GALLBLADDER, SHOWER_AFTER_48_HOURS, "You can shower after surgery."),
+        (KNEE, WAIT_TO_DRIVE, "Wait up to 6 weeks to drive after a total knee replacement."),
+        (
+            KNEE,
+            WAIT_TO_DRIVE,
+            "Wait at least 3 weeks after a total knee replacement to drive, "
+            "or 6 weeks after a partial one.",
+        ),
+    ],
+    ids=["other number", "other unit", "no number", "opposite bound", "swapped"],
+)
+def test_changed_number_is_a_problem(packet: str, passage: str, text: str):
+    assert kinds(quoting(passage, text), packet=packet) == [Kind.changed_number]
+
+
+# So does every "do not"
+
+
+def test_dropped_dont_is_a_problem():
+    opposite = quoting(
+        NO_BATH_FOR_2_WEEKS, "You can take a bath in the first 2 weeks after surgery."
+    )
+    assert kinds(opposite, packet=GALLBLADDER) == [Kind.dropped_dont]
+
+
+def test_added_dont_is_a_problem():
+    added = quoting("keyhole-move", "Don’t move around much.")
+    assert Kind.dropped_dont in kinds(added, packet=GALLBLADDER)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Avoid baths for the first 2 weeks after surgery.",
+        "No baths for the first 2 weeks after surgery.",
+        "Wait 2 weeks after surgery before you take a bath.",
+    ],
+)
+def test_dont_in_other_words_is_kept(text: str):
+    assert kinds(quoting(NO_BATH_FOR_2_WEEKS, text), packet=GALLBLADDER) == []
+
+
+def test_one_dropped_dont_of_two_is_a_problem():
+    one_left = quoting(
+        "ahrq-sports",
+        "Any high-impact sports or activities where you could fall or get hit are off limits for "
+        "good (permanently). - Do play sports where you could get hit or fall, like football, "
+        "basketball, hockey, or soccer.",
+    )
+    assert kinds(one_left, packet=KNEE) == [Kind.dropped_dont]
+
+
+def test_unless_we_told_you_not_to_is_kept():
+    text = "You can shower 2 days after surgery, unless we told you not to."
+    assert kinds(quoting(SHOWER_AFTER_48_HOURS, text), packet=GALLBLADDER) == []
+
+
+def test_dropped_not_that_bans_nothing_is_a_problem():
+    turned_around = quoting("stitches-dissolve", "Some stitches dissolve and need to be removed.")
+    assert kinds(turned_around, packet=GALLBLADDER) == [Kind.dropped_dont]
+
+
+# Quotes, licences and medicines
+
+
+def test_quote_that_is_only_part_of_a_passage_is_a_problem():
+    cut = quoting("keyhole-smoke", "Don’t smoke.", quote="do not smoke")
+    assert kinds(cut, packet=GALLBLADDER) == [Kind.quote]
+
+
+def test_quote_from_no_passage_is_a_problem():
+    invented = quoting("keyhole-smoke", "Don’t smoke.", quote="do not smoke for a year")
+    assert kinds(invented, packet=GALLBLADDER) == [Kind.quote]
+
+
+def test_rewording_a_source_that_forbids_it_is_a_problem():
+    reworded = quoting(AHRQ_LIFTING, "Do NOT lift anything that makes you strain.")
+    found = problems(reworded, packet=GALLBLADDER)
+    assert (Kind.source_rights, (Need.exact_words,)) in [(p.kind, p.needs) for p in found]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Take ibuprofen to help with any pain.",
+        "Take 2 tablets to help with any pain.",
+        "Take your medicine every 6 hours to help with any pain.",
+    ],
+    ids=["name", "dose", "schedule"],
+)
+def test_medicine_in_reworded_text_is_a_problem(text: str):
+    assert Kind.medicine in kinds(quoting("keyhole-painkillers", text), packet=GALLBLADDER)
+
+
+def test_line_the_clinician_wrote_is_not_compared_with_a_source():
+    own = line("You may shower 24 hours after surgery.", topic="showering")
+    assert kinds(own, packet=GALLBLADDER) == []
+
+
+# The clinic's own lines
+
+
+def test_clinic_line_no_source_covers_is_a_problem():
+    herbal = line("Don’t take herbal tea for 3 days.", origin="clinic")
+    assert kinds(herbal, packet=GALLBLADDER) == [Kind.no_source]
+
+
+def test_clinic_line_with_another_limit_than_the_source_is_not_unsourced():
+    shower = line("You may shower after 24 hours.", topic="showering", origin="clinic")
+    assert kinds(shower, packet=GALLBLADDER) == []
+
+
+def test_body_part_alone_is_not_a_source():
+    binder = line("Wear an elastic belly binder.", origin="clinic")
+    assert kinds(binder, packet=GALLBLADDER) == [Kind.no_source]
+
+
+@pytest.mark.parametrize(
+    "text", ["See us 2 weeks after surgery.", "See Dr. Lee 2 weeks after surgery."]
+)
+def test_follow_up_visit_needs_no_source(text: str):
+    visit = line(text, topic="follow_up", origin="clinic")
+    assert kinds(visit, packet=GALLBLADDER) == []
+
+
+# Items stored with their list's introduction
+
+
+def test_ban_after_an_introduction_needs_an_end():
+    [problem] = problems(line("Do not: drive"))
+    assert (problem.kind, problem.needs) == (Kind.vague, (Need.end,))
+
+
+def test_ban_after_an_introduction_is_kept_from_its_source():
+    kept = quoting(NO_BATH_FOR_2_WEEKS, "Do not: take a bath for the first 2 weeks after surgery")
+    assert kinds(kept, packet=GALLBLADDER) == []
+
+
+def test_ban_after_an_introduction_that_its_source_lacks_is_a_problem():
+    added = quoting("keyhole-move", "Avoid: moving around")
+    assert Kind.dropped_dont in kinds(added, packet=GALLBLADDER)
+
+
+def test_ban_after_an_introduction_needs_a_source():
+    tea = line("Avoid: herbal tea", origin="clinic")
+    assert kinds(tea, packet=GALLBLADDER) == [Kind.no_source]
+
+
+def test_item_with_another_time_after_an_introduction_is_a_contradiction():
+    drive = line("You may drive 2 days after surgery.")
+    assert kinds(line("Avoid: driving for 1 week"), drive) == [Kind.contradiction]
+
+
+def test_heading_is_not_what_its_item_is_about():
+    assert "missing:activity" in missing(line("Activity restrictions: no driving for 1 week"))
+
+
+@pytest.mark.parametrize(
+    ("text", "level", "sign"),
+    [
+        ("Call 911 if you have: chest pain", "call_911", "chest_pain"),
+        ("Call us if your leg: is swollen", "call_clinic", "leg"),
+        ("Call us if your pain: gets worse", "call_clinic", "worse_pain"),
+    ],
+)
+def test_sign_after_an_introduction_is_covered(text: str, level: str, sign: str):
+    lacking = " ".join(missing(line(text, action_level=level)))
+    assert sign not in lacking
+
+
+# Blanks nobody filled in
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "See Dr. ____ on ____",
+        "Take ___ tablets",
+        "Your visit is on [date]",
+        "Do not drive for ___ days",
+        "No heavy lifting (nothing over ___ lb)",
+        "No stairs for [number of days]",
+    ],
+)
+def test_line_with_blanks_is_one_problem(text: str):
+    [problem] = problems(line(text, origin="clinic"), packet=GALLBLADDER)
+    assert (problem.kind, problem.needs) == (Kind.blank, (Need.blank,))
+
+
+def test_blank_for_the_fever_is_not_also_a_missing_temperature():
+    fever = line("Call us for a fever over ____.", action_level="call_clinic")
+    assert kinds(fever) == [Kind.blank]
+
+
+def test_blank_for_the_time_is_not_also_an_unstated_day():
+    assert kinds(line("Keep the cuts dry for ___ days.", last_day=3)) == [Kind.blank]
+
+
+def test_blank_does_not_hide_the_wrong_action():
+    weak = line("Call us at ____ if you have chest pain.", action_level="call_clinic")
+    assert set(kinds(weak)) == {Kind.blank, Kind.warning_level}
+
+
+# Contradictions
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("You may shower after 24 hours.", "Keep the cuts dry for 2 days."),
+        ("Don’t lift more than 10 pounds for 4 weeks.", "Don’t lift over 20 lb for 4 weeks."),
+        ("Don’t fly for 2 weeks.", "You can fly a week after surgery."),
+        ("You can climb stairs right away.", "No stairs for 3 days."),
+        ("Call for a fever over 101°F.", "Call for a temperature over 100.4°F."),
+        ("Change the bandage once a day.", "Change your dressing twice a day."),
+        ("Don’t lift over 10 lb for 4 weeks.", "Keep grocery bags under 20 pounds for 4 weeks."),
+    ],
+)
+def test_two_answers_to_one_question_are_a_problem(one: str, other: str):
+    level = "call_clinic" if "Call" in one else "none"
+    found = kinds(line(one, action_level=level), line(other, action_level=level))
+    assert found == [Kind.contradiction]
+
+
+def test_one_line_can_contradict_itself():
+    both = line("You may shower after 24 hours, but keep the cuts dry for 2 days.")
+    assert kinds(both) == [Kind.contradiction]
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("You may shower after 48 hours.", "Keep the cuts dry for 2 days."),
+        ("You may shower after 24 hours.", "No baths for 2 weeks."),
+        ("Don’t lift anything for 1 week.", "Lift no more than 10 lb until week 4."),
+        ("Desk work is fine after 1 week.", "Physical work can start after 6 weeks."),
+        ("Don’t drive for 24 hours after your last opioid pill.", "Don’t drive for 1 week."),
+        ("Walk 3 times a day.", "Do your breathing exercises 10 times a day."),
+        ("Stitches come out after 10 days.", "No pools until 3 days after the stitches come out."),
+        ("Your first visit is 2 weeks after surgery.", "Your second visit is at 6 weeks."),
+    ],
+    ids=[
+        "same time",
+        "other subject",
+        "stages",
+        "kinds of work",
+        "after a pill",
+        "how often",
+        "after the stitches",
+        "two visits",
+    ],
+)
+def test_limits_that_fit_together_are_not_a_contradiction(one: str, other: str):
+    assert kinds(line(one), line(other)) == []
+
+
+# Vague words
+
+
+@pytest.mark.parametrize(
+    ("text", "needs"),
+    [
+        ("No heavy lifting for 4 weeks.", {Need.pounds}),
+        ("Don’t lift more than 10 pounds.", {Need.end}),
+        ("No heavy lifting.", {Need.pounds, Need.end}),
+        ("Keep the bandage on for a few days.", {Need.length}),
+        ("Don’t drive.", {Need.end}),
+    ],
+)
+def test_vague_line_says_what_to_supply(text: str, needs: set[Need]):
+    [problem] = problems(line(text))
+    assert (problem.kind, set(problem.needs)) == (Kind.vague, needs)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may be sore for a few days.",
+        "Don’t drive until you can brake hard without pain.",
+        "Don’t lift anything heavier than a gallon of milk for 4 weeks.",
+        "Avoid heavy meals.",
+        "Don’t smoke.",
+    ],
+)
+def test_line_that_needs_no_number_is_not_vague(text: str):
+    assert kinds(line(text)) == []
+
+
+def test_fever_without_a_temperature_is_one_problem_for_the_guide():
+    calls = [
+        line(text, action_level="call_clinic")
+        for text in ("Call us for a fever.", "Call us if you have a fever and chills.")
+    ]
+    [problem] = problems(*calls)
+    assert (problem.needs, len(problem.lines)) == ((Need.temperature,), 2)
+
+
+def test_water_temperature_does_not_say_what_a_fever_is():
+    fever = line("Call us for a fever.", action_level="call_clinic")
+    water = line("Wash your hands in water at 90°F.")
+    assert kinds(fever, water) == [Kind.vague]
+
+
+def test_limit_for_some_patients_does_not_settle_a_vague_line_for_all():
+    for_all = line("No heavy lifting.")
+    for_some = line("Don’t lift more than 10 pounds for 4 weeks.", option="drain")
+    [problem] = problems(for_all, for_some)
+    assert [statement.text for statement in problem.lines] == ["No heavy lifting."]
+
+
+def test_limit_for_all_settles_a_vague_line_for_some():
+    for_some = line("No heavy lifting.", option="drain")
+    for_all = line("Don’t lift more than 10 pounds for 4 weeks.")
+    assert kinds(for_some, for_all) == []
+
+
+# Days
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "See us in 2 weeks.",
+        "You can shower tomorrow.",
+        "Rest for the next 3 days.",
+        "See Dr. Lee on Tuesday.",
+        "Wear the brace for another 3 weeks.",
+        "Go back to work 2 weeks from today.",
+        "We will see you the week after next.",
+    ],
+)
+def test_line_that_counts_from_today_is_a_problem(text: str):
+    assert kinds(line(text)) == [Kind.counts_from_today]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "See us 2 weeks after surgery.",
+        "See us within 2 weeks of your surgery.",
+        "Bruises fade in 2 to 3 weeks.",
+        "We are closed on Sunday.",
+        "The numbness wears off in 8 to 12 hours.",
+    ],
+)
+def test_line_that_is_right_on_any_day_is_not_a_problem(text: str):
+    assert kinds(line(text)) == []
+
+
+@pytest.mark.parametrize("days", [{"last_day": 3}, {"first_day": 2}])
+def test_days_without_a_time_in_the_words_are_a_problem(days: dict[str, int]):
+    assert kinds(line("Eat small meals at first.", **days)) == [Kind.unstated_days]
+
+
+def test_days_with_a_time_in_the_words_are_not_a_problem():
+    assert kinds(line("Keep the cuts dry for 2 days.", first_day=0, last_day=1)) == []
+
+
+# Terms from another country
+
+
+@pytest.mark.parametrize(
+    ("text", "term"),
+    [
+        ("Call 999 for chest pain.", "999"),
+        ("Ask your GP.", "GP"),
+        ("Call us for a temperature of 38 or higher.", "38"),
+        ("Don’t lift more than 5 kg for 4 weeks.", "5 kg"),
+    ],
+)
+def test_uk_term_is_a_problem(text: str, term: str):
+    messages = [p.message for p in problems(line(text)) if p.kind is Kind.wrong_country]
+    assert [message.split("”")[0] for message in messages] == [f"“{term}"]
+
+
+# What the guide lacks
+
+
+def test_empty_guide_lacks_every_required_topic_once():
+    assert missing() == {
+        "missing:clot_signs:chest_pain+breathing+leg",
+        "missing:bleeding:bleeding",
+        "missing:infection:fever+infection",
+        "missing:nausea:nausea",
+        "missing:pain:worse_pain",
+        "missing:food",
+        "missing:activity",
+        "missing:lifting",
+        "missing:showering",
+        "missing:driving",
+        "missing:work",
+        "missing:follow_up",
+    }
+
+
+def test_one_line_covers_every_topic_in_its_words():
+    both = line("You can drive and go back to work 2 weeks after surgery.", topic="other")
+    assert missing() - missing(both) == {"missing:driving", "missing:work"}
+
+
+@pytest.mark.parametrize(
+    ("text", "topic"),
+    [
+        ("Have someone drive you home.", "driving"),
+        ("Pick up your prescription at the pharmacy.", "lifting"),
+        ("Call us before you run out of pills.", "activity"),
+        ("Clear fluid may drain from the cut.", "food"),
+        ("The pills work best with food.", "work"),
+        ("Pain may come back when the numbing wears off.", "follow_up"),
+    ],
+)
+def test_word_with_another_meaning_covers_no_topic(text: str, topic: str):
+    assert f"missing:{topic}" in missing(line(text))
+
+
+def test_warning_covers_no_advice_topic():
+    warning = line("Call us if you can’t eat.", topic="nausea", action_level="call_clinic")
+    assert "missing:food" in missing(warning)
+
+
+def test_line_for_some_patients_does_not_cover_a_topic_for_all():
+    bleeding = line(
+        "Call us if you bleed.",
+        topic="bleeding",
+        action_level="call_clinic",
+        option="blood_thinner",
+    )
+    assert "missing:bleeding:bleeding" in missing(bleeding)
+
+
+def test_missing_phone_number_is_a_problem():
+    assert "missing:phone_numbers" in missing(after_hours_phone="")
+
+
+@pytest.mark.parametrize("sign", ["chest pain", "trouble breathing"])
+def test_sign_of_an_emergency_needs_911(sign: str):
+    assert ActionLevel.call_911 in [each.level for each in SIGNS if each.name == sign]
+
+
+def test_emergency_sign_that_says_to_call_the_clinic_is_a_problem():
+    weak = line("Call us if you have chest pain.", action_level="call_clinic")
+    assert kinds(weak) == [Kind.warning_level]
+
+
+def test_severe_sign_called_normal_is_a_problem():
+    called_normal = line("Bleeding that soaks the bandage is normal.", action_level="normal")
+    assert kinds(called_normal) == [Kind.warning_level]
+
+
+def test_severe_sign_with_other_advice_is_a_problem():
+    rest = line("If the pain gets worse, lie down and rest.")
+    assert kinds(rest) == [Kind.warning_level]
+
+
+def test_mild_sign_called_normal_is_not_a_problem():
+    mild = line("A little bleeding is normal at first.", action_level="normal")
+    assert kinds(mild) == []
+
+
+def test_fever_line_with_no_action_is_a_problem():
+    listed = line("Watch for a fever over 101°F.")
+    assert kinds(listed) == [Kind.warning_level]

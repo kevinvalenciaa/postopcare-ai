@@ -1,0 +1,105 @@
+"""What the checks return: problems a clinician must settle, and notes that block nothing."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass
+from enum import StrEnum, auto
+from typing import Optional
+
+from core.licences import LicensedSource
+from core.wording import straight_quotes
+from db.models import Statement
+from ingestion.source_importer import SuggestedLine
+
+
+class Kind(StrEnum):
+    missing = auto()
+    blank = auto()  # "See Dr. ____ on ____"
+    warning_level = auto()  # a warning sign with the wrong action, or none
+    contradiction = auto()
+    changed_number = auto()
+    dropped_dont = auto()
+    medicine = auto()  # a medicine, dose or schedule in reworded text
+    quote = auto()  # not one of the source's passages
+    source_rights = auto()  # the source's terms don't allow the line as it stands
+    vague = auto()
+    counts_from_today = auto()
+    unstated_days = auto()  # shown on days the line never mentions
+    no_source = auto()
+    wrong_country = auto()
+
+
+class Need(StrEnum):
+    """What the clinician has to supply to settle a problem."""
+
+    line = "a line about it, or a note that it isn't needed"
+    phone = "the phone number"
+    blank = "what goes in the blank"  # or the line can be deleted
+    pounds = "the most the patient may lift, in pounds"
+    end = "when the limit ends, counted from surgery"
+    length = "how long, as a number"
+    temperature = "the temperature, in °F"
+    one_answer = "which one is right"
+    days_after_surgery = "the time, counted from surgery"
+    action = "what the patient should do: call 911 or call the clinic"
+    source_wording = "a line that matches its source, or your own rule"
+    # Settled only by changing or deleting the line. The source's terms forbid rewording it.
+    exact_words = "the source's exact words, or your own rule without the source"
+    own_rule = "a choice: keep it as your own rule, edit it or delete it"
+    us_term = "the US term"
+
+
+class NoteKind(StrEnum):
+    no_published_source = auto()
+    source_overdue = auto()
+    reading_level = auto()
+
+
+@dataclass(frozen=True)
+class SourcePassage:
+    """A source's exact words, with the source, so the reviewer can see whose they are."""
+
+    text: str
+    source: LicensedSource
+
+
+@dataclass(frozen=True)
+class Problem:
+    key: str  # the same after any edit that leaves this problem as it was
+    kind: Kind
+    message: str
+    needs: tuple[Need, ...]
+    lines: tuple[Statement, ...] = ()
+    missing: Optional[str] = None  # the topic, or "phone_numbers", when there is no line
+    passages: tuple[SourcePassage, ...] = ()
+    suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
+
+
+@dataclass(frozen=True)
+class Note:
+    kind: NoteKind
+    message: str
+    lines: tuple[Statement, ...] = ()
+
+
+@dataclass(frozen=True)
+class Findings:
+    problems: tuple[Problem, ...]
+    notes: tuple[Note, ...]
+
+
+def key_for(kind: Kind, *subject: str) -> str:
+    """A key made of what the problem is about, such as "missing:bleeding".
+
+    Never of line numbers, ids or topics, which change when a line is moved or a guide is
+    copied to a new version.
+    """
+    return ":".join([kind, *subject])
+
+
+def words_key(text: str) -> str:
+    """A short key for some wording. Capitals and punctuation don't change it."""
+    words = re.findall(r"[a-z0-9.]*[a-z0-9]", straight_quotes(text).lower().replace("'", ""))
+    return hashlib.sha256(" ".join(words).encode()).hexdigest()[:12]

@@ -1034,12 +1034,6 @@
       "covered_by": [["eat", "eating", "diet", "meals", "foods"], ["healthy", "normal", "usual", "regular", "balanced", "protein", "small meals"]]
     },
     {
-      "topic": "lifting",
-      "passage": "ahrq-lifting",
-      "wording": null,
-      "covered_by": [["lift", "lifting"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
-    },
-    {
       "topic": "work",
       "passage": "back-to-work",
       "wording": "You may be able to go back to work 1 to 2 weeks after surgery, depending on the type of work you do and the type of surgery you had.",

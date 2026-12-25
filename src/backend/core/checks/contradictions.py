@@ -1,0 +1,268 @@
+"""Two lines, or two sentences of one, that give different numbers for the same thing."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from itertools import combinations
+from typing import Iterator, Optional
+
+from core.checks.findings import Kind, Need, Problem, key_for
+from core.checks.guide import CheckedGuide, Line
+from core.checks.subjects import Subject, mentions, places_of, subjects_in
+from core.quantities import Measure, Quantity, quantities
+from core.wording import donts
+from db.models import ActionLevel
+
+_COMPARED = {
+    Subject.getting_wet: "getting the cuts wet",
+    Subject.bathing: "baths and swimming",
+    Subject.driving: "driving",
+    Subject.lifting: "lifting",
+    Subject.stairs: "stairs",
+    Subject.strenuous: "hard exercise",
+    Subject.work: "going back to work",
+    Subject.physical_work: "going back to physical work",
+    Subject.alcohol: "alcohol",
+    Subject.smoking: "smoking",
+    Subject.flying: "flying",
+    Subject.bandage: "the bandage",
+    Subject.stitches: "taking out stitches",
+    Subject.sling: "the sling or brace",
+    Subject.sex: "sex",
+    Subject.stockings: "the compression stockings",
+    Subject.walking_aid: "the walker, crutches or cane",
+    Subject.company: "having someone with you",
+    Subject.crossing_legs: "crossing your legs",
+    Subject.kneeling: "kneeling",
+    Subject.visit: "the follow-up visit",
+}
+_CLAUSE_BREAK = re.compile(
+    r";|\s[-–—]\s|,?\s+but\s+|,\s+and\s+(?=(?:don't|don’t|do not|no|never|you)\b)",
+    re.IGNORECASE,
+)
+# The amount holds for some patients or moments only, so it can differ from the rule for all.
+_ONLY_SOMETIMES = re.compile(
+    r"^\s*(?:if|when)\b|\bif (?:you|your)\b"
+    r"|\b(?:last|each|every|next) (?:\w+ )?(?:dose|pill|time)\b"
+    r"|\bafter (?:taking|each|every)\b|\b(?:cover|covered with|plastic|waterproof)\b",
+    re.IGNORECASE,
+)
+# "6 weeks after a total knee replacement, or 3 weeks after a partial one"
+_GIVES_CHOICES = re.compile(r"\b(?:or|if|then|after that|depending|unless)\b", re.IGNORECASE)
+# "Nothing heavier until week 4" is about the weight in another sentence.
+_NAMES_THE_SAME_WEIGHT = re.compile(r"\b(?:heavier|more than (?:that|this))\b", re.IGNORECASE)
+_CHANGES_IT = re.compile(r"\bchang(?:e|es|ing)\b", re.IGNORECASE)
+_AT_ONCE = re.compile(r"\b(?:right away|immediately|the same day)\b", re.IGNORECASE)
+# "3 days after the stitches come out" doesn't count from the surgery.
+_AFTER_SOMETHING_ELSE = re.compile(
+    r"^ (?:after|before) (?:the|your) "
+    r"(?:stitches|staples|drain|bandage|dressing|splint|cast|sling)\b",
+    re.IGNORECASE,
+)
+_WHICH_VISIT = re.compile(
+    r"\b(first|second|third|another|other|next|final|last|also)\b", re.IGNORECASE
+)
+
+
+@dataclass(frozen=True, eq=False)
+class _Limit:
+    """What one sentence allows: until when, and how much."""
+
+    line: Line
+    sentence: str
+    clause: str
+    time: Optional[Quantity] = None
+    weight: Optional[Quantity] = None
+
+    def differs_from(self, other: _Limit) -> bool:
+        return self._differs_in(Measure.time, other) or self._differs_in(Measure.weight, other)
+
+    def is_a_stage_before(self, other: _Limit) -> bool:
+        """ "Nothing for 2 weeks", then "up to 10 lb for 6 weeks"."""
+        is_a_ban = self.weight is not None or bool(donts(self.sentence))
+        if not is_a_ban or _NAMES_THE_SAME_WEIGHT.search(self.sentence):
+            return False
+        if self.time is None or other.time is None or other.weight is None:
+            return False
+        weight = self.weight.high if self.weight else 0
+        return self.time.high < other.time.high and weight < other.weight.low
+
+    def _differs_in(self, measure: Measure, other: _Limit) -> bool:
+        own, its = self.amount(measure), other.amount(measure)
+        return own is not None and its is not None and not own.overlaps(its)
+
+    def amount(self, measure: Measure) -> Optional[Quantity]:
+        return self.time if measure is Measure.time else self.weight
+
+
+def check(guide: CheckedGuide) -> Iterator[Problem]:
+    for subject, name in _COMPARED.items():
+        limits = [limit for line in guide.lines for limit in _limits_on(subject, line)]
+        yield from _conflict(subject, name, limits, guide)
+    yield from _different_fevers(guide)
+
+
+def _conflict(
+    subject: Subject, name: str, limits: list[_Limit], guide: CheckedGuide
+) -> Iterator[Problem]:
+    clashing: list[_Limit] = []
+    measures: set[Measure] = set()
+    for one, other in combinations(limits, 2):
+        if subject is Subject.visit and _which_visit(one) != _which_visit(other):
+            continue
+        if _sentences_clash(one, other, limits):
+            clashing += [one, other]
+            measures |= {m for m in (Measure.time, Measure.weight) if one._differs_in(m, other)}
+    if not clashing:
+        return
+    measure = Measure.time if Measure.time in measures else Measure.weight
+    amounts = [amount for limit in limits if limit in clashing if (amount := limit.amount(measure))]
+    yield _problem(
+        subject,
+        f"different {'times' if measure is Measure.time else 'weights'} for {name}",
+        amounts,
+        [limit.line for limit in limits if limit in clashing],
+        guide,
+    )
+
+
+def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.sentence is other.sentence and one.line is other.line:
+        return _clauses_clash(one, other)
+    if one.is_a_stage_before(other) or other.is_a_stage_before(one):
+        return False
+    of_one = [limit for limit in limits if limit.sentence is one.sentence]
+    of_other = [limit for limit in limits if limit.sentence is other.sentence]
+    return all(a.differs_from(b) for a in of_one for b in of_other)
+
+
+def _which_visit(limit: _Limit) -> str:
+    match = _WHICH_VISIT.search(limit.sentence)
+    return match[0].lower() if match else ""
+
+
+def _clauses_clash(one: _Limit, other: _Limit) -> bool:
+    """ "You may shower after 24 hours, but keep the cuts dry for 2 days"."""
+    return (
+        one.clause is not other.clause
+        and one.differs_from(other)
+        and not _GIVES_CHOICES.search(one.sentence)
+    )
+
+
+def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
+    if line.level is not ActionLevel.none:
+        return
+    for sentence in line.sentences:
+        if not _is_about(subject, sentence):
+            continue
+        limits = []
+        for clause, part in _parts_with_one_time(sentence):
+            if not _is_about(subject, part if _is_about_several(clause) else clause):
+                continue
+            amounts = quantities(part)
+            times = [q for q in amounts if _counts_from_surgery(q, part)]
+            time = times[0] if times else _no_wait(part)
+            weight = next((q for q in amounts if q.measure is Measure.weight), None)
+            if time or weight:
+                limits.append(_Limit(line, sentence, clause, time, weight))
+        # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
+        covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)
+        if covers_everyone:
+            yield from limits
+
+
+def _counts_from_surgery(amount: Quantity, text: str) -> bool:
+    return amount.is_time_limit and not _AFTER_SOMETHING_ELSE.search(text[amount.end :])
+
+
+def _is_about_several(clause: str) -> bool:
+    return sum(mentions(subject, clause) for subject in _COMPARED) > 1
+
+
+def _no_wait(text: str) -> Optional[Quantity]:
+    """ "You can climb stairs right away" is a time too: none at all."""
+    match = _AT_ONCE.search(text)
+    return match and Quantity(Measure.time, 0, 0, match[0], *match.span())
+
+
+def _is_about(subject: Subject, text: str) -> bool:
+    subjects = subjects_in(text)
+    if subject is Subject.work:  # a desk job counts, a physical one has its own limit
+        return bool(subjects & {Subject.work, Subject.desk_work}) and (
+            Subject.physical_work not in subjects
+        )
+    if subject is Subject.bandage:  # not "keep the bandage dry" or "change the bandage"
+        return Subject.bandage in subjects and not (
+            Subject.getting_wet in subjects or _CHANGES_IT.search(text)
+        )
+    if subject is Subject.visit:  # a visit to take out stitches can be one of two
+        return Subject.visit in subjects and Subject.stitches not in subjects
+    return subject in subjects
+
+
+def _parts_with_one_time(sentence: str) -> list[tuple[str, str]]:
+    """Each clause with its parts, split so that every time is beside its subject.
+
+    "Don't shower for 2 days or take a bath for 2 weeks" has two parts.
+    """
+    clauses = _CLAUSE_BREAK.split(sentence)
+    return [(clause, part) for clause in clauses for part in _parts_of(clause)]
+
+
+def _parts_of(clause: str) -> list[str]:
+    times = [quantity for quantity in quantities(clause) if quantity.is_time_limit]
+    subjects = [place for subject in _COMPARED for place in places_of(subject, clause)]
+    if len(times) < 2 or not subjects:
+        return [clause]
+    if times[0].start < min(subjects):  # "For 2 days don't shower, for 2 weeks don't swim"
+        cuts = [0, *(time.start for time in times[1:]), len(clause)]
+    else:
+        cuts = [0, *(time.end for time in times[:-1]), len(clause)]
+    return [clause[start:end] for start, end in zip(cuts, cuts[1:])]
+
+
+def _different_fevers(guide: CheckedGuide) -> Iterator[Problem]:
+    found = [
+        (line, [q for q in line.quantities if q.measure is Measure.temperature])
+        for line in guide.lines
+        if line.level is not ActionLevel.normal and mentions(Subject.fever, line.text)
+    ]
+    found = [(line, amounts) for line, amounts in found if amounts]
+    clashing = [
+        (line, amounts)
+        for line, amounts in found
+        if any(not any(a.overlaps(b) for a in amounts for b in others) for _, others in found)
+    ]
+    if clashing:
+        yield _problem(
+            Subject.fever,
+            "different temperatures for a fever",
+            [amount for _, amounts in clashing for amount in amounts],
+            [line for line, _ in clashing],
+            guide,
+        )
+
+
+def _problem(
+    subject: Subject,
+    difference: str,
+    amounts: list[Quantity],
+    lines: list[Line],
+    guide: CheckedGuide,
+) -> Problem:
+    statements = tuple(dict.fromkeys(line.statement for line in lines))
+    said = {(amount.low, amount.high): f"“{amount.words}”" for amount in reversed(amounts)}
+    in_order = list(dict.fromkeys(said[amount.low, amount.high] for amount in amounts))
+    opening = "This line gives" if len(statements) == 1 else f"{len(statements)} lines give"
+    return Problem(
+        key=key_for(
+            Kind.contradiction, subject, *(f"{low:g}-{high:g}" for low, high in sorted(said))
+        ),
+        kind=Kind.contradiction,
+        message=f"{opening} {difference}: {' and '.join(in_order)}.",
+        needs=(Need.one_answer,),
+        lines=statements,
+        passages=guide.passages_on([subject]),
+    )

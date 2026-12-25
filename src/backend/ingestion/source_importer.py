@@ -197,11 +197,12 @@ def read_packet(path: Path) -> Packet:
 
 def add_sources(session: Session, draft: GuideVersion, packet: Packet) -> None:
     """Give a draft its own copy of every page in a packet."""
-    draft.sources.extend(_to_row(source) for source in packet.sources)
+    draft.sources.extend(to_row(source) for source in packet.sources)
     session.flush()
 
 
-def _to_row(source: PacketSource) -> Source:
+def to_row(source: PacketSource) -> Source:
+    """A draft's own copy of a page, not yet saved."""
     return Source(**source.model_dump(exclude={"id"}), credit=str(credit_to_store(source)))
 
 

@@ -46,7 +46,7 @@ For each section, `core/rag_pipeline.py` searches the vector index, puts any pas
 
 The folder `src/backend/ingestion/` holds two stand-alone scripts. One lists PubMed papers for an author to read, and the other extracts text from PDFs. It also holds published patient advice, in `source_packets/`, and the importer that checks its licences and copies it into a draft guide. None of this feeds the app yet.
 
-Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. The app doesn't call `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
+Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. The app doesn't call `core/hybrid_search.py`, `core/citation_verifier.py` or `core/citation_formatter.py`. No route calls the guide checks in `core/checks/` yet.
 
 ## Tech stack
 
@@ -184,6 +184,7 @@ postopcare-ai/
 │       ├── api/main.py            FastAPI composition root
 │       ├── api/patient_guides.py  What a patient link shows
 │       ├── core/                  Model client, RAG pipeline, prompt loading
+│       │   └── checks/            Rules that find gaps in a guide before approval, without AI
 │       ├── db/                    SQLAlchemy models and seed scripts
 │       ├── ingestion/             Licensed source packets, PubMed citation search, PDF text extraction
 │       ├── prompts/               Section prompt templates
