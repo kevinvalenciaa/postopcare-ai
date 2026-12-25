@@ -1,0 +1,43 @@
+# Source packets
+
+Published patient advice the app may use, saved with its licence and dates. There is one file per surgery. The files in `drug_labels/` have the same shape and are added to every surgery.
+
+`ingestion/source_importer.py` reads these files and refuses any that break the rules below. `core/licences.py` lists the allowed licences and the credit each one needs.
+
+**This text is not covered by the project's own licence.** Each source keeps its own, named in its `licence` field. Information from the NHS website is licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). AHRQ text is for non-commercial use in the United States. No publisher here has endorsed or reviewed this project.
+
+## What a file holds
+
+| Part | What it is |
+| --- | --- |
+| `sources` | Whole pages, one string per paragraph or bullet. For a booklet, only the pages we quote |
+| `passages` | Exact text from one source. `topics` says where it belongs. `about` holds the words a US clinic would use for the same subject |
+| `disagreements` | A question that two or more passages answer differently |
+| `suggested_lines` | Lines the app can offer when a clinic's sheet lacks them |
+
+A suggested line:
+
+```json
+{
+  "topic": "driving",
+  "passage": "drive-when-you-can-brake",
+  "wording": "Don’t drive until you can brake hard without any pain or discomfort.",
+  "covered_by": [["brake", "brakes", "braking", "emergency stop"]]
+}
+```
+
+- `wording` is our plain US English. `null` means the passage is used word for word. AHRQ text and drug labels must be.
+- A drug label's line opens with the product, which the importer reads from the label itself: Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, unless directed by a doctor”. Don't write the opening in `wording`.
+- `wording` has to be as strict as the passage, and right on any day the patient reads it. Count from the surgery ("2 weeks after surgery"), never from today ("in 2 weeks").
+- Write a "don't" as one sentence, so the patient page can list the line under Avoid.
+- Each topic a guide must cover needs a line, unless no source has one or the sources contradict each other. `TOPICS_WITHOUT_A_LINE` in `tests/test_source_packets.py` lists the exceptions.
+- `covered_by` holds groups of phrases. A sheet covers the line when one of its own lines has a phrase from every group. For a drug, one group must be its names. When unsure, make it harder to match: an extra offer costs the reviewer one click, but a missing one goes unseen.
+- `option`, `action_level`, `first_day` and `last_day` mean the same as on `Statement` in `db/models.py`. Leave out the ones that don't apply.
+
+## Adding or updating a page
+
+1. Read the site's current terms. If they have changed, update `core/licences.py` first.
+2. Copy the text of the page, and leave out menus, images, videos and logos. Write bullets as `- ` and reference marks as ` [4]`. On a drug label, start a new string before each `•`.
+3. Copy the dates from the page. If it gives only a month, use the first of that month. If it gives none, use `null`. For a drug label, `last_reviewed_on` is the label's own date.
+4. If the page is in more than one file, update them all.
+5. Run `pytest` in `src/backend`.

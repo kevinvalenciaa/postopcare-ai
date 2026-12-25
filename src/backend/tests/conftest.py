@@ -1,8 +1,11 @@
+from pathlib import Path
 from typing import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
+from db.models import make_engine, migrate
 from tests import fake_openai
 from tests.offline_app import offline_app
 
@@ -19,3 +22,12 @@ def fake_model(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> fake_open
     model = fake_openai.FakeModel()
     monkeypatch.setattr(fake_openai, "model", model)
     return model
+
+
+@pytest.fixture
+def session(tmp_path: Path) -> Iterator[Session]:
+    engine = make_engine(f"sqlite:///{tmp_path}/guides.db")
+    migrate(engine)
+    with Session(engine, autoflush=False) as session:
+        yield session
+    engine.dispose()

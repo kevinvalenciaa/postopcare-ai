@@ -44,7 +44,7 @@ Clinician picks procedure
 
 For each section, `core/rag_pipeline.py` searches the vector index, puts any passages it finds in a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the model for the text. The API then saves the finished handout and returns it.
 
-The folder `src/backend/ingestion/` holds two stand-alone scripts. One lists PubMed papers for an author to read, and the other extracts text from PDFs. Neither one feeds the app.
+The folder `src/backend/ingestion/` holds two stand-alone scripts. One lists PubMed papers for an author to read, and the other extracts text from PDFs. It also holds published patient advice, in `source_packets/`, and the importer that checks its licences and copies it into a draft guide. None of this feeds the app yet.
 
 Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. The app doesn't call `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
 
@@ -185,7 +185,7 @@ postopcare-ai/
 │       ├── api/main.py            FastAPI composition root
 │       ├── core/                  Model client, RAG pipeline, prompt loading
 │       ├── db/                    SQLAlchemy models and seed scripts
-│       ├── ingestion/             PubMed citation search and PDF text extraction
+│       ├── ingestion/             Licensed source packets, PubMed citation search, PDF text extraction
 │       ├── prompts/               Section prompt templates
 │       └── tests/                 Backend test suite
 ├── public/                        Static assets
@@ -207,3 +207,5 @@ postopcare-ai/
 ## License
 
 This project is released under the MIT License. See [LICENSE](LICENSE) for details.
+
+The patient advice in [`src/backend/ingestion/source_packets/`](src/backend/ingestion/source_packets/) belongs to its publishers and keeps their terms.
