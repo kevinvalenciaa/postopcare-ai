@@ -183,3 +183,5 @@ postopcare-ai/
 ## License
 
 This project is released under the MIT License. See [LICENSE](LICENSE) for details.
+
+The patient advice in [`src/backend/ingestion/source_packets/`](src/backend/ingestion/source_packets/) belongs to its publishers and keeps their terms.

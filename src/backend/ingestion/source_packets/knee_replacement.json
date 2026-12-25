@@ -1,0 +1,899 @@
+{
+  "name": "Knee replacement",
+  "sources": [
+    {
+      "id": "nhs-knee-recovery",
+      "publisher": "NHS website",
+      "title": "Recovering from a knee replacement",
+      "url": "https://www.nhs.uk/tests-and-treatments/knee-replacement/recovery/",
+      "licence": "Open Government Licence v3.0, NHS website terms",
+      "fetched_on": "2026-12-25",
+      "last_reviewed_on": "2026-09-09",
+      "review_due_on": "2029-09-09",
+      "text": [
+        "Recovering from a knee replacement",
+        "How to recover from a knee replacement",
+        "It may take several months or longer to fully recover from a knee replacement. This can vary depending on your age and general health.",
+        "Recovery for a partial knee replacement should be shorter than a total knee replacement.",
+        "It's important to follow the advice the hospital gives you on looking after your knee to have a good recovery.",
+        "Recovering in hospital",
+        "After the operation, you'll spend some time in a recovery room where you may be given medicines to help with the pain.",
+        "You'll continue to have painkillers in the days after the operation as your knee will be sore.",
+        "You'll have help from nurses and physiotherapists to start walking soon after the operation so you can go home as soon as possible. You'll need crutches or a walking frame at first.",
+        "Recovering at home",
+        "You can usually go home if there are no signs of complications following your surgery and you are able to safely get around using crutches. If this is the case, then you'll usually leave the hospital 1 to 4 days after the operation.",
+        "Before you leave, you'll usually be given compression stockings to wear to prevent blood clots.",
+        "A physiotherapist or occupational therapist will talk to you about managing daily activities and home exercise programmes. Following the exercises early on in your recovery will help with the long-term strength and movement in your knee.",
+        "A nurse will take out your stitches or clips after about 10 days. You'll also have a follow-up appointment about 6 weeks after the operation to check you're recovering well.",
+        "Do",
+        "- use crutches or walking sticks at first – go down to one crutch then a walking stick when you feel confident",
+        "- try walking without an aid after about 6 weeks if you feel ready",
+        "- make sure you wear your compression stockings at all times and only take them off to wash them – most people have to wear them for at least 6 weeks",
+        "- wait at least 6 weeks to drive again if you've had a total knee replacement or 3 weeks if you've had a partial knee replacement – check with your doctor that you're fit to drive",
+        "- avoid twisting your knee, bending down and reaching up as much as possible",
+        "- follow the exercises your physiotherapist has recommended as these will help your recovery and prevent complications",
+        "- keep your leg raised as much as possible to reduce swelling",
+        "- return to work when you feel ready – this is usually after about 6 to 12 weeks but will depend on the type of work you do",
+        "Don’t",
+        "- do not sit with your legs crossed for the first 6 weeks",
+        "- do not sleep with a pillow under your knee (you do not need to sleep in a special position after the operation)",
+        "- do not kneel on your new knee until your doctor says you can",
+        "- do not stand for long periods of time as this could cause swelling in your ankles",
+        "- do not do household tasks that involve lifting or moving anything heavy for the first 3 months, like vacuuming or carrying shopping"
+      ]
+    },
+    {
+      "id": "nhs-knee-complications",
+      "publisher": "NHS website",
+      "title": "Complications of a knee replacement",
+      "url": "https://www.nhs.uk/tests-and-treatments/knee-replacement/complications/",
+      "licence": "Open Government Licence v3.0, NHS website terms",
+      "fetched_on": "2026-12-25",
+      "last_reviewed_on": "2026-09-09",
+      "review_due_on": "2029-09-09",
+      "text": [
+        "Complications of a knee replacement",
+        "Possible complications of a knee replacement",
+        "A knee replacement is a common and safe procedure. However, as with any operation there are risks. Your doctor will explain these to you.",
+        "Most people who have a knee replacement have no complications. If there are any, they are usually minor and can be treated.",
+        "The risk of having complications depends on your age and general health.",
+        "Blood clots or DVT (deep vein thrombosis)",
+        "Blood clots or DVT (deep vein thrombosis) are possible after a knee replacement because of how the blood flows and clots after surgery. This is often not serious.",
+        "If you have a blood clot that causes pain or swelling, your doctor can give you anticoagulant medicines to help.",
+        "A blood clot that forms in the leg can sometimes travel to your lungs (pulmonary embolism). This can cause serious complications.",
+        "To reduce the risk of blood clots your doctor might suggest wearing compression stockings or taking anticoagulant medicines.",
+        "Wound infection",
+        "There's a small chance that your knee wound could get infected after the operation. This is usually treated with antibiotics.",
+        "If the infection spreads deep into the knee joint, you may need further surgery.",
+        "Damage to nerves or tissue",
+        "During surgery, there's a chance that a blood vessel, nerve or ligament around the knee joint could be damaged.",
+        "This is not common and can either be repaired during surgery or will heal afterwards.",
+        "Problems with your new knee",
+        "Most people find their daily life improves after a knee replacement. However, it's possible that you may have ongoing issues with your new knee, including:",
+        "- problems bending the knee",
+        "- ongoing pain and stiffness",
+        "- the knee being unstable when you stand up or walk",
+        "Physiotherapy and certain exercises may help with these problems.",
+        "Most knee replacements last for about 25 years. Depending on when you had the operation you may need another replacement later in life, but this is not common.",
+        "Ask for an urgent GP appointment or get help from NHS 111 if:",
+        "You've recently had a knee replacement and you have:",
+        "- throbbing or cramping pain in your leg",
+        "- a high temperature, or you feel hot, cold or shivery",
+        "- oozing or pus from your wound",
+        "- redness, tenderness, swelling or pain in your knee that is not getting better or is getting worse",
+        "These could be signs of an infection or a blood clot.",
+        "You can call 111 or get help from 111 online.",
+        "Call 999 or go to A&E if:",
+        "You have pain and swelling in your leg and:",
+        "- you're having difficulty breathing",
+        "- you have chest pains",
+        "This could be a blood clot in the lungs (pulmonary embolism), which needs to be treated immediately.",
+        "Do not drive to A&E. Ask someone to drive you or call 999 and ask for an ambulance.",
+        "Bring any medicines you take with you."
+      ]
+    },
+    {
+      "id": "nhs-after-surgery",
+      "publisher": "NHS website",
+      "title": "Having an operation (surgery): Getting back to normal",
+      "url": "https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/",
+      "licence": "Open Government Licence v3.0, NHS website terms",
+      "fetched_on": "2026-12-25",
+      "last_reviewed_on": "2024-07-09",
+      "review_due_on": "2027-07-09",
+      "text": [
+        "Getting back to normal Having an operation (surgery)",
+        "Do not be surprised if you feel very tired when you get home, especially if you have had a major operation or a general anaesthetic.",
+        "You should only do as much as you feel able to in the days after your operation.",
+        "But it's important to try to move around as soon as possible and follow your doctor's advice on getting active again.",
+        "This will encourage your blood to flow and your wounds to heal, and will build up strength in your muscles.",
+        "Generally, try to get back into your regular routine as soon as possible.",
+        "Try to eat a healthy diet and quit smoking if you smoke. You should also ask your doctor about what exercises you should be doing after the operation.",
+        "If you have a dressing on the area operated on, follow the instructions your nurse gave you to care for your wound at home.",
+        "Washing after surgery",
+        "Follow your doctor’s advice about washing and keeping your wound dry.",
+        "You can usually have a shower 48 hours after surgery, unless they’ve advised you not to.",
+        "Do not get your wound under water, for example in a bath or swimming pool, until it has completely healed or until your doctor says it is safe to do so.",
+        "How to tell if you might have a blood clot",
+        "Signs to look out for after your operation include:",
+        "- pain or swelling in your leg",
+        "- the skin of your leg feeling hot or discoloured",
+        "- the veins near the surface of your leg appearing larger than normal",
+        "Read more about the symptoms of DVT (deep vein thrombosis). If you experience any of these symptoms, seek medical help immediately.",
+        "Recovery",
+        "Your doctor will have given you an idea of how long it'll take to get back to normal.",
+        "The following links provide information and advice about recovering from specific procedures:",
+        "- hip replacement",
+        "- knee replacement",
+        "- varicose vein surgery",
+        "- fibroids surgery",
+        "- diverticulitis surgery",
+        "- cataract surgery",
+        "- arthroscopy (keyhole surgery for joints)",
+        "- hysterectomy (removal of the womb)",
+        "- gallbladder removal"
+      ]
+    },
+    {
+      "id": "ahrq-knee",
+      "publisher": "Agency for Healthcare Research and Quality (AHRQ)",
+      "title": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+      "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/hai/tools/booklets/hip-knee-surgery-booklet.pdf",
+      "licence": "AHRQ notice: free non-commercial reuse in the US",
+      "fetched_on": "2026-12-25",
+      "last_reviewed_on": "2023-11-01",
+      "review_due_on": null,
+      "text": [
+        "Follow-Up Appointment",
+        "You’ll have a follow-up appointment about 4 weeks after surgery.This should be noted on your: After Visit Discharge Sheet.",
+        "Before you leave, ask how your surgery may affect:",
+        "- Hobbies and activities",
+        "- Driving",
+        "- Return to work",
+        "- Your sex life",
+        "- Medical procedures and dental visits",
+        "- Showering",
+        "- Sleeping",
+        "- Walking and sitting",
+        "- Sports",
+        "- Eating and drinking",
+        "- Travel and security",
+        "- Your mood",
+        "Issues you may want to ask about include:",
+        "Hobbies and Activities",
+        "You can get back to most activities soon after surgery. Do things you enjoy. It’s good for your mood and well-being.",
+        "If you feel tired and worn out at first:",
+        "- Take afternoon naps.",
+        "- Set small goals. Try to do a little more each day.",
+        "When Can I Drive Again?",
+        "Do NOT drive until your surgeon says it’s OK.",
+        "- Most people can drive a car with an automatic transmission 4 to 8 weeks after surgery.",
+        "- It may take longer before you can drive a stick shift.",
+        "Ask when you can drive again. Pain pills (like opioids) slow down your reaction time.",
+        "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+        "Hip or Knee Replacement Surgery Patient Education Guide 23",
+        "When Can I Go Back to Work?",
+        "Many people go back to work 4 to 12 weeks after surgery.",
+        "- If your job involves heavy, physical work, like lifting, talk to your surgeon.",
+        "- Ask your employer if there are any rules about when you can return to work.",
+        "- If you need a return-to-work form or short-term disability papers, bring them to your follow-up appointment or fax them to our office (see phone and fax numbers at the end of this booklet).",
+        "When Can I Have Sex Again?",
+        "Intimacy is important. And the point of joint replacement is to improve your quality of life.",
+        "If you had hip pain before surgery, it may have made it hard or painful to have sex. A hip replacement usually makes it possible to have less pain or no pain during sex.",
+        "It’s OK to have sex once you feel up to it.",
+        "- About 4 weeks after a knee replacement.",
+        "- 6 to 12 weeks after a hip replacement. But you still need to be careful, so your new hip doesn’t move out of place.",
+        "If you have questions or concerns, ask your surgeon or physical therapist. It’s important to feel safe and get your questions answered.",
+        "No Other Medical Procedures or Dentist Visits in the Months AFTER Surgery",
+        "In the months after surgery, it’s STILL important to prevent infections.",
+        "After surgery, do NOT have any dental work done (including tooth cleaning). Ask your surgeon how many months you should wait before seeing your dentist again, even for a checkup or teeth cleaning. Most people need to wait 4 to 6 months. And do NOT have any kind of surgery or medical procedures for 3 or 4 months.",
+        "Bacteria can travel through a cut in your mouth or your body to your new hip or knee implant. So, any kind of procedure could lead to an infection in the months after surgery.",
+        "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+        "24 AHRQ Safety Program for Improving Surgical Care and Recovery",
+        "- Find out if your surgeon thinks you should take antibiotics before any dental work you have in the next few years.",
+        "- Call your surgeon’s office before dentist appointments.",
+        "Always remind any doctor, nurse, or dentist that you had a joint replacement before they schedule or do any kind of procedure, even before they clean your teeth. This way, if you ever have signs of an infection in your mouth, your dentist can give you antibiotics.",
+        "Plan for Recovery at Home",
+        "If you start to run low on any medications, call your doctor’s or surgeon’s office a few days before you run out.",
+        "Taking Care of Your Surgical Wound",
+        "Different types of bandages are used. Find out how and when to change your bandage (also called a “dressing”). The bandage should absorb the blood and fluid draining from the surgical wound.",
+        "If you have any surgical staples, these will be removed in a couple of weeks when you see your surgeon for your follow-up visit.",
+        "Showering",
+        "Ask your surgical team for instruction about bathing.",
+        "- Do NOT sit in water (like a bathtub or hot tub). And do not go into a pool, lake or ocean until your doctor says it’s OK.",
+        "- You can take a shower with your bandage on.",
+        "- It is okay to get your bandage wet in the shower.",
+        "Urinating",
+        "After surgery, sometimes people feel like they still have to urinate (pee). And it may feel like some urine is still in their bladder. This usually goes away in a few days. Please call your surgeon if it does NOT go away, or if you have any pain or burning when you urinate. Pain or burning can be signs of infection in your body.",
+        "Hip or Knee Replacement Surgery Patient Education Guide 25",
+        "Sleeping",
+        "Good sleep will help you heal and gives you the energy you need for physical therapy. Sometimes pain can make it hard to sleep well. And while opioid pain medications can help with pain, they can also cause problems with sleep.",
+        "What CAN Help You Sleep?",
+        "Avoid alcohol.",
+        "- Even though alcohol can make you feel sleepy, you are more likely to wake up and have trouble sleeping.",
+        "- Do NOT drink alcohol while you’re still taking pain medication. It’s not safe.",
+        "Avoid caffeine. It will keep you up.",
+        "- Only drink a little coffee, tea or soda during the day.",
+        "- Do not drink coffee, tea, or soda at night.",
+        "Ask how to use cold packs and to learn about other things you can do to get good rest",
+        "How To Sleep in the Weeks After Knee Replacement Surgery",
+        "It’s best to sleep on your back with your whole leg up on top of two or three pillows.",
+        "Try NOT to sleep with a pillow only under your knee.",
+        "It’s best if your whole leg is supported with pillows. While just one pillow under the knee feels comfortable, it can make it harder to straighten your leg and heal well.",
+        "26 AHRQ Safety Program for Improving Surgical Care and Recovery",
+        "Walking and Sitting",
+        "Walk when you can. You’ll be able to walk and do a little more each day as you get stronger.",
+        "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+        "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+        "Stairs",
+        "You’ll be able to go up and down a few stairs right away. And you’ll be able to go up and down stairs between floors in about a week.",
+        "When going up and down stairs:",
+        "- Have someone help you.",
+        "- Use the handrail on the side you did NOT have surgery on.",
+        "- Go up or down one step at a time.",
+        "If you have pain, slow down!",
+        "Pain is your body’s way of telling you it’s not ready to do something.",
+        "28 AHRQ Safety Program for Improving Surgical Care and Recovery",
+        "Eat Healthy",
+        "Your body will heal better and faster if you eat healthy.",
+        "Sometimes people don’t feel like eating after surgery.",
+        "In the days after surgery some foods may taste different and certain smells may make you feel sick to your stomach. If this happens, eat a lot of small meals throughout the day. Over time, you’ll be able to eat more.",
+        "No Smoking or Vaping",
+        "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery. These limit blood flow and make it hard for your body to heal well. They also make it hard to sleep well.",
+        "Sports and Activities",
+        "Walking is usually good along with any physical therapy exercises.",
+        "- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.",
+        "- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+        "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).",
+        "- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.",
+        "- Do NOT take part in rodeos or martial arts, like karate.",
+        "Hip or Knee Replacement Surgery Patient Education Guide 29",
+        "When To Call",
+        "If you are worried or have a question, please call. Also let us know if any medications make you feel bad or cause any side effects. If we know, we can help.",
+        "Call RIGHT AWAY:",
+        "- If you have a fever of 101.5 degrees Fahrenheit or higher",
+        "- If the bandage looks soaked with blood",
+        "- If your wound is red or more painful",
+        "- If the bandage moves and part of the wound is NOT covered",
+        "- If fluid or pus starts to leak from your bandage or is coming from your wound",
+        "- If any fluid coming from your wound smells bad",
+        "- If you feel sick to your stomach or you’re throwing up",
+        "- If your pain is worse and the pain medication doesn’t control it enough",
+        "- If you have pain or swelling in your foot, ankle, thigh, or calf (back of your lower leg)",
+        "- If it’s painful or hard to urinate (pee)",
+        "- If you have the chills and you’re shivering",
+        "- If you have pain in your belly (may be constipation)",
+        "While you take blood thinners, you could bleed or bruise too much if you get a cut or if you fall.",
+        "- Call if you get a cut or something like a nosebleed that doesn’t stop bleeding after you put pressure on it.",
+        "- Call if a bruise keeps getting bigger. This can be a sign of bleeding under the skin.",
+        "Call as soon as you think something is wrong. Don’t wait!",
+        "Call 911 or go to the Emergency Room:",
+        "- If you have chest pain",
+        "- If you become short of breath or have trouble breathing",
+        "- If your hip comes out of the joint and dislocates",
+        "Have the emergency team call us when you are stable.",
+        "You can print or tear this sheet out and put it on your refrigerator.",
+        "42 AHRQ Safety Program for Improving Surgical Care and Recovery"
+      ]
+    },
+    {
+      "id": "medlineplus-knee",
+      "publisher": "MedlinePlus, National Library of Medicine",
+      "title": "Knee Replacement: Summary",
+      "url": "https://medlineplus.gov/kneereplacement.html",
+      "licence": "Public domain, MedlinePlus",
+      "fetched_on": "2026-12-25",
+      "last_reviewed_on": "2023-12-26",
+      "review_due_on": null,
+      "text": [
+        "Summary",
+        "What is knee replacement surgery?",
+        "Knee replacement surgery is a surgery to replace parts of your knee joint with new, artificial parts. You may need a knee replacement if you have knee damage that causes severe pain and difficulty doing daily activities, such as walking and climbing stairs. It is usually done when other treatments for knee pain haven't helped enough. The goal of a knee replacement is to relieve pain and help you move better.",
+        "People of all ages may have knee replacement surgery. But it is more common in older people. The decision whether to have surgery is based on your overall health and how much your knee bothers you.",
+        "What conditions does knee replacement surgery treat?",
+        "Knee replacement surgery treats conditions that cause the cartilage of the knee joint to wear away. These include:",
+        "- Knee osteoarthritis. This is the most common reason for knee replacement surgery. It usually develops over time after an injury or with aging.",
+        "- Knee damage from other types of arthritis.",
+        "- Problems from knee joints that aren't formed correctly.",
+        "What happens during knee replacement surgery?",
+        "During the surgery, a surgeon removes damaged cartilage and some bone from the surfaces of your knee joint. Cartilage is tissue that covers your bones where they meet. Healthy cartilage is smooth and helps the bones glide over each other when you move. When cartilage becomes rough and wears away, the bones rub against each other, causing pain.",
+        "After removing the damaged knee cartilage and bone, the surgeon attaches the artificial parts to your bones. The artificial parts are made of metal and plastic. They will give your knee new, smooth surfaces.",
+        "Knee replacement surgery may replace all the damaged parts of your knee (total knee replacement) or just part of your knee (partial knee replacement). In a total knee replacement, the surgeon replaces 3 surfaces:",
+        "- The end of the shinbone",
+        "- The end of the thighbone",
+        "- The back of the kneecap",
+        "What happens after knee replacement surgery?",
+        "Some people go home the same day they have surgery. Other people will stay in the hospital a few days. To help prevent blood clots, you'll most likely take blood thinners and wear special socks or coverings on your legs for a short time after surgery.",
+        "The success of your surgery depends a lot on what you do at home to help yourself recover. A physical therapist will teach you exercises to make your knee stronger and help it bend. It is important to do these exercises regularly. You may need to use a cane or walker for several weeks after the surgery. It will probably also be several weeks before you can drive. Your doctor will tell you when you can start driving again.",
+        "Most people who follow their recovery instructions can get back to nearly all of their normal daily activities within 3 to 6 weeks after surgery.",
+        "What is life like after a knee replacement?",
+        "After recovering from surgery, most people can move better with less pain than before surgery. But having an artificial knee is not the same as having a normal, healthy knee.",
+        "You need to protect your new knee by:",
+        "- Staying at a healthy weight.",
+        "- Getting regular physical activity.",
+        "- Not doing any high-impact activities, such as jogging, running, and jumping. Instead, you can try low-impact activities that are good for your knee, such as walking, biking, and swimming",
+        "What are the risks of knee replacement surgery?",
+        "The chance of having problems after knee replacement surgery is low. But there are risks after any surgery. Possible problems after knee replacement surgery include:",
+        "- Infection",
+        "- Blood clots",
+        "- Heart attack",
+        "- Stroke",
+        "- Nerve damage",
+        "- Scarring that limits how far you can bend your knee",
+        "Your age, general health, and how active you are can all affect your risk of having a problem after knee replacement surgery.",
+        "How long does a knee replacement last?",
+        "A knee replacement doesn't last forever. After 15 to 20 years, the artificial knee parts may become loose or worn. If that happens, you may need another surgery on the same knee.",
+        "If you're thinking about having knee replacement surgery, talk to your doctor about the risks and benefits. Together you can decide if a knee replacement is right for you."
+      ]
+    }
+  ],
+  "passages": [
+    {
+      "id": "recovery-time",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["recover", "recovery", "full recovery", "back to normal"],
+      "text": "It may take several months or longer to fully recover from a knee replacement. This can vary depending on your age and general health."
+    },
+    {
+      "id": "painkillers",
+      "source": "nhs-knee-recovery",
+      "topics": ["pain", "medicines"],
+      "about": ["pain", "painful", "painkillers", "sore", "soreness"],
+      "text": "You'll continue to have painkillers in the days after the operation as your knee will be sore."
+    },
+    {
+      "id": "stitches-out",
+      "source": "nhs-knee-recovery",
+      "topics": ["wound_care", "follow_up"],
+      "about": ["stitch", "stitches", "staple", "staples", "sutures"],
+      "text": "A nurse will take out your stitches or clips after about 10 days."
+    },
+    {
+      "id": "follow-up",
+      "source": "nhs-knee-recovery",
+      "topics": ["follow_up"],
+      "about": ["follow-up", "follow up", "appointment", "see us", "see your surgeon", "visit"],
+      "text": "You'll also have a follow-up appointment about 6 weeks after the operation to check you're recovering well."
+    },
+    {
+      "id": "crutches",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["crutch", "crutches", "cane", "walker", "walking aid"],
+      "text": "use crutches or walking sticks at first – go down to one crutch then a walking stick when you feel confident"
+    },
+    {
+      "id": "walk-without-aid",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["walk", "walking", "crutch", "crutches", "cane", "walker"],
+      "text": "try walking without an aid after about 6 weeks if you feel ready"
+    },
+    {
+      "id": "stockings",
+      "source": "nhs-knee-recovery",
+      "topics": ["clot_signs"],
+      "about": ["stockings", "compression", "blood clot", "blood clots"],
+      "text": "make sure you wear your compression stockings at all times and only take them off to wash them – most people have to wear them for at least 6 weeks"
+    },
+    {
+      "id": "drive",
+      "source": "nhs-knee-recovery",
+      "topics": ["driving"],
+      "about": ["drive", "driving"],
+      "text": "wait at least 6 weeks to drive again if you've had a total knee replacement or 3 weeks if you've had a partial knee replacement – check with your doctor that you're fit to drive"
+    },
+    {
+      "id": "twisting",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["twist", "twisting", "bend", "bending", "reach", "reaching"],
+      "text": "avoid twisting your knee, bending down and reaching up as much as possible"
+    },
+    {
+      "id": "exercises",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["exercise", "exercises", "physical therapy", "physical therapist", "therapist"],
+      "text": "follow the exercises your physiotherapist has recommended as these will help your recovery and prevent complications"
+    },
+    {
+      "id": "leg-raised",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["raise", "raised", "elevate", "elevated", "prop", "swelling"],
+      "text": "keep your leg raised as much as possible to reduce swelling"
+    },
+    {
+      "id": "back-to-work",
+      "source": "nhs-knee-recovery",
+      "topics": ["work"],
+      "about": ["work", "job", "desk"],
+      "text": "return to work when you feel ready – this is usually after about 6 to 12 weeks but will depend on the type of work you do"
+    },
+    {
+      "id": "crossed-legs",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["cross", "crossed", "sit", "sitting"],
+      "text": "do not sit with your legs crossed for the first 6 weeks"
+    },
+    {
+      "id": "pillow",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["pillow", "pillows", "sleep", "sleeping"],
+      "text": "do not sleep with a pillow under your knee"
+    },
+    {
+      "id": "kneel",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["kneel", "kneeling"],
+      "text": "do not kneel on your new knee until your doctor says you can"
+    },
+    {
+      "id": "standing",
+      "source": "nhs-knee-recovery",
+      "topics": ["activity"],
+      "about": ["stand", "standing"],
+      "text": "do not stand for long periods of time as this could cause swelling in your ankles"
+    },
+    {
+      "id": "heavy-lifting",
+      "source": "nhs-knee-recovery",
+      "topics": ["lifting", "activity"],
+      "about": ["lift", "lifting", "heavy", "chores", "housework", "vacuum", "vacuuming", "groceries"],
+      "text": "do not do household tasks that involve lifting or moving anything heavy for the first 3 months, like vacuuming or carrying shopping"
+    },
+    {
+      "id": "urgent-signs",
+      "source": "nhs-knee-complications",
+      "topics": ["infection", "clot_signs", "pain"],
+      "about": ["fever", "temperature", "chills", "shivering", "red", "redness", "pus", "drainage", "oozing", "swelling", "swollen", "worse pain", "leg", "legs", "calf"],
+      "text": [
+        "You've recently had a knee replacement and you have:",
+        "- throbbing or cramping pain in your leg",
+        "- a high temperature, or you feel hot, cold or shivery",
+        "- oozing or pus from your wound",
+        "- redness, tenderness, swelling or pain in your knee that is not getting better or is getting worse",
+        "These could be signs of an infection or a blood clot."
+      ]
+    },
+    {
+      "id": "emergency-signs",
+      "source": "nhs-knee-complications",
+      "topics": ["clot_signs"],
+      "about": ["chest pain", "breathing", "short of breath", "shortness of breath", "911"],
+      "text": [
+        "Call 999 or go to A&E if:",
+        "You have pain and swelling in your leg and:",
+        "- you're having difficulty breathing",
+        "- you have chest pains",
+        "This could be a blood clot in the lungs (pulmonary embolism), which needs to be treated immediately."
+      ]
+    },
+    {
+      "id": "surgery-tired",
+      "source": "nhs-after-surgery",
+      "topics": ["other", "activity"],
+      "about": ["tired", "tiredness", "fatigue", "rest"],
+      "text": [
+        "Do not be surprised if you feel very tired when you get home, especially if you have had a major operation or a general anaesthetic.",
+        "You should only do as much as you feel able to in the days after your operation."
+      ]
+    },
+    {
+      "id": "surgery-move",
+      "source": "nhs-after-surgery",
+      "topics": ["activity"],
+      "about": ["walk", "walks", "walking", "move around", "moving", "active", "activity", "activities", "exercise"],
+      "text": [
+        "But it's important to try to move around as soon as possible and follow your doctor's advice on getting active again.",
+        "This will encourage your blood to flow and your wounds to heal, and will build up strength in your muscles."
+      ]
+    },
+    {
+      "id": "surgery-diet",
+      "source": "nhs-after-surgery",
+      "topics": ["food", "other"],
+      "about": ["eat", "eating", "diet", "food", "smoke", "smoking"],
+      "text": "Try to eat a healthy diet and quit smoking if you smoke. You should also ask your doctor about what exercises you should be doing after the operation."
+    },
+    {
+      "id": "surgery-dressing",
+      "source": "nhs-after-surgery",
+      "topics": ["wound_care"],
+      "about": ["dressing", "bandage", "bandages"],
+      "text": "If you have a dressing on the area operated on, follow the instructions your nurse gave you to care for your wound at home."
+    },
+    {
+      "id": "surgery-shower",
+      "source": "nhs-after-surgery",
+      "topics": ["showering"],
+      "about": ["shower", "showers", "showering", "wash", "get wet", "dry", "wet"],
+      "text": "You can usually have a shower 48 hours after surgery, unless they’ve advised you not to."
+    },
+    {
+      "id": "surgery-bath",
+      "source": "nhs-after-surgery",
+      "topics": ["showering"],
+      "about": ["bath", "baths", "bathe", "bathtub", "hot tub", "tub", "pool", "swim", "swimming", "soak", "underwater", "under water"],
+      "text": "Do not get your wound under water, for example in a bath or swimming pool, until it has completely healed or until your doctor says it is safe to do so."
+    },
+    {
+      "id": "surgery-clot-signs",
+      "source": "nhs-after-surgery",
+      "topics": ["clot_signs"],
+      "about": ["leg", "legs", "calf", "swollen", "swelling", "blood clot", "blood clots"],
+      "text": [
+        "Signs to look out for after your operation include:",
+        "- pain or swelling in your leg",
+        "- the skin of your leg feeling hot or discoloured",
+        "- the veins near the surface of your leg appearing larger than normal"
+      ]
+    },
+    {
+      "id": "ahrq-follow-up",
+      "source": "ahrq-knee",
+      "topics": ["follow_up"],
+      "about": ["follow-up", "follow up", "appointment", "see us", "see your surgeon", "visit"],
+      "text": "You’ll have a follow-up appointment about 4 weeks after surgery.This should be noted on your: After Visit Discharge Sheet."
+    },
+    {
+      "id": "ahrq-tired",
+      "source": "ahrq-knee",
+      "topics": ["activity", "other"],
+      "about": ["tired", "tiredness", "fatigue", "nap", "naps", "rest"],
+      "text": [
+        "If you feel tired and worn out at first:",
+        "- Take afternoon naps.",
+        "- Set small goals. Try to do a little more each day."
+      ]
+    },
+    {
+      "id": "ahrq-drive",
+      "source": "ahrq-knee",
+      "topics": ["driving"],
+      "about": ["drive", "driving", "automatic", "stick shift"],
+      "text": [
+        "Do NOT drive until your surgeon says it’s OK.",
+        "- Most people can drive a car with an automatic transmission 4 to 8 weeks after surgery.",
+        "- It may take longer before you can drive a stick shift."
+      ]
+    },
+    {
+      "id": "ahrq-drive-opioids",
+      "source": "ahrq-knee",
+      "topics": ["driving", "medicines"],
+      "about": ["opioid", "opioids", "narcotic", "narcotics"],
+      "text": [
+        "Pain pills (like opioids) slow down your reaction time.",
+        "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states."
+      ]
+    },
+    {
+      "id": "ahrq-back-to-work",
+      "source": "ahrq-knee",
+      "topics": ["work", "lifting"],
+      "about": ["work", "job", "desk"],
+      "text": [
+        "Many people go back to work 4 to 12 weeks after surgery.",
+        "- If your job involves heavy, physical work, like lifting, talk to your surgeon."
+      ]
+    },
+    {
+      "id": "ahrq-sex",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["sex", "sexual"],
+      "text": [
+        "It’s OK to have sex once you feel up to it.",
+        "- About 4 weeks after a knee replacement."
+      ]
+    },
+    {
+      "id": "ahrq-dental-work",
+      "source": "ahrq-knee",
+      "topics": ["infection", "other"],
+      "about": ["dentist", "dental", "teeth", "procedure", "procedures"],
+      "text": "After surgery, do NOT have any dental work done (including tooth cleaning). Ask your surgeon how many months you should wait before seeing your dentist again, even for a checkup or teeth cleaning. Most people need to wait 4 to 6 months. And do NOT have any kind of surgery or medical procedures for 3 or 4 months."
+    },
+    {
+      "id": "ahrq-remind-dentist",
+      "source": "ahrq-knee",
+      "topics": ["infection", "other"],
+      "about": ["dentist", "dental", "teeth", "procedure", "procedures", "antibiotics"],
+      "text": "Always remind any doctor, nurse, or dentist that you had a joint replacement before they schedule or do any kind of procedure, even before they clean your teeth."
+    },
+    {
+      "id": "ahrq-refill",
+      "source": "ahrq-knee",
+      "topics": ["medicines"],
+      "about": ["refill", "refills", "run out", "prescription", "prescriptions"],
+      "text": "If you start to run low on any medications, call your doctor’s or surgeon’s office a few days before you run out."
+    },
+    {
+      "id": "ahrq-bandage",
+      "source": "ahrq-knee",
+      "topics": ["wound_care"],
+      "about": ["bandage", "bandages", "dressing", "dressings"],
+      "text": "Different types of bandages are used. Find out how and when to change your bandage (also called a “dressing”). The bandage should absorb the blood and fluid draining from the surgical wound."
+    },
+    {
+      "id": "ahrq-staples",
+      "source": "ahrq-knee",
+      "topics": ["wound_care", "follow_up"],
+      "about": ["stitch", "stitches", "staple", "staples"],
+      "text": "If you have any surgical staples, these will be removed in a couple of weeks when you see your surgeon for your follow-up visit."
+    },
+    {
+      "id": "ahrq-bath",
+      "source": "ahrq-knee",
+      "topics": ["showering"],
+      "about": ["bath", "baths", "bathe", "bathtub", "hot tub", "tub", "pool", "swim", "swimming", "soak", "underwater", "under water"],
+      "text": "Do NOT sit in water (like a bathtub or hot tub). And do not go into a pool, lake or ocean until your doctor says it’s OK."
+    },
+    {
+      "id": "ahrq-shower",
+      "source": "ahrq-knee",
+      "topics": ["showering", "wound_care"],
+      "about": ["shower", "showers", "showering", "wash", "get wet", "dry", "wet"],
+      "text": [
+        "You can take a shower with your bandage on.",
+        "- It is okay to get your bandage wet in the shower."
+      ]
+    },
+    {
+      "id": "ahrq-urinate",
+      "source": "ahrq-knee",
+      "topics": ["infection", "other"],
+      "about": ["urinate", "urinating", "pee", "peeing", "urine"],
+      "text": "After surgery, sometimes people feel like they still have to urinate (pee). And it may feel like some urine is still in their bladder. This usually goes away in a few days. Please call your surgeon if it does NOT go away, or if you have any pain or burning when you urinate. Pain or burning can be signs of infection in your body."
+    },
+    {
+      "id": "ahrq-alcohol",
+      "source": "ahrq-knee",
+      "topics": ["medicines", "food"],
+      "about": ["alcohol", "wine", "beer"],
+      "text": "Do NOT drink alcohol while you’re still taking pain medication. It’s not safe."
+    },
+    {
+      "id": "ahrq-sleep",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["pillow", "pillows", "sleep", "sleeping"],
+      "text": [
+        "It’s best to sleep on your back with your whole leg up on top of two or three pillows.",
+        "Try NOT to sleep with a pillow only under your knee."
+      ]
+    },
+    {
+      "id": "ahrq-walk",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["walk", "walks", "walking"],
+      "text": "Walk when you can. You’ll be able to walk and do a little more each day as you get stronger."
+    },
+    {
+      "id": "ahrq-sitting",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["sit", "sitting", "chair", "chairs"],
+      "text": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff."
+    },
+    {
+      "id": "ahrq-stairs-when",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["stair", "stairs"],
+      "text": "You’ll be able to go up and down a few stairs right away. And you’ll be able to go up and down stairs between floors in about a week."
+    },
+    {
+      "id": "ahrq-stairs-how",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["stair", "stairs", "handrail"],
+      "text": [
+        "When going up and down stairs:",
+        "- Have someone help you.",
+        "- Use the handrail on the side you did NOT have surgery on.",
+        "- Go up or down one step at a time."
+      ]
+    },
+    {
+      "id": "ahrq-pain-slow-down",
+      "source": "ahrq-knee",
+      "topics": ["pain", "activity"],
+      "about": ["slow down", "hurts"],
+      "text": [
+        "If you have pain, slow down!",
+        "Pain is your body’s way of telling you it’s not ready to do something."
+      ]
+    },
+    {
+      "id": "ahrq-eating",
+      "source": "ahrq-knee",
+      "topics": ["food", "nausea"],
+      "about": ["eat", "eating", "food", "meal", "meals", "appetite", "nausea", "sick to your stomach"],
+      "text": "In the days after surgery some foods may taste different and certain smells may make you feel sick to your stomach. If this happens, eat a lot of small meals throughout the day. Over time, you’ll be able to eat more."
+    },
+    {
+      "id": "ahrq-smoke",
+      "source": "ahrq-knee",
+      "topics": ["other"],
+      "about": ["smoke", "smoking", "tobacco", "vape"],
+      "text": "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery."
+    },
+    {
+      "id": "ahrq-running",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["run", "running", "jog", "jogging"],
+      "text": "Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again."
+    },
+    {
+      "id": "ahrq-sports",
+      "source": "ahrq-knee",
+      "topics": ["activity"],
+      "about": ["sport", "sports", "football", "basketball", "hockey", "soccer"],
+      "text": [
+        "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).",
+        "- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer."
+      ]
+    },
+    {
+      "id": "ahrq-call-right-away",
+      "source": "ahrq-knee",
+      "topics": ["infection", "bleeding", "nausea", "pain", "clot_signs", "wound_care"],
+      "about": ["fever", "temperature", "chills", "shivering", "red", "redness", "pus", "drainage", "oozing", "swelling", "swollen", "blood", "bleeding", "bandage", "smell", "smells", "nausea", "throwing up", "vomiting", "worse pain", "foot", "ankle", "thigh", "calf", "leg", "urinate", "pee", "belly pain"],
+      "text": [
+        "Call RIGHT AWAY:",
+        "- If you have a fever of 101.5 degrees Fahrenheit or higher",
+        "- If the bandage looks soaked with blood",
+        "- If your wound is red or more painful",
+        "- If the bandage moves and part of the wound is NOT covered",
+        "- If fluid or pus starts to leak from your bandage or is coming from your wound",
+        "- If any fluid coming from your wound smells bad",
+        "- If you feel sick to your stomach or you’re throwing up",
+        "- If your pain is worse and the pain medication doesn’t control it enough",
+        "- If you have pain or swelling in your foot, ankle, thigh, or calf (back of your lower leg)",
+        "- If it’s painful or hard to urinate (pee)",
+        "- If you have the chills and you’re shivering",
+        "- If you have pain in your belly (may be constipation)"
+      ]
+    },
+    {
+      "id": "ahrq-blood-thinner",
+      "source": "ahrq-knee",
+      "topics": ["bleeding", "medicines"],
+      "about": ["blood thinner", "blood thinners", "bleed", "bleeding", "nosebleed", "bruise", "bruising"],
+      "text": [
+        "While you take blood thinners, you could bleed or bruise too much if you get a cut or if you fall.",
+        "- Call if you get a cut or something like a nosebleed that doesn’t stop bleeding after you put pressure on it.",
+        "- Call if a bruise keeps getting bigger. This can be a sign of bleeding under the skin."
+      ]
+    },
+    {
+      "id": "ahrq-call-911",
+      "source": "ahrq-knee",
+      "topics": ["clot_signs"],
+      "about": ["chest pain", "breathing", "short of breath", "shortness of breath", "911", "emergency room"],
+      "text": [
+        "Call 911 or go to the Emergency Room:",
+        "- If you have chest pain",
+        "- If you become short of breath or have trouble breathing"
+      ]
+    },
+    {
+      "id": "medlineplus-clots",
+      "source": "medlineplus-knee",
+      "topics": ["clot_signs", "medicines"],
+      "about": ["blood clot", "blood clots", "blood thinner", "blood thinners", "stockings", "socks"],
+      "text": "To help prevent blood clots, you'll most likely take blood thinners and wear special socks or coverings on your legs for a short time after surgery."
+    },
+    {
+      "id": "medlineplus-cane",
+      "source": "medlineplus-knee",
+      "topics": ["activity"],
+      "about": ["cane", "walker", "crutch", "crutches"],
+      "text": "You may need to use a cane or walker for several weeks after the surgery."
+    },
+    {
+      "id": "medlineplus-drive",
+      "source": "medlineplus-knee",
+      "topics": ["driving"],
+      "about": ["drive", "driving"],
+      "text": "It will probably also be several weeks before you can drive. Your doctor will tell you when you can start driving again."
+    },
+    {
+      "id": "medlineplus-activities",
+      "source": "medlineplus-knee",
+      "topics": ["activity"],
+      "about": ["normal activity", "normal activities", "daily activities", "back to normal"],
+      "text": "Most people who follow their recovery instructions can get back to nearly all of their normal daily activities within 3 to 6 weeks after surgery."
+    }
+  ],
+  "disagreements": [
+    {
+      "question": "When can they drive?",
+      "topic": "driving",
+      "passages": ["drive", "ahrq-drive"]
+    },
+    {
+      "question": "When can they go back to work?",
+      "topic": "work",
+      "passages": ["back-to-work", "ahrq-back-to-work"]
+    },
+    {
+      "question": "When is the follow-up visit?",
+      "topic": "follow_up",
+      "passages": ["follow-up", "ahrq-follow-up"]
+    },
+    {
+      "question": "When do stitches or staples come out?",
+      "topic": "wound_care",
+      "passages": ["stitches-out", "ahrq-staples"]
+    }
+  ],
+  "suggested_lines": [
+    {
+      "topic": "activity",
+      "passage": "ahrq-walk",
+      "wording": null,
+      "covered_by": [["walk", "walks", "walking"]]
+    },
+    {
+      "topic": "activity",
+      "passage": "exercises",
+      "wording": "Do the exercises your physical therapist has recommended. They will help your recovery and prevent complications.",
+      "covered_by": [["exercises"], ["physical therapist", "physical therapy", "therapist", "do your exercises", "home exercises"]]
+    },
+    {
+      "topic": "activity",
+      "passage": "leg-raised",
+      "wording": "Keep your leg raised as much as possible to reduce swelling.",
+      "covered_by": [["raise", "raised", "elevate", "elevated", "prop", "propped"], ["leg", "legs", "knee", "foot", "feet"]]
+    },
+    {
+      "topic": "activity",
+      "passage": "pillow",
+      "wording": "Don’t sleep with a pillow under your knee.",
+      "covered_by": [["pillow", "pillows"], ["under your knee", "under the knee", "behind your knee", "behind the knee"]]
+    },
+    {
+      "topic": "activity",
+      "passage": "kneel",
+      "wording": "Don’t kneel on your new knee until we say you can.",
+      "covered_by": [["kneel", "kneeling"]]
+    },
+    {
+      "topic": "activity",
+      "passage": "ahrq-stairs-how",
+      "wording": null,
+      "covered_by": [["stair", "stairs", "staircase"], ["handrail", "railing", "rail", "banister", "one step", "one at a time"]]
+    },
+    {
+      "topic": "showering",
+      "passage": "ahrq-bath",
+      "wording": null,
+      "covered_by": [["bath", "baths", "bathtub", "hot tub", "tub", "pool", "swim", "swimming", "soak", "underwater", "under water"]]
+    },
+    {
+      "topic": "wound_care",
+      "passage": "stitches-out",
+      "wording": "A nurse will take out your stitches or staples after about 10 days.",
+      "covered_by": [["stitch", "stitches", "staples", "sutures"], ["come out", "taken out", "take out", "remove", "removed"]],
+      "option": "stitches"
+    },
+    {
+      "topic": "bleeding",
+      "passage": "ahrq-blood-thinner",
+      "wording": null,
+      "covered_by": [["blood thinner", "blood thinners"], ["bleed", "bleeding", "bruise", "bruising"]],
+      "option": "blood_thinner",
+      "action_level": "call_clinic"
+    }
+  ]
+}
