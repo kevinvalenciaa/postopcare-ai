@@ -20,6 +20,8 @@ SUGGESTED_LINES = [
     for line in packet.suggested_lines
 ]
 
+REWORDED_LINES = [line for line in SUGGESTED_LINES if line.values[0].wording]
+
 GALLBLADDER_SHEET = [
     "You may shower after 24 hours.",
     "No heavy lifting.",
@@ -35,6 +37,8 @@ GALLBLADDER_SHEET = [
 ]
 UK_TERMS = r"\b(999|111|GP|A&E|NHS|paracetamol|tummy|kg|physiotherapist)\b|°C"
 UK_PHONE_NUMBERS = {"999", "111"}
+LENGTH_OF_TIME = r"\b(hours?|days?|weeks?|months?)\b"
+COUNTS_FROM_TODAY = r"\b(today|tonight|tomorrow|now|yet|at first|next (day|week|month))\b"
 
 
 @pytest.fixture
@@ -119,28 +123,31 @@ def test_known_disagreements_are_included(surgery: str, question: str, answers: 
 def test_every_gallbladder_line_is_offered_for_a_sheet_that_lacks_it(gallbladder: Packet):
     offered = [(line.option, line.text) for line in gallbladder.lines_to_offer(GALLBLADDER_SHEET)]
     assert offered[:-1] == [
-        (None, "Have someone stay with you for the first 24 hours."),
+        (None, "Have someone stay with you for the first 24 hours after surgery."),
         (None, "Get exercise a few times a day. Walking is good."),
         (
             None,
             "Don’t put the cuts under water, such as in a bath or pool, "
-            "until they heal or we say it’s safe.",
+            "until they have completely healed or we say it’s safe.",
         ),
         (
             None,
-            "At first you may feel more tired than normal, have shoulder pain, or have bruises "
-            "around the cuts.",
+            "After surgery, you may feel more tired than normal, have shoulder pain, "
+            "or have bruises around the cuts.",
         ),
-        (None, "Don’t drive until you can brake hard without pain."),
+        (None, "Don’t drive until you can brake hard without any pain or discomfort."),
         (Option.stitches, "Your stitches need to come out at a follow-up visit."),
         (
             Option.acetaminophen,
-            "do not take more than 6 caplets in 24 hours, unless directed by a doctor",
+            "Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, "
+            "unless directed by a doctor”",
         ),
     ]
     option, text = offered[-1]
     assert option is Option.blood_thinner
-    assert text.startswith("Stomach bleeding warning: This product contains an NSAID")
+    assert text.startswith(
+        "Ibuprofen 200 mg caplets: “Stomach bleeding warning: This product contains an NSAID"
+    )
 
 
 def test_braking_line_is_not_offered_once_the_sheet_mentions_braking(gallbladder: Packet):
@@ -165,9 +172,20 @@ def test_line_has_a_credit(line: SuggestedLine):
     assert credit_for_line(line.passage.source, line.text, line.passage.text).text
 
 
-@pytest.mark.parametrize("line", SUGGESTED_LINES)
+@pytest.mark.parametrize("line", REWORDED_LINES)
 def test_wording_keeps_every_number_and_adds_none(line: SuggestedLine):
     assert numbers(line.text) == numbers(line.passage.text)
+
+
+@pytest.mark.parametrize("line", REWORDED_LINES)
+def test_wording_counts_time_from_the_surgery(line: SuggestedLine):
+    gives_a_time = re.search(LENGTH_OF_TIME, line.text)
+    assert not gives_a_time or re.search("after surgery", line.text, re.IGNORECASE)
+
+
+@pytest.mark.parametrize("line", REWORDED_LINES)
+def test_wording_never_counts_from_today(line: SuggestedLine):
+    assert re.search(COUNTS_FROM_TODAY, line.text, re.IGNORECASE) is None
 
 
 @pytest.mark.parametrize("line", SUGGESTED_LINES)
@@ -175,7 +193,7 @@ def test_wording_is_for_us_readers(line: SuggestedLine):
     assert re.search(UK_TERMS, line.text) is None
 
 
-@pytest.mark.parametrize("line", SUGGESTED_LINES)
+@pytest.mark.parametrize("line", REWORDED_LINES)
 def test_wording_keeps_do_not(line: SuggestedLine):
     forbids = re.compile(r"(do not|don’t) ", re.IGNORECASE)
     assert bool(forbids.match(line.text)) is bool(forbids.match(line.passage.text))

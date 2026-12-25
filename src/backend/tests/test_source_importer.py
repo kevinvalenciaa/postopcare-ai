@@ -78,6 +78,12 @@ GOOD_PACKET = {
     ],
 }
 
+LABEL = {
+    "licence": "CC0 1.0, openFDA",
+    "url": "https://api.fda.gov/drug/label.json?search=set_id:1",
+    "text": ["Active ingredient (in each caplet) Aspirin 325 mg", "Rest your toe."],
+}
+
 ReadChanged = Callable[[Callable[[dict], object]], Packet]
 
 
@@ -145,20 +151,40 @@ def test_passage_that_is_not_on_its_page_is_refused(read_changed: ReadChanged, t
         read_changed(lambda raw: raw["passages"][0].update(text=text))
 
 
-@pytest.mark.parametrize(
-    ("licence", "url"),
-    [
-        (Licence.ahrq, "https://www.ahrq.gov/toe.pdf"),
-        (Licence.openfda, "https://api.fda.gov/drug/label.json?search=set_id:1"),
-    ],
-)
-def test_rewording_exact_only_text_is_refused(read_changed: ReadChanged, licence: str, url: str):
-    def reword(raw: dict) -> None:
-        raw["sources"][1].update(licence=licence, url=url)
-        raw["suggested_lines"][1].update(wording="Rest your sore toe.")
-
+def test_rewording_ahrq_text_is_refused(read_changed: ReadChanged):
     with pytest.raises(BadPacket, match="must be quoted word for word"):
-        read_changed(reword)
+        read_changed(lambda raw: raw["suggested_lines"][1].update(wording="Rest your sore toe."))
+
+
+def use_label(raw: dict, **line) -> None:
+    """Turn the second source into a drug label with one passage, quoted by one line."""
+    raw["sources"][1].update(LABEL)
+    raw["passages"] = [passage for passage in raw["passages"] if passage["id"] != "ahrq-run"]
+    raw["disagreements"] = []
+    raw["suggested_lines"][1].update(line)
+
+
+def test_drug_label_line_opens_with_the_product(read_changed: ReadChanged):
+    packet = read_changed(use_label)
+    assert packet.suggested_lines[1].text == "Aspirin 325 mg caplets: “Rest your toe.”"
+
+
+@pytest.mark.parametrize(
+    "wording", ["Rest your toe.", "Aspirin 325 mg caplets: “Rest your toe.” Call us."]
+)
+def test_rewording_a_drug_label_is_refused(read_changed: ReadChanged, wording: str):
+    with pytest.raises(BadPacket, match="must be quoted word for word"):
+        read_changed(lambda raw: use_label(raw, wording=wording))
+
+
+def test_drug_label_that_does_not_name_its_product_is_refused(read_changed: ReadChanged):
+    def drop_product(raw: dict) -> None:
+        use_label(raw)
+        raw["sources"][1].update(text=["Rest your toe."])
+        raw["suggested_lines"].pop(1)
+
+    with pytest.raises(BadPacket, match="no single drug and strength"):
+        read_changed(drop_product)
 
 
 def test_line_must_say_whether_it_is_reworded(read_changed: ReadChanged):

@@ -75,6 +75,8 @@ class _Terms:
     licence_link: Optional[str] = None
     # The NHS bars naming it as the source of reworded text, and a link would name it.
     rewording_links_to_page: bool = True
+    # A label's "6 caplets" or "this product" is only right for one product and strength.
+    quote_names_product: bool = False
 
 
 _NAMED_PAGE = "{s.publisher}, “{s.title}”."
@@ -140,6 +142,7 @@ _TERMS = {
             "Data provided by the U.S. Food and Drug Administration (https://open.fda.gov)."
         ),
         rewording_credit=None,
+        quote_names_product=True,
     ),
     Licence.cc_by_2: _cc_by("2.0"),
     Licence.cc_by_3: _cc_by("3.0"),
@@ -157,14 +160,50 @@ def may_reword(licence: str) -> bool:
     return _terms(licence).rewording_credit is not None
 
 
-def credit_for_line(source: LicensedSource, text: str, quote: Optional[str]) -> Credit:
-    """The credit to show with a line as the patient reads it.
+def line_quoting(source: LicensedSource, quote: str) -> str:
+    """The line a patient reads when a quote is used word for word.
 
-    Only a line that repeats its quote, from the page we stored, gets the credit for
-    unchanged text. Shortening a quote counts as rewording, because it can change the meaning.
+    Usually the quote alone. A drug label's quote follows the product it is about:
+    Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours”
     """
-    is_unchanged = same_words(text, quote or "") and is_word_for_word(text, source.text)
-    return credit_for_quote(source) if is_unchanged else credit_for_rewording(source)
+    if _terms(source.licence).quote_names_product:
+        return f"{product_on_label(source.text)}: “{quote}”"
+    return quote
+
+
+_ONE_ACTIVE_INGREDIENT = re.compile(
+    r"^Active ingredient \(in each (?P<form>\w+)\) (?P<drug_and_strength>\w+ [\d.]+ mg)\b"
+    r"(?!.*\bmg\b)",
+    re.MULTILINE,
+)
+
+
+def product_on_label(label: str) -> str:
+    """The drug, strength and form, such as "Acetaminophen 500 mg caplets", in the label's words.
+
+    Refused if the label is for several drugs, or if we can't read it.
+    """
+    found = _ONE_ACTIVE_INGREDIENT.search(label)
+    if found is None:
+        raise ValueError(f"no single drug and strength found on the label: {label[:80]}")
+    return f"{found['drug_and_strength']} {found['form']}s"
+
+
+def is_unchanged(source: LicensedSource, text: str, quote: Optional[str]) -> bool:
+    """Whether a line is its quote and nothing else, and the quote is on the page we stored.
+
+    Shortening a quote counts as a change, because it can change the meaning.
+    """
+    if quote is None or not is_word_for_word(quote, source.text):
+        return False
+    return same_words(text, line_quoting(source, quote))
+
+
+def credit_for_line(source: LicensedSource, text: str, quote: Optional[str]) -> Credit:
+    """The credit to show with a line as the patient reads it."""
+    if is_unchanged(source, text, quote):
+        return credit_for_quote(source)
+    return credit_for_rewording(source)
 
 
 def credit_for_quote(source: LicensedSource) -> Credit:

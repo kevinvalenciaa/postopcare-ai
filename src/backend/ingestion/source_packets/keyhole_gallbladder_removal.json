@@ -953,7 +953,7 @@
     {
       "topic": "other",
       "passage": "stay-with-you",
-      "wording": "Have someone stay with you for the first 24 hours.",
+      "wording": "Have someone stay with you for the first 24 hours after surgery.",
       "covered_by": [["stay with you", "stays with you", "staying with you", "be with you", "with you overnight", "with you for", "home with you"]],
       "first_day": 0,
       "last_day": 1
@@ -967,20 +967,20 @@
     {
       "topic": "showering",
       "passage": "surgery-bath",
-      "wording": "Don’t put the cuts under water, such as in a bath or pool, until they heal or we say it’s safe.",
+      "wording": "Don’t put the cuts under water, such as in a bath or pool, until they have completely healed or we say it’s safe.",
       "covered_by": [["bath", "baths", "bathtub", "hot tub", "tub", "pool", "swim", "swimming", "soak", "underwater", "under water"]]
     },
     {
       "topic": "other",
       "passage": "keyhole-normal",
-      "wording": "At first you may feel more tired than normal, have shoulder pain, or have bruises around the cuts.",
+      "wording": "After surgery, you may feel more tired than normal, have shoulder pain, or have bruises around the cuts.",
       "covered_by": [["tired", "tiredness", "fatigue"], ["shoulder", "shoulders"], ["bruise", "bruises", "bruising"]],
       "action_level": "normal"
     },
     {
       "topic": "driving",
       "passage": "drive-when-you-can-brake",
-      "wording": "Don’t drive until you can brake hard without pain.",
+      "wording": "Don’t drive until you can brake hard without any pain or discomfort.",
       "covered_by": [["brake", "brakes", "braking", "emergency stop"]]
     },
     {

@@ -12,12 +12,16 @@ from core.licences import (
     credit_for_rewording,
     credit_to_store,
     is_overdue_for_review,
+    line_quoting,
     may_reword,
+    product_on_label,
 )
 from db.models import Source
 
 BATHS = "do not have a bath for the first 2 weeks, or until the wound has healed"
 NHS_PAGE = "https://www.nhs.uk/tests-and-treatments/laparoscopy/"
+LIMIT = "do not take more than 6 caplets in 24 hours"
+LABEL_LINE = f"Acetaminophen 500 mg caplets: “{LIMIT}”"
 
 
 def make_source(licence: str, **changes) -> Source:
@@ -35,6 +39,15 @@ def make_source(licence: str, **changes) -> Source:
 @pytest.fixture
 def nhs() -> Source:
     return make_source(Licence.nhs, publisher="NHS website", url=NHS_PAGE)
+
+
+@pytest.fixture
+def label() -> Source:
+    return make_source(
+        Licence.openfda,
+        title="acetaminophen 500 mg caplets (openFDA set 1)",
+        text=f"Active ingredient (in each caplet) Acetaminophen 500 mg\nDirections • {LIMIT}",
+    )
 
 
 # NHS
@@ -85,10 +98,9 @@ def test_exact_only_text_cannot_be_reworded(licence: Licence):
     assert not may_reword(licence)
 
 
-@pytest.mark.parametrize("licence", [Licence.ahrq, Licence.openfda])
-def test_exact_only_text_has_no_credit_once_changed(licence: Licence):
+def test_changed_ahrq_text_has_no_credit():
     with pytest.raises(RewordingNotAllowed, match="word for word"):
-        credit_for_line(make_source(licence), text="No baths.", quote=BATHS)
+        credit_for_line(make_source(Licence.ahrq), text="No baths.", quote=BATHS)
 
 
 def test_ahrq_credit_names_the_booklet():
@@ -96,11 +108,56 @@ def test_ahrq_credit_names_the_booklet():
     assert credit_for_quote(booklet).text == "AHRQ, “Recovering, Pub. No. 1”."
 
 
-def test_drug_label_credit_gives_its_name_and_date():
-    label = make_source(Licence.openfda, title="ibuprofen 200 mg caplets (openFDA set 1)")
-    assert credit_for_quote(label).text.startswith(
-        "US drug label: ibuprofen 200 mg caplets (openFDA set 1), dated October 4, 2024."
+# Drug labels
+
+
+def test_drug_label_line_opens_with_the_product(label: Source):
+    assert line_quoting(label, LIMIT) == LABEL_LINE
+
+
+def test_drug_label_credit_gives_its_name_and_date(label: Source):
+    assert credit_for_line(label, LABEL_LINE, LIMIT).text.startswith(
+        "US drug label: acetaminophen 500 mg caplets (openFDA set 1), dated October 4, 2024."
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(LIMIT, id="no product"),
+        pytest.param(f"Acetaminophen caplets: “{LIMIT}”", id="no strength"),
+        pytest.param(LABEL_LINE.replace("500", "325"), id="another strength"),
+        pytest.param(LABEL_LINE.replace("Acetaminophen", "Ibuprofen"), id="another drug"),
+        pytest.param(LABEL_LINE.replace("“", "").replace("”", ""), id="no quotation marks"),
+        pytest.param(LABEL_LINE.replace("6", "8"), id="another limit"),
+        pytest.param(LABEL_LINE.replace(" in 24 hours", ""), id="shortened"),
+        pytest.param(f"Take {LABEL_LINE}", id="words before"),
+        pytest.param(f"{LABEL_LINE} Ask us first.", id="words after"),
+    ],
+)
+def test_drug_label_line_with_any_other_change_has_no_credit(label: Source, text: str):
+    with pytest.raises(RewordingNotAllowed, match="word for word"):
+        credit_for_line(label, text, LIMIT)
+
+
+@pytest.mark.parametrize(
+    "ingredients",
+    [
+        pytest.param("Active ingredients (in each caplet) Aspirin 250 mg", id="plural heading"),
+        pytest.param(
+            "Active ingredient (in each caplet) Aspirin 250 mg Caffeine 65 mg", id="two drugs"
+        ),
+        pytest.param("Active ingredient Aspirin 250 mg", id="no form"),
+        pytest.param("Aspirin 250 mg caplets", id="no heading"),
+    ],
+)
+def test_label_without_one_clear_product_is_refused(ingredients: str):
+    with pytest.raises(ValueError, match="no single drug and strength"):
+        product_on_label(ingredients)
+
+
+def test_other_lines_are_the_quote_alone(nhs: Source):
+    assert line_quoting(nhs, BATHS) == BATHS
 
 
 # Other licences

@@ -22,8 +22,16 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session
 
-from core.licences import Licence, covers_page, credit_to_store, may_reword
-from core.wording import is_word_for_word, mentions_any, same_words
+from core.licences import (
+    Licence,
+    covers_page,
+    credit_to_store,
+    is_unchanged,
+    line_quoting,
+    may_reword,
+    product_on_label,
+)
+from core.wording import is_word_for_word, mentions_any
 from db.models import ActionLevel, GuideVersion, Option, Source, Topic
 
 PACKETS_DIR = Path(__file__).parent / "source_packets"
@@ -67,6 +75,12 @@ class PacketSource(_Part):
             raise ValueError(f"the licence “{self.licence}” does not cover {self.url}")
         return self
 
+    @model_validator(mode="after")
+    def _label_names_its_product(self) -> Self:
+        if self.licence is Licence.openfda:
+            product_on_label(self.text)  # raises if it doesn't
+        return self
+
 
 class Passage(_Part):
     """What one page says about a subject, word for word."""
@@ -105,27 +119,23 @@ class SuggestedLine(_Part):
     @property
     def text(self) -> str:
         """What the patient would read."""
-        return self.wording or self.passage.text
+        return self.wording or line_quoting(self.passage.source, self.passage.text)
 
     def is_covered_by(self, sheet_line: str) -> bool:
-        """Whether a line of a sheet is this one, or has a phrase from every covered_by group."""
-        return same_words(sheet_line, self.text) or self._has_every_phrase(sheet_line)
-
-    def _has_every_phrase(self, line: str) -> bool:
-        return all(mentions_any(line, phrases) for phrases in self.covered_by)
+        """Whether one line of a sheet has a phrase from every group in covered_by."""
+        return all(mentions_any(sheet_line, phrases) for phrases in self.covered_by)
 
     @model_validator(mode="after")
     def _is_reworded_only_if_allowed(self) -> Self:
         source = self.passage.source
-        if not same_words(self.text, self.passage.text) and not may_reword(source.licence):
+        is_reworded = not is_unchanged(source, self.text, self.passage.text)
+        if is_reworded and not may_reword(source.licence):
             raise ValueError(f"“{source.title}” must be quoted word for word, not: {self.text}")
         return self
 
     @model_validator(mode="after")
     def _covers_itself(self) -> Self:
-        # A drug label's dose limit doesn't name the drug, but the label's title does.
-        line_with_title = f"{self.passage.source.title}: {self.text}"
-        if not self._has_every_phrase(line_with_title):
+        if not self.is_covered_by(self.text):
             raise ValueError(f"covered_by does not match the line itself: {self.text}")
         return self
 

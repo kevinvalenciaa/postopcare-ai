@@ -21,12 +21,14 @@ A suggested line:
 {
   "topic": "driving",
   "passage": "drive-when-you-can-brake",
-  "wording": "Don’t drive until you can brake hard without pain.",
+  "wording": "Don’t drive until you can brake hard without any pain or discomfort.",
   "covered_by": [["brake", "brakes", "braking", "emergency stop"]]
 }
 ```
 
 - `wording` is our plain US English. `null` means the passage is used word for word. AHRQ text and drug labels must be.
+- A drug label's line opens with the product, which the importer reads from the label itself: Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, unless directed by a doctor”. Don't write the opening in `wording`.
+- `wording` has to be as strict as the passage, and right on any day the patient reads it. Count from the surgery ("2 weeks after surgery"), never from today ("in 2 weeks").
 - `covered_by` holds groups of phrases. A sheet covers the line when one of its own lines has a phrase from every group. For a drug, one group must be its names. When unsure, make it harder to match: an extra offer costs the reviewer one click, but a missing one goes unseen.
 - `option`, `action_level`, `first_day` and `last_day` mean the same as on `Statement` in `db/models.py`. Leave out the ones that don't apply.
 

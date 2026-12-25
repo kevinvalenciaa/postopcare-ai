@@ -477,21 +477,21 @@
     {
       "topic": "other",
       "passage": "normal-after",
-      "wording": "It’s normal to have some bleeding from the wound for a couple of days, pain around it for a few days, and bruising or swelling around the wound or genitals for a couple of weeks.",
+      "wording": "After surgery, it’s normal to have some bleeding from the wound for the first couple of days, pain around it for the first few days, and bruising or swelling around the wound or genitals for the first couple of weeks.",
       "covered_by": [["normal", "common", "expect", "expected", "usual"], ["bleeding"], ["bruise", "bruises", "bruising", "swelling", "swollen"]],
       "action_level": "normal"
     },
     {
       "topic": "other",
       "passage": "normal-after",
-      "wording": "If you had keyhole surgery, it’s normal to have bloating or shoulder pain for a couple of days.",
+      "wording": "If you had keyhole surgery, it’s normal to have bloating or shoulder pain for the first couple of days after surgery.",
       "covered_by": [["shoulder", "shoulders", "bloating", "bloated"], ["normal", "common", "expect", "expected", "usual"]],
       "action_level": "normal"
     },
     {
       "topic": "showering",
       "passage": "no-baths",
-      "wording": "Don’t take a bath or swim until the wound has healed. This usually takes around 2 weeks.",
+      "wording": "Don’t take a bath or swim until the wound has healed. This is usually around 2 weeks after surgery.",
       "covered_by": [["bath", "baths", "bathtub", "hot tub", "tub", "pool", "swim", "swimming", "soak", "underwater", "under water"]]
     },
     {
