@@ -60,10 +60,9 @@ def add_suggested_line(
 
 def change_line(session: Session, line: Statement, written: WrittenLine) -> None:
     """New words are the reviewer's own, so they lose the source. The first words bring it back."""
-    before = _fields(line)
-    record = _record_of(line)
-    versions = [record.before, before] if record and record.before else [before]
-    same = next((each for each in versions if same_words(each["text"], written.text)), None)
+    before, record = _fields(line), _record_of(line)
+    first = (record.before or record.added_as) if record else before
+    same = next((each for each in (first, before) if same_words(each["text"], written.text)), None)
     _credit(line, same or {"origin": Origin.clinician, "source_id": None, "quote": None})
     _write(line, written)
     require_allowed_wording(line)
@@ -102,7 +101,8 @@ def _add(session: Session, draft: GuideVersion, line: Statement) -> Statement:
     require_allowed_wording(line)
     draft.statements.append(line)
     session.flush()  # gives a new source its id
-    draft.edits.append(StatementEdit(statement=line, after=_fields(line)))
+    fields = _fields(line)
+    draft.edits.append(StatementEdit(statement=line, added_as=fields, after=fields))
     session.flush()
     return line
 

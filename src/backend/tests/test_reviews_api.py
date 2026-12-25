@@ -302,6 +302,18 @@ def test_first_wording_brings_the_source_back(sample: ReviewScreen):
     assert sample.shown["edits"] == []
 
 
+def test_first_wording_of_a_suggested_line_brings_its_source_back(settled: ReviewScreen):
+    added = stored_line(settled, BLEEDING_LINE)
+    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
+    settled.reword("Call us at once if your cuts bleed.", BLEEDING_LINE)
+    line = stored_line(settled, BLEEDING_LINE)
+    assert (line.origin, line.source_id, line.quote) == (
+        Origin.source,
+        added.source_id,
+        added.quote,
+    )
+
+
 def test_days_come_from_the_new_words(sample: ReviewScreen):
     sample.reword("No heavy lifting.", "Don’t lift more than 10 lb for 2 weeks.")
     line = sample.line("Don’t lift more than 10 lb for 2 weeks.")

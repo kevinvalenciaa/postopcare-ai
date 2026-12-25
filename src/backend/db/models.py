@@ -331,8 +331,8 @@ class Statement(Base):
 class StatementEdit(Base):
     """What the reviewer did to one statement, as its fields before the review and now.
 
-    A statement has one of these, however often it is changed. Change it only through
-    core.review.changes.
+    A statement has one of these, however often it is changed. An added one also keeps the fields
+    it was added with. Change it only through core.review.changes.
     """
 
     __tablename__ = "statement_edits"
@@ -340,6 +340,7 @@ class StatementEdit(Base):
     version_id: Mapped[int] = mapped_column(ForeignKey("guide_versions.id"), index=True)
     before: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))  # empty: line added
     after: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))  # empty: line deleted
+    added_as: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))  # added lines only
     edited_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     statement_id: Mapped[Optional[int]] = mapped_column(ForeignKey("statements.id"))
     version: Mapped["GuideVersion"] = relationship(back_populates="edits")

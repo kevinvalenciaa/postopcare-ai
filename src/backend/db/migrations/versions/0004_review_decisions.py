@@ -1,7 +1,8 @@
-"""Keep what a reviewer decided without changing a line, and which line each edit is about.
+"""Keep what a reviewer decided without changing a line. An edit also keeps which line it is about
+and, if the line was added, how it was added.
 
-Adds a table and a column, so no table is rebuilt and all keep their triggers. The new table gets
-the same triggers as a version's other content: once the version is published, it is frozen.
+Adds a table and two columns, so no table is rebuilt and all keep their triggers. The new table
+gets the same triggers as a version's other content: once the version is published, it is frozen.
 """
 
 import sqlalchemy as sa
@@ -14,6 +15,7 @@ down_revision = "0003"
 def upgrade() -> None:
     # Written out, because Alembic can't add a column with a foreign key to a SQLite table.
     op.execute("ALTER TABLE statement_edits ADD COLUMN statement_id INTEGER REFERENCES statements")
+    op.add_column("statement_edits", sa.Column("added_as", sa.JSON()))
     op.create_table(
         "review_decisions",
         sa.Column("id", sa.Integer(), primary_key=True),
