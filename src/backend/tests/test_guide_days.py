@@ -67,6 +67,22 @@ def test_a_rule_without_a_time_never_ends_with_the_one_beside_it(text: str):
 @pytest.mark.parametrize(
     "text",
     [
+        "Shower after 2 days, but never scrub the incision.",
+        "Shower after 2 days and pat the cuts dry.",
+        "Shower after 2 days, but baths are not allowed.",
+        "Keep the cuts dry, and shower after 2 days.",
+        "Don’t scrub; shower after 2 days.",
+        "Don’t shower until after 2 days.",
+        "After 2 days, remove the bandage, but never the paper strips.",
+    ],
+)
+def test_a_rule_without_a_time_never_starts_with_the_one_beside_it(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "Rest for at least 2 days.",
         "Don’t take a bath for 2 weeks or until the cuts heal.",
         "Don’t carry groceries for the first 3 months after surgery.",

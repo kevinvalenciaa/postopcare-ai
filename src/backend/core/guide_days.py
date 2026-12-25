@@ -53,9 +53,11 @@ _RULE_AFTER_IT = re.compile(
     rf"(?:, |; |\(|[-–—] |\b(?:and|but|or|then) )(?:then )?(?:{_BAN}|{_COMMAND})", re.IGNORECASE
 )
 _OPENS_THE_SENTENCE = re.compile(
-    r"(?:.*: )?(?:for |in |during )?(?:up to |the |your )?(?:first )?", re.IGNORECASE
+    r"(?:.*: )?(?:for |in |during |after )?(?:up to |the |your )?(?:first )?", re.IGNORECASE
 )
 _NEXT_STEP = re.compile(r"\b(?:but|then|after that)\b|;", re.IGNORECASE)
+_HOLDS_FROM_THE_START = re.compile(rf"\b{_BAN}|\b(?:until|but|then)\b|;", re.IGNORECASE)
+_JOINS_RULES = re.compile(r",|\b(?:and|or)\b", re.IGNORECASE)
 
 
 def days_in(text: str) -> Days:
@@ -94,7 +96,8 @@ def _days_of(time: Quantity, sentence: str) -> Days:
     if not _is_exact(time) or _COUNTS_FROM_SOMETHING_ELSE.search(after):
         return EVERY_DAY
     if _AFTER.search(before):
-        return Days(first=_first_day_after(time), last=None)
+        has_earlier_rule = _has_an_earlier_rule(before, after)
+        return EVERY_DAY if has_earlier_rule else Days(first=_first_day_after(time), last=None)
     if "until" in sentence.lower() and not is_until:
         return EVERY_DAY
     if (is_until or _FOR.search(before)) and not _gives_another_rule(before, after):
@@ -116,6 +119,15 @@ def _last_day_of(time: Quantity) -> int:
     """24 hours run into the next day. 2 days are the day of surgery and the day after."""
     days = math.ceil(time.high / HOURS_IN_DAY)
     return days if _HOURS.search(time.words) else days - 1
+
+
+def _has_an_earlier_rule(before: str, after: str) -> bool:
+    """ "Shower after 2 days, but never scrub". Scrubbing isn't fine on the first day."""
+    return bool(
+        _HOLDS_FROM_THE_START.search(before + after)
+        or _JOINS_RULES.search(before)
+        or _gives_another_rule(before, after)
+    )
 
 
 def _gives_another_rule(before: str, after: str) -> bool:
