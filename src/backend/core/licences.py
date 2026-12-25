@@ -49,7 +49,7 @@ class LicensedSource(Protocol):
 @dataclass(frozen=True)
 class Credit:
     text: str
-    link: Optional[str] = None  # the page the text came from
+    link: Optional[str] = None  # the page the text came from, if a patient can read it
     licence_notice: Optional[str] = None
     licence_link: Optional[str] = None
 
@@ -75,6 +75,8 @@ class _Terms:
     licence_link: Optional[str] = None
     # The NHS bars naming it as the source of reworded text, and a link would name it.
     rewording_links_to_page: bool = True
+    # A label's address opens raw data. Its credit gives the set ID instead.
+    quote_links_to_page: bool = True
     # A label's "6 caplets" or "this product" is only right for one product and strength.
     quote_names_product: bool = False
 
@@ -142,6 +144,7 @@ _TERMS = {
             "Data provided by the U.S. Food and Drug Administration (https://open.fda.gov)."
         ),
         rewording_credit=None,
+        quote_links_to_page=False,
         quote_names_product=True,
     ),
     Licence.cc_by_2: _cc_by("2.0"),
@@ -211,7 +214,7 @@ def credit_for_quote(source: LicensedSource) -> Credit:
     terms = _terms(source.licence)
     return Credit(
         text=terms.quote_credit.format(s=source),
-        link=source.url,
+        link=source.url if terms.quote_links_to_page else None,
         licence_notice=terms.quote_notice,
         licence_link=terms.licence_link,
     )

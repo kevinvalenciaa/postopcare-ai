@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from core.licences import Licence, credit_for_line, is_overdue_for_review
 from core.wording import is_word_for_word
 from db.guides import start_draft
-from db.models import Guide, Option
+from db.models import Guide, Option, Topic
 from ingestion.source_importer import Packet, SuggestedLine, add_sources, load_packets
 
 PACKETS = load_packets()
@@ -20,6 +20,27 @@ SUGGESTED_LINES = [
     for line in packet.suggested_lines
 ]
 
+REQUIRED_TOPICS = {
+    Topic.pain,
+    Topic.nausea,
+    Topic.bleeding,
+    Topic.infection,
+    Topic.food,
+    Topic.activity,
+    Topic.lifting,
+    Topic.showering,
+    Topic.driving,
+    Topic.work,
+    Topic.clot_signs,
+    Topic.follow_up,
+}
+TOPICS_WITHOUT_A_LINE = {
+    # One source says 3 to 5 days, the other at least 1 to 2 weeks. The surgeon has to choose.
+    "inguinal_hernia_repair": {Topic.work, Topic.follow_up},
+    # Only the clinic knows when its own follow-up visit is.
+    "keyhole_gallbladder_removal": {Topic.follow_up},
+    "knee_replacement": {Topic.follow_up},
+}
 REWORDED_LINES = [line for line in SUGGESTED_LINES if line.values[0].wording]
 
 GALLBLADDER_SHEET = [
@@ -81,6 +102,14 @@ def test_every_passage_is_word_for_word_on_its_page(surgery: str):
     assert changed == []
 
 
+@pytest.mark.parametrize("label", ["label-acetaminophen", "label-ibuprofen"])
+def test_each_point_on_a_drug_label_starts_a_line(label: str, gallbladder: Packet):
+    page = next(source for source in gallbladder.sources if source.id == label)
+    passages = [passage for passage in gallbladder.passages if passage.source is page]
+    text = "\n".join([page.text, *(passage.text for passage in passages)])
+    assert text.count("•") == text.count("\n•")
+
+
 def test_page_used_by_several_surgeries_is_the_same_in_each():
     pages = {source for packet in PACKETS.values() for source in packet.sources}
     urls = [page.url for page in pages]
@@ -120,7 +149,7 @@ def test_known_disagreements_are_included(surgery: str, question: str, answers: 
 # Suggested lines
 
 
-def test_every_gallbladder_line_is_offered_for_a_sheet_that_lacks_it(gallbladder: Packet):
+def test_sheet_is_offered_only_the_gallbladder_lines_it_lacks(gallbladder: Packet):
     offered = [(line.option, line.text) for line in gallbladder.lines_to_offer(GALLBLADDER_SHEET)]
     assert offered[:-1] == [
         (None, "Have someone stay with you for the first 24 hours after surgery."),
@@ -137,6 +166,7 @@ def test_every_gallbladder_line_is_offered_for_a_sheet_that_lacks_it(gallbladder
         ),
         (None, "Don’t drive until you can brake hard without any pain or discomfort."),
         (Option.stitches, "Your stitches need to come out at a follow-up visit."),
+        (None, "Call us right away if there is bleeding around your cuts."),
         (
             Option.acetaminophen,
             "Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, "
@@ -152,8 +182,8 @@ def test_every_gallbladder_line_is_offered_for_a_sheet_that_lacks_it(gallbladder
 
 def test_braking_line_is_not_offered_once_the_sheet_mentions_braking(gallbladder: Packet):
     sheet = [*GALLBLADDER_SHEET, "You can drive once you can brake without pain."]
-    skipped = set(gallbladder.suggested_lines) - set(gallbladder.lines_to_offer(sheet))
-    assert [line.passage.id for line in skipped] == ["drive-when-you-can-brake"]
+    before, after = gallbladder.lines_to_offer(GALLBLADDER_SHEET), gallbladder.lines_to_offer(sheet)
+    assert [line.passage.id for line in before if line not in after] == ["drive-when-you-can-brake"]
 
 
 def test_limit_for_another_drug_does_not_hide_the_acetaminophen_limit(gallbladder: Packet):
@@ -167,14 +197,34 @@ def test_lines_already_added_are_not_offered_again(surgery: str):
     assert PACKETS[surgery].lines_to_offer(added) == []
 
 
+@pytest.mark.parametrize("surgery", SURGERIES)
+def test_every_required_topic_has_a_line_for_all_patients(surgery: str):
+    for_everyone = {line.topic for line in PACKETS[surgery].suggested_lines if not line.option}
+    assert REQUIRED_TOPICS - for_everyone == TOPICS_WITHOUT_A_LINE[surgery]
+
+
+@pytest.mark.parametrize("surgery", SURGERIES)
+def test_line_for_some_patients_does_not_hide_a_line_for_all(surgery: str):
+    for_some = [line.text for line in PACKETS[surgery].suggested_lines if line.option]
+    for_everyone = [line for line in PACKETS[surgery].suggested_lines if not line.option]
+    offered = PACKETS[surgery].lines_to_offer(for_some)
+    assert [line for line in for_everyone if line not in offered] == []
+
+
 @pytest.mark.parametrize("line", SUGGESTED_LINES)
 def test_line_has_a_credit(line: SuggestedLine):
     assert credit_for_line(line.passage.source, line.text, line.passage.text).text
 
 
 @pytest.mark.parametrize("line", REWORDED_LINES)
-def test_wording_keeps_every_number_and_adds_none(line: SuggestedLine):
-    assert numbers(line.text) == numbers(line.passage.text)
+def test_wording_adds_no_number(line: SuggestedLine):
+    assert numbers(line.text) <= numbers(line.passage.text)
+
+
+@pytest.mark.parametrize("line", REWORDED_LINES)
+def test_wording_keeps_every_number_of_its_sentence(line: SuggestedLine):
+    is_one_item_of_a_list = "\n- " in line.passage.text
+    assert is_one_item_of_a_list or numbers(line.text) == numbers(line.passage.text)
 
 
 @pytest.mark.parametrize("line", REWORDED_LINES)
@@ -197,3 +247,10 @@ def test_wording_is_for_us_readers(line: SuggestedLine):
 def test_wording_keeps_do_not(line: SuggestedLine):
     forbids = re.compile(r"(do not|don’t) ", re.IGNORECASE)
     assert bool(forbids.match(line.text)) is bool(forbids.match(line.passage.text))
+
+
+@pytest.mark.parametrize("line", REWORDED_LINES)
+def test_do_not_line_is_one_sentence(line: SuggestedLine):
+    """So the whole line can go under a heading such as "Avoid"."""
+    sentences = re.split(r"(?<=[.!?])\s+", line.text)
+    assert not line.text.startswith("Don’t") or len(sentences) == 1

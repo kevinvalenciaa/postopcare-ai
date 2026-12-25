@@ -453,6 +453,7 @@
       "topics": ["infection", "clot_signs", "pain"],
       "about": ["fever", "temperature", "chills", "shivering", "red", "redness", "pus", "drainage", "oozing", "swelling", "swollen", "worse pain", "leg", "legs", "calf"],
       "text": [
+        "Ask for an urgent GP appointment or get help from NHS 111 if:",
         "You've recently had a knee replacement and you have:",
         "- throbbing or cramping pain in your leg",
         "- a high temperature, or you feel hot, cold or shivery",
@@ -531,7 +532,8 @@
         "Signs to look out for after your operation include:",
         "- pain or swelling in your leg",
         "- the skin of your leg feeling hot or discoloured",
-        "- the veins near the surface of your leg appearing larger than normal"
+        "- the veins near the surface of your leg appearing larger than normal",
+        "Read more about the symptoms of DVT (deep vein thrombosis). If you experience any of these symptoms, seek medical help immediately."
       ]
     },
     {
@@ -562,6 +564,13 @@
         "- Most people can drive a car with an automatic transmission 4 to 8 weeks after surgery.",
         "- It may take longer before you can drive a stick shift."
       ]
+    },
+    {
+      "id": "ahrq-do-not-drive",
+      "source": "ahrq-knee",
+      "topics": ["driving"],
+      "about": ["drive", "driving"],
+      "text": "Do NOT drive until your surgeon says it’s OK."
     },
     {
       "id": "ahrq-drive-opioids",
@@ -720,6 +729,13 @@
       "text": "In the days after surgery some foods may taste different and certain smells may make you feel sick to your stomach. If this happens, eat a lot of small meals throughout the day. Over time, you’ll be able to eat more."
     },
     {
+      "id": "ahrq-eat-healthy",
+      "source": "ahrq-knee",
+      "topics": ["food"],
+      "about": ["eat", "eating", "food", "diet"],
+      "text": "Your body will heal better and faster if you eat healthy."
+    },
+    {
       "id": "ahrq-smoke",
       "source": "ahrq-knee",
       "topics": ["other"],
@@ -762,6 +778,32 @@
         "- If it’s painful or hard to urinate (pee)",
         "- If you have the chills and you’re shivering",
         "- If you have pain in your belly (may be constipation)"
+      ]
+    },
+    {
+      "id": "ahrq-wound-signs",
+      "source": "ahrq-knee",
+      "topics": ["infection", "wound_care"],
+      "about": ["fever", "red", "redness", "pus", "drainage", "bandage", "smell", "smells"],
+      "text": [
+        "Call RIGHT AWAY:",
+        "- If you have a fever of 101.5 degrees Fahrenheit or higher",
+        "- If the bandage looks soaked with blood",
+        "- If your wound is red or more painful",
+        "- If the bandage moves and part of the wound is NOT covered",
+        "- If fluid or pus starts to leak from your bandage or is coming from your wound",
+        "- If any fluid coming from your wound smells bad"
+      ]
+    },
+    {
+      "id": "ahrq-soaked-bandage",
+      "source": "ahrq-knee",
+      "topics": ["bleeding"],
+      "about": ["bleed", "bleeding", "blood", "soaked"],
+      "text": [
+        "Call RIGHT AWAY:",
+        "- If you have a fever of 101.5 degrees Fahrenheit or higher",
+        "- If the bandage looks soaked with blood"
       ]
     },
     {
@@ -894,6 +936,64 @@
       "covered_by": [["blood thinner", "blood thinners"], ["bleed", "bleeding", "bruise", "bruising"]],
       "option": "blood_thinner",
       "action_level": "call_clinic"
+    },
+    {
+      "topic": "bleeding",
+      "passage": "ahrq-soaked-bandage",
+      "wording": null,
+      "covered_by": [["bandage", "dressing", "wound", "incision"], ["bleed", "bleeds", "bleeding", "blood"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "infection",
+      "passage": "ahrq-wound-signs",
+      "wording": null,
+      "covered_by": [["fever", "temperature", "chills"], ["pus", "drainage", "draining", "oozing", "red", "redness"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "pain",
+      "passage": "urgent-signs",
+      "wording": "Call us right away if you have redness, tenderness, swelling or pain in your knee that isn’t getting better or is getting worse.",
+      "covered_by": [["pain"], ["worse", "worsening", "severe", "very bad", "not controlled", "getting better"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "clot_signs",
+      "passage": "urgent-signs",
+      "wording": "Call us right away if you have throbbing or cramping pain in your leg.",
+      "covered_by": [["leg", "legs", "calf"], ["pain", "painful", "swelling", "swollen", "tender", "tenderness", "cramping"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "nausea",
+      "passage": "ahrq-eating",
+      "wording": null,
+      "covered_by": [["nausea", "nauseous", "sick to your stomach", "throw up", "throwing up", "vomit", "vomiting"]]
+    },
+    {
+      "topic": "food",
+      "passage": "ahrq-eat-healthy",
+      "wording": null,
+      "covered_by": [["eat", "eating", "diet", "meals", "foods"], ["healthy", "normal", "usual", "regular", "balanced", "protein"]]
+    },
+    {
+      "topic": "lifting",
+      "passage": "heavy-lifting",
+      "wording": "Don’t do household tasks that involve lifting or moving anything heavy for the first 3 months after surgery, like vacuuming or carrying groceries.",
+      "covered_by": [["lift", "lifting"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
+    },
+    {
+      "topic": "driving",
+      "passage": "ahrq-do-not-drive",
+      "wording": null,
+      "covered_by": [["drive", "driving"], ["surgeon says", "doctor says", "we say", "we tell you", "again", "week", "weeks", "month", "months"]]
+    },
+    {
+      "topic": "work",
+      "passage": "ahrq-back-to-work",
+      "wording": null,
+      "covered_by": [["work", "job", "desk"], ["back", "return", "off", "fine", "day", "days", "week", "weeks"]]
     }
   ]
 }

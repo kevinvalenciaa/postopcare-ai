@@ -121,6 +121,10 @@ def test_drug_label_credit_gives_its_name_and_date(label: Source):
     )
 
 
+def test_drug_label_credit_leaves_out_the_link_to_raw_data(label: Source):
+    assert label.url not in str(credit_for_line(label, LABEL_LINE, LIMIT))
+
+
 @pytest.mark.parametrize(
     "text",
     [

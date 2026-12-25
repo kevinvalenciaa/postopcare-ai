@@ -419,7 +419,8 @@
         "Signs to look out for after your operation include:",
         "- pain or swelling in your leg",
         "- the skin of your leg feeling hot or discoloured",
-        "- the veins near the surface of your leg appearing larger than normal"
+        "- the veins near the surface of your leg appearing larger than normal",
+        "Read more about the symptoms of DVT (deep vein thrombosis). If you experience any of these symptoms, seek medical help immediately."
       ]
     },
     {
@@ -459,6 +460,11 @@
       "question": "When can they go back to work?",
       "topic": "work",
       "passages": ["niddk-back-to-work", "off-work"]
+    },
+    {
+      "question": "How much bleeding should they call about?",
+      "topic": "bleeding",
+      "passages": ["niddk-call-right-away", "urgent-signs"]
     }
   ],
   "suggested_lines": [
@@ -491,13 +497,13 @@
     {
       "topic": "showering",
       "passage": "no-baths",
-      "wording": "Don’t take a bath or swim until the wound has healed. This is usually around 2 weeks after surgery.",
+      "wording": "Don’t take a bath or swim until the wound has healed, usually around 2 weeks after surgery.",
       "covered_by": [["bath", "baths", "bathtub", "hot tub", "tub", "pool", "swim", "swimming", "soak", "underwater", "under water"]]
     },
     {
       "topic": "driving",
       "passage": "drive-when-allowed",
-      "wording": "Don’t drive after surgery. Check with us and your insurance company when you’re allowed to drive again.",
+      "wording": "Don’t drive after surgery until you’ve checked with us and your insurance company that you’re allowed to drive again.",
       "covered_by": [["drive", "driving"], ["again", "allowed", "insurance", "week", "weeks"]]
     },
     {
@@ -513,6 +519,39 @@
       "wording": "Call us right away if you have problems urinating.",
       "covered_by": [["urinate", "urinating", "urine", "pee", "peeing"], ["call", "contact", "tell us", "let us know"]],
       "action_level": "call_clinic"
+    },
+    {
+      "topic": "bleeding",
+      "passage": "urgent-signs",
+      "wording": "Call us if you have a lot of blood coming out of your wound.",
+      "covered_by": [["bleed", "bleeds", "bleeding", "blood coming", "soaked"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "infection",
+      "passage": "niddk-call-right-away",
+      "wording": "Call us right away if you have drainage or redness in the area where you had surgery, or fever or chills.",
+      "covered_by": [["fever", "temperature", "chills"], ["pus", "drainage", "draining", "oozing", "red", "redness"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "clot_signs",
+      "passage": "urgent-signs",
+      "wording": "Call us if you have throbbing or cramping pain in your leg.",
+      "covered_by": [["leg", "legs", "calf"], ["pain", "painful", "swelling", "swollen", "tender", "tenderness", "cramping"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "food",
+      "passage": "surgery-diet",
+      "wording": "Try to eat a healthy diet, and quit smoking if you smoke.",
+      "covered_by": [["eat", "eating", "diet", "meals", "foods"], ["healthy", "normal", "usual", "regular", "balanced", "protein"]]
+    },
+    {
+      "topic": "lifting",
+      "passage": "heavy-lifting",
+      "wording": "Don’t do any heavy lifting or strenuous activity for at least 4 to 6 weeks after surgery.",
+      "covered_by": [["lift", "lifting"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
     }
   ]
 }
