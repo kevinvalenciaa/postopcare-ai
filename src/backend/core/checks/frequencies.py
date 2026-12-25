@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import Iterator
 
-from core.checks.findings import Kind, Need, Problem, key_for, words_key
+from core.checks.findings import Amount, Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
+from core.checks.number_boxes import Place, boxes_for_one_answer
 from core.checks.subjects import subjects_in
 from core.quantities import NUMBER, number_value
 from core.wording import content_words
@@ -27,7 +28,7 @@ _ONCE_OR_TWICE = {"once": 1, "twice": 2}
 class _Frequency:
     line: Line
     sentence: str
-    words: str
+    place: Place
     low: float
     high: float
 
@@ -51,10 +52,13 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                     Kind.contradiction, *sorted(words_key(f.sentence) for f in (one, other))
                 ),
                 kind=Kind.contradiction,
-                message=f"2 answers to how often: “{one.words}” and “{other.words}”.",
+                message=(
+                    f"2 answers to how often: “{one.place.words}” and “{other.place.words}”."
+                ),
                 needs=(Need.one_answer,),
                 lines=tuple(dict.fromkeys([one.line.statement, other.line.statement])),
                 passages=guide.passages_about(one.sentence),
+                fill_in=boxes_for_one_answer([one.place, other.place]),
             )
 
 
@@ -62,8 +66,12 @@ def _frequencies(line: Line) -> Iterator[_Frequency]:
     if line.level is not ActionLevel.none:
         return
     for sentence in line.sentences:
+        start = line.text.index(sentence)
         for match in _TIMES_A_DAY.finditer(sentence):
-            yield _Frequency(line, sentence, match[0], *_times(match))
+            place = Place(
+                line.statement, start + match.start(), start + match.end(), Amount.times_a_day
+            )
+            yield _Frequency(line, sentence, place, *_times(match))
 
 
 def _times(match: re.Match) -> tuple[float, float]:

@@ -13,6 +13,7 @@ from core.blanks import blanks
 from core.checks import changed_numbers
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
+from core.checks.number_boxes import boxes_for_a_fever, boxes_for_gaps
 from core.checks.subjects import Subject, mentions, subjects_in
 from core.quantities import Measure, vague_lengths
 from core.wording import donts, straight_quotes
@@ -175,6 +176,7 @@ def _vague(line: Line, gaps: dict[Need, str], guide: CheckedGuide) -> Problem:
         needs=tuple(gaps),
         lines=(line.statement,),
         passages=guide.passages_about(" ".join(sentences)),
+        fill_in=boxes_for_gaps(line.statement, gaps),
     )
 
 
@@ -195,13 +197,15 @@ def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
         )
     ]
     if lines:
+        statements = tuple(line.statement for line in lines)
         yield Problem(
             key=key_for(Kind.vague, "fever"),
             kind=Kind.vague,
             message="The guide says to watch for a fever, but not what temperature counts as one.",
             needs=(Need.temperature,),
-            lines=tuple(line.statement for line in lines),
+            lines=statements,
             passages=guide.passages_on([Subject.fever]),
+            fill_in=boxes_for_a_fever(statements),
         )
 
 

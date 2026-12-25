@@ -63,6 +63,35 @@ class SourcePassage:
 
     text: str
     source: LicensedSource
+    excerpt: tuple[str, ...]  # the parts about the subject, in order. All of it if it's short
+
+
+class Amount(StrEnum):
+    """What a number box asks for."""
+
+    pounds = auto()
+    time = auto()
+    temperature = auto()  # °F
+    times_a_day = auto()
+
+
+@dataclass(frozen=True)
+class NumberBox:
+    asks_for: Amount
+
+
+@dataclass(frozen=True)
+class LineToFill:
+    line: Statement
+    parts: tuple[str | NumberBox, ...]  # what the patient will read, in order
+
+
+@dataclass(frozen=True)
+class FillIn:
+    """The lines a number settles. The same number goes into every box that asks for it."""
+
+    lines: tuple[LineToFill, ...]
+    choices: tuple[str, ...] = ()  # the amounts the lines give now, when they contradict
 
 
 @dataclass(frozen=True)
@@ -75,6 +104,8 @@ class Problem:
     missing: Optional[str] = None  # the topic, or "phone_numbers", when there is no line
     passages: tuple[SourcePassage, ...] = ()
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
+    fill_in: Optional[FillIn] = None  # set when a number settles it
+    disagreement: Optional[str] = None  # the question that published sources answer differently
 
 
 @dataclass(frozen=True)
