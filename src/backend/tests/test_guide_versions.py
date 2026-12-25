@@ -322,6 +322,27 @@ def test_published_content_cannot_be_deleted(
         session.execute(delete(table))
 
 
+def test_published_version_cannot_be_replaced(session: Session, published: GuideVersion):
+    draft = {"id": published.id, "guide_id": published.guide_id, "number": 2, "state": "draft"}
+    with pytest.raises(IntegrityError, match="cannot be deleted"):
+        session.execute(insert(GuideVersion).prefix_with("OR REPLACE").values(draft))
+
+
+@pytest.mark.parametrize("content", ["sources", "statements", "edits"])
+def test_published_content_cannot_be_replaced_by_draft_content(
+    session: Session, published: GuideVersion, content: str
+):
+    draft = start_draft(session, published.guide)
+    row = getattr(published, content)[0]
+    table = type(row).__table__
+    values = {column.name: getattr(row, column.name) for column in table.columns}
+    values |= {"version_id": draft.id}
+    if content == "statements":
+        values |= {"source_id": None}
+    with pytest.raises(IntegrityError, match="cannot be edited"):
+        session.execute(insert(table).prefix_with("OR REPLACE").values(values))
+
+
 @pytest.mark.parametrize("make_row", [make_source, make_statement, make_edit])
 def test_content_cannot_be_added_to_a_published_version(
     session: Session, published: GuideVersion, make_row: Callable

@@ -280,13 +280,15 @@ class StatementEdit(Base):
 
 def make_engine(database_url: str) -> Engine:
     engine = create_engine(database_url)
-    event.listen(engine, "connect", _enforce_foreign_keys)
+    event.listen(engine, "connect", _enforce_rules)
     return engine
 
 
-def _enforce_foreign_keys(connection, _record) -> None:
-    """SQLite ignores foreign keys unless each connection turns them on."""
+def _enforce_rules(connection, _record) -> None:
+    """Turn on two protections that SQLite leaves off for each new connection."""
     connection.execute("PRAGMA foreign_keys = ON")
+    # Without this, INSERT OR REPLACE deletes a published row without firing its delete trigger.
+    connection.execute("PRAGMA recursive_triggers = ON")
 
 
 @lru_cache
