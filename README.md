@@ -28,7 +28,7 @@ Clinician picks procedure
            │ POST /api/generate-handout                 │ top-k chunks
            ▼                                            ▼
 ┌──────────────────────┐    prompt + context  ┌────────────────────┐
-│  FastAPI RAG service │ ───────────────────▶ │  OpenAI (GPT-4o)   │
+│  FastAPI RAG service │ ───────────────────▶ │  OpenAI API        │
 └──────────┬───────────┘                      └─────────┬──────────┘
            │                                            │
            │ persists Handout, Sections, Citations      │

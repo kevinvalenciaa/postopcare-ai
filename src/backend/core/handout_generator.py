@@ -86,13 +86,7 @@ def call_openai(prompt: str, system_prompt: str = None) -> str:
     """Delegates to core.llm_client (POC-002) so model/key handling is centralized."""
     from core.llm_client import generate_text
     try:
-        return generate_text(
-            prompt=prompt,
-            system=system_prompt,
-            model="gpt-4o-mini",
-            temperature=0.7,
-            max_tokens=500,
-        )
+        return generate_text(prompt=prompt, system=system_prompt).text
     except RuntimeError as e:
         return f"[{e}]"
 

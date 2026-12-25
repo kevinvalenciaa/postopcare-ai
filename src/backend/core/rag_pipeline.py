@@ -30,9 +30,9 @@ class SectionResult:
     procedure: str
     section: str
     text: str
+    model: str
     citations: list[dict] = field(default_factory=list)  # source_id + snippet per citation
     retrieved_chunks: list[dict] = field(default_factory=list)
-    model: str = "gpt-4o-mini"
 
     def to_dict(self) -> dict:
         return {
@@ -113,12 +113,13 @@ def generate_handout_section(
         ) from e
 
     logger.info("rag.generate prompt_chars=%d", len(prompt))
-    text = generate_text(prompt=prompt, system=system_prompt or DEFAULT_SYSTEM_PROMPT)
+    reply = generate_text(prompt=prompt, system=system_prompt or DEFAULT_SYSTEM_PROMPT)
 
     return SectionResult(
         procedure=procedure,
         section=section,
-        text=text,
+        text=reply.text,
+        model=reply.model,
         citations=citations,
         retrieved_chunks=[{"id": r.id, "score": r.score, "source_id": r.metadata.get("source_id")} for r in results],
     )

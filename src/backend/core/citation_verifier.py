@@ -64,13 +64,8 @@ def _parse_response(raw: str) -> dict:
 
 def verify_claim(claim: str, source_text: str, source_id: str) -> VerificationResult:
     """Verify a single claim against a single source."""
-    response = generate_text(
-        prompt=_build_prompt(claim, source_text),
-        system=VERIFY_SYSTEM,
-        temperature=0.0,
-        max_tokens=400,
-    )
-    parsed = _parse_response(response)
+    reply = generate_text(prompt=_build_prompt(claim, source_text), system=VERIFY_SYSTEM)
+    parsed = _parse_response(reply.text)
     confidence = float(parsed.get("confidence", 0.0) or 0.0)
     return VerificationResult(
         claim=claim,
