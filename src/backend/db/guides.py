@@ -1,0 +1,152 @@
+"""Move guide versions between states, and open them by patient link.
+
+    draft -> demo or approved -> withdrawn
+
+Every function flushes but none commits, so a caller can group several in one
+transaction. The database refuses a change that breaks a rule by raising
+sqlalchemy.exc.IntegrityError; the rules are in db/migrations/versions/0002_guides.py.
+"""
+
+from __future__ import annotations
+
+import string
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Optional
+
+from nanoid import generate as generate_nanoid
+from sqlalchemy import func, inspect, select
+from sqlalchemy.orm import Session
+
+from db.models import Approver, Guide, GuideVersion, VersionState, utc_now
+
+DEMO_REVIEWER = "Demo reviewer"
+OPEN_STATES = (VersionState.demo, VersionState.approved)
+SLUG_ALPHABET = string.digits + string.ascii_letters
+SLUG_SIZE = 12
+
+
+@dataclass(frozen=True)
+class WithdrawnGuide:
+    """All a withdrawn link may show. It leaves out the content on purpose."""
+
+    daytime_phone: str
+    after_hours_phone: str
+    withdrawn_at: datetime
+    was_demo: bool
+
+
+def start_draft(
+    session: Session,
+    guide: Guide,
+    model_version: Optional[str] = None,
+    prompt_version: Optional[str] = None,
+) -> GuideVersion:
+    """Add an empty draft to a guide, new or existing."""
+    session.add(guide)
+    session.flush()
+    last_number = session.scalar(
+        select(func.max(GuideVersion.number)).where(GuideVersion.guide_id == guide.id)
+    )
+    draft = GuideVersion(
+        guide=guide,
+        number=(last_number or 0) + 1,
+        model_version=model_version,
+        prompt_version=prompt_version,
+    )
+    session.add(draft)
+    session.flush()
+    return draft
+
+
+def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
+    """Start a draft with a version's content. This is how a published guide is changed."""
+    draft = start_draft(session, version.guide, version.model_version, version.prompt_version)
+    draft.daytime_phone = version.daytime_phone
+    draft.after_hours_phone = version.after_hours_phone
+    copied_sources = {source.id: _copy(source) for source in version.sources}
+    draft.sources = list(copied_sources.values())
+    draft.statements = [
+        _copy(statement, source=copied_sources.get(statement.source_id))
+        for statement in version.statements
+    ]
+    session.flush()
+    return draft
+
+
+def publish_demo(session: Session, version: GuideVersion) -> None:
+    """Freeze a draft and give it a patient link, marked as not reviewed by a clinician."""
+    _publish(session, version, VersionState.demo, signed_by_name=DEMO_REVIEWER)
+
+
+def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
+    """Freeze a draft and give it a patient link, signed by a clinician on record."""
+    approver = session.get_one(Approver, approver_id)
+    _publish(
+        session,
+        version,
+        VersionState.approved,
+        approver_id=approver.id,
+        signed_by_name=approver.name,
+        signed_by_role=approver.role,
+    )
+
+
+def withdraw_guide(session: Session, guide: Guide, withdrawn_by: str) -> None:
+    """Close every patient link the guide has, older versions included. Drafts stay."""
+    open_versions = session.scalars(
+        select(GuideVersion).where(
+            GuideVersion.guide_id == guide.id, GuideVersion.state.in_(OPEN_STATES)
+        )
+    ).all()
+    if not open_versions:
+        raise ValueError("This guide has no open patient link to withdraw")
+    for version in open_versions:
+        version.state = VersionState.withdrawn
+        version.withdrawn_by = withdrawn_by
+        version.withdrawn_at = utc_now()
+    session.flush()
+
+
+def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGuide | None:
+    """Find what a patient link shows. None means no such link."""
+    # Drafts are left out by state too: their slug is NULL, so an empty slug would match one.
+    version = session.scalar(
+        select(GuideVersion).where(
+            GuideVersion.patient_slug == slug, GuideVersion.state != VersionState.draft
+        )
+    )
+    if version is None or version.state in OPEN_STATES:
+        return version
+    return WithdrawnGuide(
+        daytime_phone=version.daytime_phone,
+        after_hours_phone=version.after_hours_phone,
+        withdrawn_at=version.withdrawn_at,
+        was_demo=version.approver_id is None,
+    )
+
+
+def _publish(
+    session: Session,
+    version: GuideVersion,
+    state: VersionState,
+    signed_by_name: str,
+    signed_by_role: Optional[str] = None,
+    approver_id: Optional[int] = None,
+) -> None:
+    # Unsaved statements and sources have to go in while the version is still a draft.
+    session.flush()
+    version.state = state
+    version.patient_slug = generate_nanoid(SLUG_ALPHABET, SLUG_SIZE)
+    version.approver_id = approver_id
+    version.signed_by_name = signed_by_name
+    version.signed_by_role = signed_by_role
+    version.signed_at = utc_now()
+    session.flush()
+
+
+def _copy(row: Any, **links: Any) -> Any:
+    not_copied = {"id", "version_id", "source_id"}
+    columns = inspect(type(row)).column_attrs.keys()
+    values = {name: getattr(row, name) for name in columns if name not in not_copied}
+    return type(row)(**values, **links)

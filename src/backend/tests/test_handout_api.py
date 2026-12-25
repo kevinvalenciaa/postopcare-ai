@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
 
+from db.models import Handout, get_session
 from tests.fake_openai import (
     ANSWERING_MODEL,
     CUT_OFF_REPLY,
@@ -31,9 +32,6 @@ def handout(client: TestClient) -> dict:
 
 def saved_model_versions() -> list[str]:
     """The model recorded on each saved handout, oldest first."""
-    # Imported here because db.models reads DATABASE_URL on import.
-    from db.models import Handout, get_session
-
     with get_session() as session:
         return [handout.model_version for handout in session.query(Handout).order_by(Handout.id)]
 
