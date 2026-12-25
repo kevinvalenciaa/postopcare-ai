@@ -20,8 +20,9 @@ logger = logging.getLogger(__name__)
 DEFAULT_SYSTEM_PROMPT = (
     "You are a medical writer producing patient-friendly post-operative handouts. "
     "Write at a 6th-8th grade reading level. Be specific and actionable. "
-    "Cite supporting evidence inline using [^N] markers where N matches the numbered "
-    "source list provided. Never invent citations."
+    "If the medical context lists numbered sources, cite them inline using [^N] markers "
+    "where N is the source number. If it lists none, add no citation markers and do not "
+    "claim that studies or guidelines support the text."
 )
 
 

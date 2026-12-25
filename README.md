@@ -1,18 +1,19 @@
 # PostOpCare AI
 
-> Evidence-based, patient-friendly post-operative recovery handouts, generated in seconds and grounded in real medical literature.
+> A prototype that uses an AI model to draft post-operative recovery handouts for patients.
+
+**No medical sources are loaded yet.** The model writes from general knowledge, nothing checks the text, and no clinician reviews it. Every handout says "Draft. Written without sources. Not reviewed." Where this page mentions evidence, citations or hybrid search, it describes the plan, not what runs today.
 
 PostOpCare AI helps clinicians produce trustworthy after-surgery instructions for their patients. A clinician picks a procedure, the system retrieves relevant evidence from PubMed and clinical guidelines, and a large language model writes a six-section recovery guide at a 6th to 8th grade reading level. Every claim is backed by an inline citation, and every handout gets a shareable public link plus a printable QR code that the front desk can hand to the patient on the way out.
 
-The goal is to close a real gap in care: the discharge paperwork patients receive today is often generic, hard to read, and quickly thrown away. PostOpCare AI keeps the writing tailored, the evidence current, and the delivery patient-friendly.
+The goal is discharge paperwork that patients can read and will keep.
 
 ## Highlights
 
 - **Retrieval-augmented generation** over a curated corpus of PubMed abstracts and society guidelines, with BM25 and dense-vector hybrid search.
-- **Citation-first writing.** Inline `[^N]` markers map to a numbered source list. The pipeline never invents references.
-- **Readability gating.** Every section is scored with Flesch-Kincaid (ease of understanding) before publishing; anything above 9th grade is flagged.
-- **Patient-ready delivery.** Each handout gets a stable slug, a public `/h/{slug}` page, a print stylesheet, and a server-rendered QR code.
-- **Ten procedures out of the box** spanning Orthopedic, General Surgery, OB/GYN, and Emergency Medicine, with prompt templates for the six sections clinicians actually need (Overview, Pain Management, Activity Restrictions, Wound Care, Warning Signs, and Follow-Up Care).
+- **Patient link.** Each handout gets a public `/h/{slug}` page and a QR code that opens it.
+- **Ten procedures** in the picker, across Orthopedic, General Surgery, OB/GYN, and Emergency Medicine.
+- **Five written sections:** Overview, Pain Management, Wound Care, Warning Signs, and Follow-Up Care. A sixth prompt, Activity Restrictions, is skipped because it needs a value the code doesn't supply.
 
 ## How it works
 
@@ -20,22 +21,22 @@ The goal is to close a real gap in care: the discharge paperwork patients receiv
 Clinician picks procedure
          │
          ▼
-┌──────────────────────┐    hybrid search     ┌────────────────────┐
-│  Next.js front-end   │ ───────────────────▶ │  Pinecone + BM25   │
-│  (App Router, React) │                      │  evidence corpus   │
-└──────────┬───────────┘                      └─────────┬──────────┘
-           │                                            │
-           │ POST /api/generate-handout                 │ top-k chunks
-           ▼                                            ▼
+┌──────────────────────┐
+│  Next.js front-end   │
+│  (App Router, React) │
+└──────────┬───────────┘
+           │
+           │ POST /api/generate-handout
+           ▼
 ┌──────────────────────┐    prompt + context  ┌────────────────────┐
 │  FastAPI RAG service │ ───────────────────▶ │  OpenAI (GPT-4o)   │
 └──────────┬───────────┘                      └─────────┬──────────┘
-           │                                            │
-           │ persists Handout, Sections, Citations      │
-           ▼                                            ▼
-┌──────────────────────┐                      ┌────────────────────┐
-│  SQLite (SQLAlchemy) │                      │  Readability gate  │
-└──────────┬───────────┘                      └────────────────────┘
+           │                section text                │
+           │ ◀──────────────────────────────────────────┘
+           ▼ persists Handout and Sections
+┌──────────────────────┐
+│  SQLite (SQLAlchemy) │
+└──────────┬───────────┘
            │
            ▼
    /h/{slug} public page  +  /api/handouts/{slug}/qr.png
@@ -43,20 +44,22 @@ Clinician picks procedure
 
 The ingestion side (under `src/backend/ingestion/`) handles PubMed scraping, guideline scraping, and PDF text extraction. Documents are chunked, embedded, and indexed. At request time, `core/rag_pipeline.py` runs the hybrid search, formats a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the LLM for a single section. The API endpoint generates all six sections, persists everything, and returns the patient-facing payload.
 
+Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. No code calls `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
+
 ## Tech stack
 
 **Frontend**
 - Next.js 16 (App Router) and React 19
 - TypeScript, Tailwind CSS v4, Radix UI primitives, shadcn/ui, lucide-react
-- Server-rendered public handout pages with print-optimized styling
+- Server-rendered public handout pages
 
 **Backend**
 - FastAPI and Pydantic v2
 - SQLAlchemy 2.0 with SQLite for handout persistence
-- Pinecone for dense vector search, `rank_bm25` for lexical search
+- Pinecone for vector search, or an in-memory index when no key is set
 - OpenAI client for embeddings and generation
-- PyMuPDF and pdfplumber for guideline PDF extraction
-- `textstat` for readability scoring, `qrcode` for patient share codes, `nanoid` for slug allocation
+- PyMuPDF and pdfplumber for PDF text extraction, in a stand-alone script
+- `qrcode` for patient share codes, `nanoid` for slugs
 
 ## Getting started
 
@@ -65,14 +68,14 @@ The ingestion side (under `src/backend/ingestion/`) handles PubMed scraping, gui
 - Node.js 20+ and npm
 - Python 3.11+
 - An OpenAI API key
-- A Pinecone account and index (free tier is fine for development)
+- Optionally, a Pinecone API key
 - Optionally, an NCBI API key to lift PubMed rate limits from 3 to 10 req/sec
 
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/<your-org>/postopcare-ai-1.git
-cd postopcare-ai-1
+git clone https://github.com/kevinvalenciaa/postopcare-ai.git
+cd postopcare-ai
 npm install
 ```
 
@@ -84,17 +87,18 @@ Copy the backend env template and fill in real values:
 cp src/backend/.env.example src/backend/.env
 ```
 
-The variables you need:
+The backend reads these variables:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | yes | Embeddings and section generation |
-| `PINECONE_API_KEY` | yes | Vector store auth |
-| `PINECONE_INDEX_NAME` | yes | Defaults to `postopcare-rag` |
+| `PINECONE_API_KEY` | no | Vector store auth. Without it, the API uses an in-memory index |
+| `PINECONE_INDEX_NAME` | no | Defaults to `postopcare-rag`. Created if missing |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
-| `PUBLIC_BASE_URL` | yes | Used to build patient share links and QR codes |
-| `NCBI_API_KEY` | no | Higher PubMed rate limit |
-| `LOG_LEVEL` | no | Defaults to `INFO` |
+| `PUBLIC_BASE_URL` | no | Used to build patient share links and QR codes. Defaults to `http://localhost:3000` |
+| `PUBMED_API_KEY` | no | Higher PubMed rate limit |
+
+The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
 
 ### 3. Run the backend
 
@@ -134,28 +138,28 @@ All endpoints are JSON unless noted.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Readiness probe. |
+| `GET` | `/api/health` | Shows that the API is running. |
 | `GET` | `/api/procedures` | List procedures grouped by specialty. |
 | `POST` | `/api/generate-section` | Generate a single section for a procedure. |
-| `POST` | `/api/generate-handout` | Generate the full six-section handout, persist it, and return a slug, public URL, and QR path. |
+| `POST` | `/api/generate-handout` | Generate a handout, persist it, and return a slug, public URL, and QR path. |
 | `GET` | `/api/handouts/{slug}` | Fetch a published handout by slug. |
 | `GET` | `/api/handouts/{slug}/qr.png` | Server-rendered PNG QR code that points at the public handout URL. |
 
 ## Project structure
 
 ```
-postopcare-ai-1/
+postopcare-ai/
 ├── src/
 │   ├── app/                       Next.js App Router
 │   │   ├── page.tsx               Clinician workspace
 │   │   └── h/[slug]/              Public patient-facing handout view + print
 │   ├── components/                React components (handout display, citations, etc.)
-│   ├── data/                      Procedure catalog and mock fixtures
+│   ├── data/                      Procedure catalog
 │   ├── lib/                       Frontend utilities
 │   ├── types/                     Shared TS types
 │   └── backend/
 │       ├── api/main.py            FastAPI composition root
-│       ├── core/                  RAG pipeline, hybrid search, prompts, readability
+│       ├── core/                  Model client, RAG pipeline, prompt loading
 │       ├── db/                    SQLAlchemy models and seed scripts
 │       ├── ingestion/             PubMed, guideline, and PDF ingestion jobs
 │       ├── prompts/               Section prompt templates
@@ -166,10 +170,8 @@ postopcare-ai-1/
 
 ## Design choices worth noting
 
-- **Citations are first-class.** The retrieval layer returns chunks with stable `source_id` values, the LLM is instructed to cite by number only, and the API persists every citation against its source document so the public page can render a real reference list rather than dropped text.
-- **Readability is enforced, not hoped for.** The quality metrics returned by `/api/generate-handout` include a Flesch-Kincaid grade level. Anything above 9th grade gets flagged as `safety_check: "flagged"` so the clinician sees it before sharing.
-- **Slugs are short and unguessable.** Patient links use a 12-character nanoid alphabet, which is short enough to print on a discharge sheet and large enough to avoid enumeration.
-- **The frontend and backend are decoupled.** The Next.js app talks to FastAPI over JSON, which means either side can be deployed independently, and the same API can power a future mobile or EHR-embedded client.
+- **Slugs are short and hard to guess.** Patient links use 12 random letters and digits. There is no login, so anyone with the link can open the handout.
+- **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
 
 ## Roadmap
 

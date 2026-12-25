@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { SectionCard } from './SectionCard';
 import { CitationsList } from './CitationsList';
-import { QualityMetrics } from './QualityMetrics';
+import { DRAFT_LABEL, DraftNotice } from './DraftNotice';
 import { Handout } from '@/types';
 import { useState } from 'react';
 
@@ -60,7 +60,7 @@ export function HandoutDisplay({ handout }: HandoutDisplayProps) {
       })
       .join('\n\n---\n\n');
 
-    const fullText = `${handout.title}\n\n${textContent}`;
+    const fullText = `${handout.title}\n\n${DRAFT_LABEL}\n\n${textContent}`;
 
     try {
       await navigator.clipboard.writeText(fullText);
@@ -173,8 +173,7 @@ export function HandoutDisplay({ handout }: HandoutDisplayProps) {
         </CardHeader>
       </Card>
 
-      {/* Quality Metrics */}
-      <QualityMetrics metrics={handout.qualityMetrics} />
+      <DraftNotice />
 
       {/* Sections */}
       <div className="space-y-4">
