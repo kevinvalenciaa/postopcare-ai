@@ -4,28 +4,25 @@ Endpoints:
   GET  /api/health                        — readiness probe
   GET  /api/procedures                    — list procedures
   POST /api/generate-section              — single section (RAG)
-  POST /api/generate-handout              — full multi-section handout (persists, returns slug)
-  GET  /api/handouts/{slug}               — public handout fetch by slug
-  GET  /api/handouts/{slug}/qr.png        — QR code encoding the public URL
+  POST /api/generate-handout              — full multi-section draft (persists, has no public link)
+  GET  /api/patient-guides/{slug}         — what a patient link shows (api/patient_guides.py)
 """
 
 from __future__ import annotations
 
-import io
 import logging
-import os
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-import qrcode
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from nanoid import generate as generate_nanoid
 from openai import OpenAIError
 from pydantic import BaseModel, Field
 
+from api.patient_guides import router as patient_guides_router
 from core.llm_client import UnusableReplyError
 from core.rag_pipeline import generate_handout_section
 from db.models import (
@@ -41,7 +38,6 @@ from db.models import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:3000")
 SLUG_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 SLUG_SIZE = 12
 
@@ -54,6 +50,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(patient_guides_router)
 
 
 @app.on_event("startup")
@@ -113,9 +111,6 @@ class HandoutOut(BaseModel):
     title: str
     sections: list[SectionOut]
     citations: list[CitationOut]
-    slug: Optional[str] = None
-    publicUrl: Optional[str] = None
-    qrUrl: Optional[str] = None
 
 
 @app.get("/api/health")
@@ -217,51 +212,9 @@ def _persist_handout(
     return handout
 
 
-def _handout_to_dto(session, handout: Handout) -> HandoutOut:
-    procedure = session.query(Procedure).filter_by(id=handout.procedure_id).first()
-    proc_name = procedure.name if procedure else handout.procedure_id
-    sections_out: list[SectionOut] = []
-    citation_map: dict[int, CitationOut] = {}
-
-    for section_row in handout.sections:
-        section_citation_ids: list[int] = []
-        for cit in section_row.citations:
-            section_citation_ids.append(cit.inline_number)
-            if cit.inline_number not in citation_map:
-                doc = cit.document
-                citation_map[cit.inline_number] = CitationOut(
-                    id=cit.inline_number,
-                    authors=", ".join(doc.authors) if doc and doc.authors else "",
-                    title=(doc.title if doc and doc.title else cit.snippet or "")[:200],
-                    journal=doc.journal if doc and doc.journal else "",
-                    year=int(doc.pub_date.split("-")[0]) if doc and doc.pub_date and doc.pub_date.split("-")[0].isdigit() else 0,
-                    pmid=doc.source_id.replace("PMID:", "") if doc and doc.source_id and doc.source_id.startswith("PMID:") else None,
-                )
-        sections_out.append(SectionOut(
-            id=str(uuid.uuid4()),
-            type=section_row.section_name.replace("_", "-"),
-            title=next((title for slug, title in SECTION_ORDER if slug == section_row.section_name), section_row.section_name),
-            content=section_row.body_md,
-            citationIds=sorted(set(section_citation_ids)),
-        ))
-
-    public_url = f"{PUBLIC_BASE_URL.rstrip('/')}/h/{handout.slug}"
-    return HandoutOut(
-        id=str(handout.id),
-        procedure=procedure.slug if procedure else handout.procedure_id,
-        generatedAt=handout.generated_at.replace(tzinfo=timezone.utc).isoformat(),
-        title=f"After Your {proc_name}: Recovery Guide",
-        sections=sections_out,
-        citations=sorted(citation_map.values(), key=lambda c: c.id),
-        slug=handout.slug,
-        publicUrl=public_url,
-        qrUrl=f"/api/handouts/{handout.slug}/qr.png",
-    )
-
-
 @app.post("/api/generate-handout", response_model=HandoutOut)
 def generate_handout(req: GenerateSectionRequest):
-    """Generate all sections, persist to DB, return DTO with slug + public URL + QR path."""
+    """Generate all sections, persist to DB, return DTO."""
     session = get_session()
     try:
         proc = session.query(Procedure).filter_by(slug=req.procedure_id).first()
@@ -315,7 +268,6 @@ def generate_handout(req: GenerateSectionRequest):
         handout = _persist_handout(
             session, proc, sections_out, citations_out, citation_source_by_id, model_version
         )
-        public_url = f"{PUBLIC_BASE_URL.rstrip('/')}/h/{handout.slug}"
 
         return HandoutOut(
             id=str(handout.id),
@@ -324,44 +276,9 @@ def generate_handout(req: GenerateSectionRequest):
             title=f"After Your {proc.name}: Recovery Guide",
             sections=sections_out,
             citations=citations_out,
-            slug=handout.slug,
-            publicUrl=public_url,
-            qrUrl=f"/api/handouts/{handout.slug}/qr.png",
         )
     finally:
         session.close()
-
-
-@app.get("/api/handouts/{slug}", response_model=HandoutOut)
-def get_handout(slug: str):
-    session = get_session()
-    try:
-        handout = session.query(Handout).filter_by(slug=slug, published=True).first()
-        if not handout:
-            raise HTTPException(status_code=404, detail="Handout not found")
-        return _handout_to_dto(session, handout)
-    finally:
-        session.close()
-
-
-@app.get("/api/handouts/{slug}/qr.png")
-def get_handout_qr(slug: str):
-    session = get_session()
-    try:
-        exists = session.query(Handout).filter_by(slug=slug, published=True).first()
-        if not exists:
-            raise HTTPException(status_code=404, detail="Handout not found")
-    finally:
-        session.close()
-    public_url = f"{PUBLIC_BASE_URL.rstrip('/')}/h/{slug}"
-    img = qrcode.make(public_url)
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return Response(
-        content=buf.getvalue(),
-        media_type="image/png",
-        headers={"Cache-Control": "public, max-age=86400, immutable"},
-    )
 
 
 if __name__ == "__main__":

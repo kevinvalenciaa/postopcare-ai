@@ -49,7 +49,4 @@ export interface Handout {
   title: string;
   sections: HandoutSection[];
   citations: Citation[];
-  slug?: string;
-  publicUrl?: string;
-  qrUrl?: string;
 }

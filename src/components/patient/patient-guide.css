@@ -1,0 +1,30 @@
+/*
+ * One screen at a time, chosen by the end of the address (#help, #guide).
+ * Every screen is in the first page load, so changing screen needs no network
+ * and no script. A browser without :has() shows the screens one after another.
+ */
+@supports selector(:has(*)) {
+  .patient-screen {
+    display: none;
+  }
+
+  .patient-screen:target,
+  .patient-screen:has(:target),
+  .patient-screens:not(:has(:target)) > .patient-screen:first-of-type {
+    display: block;
+  }
+}
+
+/* Open a screen at the top of the page, with the demo banner in view. */
+.patient-screen {
+  scroll-margin-top: 100vh;
+}
+
+@page {
+  margin: 12mm 14mm 16mm;
+
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font: 9pt sans-serif;
+  }
+}

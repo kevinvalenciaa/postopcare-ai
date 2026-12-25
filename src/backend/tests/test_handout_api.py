@@ -1,9 +1,9 @@
 from typing import Iterator
-from urllib.parse import urlparse
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy import select
 
 from db.models import Handout, get_session
 from tests.fake_openai import (
@@ -48,13 +48,19 @@ def test_generated_handout_contains_the_model_reply(handout: dict):
     assert set(section_texts(handout)) == {FAKE_REPLY}
 
 
-def test_saved_handout_can_be_fetched_by_its_link(client: TestClient, handout: dict):
-    slug = urlparse(handout["publicUrl"]).path.removeprefix("/h/")
+def test_generated_handout_has_no_patient_link(handout: dict):
+    assert handout.keys().isdisjoint({"slug", "publicUrl", "qrUrl"})
 
-    saved = client.get(f"/api/handouts/{slug}").json()
 
-    assert saved["title"] == handout["title"]
-    assert section_texts(saved) == section_texts(handout)
+@pytest.mark.usefixtures("handout")
+@pytest.mark.parametrize(
+    "path", ["/api/handouts/{slug}", "/api/handouts/{slug}/qr.png", "/api/patient-guides/{slug}"]
+)
+def test_link_to_an_old_handout_does_not_open(client: TestClient, path: str):
+    with get_session() as session:
+        slug = session.scalars(select(Handout.slug)).first()
+
+    assert client.get(path.format(slug=slug)).status_code == 404
 
 
 def test_saved_handout_records_the_model_that_answered(handout: dict):
@@ -97,10 +103,6 @@ def test_nothing_is_saved_when_one_section_is_unusable(
     request_handout(client)
 
     assert saved_model_versions() == saved_before
-
-
-def test_unknown_link_is_not_found(client: TestClient):
-    assert client.get("/api/handouts/no-such-link").status_code == 404
 
 
 def test_unknown_procedure_is_not_found(client: TestClient):
