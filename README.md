@@ -2,15 +2,15 @@
 
 > A prototype that uses an AI model to draft post-operative recovery handouts for patients.
 
-**No medical sources are loaded yet.** The model writes from general knowledge, nothing checks the text, and no clinician reviews it. Every handout says "Draft. Written without sources. Not reviewed." Where this page mentions evidence, citations, hybrid search or a link for every handout, it describes the plan, not what runs today.
+**No medical sources are loaded yet.** The model writes from general knowledge, nothing checks the text, and no clinician reviews it. Every handout says "Draft. Written without sources. Not reviewed."
 
-PostOpCare AI helps clinicians produce trustworthy after-surgery instructions for their patients. A clinician picks a procedure, the system retrieves relevant evidence from PubMed and clinical guidelines, and a large language model writes a six-section recovery guide at a 6th to 8th grade reading level. Every claim is backed by an inline citation, and every handout gets a shareable public link plus a printable QR code that the front desk can hand to the patient on the way out.
+A clinician picks a procedure, and the app asks the model for five sections of recovery advice, written for a 6th to 8th grade reader. The result is a draft for the clinician to check. A patient never sees it: a patient link opens a published guide instead.
 
 The goal is discharge paperwork that patients can read and will keep.
 
 ## Highlights
 
-- **Retrieval-augmented generation** over a curated corpus of PubMed abstracts and society guidelines, with BM25 and dense-vector hybrid search.
+- **Retrieval step, with nothing to retrieve yet.** Before each section, the API searches a vector index and adds any matching passages to the prompt. Nothing fills that index today.
 - **Patient page.** A published guide opens at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. A generated handout is an unreviewed draft, so it has no patient link. No screen publishes guides yet.
 - **Ten procedures** in the picker, across Orthopedic, General Surgery, OB/GYN, and Emergency Medicine.
 - **Five written sections:** Overview, Pain Management, Wound Care, Warning Signs, and Follow-Up Care. A sixth prompt, Activity Restrictions, is skipped because it needs a value the code doesn't supply.
@@ -29,7 +29,7 @@ Clinician picks procedure
            │ POST /api/generate-handout
            ▼
 ┌──────────────────────┐    prompt + context  ┌────────────────────┐
-│  FastAPI RAG service │ ───────────────────▶ │  OpenAI (GPT-4o)   │
+│  FastAPI RAG service │ ───────────────────▶ │  OpenAI API        │
 └──────────┬───────────┘                      └─────────┬──────────┘
            │                section text                │
            │ ◀──────────────────────────────────────────┘
@@ -42,9 +42,11 @@ Clinician picks procedure
    Draft on the clinician's screen, with no patient link
 ```
 
-The ingestion side (under `src/backend/ingestion/`) handles PubMed scraping, guideline scraping, and PDF text extraction. Documents are chunked, embedded, and indexed. At request time, `core/rag_pipeline.py` runs the hybrid search, formats a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the LLM for a single section. The API endpoint generates all six sections, persists everything, and returns the patient-facing payload.
+For each section, `core/rag_pipeline.py` searches the vector index, puts any passages it finds in a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the model for the text. The API then saves the finished handout and returns it.
 
-Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. No code calls `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
+The folder `src/backend/ingestion/` holds two stand-alone scripts. One lists PubMed papers for an author to read, and the other extracts text from PDFs. It also holds published patient advice, in `source_packets/`, and the importer that checks its licences and copies it into a draft guide. None of this feeds the app yet.
+
+Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. The app doesn't call `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
 
 ## Tech stack
 
@@ -92,6 +94,7 @@ The backend reads these variables:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | yes | Embeddings and section generation |
+| `OPENAI_MODEL` | no | Model that writes the text. Defaults to `gpt-6-luna` |
 | `PINECONE_API_KEY` | no | Vector store auth. Without it, the API uses an in-memory index |
 | `PINECONE_INDEX_NAME` | no | Defaults to `postopcare-rag`. Created if missing |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
@@ -111,7 +114,7 @@ uvicorn api.main:app --reload --port 8000
 
 The API will be live at `http://localhost:8000`. Hit `GET /api/health` to confirm.
 
-### 4. Seed procedures and ingest evidence
+### 4. Seed procedures and find papers
 
 From `src/backend` with the venv active:
 
@@ -120,7 +123,7 @@ python -m db.seed_procedures
 python -m ingestion.pubmed_scraper --procedure total-knee-replacement
 ```
 
-The scrapers populate Pinecone and the local SQLite database so the RAG pipeline has something to retrieve.
+The first command fills the procedure list in SQLite. The second prints matching PubMed papers, with links, for an author to read. It leaves out abstracts and saves nothing, because publishers may hold the copyright.
 
 ### 5. Run the frontend
 
@@ -131,6 +134,27 @@ npm run dev
 ```
 
 Open `http://localhost:3000`, pick a procedure, and click Generate.
+
+## Tests
+
+CI runs these on every pull request. None of them needs an API key: a small local server stands in for OpenAI.
+
+Backend tests, from `src/backend` with the venv active:
+
+```bash
+pip install -r requirements.lock
+pytest
+```
+
+Lint and browser tests, from the repo root with the same venv active:
+
+```bash
+npm run lint
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser tests start the API and the frontend themselves, so stop your own first: ports 3000 and 8000 have to be free.
 
 ## API reference
 
@@ -161,7 +185,7 @@ postopcare-ai/
 │       ├── api/patient_guides.py  What a patient link shows
 │       ├── core/                  Model client, RAG pipeline, prompt loading
 │       ├── db/                    SQLAlchemy models and seed scripts
-│       ├── ingestion/             PubMed, guideline, and PDF ingestion jobs
+│       ├── ingestion/             Licensed source packets, PubMed citation search, PDF text extraction
 │       ├── prompts/               Section prompt templates
 │       └── tests/                 Backend test suite
 ├── public/                        Static assets

@@ -27,6 +27,7 @@ def offline_app() -> Iterator[FastAPI]:
         os.environ.update(
             OPENAI_BASE_URL=model_url,
             OPENAI_API_KEY="fake-key",
+            OPENAI_MODEL="",
             PINECONE_API_KEY="",
             DATABASE_URL=f"sqlite:///{folder}/test.db",
             PUBLIC_BASE_URL="http://localhost:3000",

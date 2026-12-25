@@ -2,20 +2,38 @@ from typing import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import select
 
 from db.models import Handout, get_session
-from tests.fake_openai import FAKE_REPLY
+from tests.fake_openai import (
+    ANSWERING_MODEL,
+    CUT_OFF_REPLY,
+    EMPTY_REPLY,
+    FAKE_REPLY,
+    FakeModel,
+    Reply,
+)
+
+
+def request_handout(client: TestClient) -> Response:
+    return client.post(
+        "/api/generate-handout",
+        json={"procedure_id": "total-hip-replacement", "section": "overview"},
+    )
 
 
 @pytest.fixture
 def handout(client: TestClient) -> dict:
-    response = client.post(
-        "/api/generate-handout",
-        json={"procedure_id": "total-hip-replacement", "section": "overview"},
-    )
+    response = request_handout(client)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def saved_model_versions() -> list[str]:
+    """The model recorded on each saved handout, oldest first."""
+    with get_session() as session:
+        return [handout.model_version for handout in session.query(Handout).order_by(Handout.id)]
 
 
 def section_texts(handout: dict) -> list[str]:
@@ -43,6 +61,48 @@ def test_link_to_an_old_handout_does_not_open(client: TestClient, path: str):
         slug = session.scalars(select(Handout.slug)).first()
 
     assert client.get(path.format(slug=slug)).status_code == 404
+
+
+def test_saved_handout_records_the_model_that_answered(handout: dict):
+    assert saved_model_versions()[-1] == ANSWERING_MODEL
+
+
+def test_saved_handout_records_every_model_that_answered(
+    client: TestClient, fake_model: FakeModel
+):
+    fake_model.queue(Reply(model="older-version"))
+
+    request_handout(client)
+
+    assert saved_model_versions()[-1] == f"older-version, {ANSWERING_MODEL}"
+
+
+@pytest.mark.parametrize(
+    ("bad_reply", "problem"),
+    [(EMPTY_REPLY, "returned an empty reply"), (CUT_OFF_REPLY, "did not finish its reply")],
+    ids=["empty", "cut-off"],
+)
+def test_unusable_reply_is_reported(
+    client: TestClient, fake_model: FakeModel, bad_reply: Reply, problem: str
+):
+    fake_model.queue(bad_reply)
+
+    response = request_handout(client)
+
+    assert response.status_code == 502
+    assert problem in response.json()["detail"]
+
+
+@pytest.mark.parametrize("bad_reply", [EMPTY_REPLY, CUT_OFF_REPLY], ids=["empty", "cut-off"])
+def test_nothing_is_saved_when_one_section_is_unusable(
+    client: TestClient, fake_model: FakeModel, bad_reply: Reply
+):
+    saved_before = saved_model_versions()
+    fake_model.queue(Reply(), bad_reply)
+
+    request_handout(client)
+
+    assert saved_model_versions() == saved_before
 
 
 def test_unknown_procedure_is_not_found(client: TestClient):
