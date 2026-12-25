@@ -4,7 +4,7 @@ from typing import Callable, Iterator
 
 import pytest
 from sqlalchemy import delete, insert, literal_column, select, update
-from sqlalchemy.exc import IntegrityError, NoResultFound
+from sqlalchemy.exc import IntegrityError, NoResultFound, StatementError
 from sqlalchemy.orm import Session
 
 from db.guides import (
@@ -25,6 +25,7 @@ from db.models import (
     Source,
     Statement,
     StatementEdit,
+    Topic,
     VersionState,
     make_engine,
     migrate,
@@ -60,7 +61,7 @@ def make_source() -> Source:
 def make_statement() -> Statement:
     return Statement(
         position=1,
-        section="lifting",
+        topic=Topic.lifting,
         text="Don't lift more than 10 lb.",
         origin=Origin.clinic,
         quote="No lifting over 10 lb.",
@@ -161,6 +162,18 @@ def test_statement_cannot_quote_a_source_from_another_version(
     other.statements = [make_statement()]
     other.statements[0].source = draft.sources[0]
     with pytest.raises(IntegrityError, match="FOREIGN KEY"):
+        session.flush()
+
+
+def test_unknown_topic_is_refused(session: Session, draft: GuideVersion):
+    draft.statements[0].topic = "gardening"
+    with pytest.raises(StatementError, match="'gardening' is not among the defined enum values"):
+        session.flush()
+
+
+def test_unknown_option_is_refused(session: Session, draft: GuideVersion):
+    draft.statements[0].option = "crutches"
+    with pytest.raises(StatementError, match="'crutches' is not among the defined enum values"):
         session.flush()
 
 

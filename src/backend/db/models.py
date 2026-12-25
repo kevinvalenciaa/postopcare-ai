@@ -154,6 +154,45 @@ class Origin(StrEnum):
     fixed_list = auto()
 
 
+class Topic(StrEnum):
+    pain = auto()
+    medicines = auto()
+    nausea = auto()
+    bleeding = auto()
+    infection = auto()
+    clot_signs = auto()
+    food = auto()
+    activity = auto()
+    lifting = auto()
+    # Washing and keeping the cuts dry, so two lines about getting them wet can be compared.
+    showering = auto()
+    # Dressings and stitches.
+    wound_care = auto()
+    driving = auto()
+    work = auto()
+    follow_up = auto()
+    other = auto()
+
+
+class Option(StrEnum):
+    """What a patient can have that switches some statements on."""
+
+    drain = auto()
+    stitches = auto()
+    blood_thinner = auto()
+    opioid = auto()
+    acetaminophen = auto()
+
+
+def _growing_list(values: type[StrEnum]) -> Enum:
+    """A list checked here and not in the database.
+
+    SQLite can only change a constraint by rebuilding the table and its triggers.
+    The fixed length lets a longer name join the list without a migration.
+    """
+    return Enum(values, native_enum=False, length=40, validate_strings=True)
+
+
 def utc_now() -> datetime:
     """UTC without a timezone, because SQLite drops it."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -248,7 +287,7 @@ class Statement(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     version_id: Mapped[int] = mapped_column(ForeignKey("guide_versions.id"), index=True)
     position: Mapped[int] = mapped_column(Integer)
-    section: Mapped[str] = mapped_column(String(80))
+    topic: Mapped[Topic] = mapped_column(_growing_list(Topic))
     text: Mapped[str] = mapped_column(Text)
     action_level: Mapped[ActionLevel] = mapped_column(
         Enum(ActionLevel, native_enum=False), default=ActionLevel.none
@@ -259,7 +298,7 @@ class Statement(Base):
     source_id: Mapped[Optional[int]] = mapped_column(Integer)
     quote: Mapped[Optional[str]] = mapped_column(Text)  # word for word from the source
     numbers: Mapped[list[dict]] = mapped_column(JSON, default=list)  # [{"value": 10, "unit": "lb"}]
-    option: Mapped[Optional[str]] = mapped_column(String(40))  # e.g. "drain"; empty: always shown
+    option: Mapped[Optional[Option]] = mapped_column(_growing_list(Option))  # empty: always shown
     version: Mapped["GuideVersion"] = relationship(back_populates="statements")
     source: Mapped[Optional["Source"]] = relationship(
         primaryjoin="Statement.source_id == Source.id", foreign_keys=[source_id]

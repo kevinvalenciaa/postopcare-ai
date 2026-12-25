@@ -111,7 +111,7 @@ def _create_tables() -> sa.Table:
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("version_id", sa.Integer(), sa.ForeignKey("guide_versions.id"), nullable=False),
         sa.Column("position", sa.Integer(), nullable=False),
-        sa.Column("section", sa.String(80), nullable=False),
+        sa.Column("topic", sa.String(40), nullable=False),
         sa.Column("text", sa.Text(), nullable=False),
         sa.Column(
             "action_level",
