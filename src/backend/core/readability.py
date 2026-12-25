@@ -11,7 +11,16 @@ from dataclasses import dataclass
 
 _VOWELS = "aeiouy"
 _WORD = re.compile(r"\b[a-zA-Z]+\b")
-_SENTENCE = re.compile(r"[.!?]+")
+# A period inside a number, as in "101.5", ends nothing.
+_SENTENCE_BREAK = re.compile(
+    r"[.!?]+(?=[\s\"”’)*]|$)"
+    r"|\n\s*\n"
+    r"|\n\s*(?=(?:[-*•]|\d{1,2}[.)])\s)"  # a bullet or a numbered step
+)
+_BLOCK_TAG = re.compile(
+    r"</?(?:p|div|li|ul|ol|br|h[1-6]|tr|td|th|table|section)\b[^<>]*>", re.IGNORECASE
+)
+_TAG = re.compile(r"</?[a-z][^<>]*>|<!--.*?-->", re.IGNORECASE | re.DOTALL)
 
 
 def count_syllables(word: str) -> int:
@@ -56,14 +65,25 @@ class ReadabilityScore:
         }
 
 
+def _without_tags(text: str) -> str:
+    """The words a reader sees. A block, such as a list item, stands apart from the next one."""
+    return _TAG.sub("", _BLOCK_TAG.sub("\n\n", text))
+
+
+def _sentences(text: str) -> list[str]:
+    """Sentences, and bullets even if they have no period."""
+    return [part for part in _SENTENCE_BREAK.split(text) if _WORD.search(part)]
+
+
 def score(text: str) -> ReadabilityScore:
-    """Compute readability metrics for a passage of text.
+    """Compute readability metrics for a passage of text, plain or with HTML tags.
 
     Returns ReadabilityScore with Flesch-Kincaid grade, Flesch ease,
     list of 3+ syllable words, and human-readable suggestions.
     """
+    text = _without_tags(text)
     words = _WORD.findall(text)
-    sentences = [s for s in _SENTENCE.split(text) if s.strip()]
+    sentences = _sentences(text)
     word_count = len(words)
     sentence_count = max(1, len(sentences))
     syllables_per_word = [count_syllables(w) for w in words]
