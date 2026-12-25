@@ -128,6 +128,27 @@ npm run dev
 
 Open `http://localhost:3000`, pick a procedure, and click Generate.
 
+## Tests
+
+CI runs these on every pull request. None of them needs an API key: a small local server stands in for OpenAI.
+
+Backend tests, from `src/backend` with the venv active:
+
+```bash
+pip install -r requirements.lock
+pytest
+```
+
+Lint and browser tests, from the repo root with the same venv active:
+
+```bash
+npm run lint
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser tests start the API and the frontend themselves, so stop your own first: ports 3000 and 8000 have to be free.
+
 ## API reference
 
 All endpoints are JSON unless noted.
