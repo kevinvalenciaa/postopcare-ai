@@ -1,43 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { expect, Page, test } from '@playwright/test';
-import { DEVICES, expectNoViolations } from './accessibility';
+import { DEVICES } from './accessibility';
+import {
+  alert,
+  check,
+  expectGoodPage,
+  fillIn,
+  GUIDES_API,
+  REVIEW_PAGE,
+  sheetField,
+  sheetLines,
+  SHORT_SHEET,
+  turnPastingOff,
+} from './clinic';
 
-const GUIDES_API = '**/api/guides';
-const OPTIONS_API = '**/api/guides/options';
-const REVIEW_PAGE = /\/guides\/\w{12}\/review$/;
-const BANNER = 'Demo clinic. Not for real patients.';
 const KNEE_SHEET = readFileSync(
   'src/backend/tests/fixtures/sheets/knee_replacement_bullets.txt',
   'utf8'
 );
-const SHORT_SHEET = 'Do not:\n• lift more than 10 lb\n• drive for 2 weeks';
-
-interface Sheet {
-  surgery?: string;
-  otherSurgery?: string;
-  text?: string;
-}
-
-async function fillIn(page: Page, { surgery, otherSurgery, text = SHORT_SHEET }: Sheet = {}) {
-  await page.goto('/');
-  if (otherSurgery) {
-    await page.getByRole('radio', { name: 'Another surgery' }).check();
-    await page.getByLabel('Name of the surgery').fill(otherSurgery);
-  } else {
-    await page.getByRole('radio', { name: surgery ?? 'Knee replacement' }).check();
-  }
-  await sheetField(page).fill(text);
-}
-
-async function check(page: Page) {
-  await page.getByRole('button', { name: 'Check this sheet' }).click();
-}
-
-async function openSample(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Try the sample sheet' }).click();
-  await expect(page).toHaveURL(REVIEW_PAGE);
-}
 
 async function failOnce(page: Page, reason: string) {
   await page.route(
@@ -47,49 +27,10 @@ async function failOnce(page: Page, reason: string) {
   );
 }
 
-async function turnPastingOff(page: Page) {
-  await page.route(OPTIONS_API, (route) =>
-    route.fulfill({ json: { canPaste: false, surgeries: [], maxSheetLength: 12_000 } })
-  );
-}
-
-function sheetField(page: Page) {
-  return page.getByLabel('Recovery sheet');
-}
-
-function alert(page: Page, title: string) {
-  return page.getByRole('alert').filter({ hasText: title });
-}
-
-function problemCards(page: Page) {
-  return page.getByRole('article');
-}
-
-function sheetLines(page: Page) {
-  return page.getByRole('region', { name: 'Your sheet, line by line' }).getByRole('listitem');
-}
-
 const detailsWarning = (page: Page) => alert(page, 'Is any of this about a patient?');
 const failure = (page: Page) => alert(page, 'We couldn’t check your sheet');
 
 test.describe('The sample sheet', () => {
-  test('shows its four problems', async ({ page }) => {
-    await openSample(page);
-    await expect(page.getByRole('heading', { name: '4 problems to settle' })).toBeVisible();
-    await expect(problemCards(page).getByRole('heading', { level: 3 })).toHaveText([
-      'No line says to call the clinic for bleeding.',
-      '2 lines give different times for getting the cuts wet: “24 hours” and “2 days”.',
-      '“No heavy lifting.” doesn’t say how many pounds or when the limit ends.',
-      'No source we loaded sets a limit on this: “Avoid stairs for 2 days.”',
-    ]);
-  });
-
-  test('works without an OpenAI key', async ({ page }) => {
-    await turnPastingOff(page);
-    await openSample(page);
-    await expect(problemCards(page)).toHaveCount(4);
-  });
-
   test('can be opened with the keyboard', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Try the sample sheet' }).focus();
@@ -211,52 +152,9 @@ test('without an OpenAI key, the page says why pasting is off', async ({ page })
   await expect(sheetField(page)).toHaveCount(0);
 });
 
-test.describe('The results page', () => {
-  test('says that it is a draft, and offers no way to give it to a patient', async ({ page }) => {
-    await openSample(page);
-    await expect(page.getByText('This is a draft. No patient can open it.')).toBeVisible();
-    await expect(page.getByRole('button', { name: /share|copy|print/i })).toHaveCount(0);
-    await expect(page.locator('main a[href*="/h/"], main img')).toHaveCount(0);
-  });
-
-  test('shows what to give, and what the sources say', async ({ page }) => {
-    await openSample(page);
-    const lifting = problemCards(page).filter({ hasText: 'No heavy lifting.' });
-    await expect(lifting).toContainText('the most the patient may lift, in pounds');
-    await expect(lifting).toContainText(
-      '“Do NOT lift anything heavy that would cause you to strain.”'
-    );
-    await expect(lifting).toContainText('Agency for Healthcare Research and Quality (AHRQ)');
-  });
-
-  test('links a problem to its line, and back', async ({ page }) => {
-    await openSample(page);
-    await page.getByRole('link', { name: 'Line 2', exact: true }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#line-2')).toBeFocused();
-    await page.locator('#line-2').getByRole('link', { name: 'Problem 3' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#problem-3')).toBeFocused();
-  });
-
-  test('explains an address that has no guide', async ({ page }) => {
-    await page.goto('/guides/no-such-guide/review');
-    await expect(page.getByRole('heading', { name: 'We can’t find this guide' })).toBeVisible();
-  });
-});
-
 for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`On a ${device}`, () => {
     test.use({ viewport });
-
-    async function expectGoodPage(page: Page) {
-      await expect(page.getByText(BANNER)).toBeVisible();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      );
-      expect(overflow).toBe(0);
-      await expectNoViolations(page);
-    }
 
     test('the start screen is accessible', async ({ page }) => {
       await fillIn(page, { otherSurgery: 'Tonsil removal' });
@@ -282,12 +180,6 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       await fillIn(page);
       await check(page);
       await expect(failure(page)).toBeVisible();
-      await expectGoodPage(page);
-    });
-
-    test('the results are accessible', async ({ page }) => {
-      await openSample(page);
-      await page.getByText('more passage').first().click();
       await expectGoodPage(page);
     });
 

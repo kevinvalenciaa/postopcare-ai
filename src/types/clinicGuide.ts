@@ -1,4 +1,4 @@
-// What the endpoints under /api/guides take and return. See src/backend/api/guides.py.
+// What the endpoints under /api/guides take and return. See src/backend/api/guides.py and reviews.py.
 
 export interface PasteOptions {
   /** False when the API has no OpenAI key. */
@@ -18,10 +18,8 @@ export interface PatientDetail {
   after: string;
 }
 
-export interface PastedSheet {
+export interface PastedSheet extends Phones {
   surgery: string;
-  daytimePhone: string;
-  afterHoursPhone: string;
   sheet: string;
 }
 
@@ -60,11 +58,22 @@ export type Topic =
 
 export type ActionLevel = 'call_911' | 'call_clinic' | 'normal' | 'none';
 
-export interface SheetLine {
-  id: number;
+export type Option = 'drain' | 'stitches' | 'blood_thinner' | 'opioid' | 'acetaminophen';
+
+/** What the clinician writes. The days come from the text. */
+export interface WrittenLine {
   text: string;
   topic: Topic;
   actionLevel: ActionLevel;
+}
+
+interface GuideLine extends WrittenLine {
+  /** Set when the line is for some patients only. */
+  option: Option | null;
+}
+
+export interface SheetLine extends GuideLine {
+  id: number;
   /** Days after surgery. 0 is the day of surgery, and null means no limit. */
   firstDay: number | null;
   lastDay: number | null;
@@ -73,14 +82,39 @@ export interface SheetLine {
 /** A source's exact words, with the credit its terms ask for. */
 export interface Passage {
   text: string;
+  /** The parts of the text about the subject, in order. All of it if it is short. */
+  excerpt: string[];
   title: string;
   credit: string;
   link: string | null;
   licenceNotice: string | null;
   licenceLink: string | null;
+  lastReviewedOn: string | null;
+  fetchedOn: string;
   /** Past the date its publisher set for checking it again. */
   isOverdue: boolean;
 }
+
+export type Amount = 'pounds' | 'time' | 'temperature' | 'times_a_day';
+
+export interface NumberBox {
+  asksFor: Amount;
+}
+
+/** The lines a number settles. The same number goes into every box that asks for it. */
+export interface FillIn {
+  lines: LineToFill[];
+  /** The amounts the lines give now, when they contradict each other. */
+  choices: string[];
+}
+
+export interface LineToFill {
+  lineId: number;
+  parts: (string | NumberBox)[];
+}
+
+/** What the clinician settled without changing a line. */
+export type Choice = 'not_needed' | 'both_right' | 'own_rule' | 'as_it_is' | 'skipped';
 
 export interface Problem {
   /** The same after any edit that leaves the problem as it was. */
@@ -90,18 +124,74 @@ export interface Problem {
   /** What the clinician has to supply. */
   needs: { id: string; text: string }[];
   lineIds: number[];
-  missing: string | null;
+  missing: Topic | 'phone_numbers' | null;
+  /** The group a line about what is missing belongs in. */
+  missingLevel: ActionLevel;
   passages: Passage[];
+  /** The suggested lines that would settle it. */
+  suggestionKeys: string[];
+  fillIn: FillIn | null;
+  /** The question that published sources answer differently. */
+  disagreement: string | null;
+  /** What keeping it means. Null when only a change settles it. */
+  keepAs: Choice | null;
 }
 
-export interface GuideReview {
+export interface Suggestion extends GuideLine {
+  key: string;
+  passage: Passage;
+  answer: 'unanswered' | 'added' | 'skipped';
+  lineId: number | null;
+  decisionId: number | null;
+}
+
+/** What was done to one line. */
+export interface Edit {
+  id: number;
+  /** Null when the line was added. */
+  before: GuideLine | null;
+  /** Null when the line was deleted. */
+  after: GuideLine | null;
+}
+
+export interface Decision {
+  id: number;
+  choice: Choice;
+  about: string;
+}
+
+interface GuideVersion {
   operationName: string;
+  versionNumber: number;
+  edits: Edit[];
+  decisions: Decision[];
+}
+
+export interface Phones {
   daytimePhone: string;
   afterHoursPhone: string;
+}
+
+export interface DraftReview extends GuideVersion, Phones {
+  status: 'draft';
+  /** Changes with anything else here. A change has to send it back. */
+  revision: string;
+  /** The version patients see until this one is approved. */
+  openVersion: number | null;
   lines: SheetLine[];
   /** Parts of the sheet that are in no line, such as titles and page numbers. */
   leftOut: string[];
-  /** Riskiest first. */
+  /** The ones left to settle, riskiest first. */
   problems: Problem[];
+  suggestions: Suggestion[];
   notes: { kind: string; message: string; lineIds: number[] }[];
 }
+
+export interface PublishedReview extends GuideVersion {
+  status: 'published';
+  signedByName: string;
+  signedOn: string;
+  patientPath: string;
+}
+
+export type GuideReview = DraftReview | PublishedReview;

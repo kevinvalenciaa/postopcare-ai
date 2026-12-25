@@ -1,18 +1,16 @@
+import { longDate } from '@/lib/longDate';
 import { Passage } from '@/types/clinicGuide';
+import { ExternalLink } from './ExternalLink';
 import { Tag } from './Tag';
 
 const SHOWN_AT_FIRST = 2;
 
 /** What the published sources say, word for word. */
 export function Passages({ passages }: { passages: Passage[] }) {
-  if (passages.length === 0) {
-    return <p className="mt-4 text-sm text-gray-700">No published source we have covers this.</p>;
-  }
   const more = passages.slice(SHOWN_AT_FIRST);
 
   return (
     <>
-      <h4 className="mt-4 text-sm font-semibold">What published sources say</h4>
       <PassageList passages={passages.slice(0, SHOWN_AT_FIRST)} />
       {more.length > 0 && (
         <details className="mt-3">
@@ -30,44 +28,54 @@ function PassageList({ passages }: { passages: Passage[] }) {
   return (
     <ul className="mt-2 space-y-2">
       {passages.map((passage) => (
-        <li key={`${passage.link}${passage.text}`} className="rounded-lg bg-gray-100 p-3">
-          <blockquote className="whitespace-pre-line wrap-anywhere">“{passage.text}”</blockquote>
-          <Credit passage={passage} />
+        <li key={`${passage.link}${passage.text}`}>
+          <PassageCard passage={passage} />
         </li>
       ))}
     </ul>
   );
 }
 
-function Credit({ passage }: { passage: Passage }) {
+/** The part about the subject first. The rest is one click away. */
+export function PassageCard({ passage }: { passage: Passage }) {
+  const isWhole = passage.excerpt.join('') === passage.text;
+
   return (
-    <div className="mt-2 text-sm text-gray-700">
-      {passage.isOverdue && (
-        <p className="mb-1">
-          <Tag tone="amber">Out of date</Tag> Its publisher should have checked it again by now.
-        </p>
+    <div className="rounded-lg bg-gray-100 p-3 text-sm">
+      {passage.excerpt.map((part) => (
+        <blockquote key={part} className="whitespace-pre-line wrap-anywhere not-first:mt-2">
+          “{part}”
+        </blockquote>
+      ))}
+      {!isWhole && (
+        <details className="mt-1">
+          <summary className="cursor-pointer py-1 font-medium text-blue-800">
+            Show the whole passage
+          </summary>
+          <blockquote className="mt-1 whitespace-pre-line wrap-anywhere">
+            “{passage.text}”
+          </blockquote>
+        </details>
       )}
-      <p className="wrap-anywhere">
-        {passage.credit}{' '}
-        {passage.link && <ExternalLink href={passage.link}>{passage.title}</ExternalLink>}
-      </p>
-      {passage.licenceNotice && (
-        <p className="wrap-anywhere">
-          {passage.licenceLink ? (
-            <ExternalLink href={passage.licenceLink}>{passage.licenceNotice}</ExternalLink>
-          ) : (
-            passage.licenceNotice
-          )}
-        </p>
-      )}
+      <Credit passage={passage} />
     </div>
   );
 }
 
-function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+function Credit({ passage }: { passage: Passage }) {
+  const { credit, title, link, lastReviewedOn, fetchedOn } = passage;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-blue-800 underline">
-      {children}
-    </a>
+    <p className="mt-2 text-gray-700 wrap-anywhere">
+      {passage.isOverdue && (
+        <>
+          <Tag tone="amber">Out of date</Tag>{' '}
+        </>
+      )}
+      {credit}{' '}
+      {link && (
+        <ExternalLink href={link}>{credit.includes(title) ? 'Open the page' : title}</ExternalLink>
+      )}{' '}
+      {lastReviewedOn ? `Reviewed ${longDate(lastReviewedOn)}.` : `Read ${longDate(fetchedOn)}.`}
+    </p>
   );
 }

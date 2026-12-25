@@ -122,3 +122,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Keeps what has the focus out from under a bar that sticks to the bottom of the window. */
+html:has([data-bottom-bar]) {
+  scroll-padding-bottom: 10rem;
+}

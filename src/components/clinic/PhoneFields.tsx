@@ -1,33 +1,36 @@
-import { PastedSheet } from '@/types/clinicGuide';
+import { useId } from 'react';
+import { Phones } from '@/types/clinicGuide';
 import { hintClass, inputClass, labelClass } from './fieldStyles';
 
-// The API takes the same ones. See PhoneNumber in src/backend/api/guides.py.
+// The API takes the same ones. See PhoneNumber in src/backend/api/typed_text.py.
 const PHONE_PATTERN = String.raw`[\d\s\(\)+.\-]*((ext\.?|Ext\.?|x|X|#)\s*\d+)?\s*`;
 const MAX_PHONE_LENGTH = 40;
 
-type Phones = Pick<PastedSheet, 'daytimePhone' | 'afterHoursPhone'>;
-
 interface PhoneFieldsProps extends Phones {
+  hint: string;
   onChange: (phones: Partial<Phones>) => void;
 }
 
-export function PhoneFields({ daytimePhone, afterHoursPhone, onChange }: PhoneFieldsProps) {
+export function PhoneFields({ daytimePhone, afterHoursPhone, hint, onChange }: PhoneFieldsProps) {
+  const hintId = useId();
   return (
     <div>
       <div className="grid gap-4 sm:grid-cols-2">
         <PhoneField
           label="Daytime phone"
           value={daytimePhone}
+          describedBy={hintId}
           onChange={(phone) => onChange({ daytimePhone: phone })}
         />
         <PhoneField
           label="After-hours phone"
           value={afterHoursPhone}
+          describedBy={hintId}
           onChange={(phone) => onChange({ afterHoursPhone: phone })}
         />
       </div>
-      <p id="phones-hint" className={hintClass}>
-        Your clinic’s numbers, for patients to call. You can leave them empty for now.
+      <p id={hintId} className={hintClass}>
+        {hint}
       </p>
     </div>
   );
@@ -36,10 +39,11 @@ export function PhoneFields({ daytimePhone, afterHoursPhone, onChange }: PhoneFi
 interface PhoneFieldProps {
   label: string;
   value: string;
+  describedBy: string;
   onChange: (phone: string) => void;
 }
 
-function PhoneField({ label, value, onChange }: PhoneFieldProps) {
+function PhoneField({ label, value, describedBy, onChange }: PhoneFieldProps) {
   return (
     <label className={labelClass}>
       {label}
@@ -50,7 +54,7 @@ function PhoneField({ label, value, onChange }: PhoneFieldProps) {
         maxLength={MAX_PHONE_LENGTH}
         pattern={PHONE_PATTERN}
         title="A phone number, such as 402-555-0136 or 402-555-0136 ext. 12"
-        aria-describedby="phones-hint"
+        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

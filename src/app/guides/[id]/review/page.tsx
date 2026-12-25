@@ -25,7 +25,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
   }
   return (
     <ClinicPage>
-      <GuideReviewView review={review} />
+      <GuideReviewView id={id} initial={review} />
     </ClinicPage>
   );
 }
