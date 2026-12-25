@@ -61,29 +61,30 @@ _IN_WORDS = {
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
-    has_weight = any(_gives_a_weight(line) for line in guide.lines)
-    ended = _subjects_with_an_end(guide)
     for line in guide.lines:
-        gaps = _gaps(line, has_weight, ended)
+        gaps = _gaps(line, guide.lines_read_with(line))
         if gaps:
             yield _vague(line, gaps, guide)
     yield from _fever_without_a_temperature(guide)
 
 
-def _gaps(line: Line, has_weight: bool, ended: frozenset[Subject]) -> dict[Need, str]:
-    """What the clinician has to supply, each with the sentence that lacks it."""
+def _gaps(line: Line, read_with: list[Line]) -> dict[Need, str]:
+    """What the clinician has to supply, each with the sentence that lacks it.
+
+    Another line may supply it, if everyone who reads this line reads that one too.
+    """
     if line.level is not ActionLevel.none:
         return {}  # "sore for a few days" describes, and a warning sets no limit
     gaps: dict[Need, str] = {}
     heavy = _heavy_without_pounds(line)
-    if heavy and not has_weight:
+    if heavy and not any(_gives_a_weight(other) for other in read_with):
         gaps[Need.pounds] = heavy
     if changed_numbers.lost_limit(line):
         return gaps  # already reported, with the source's own limit
     length = length_without_a_number(line)
     if length:
         gaps[Need.length] = length
-    elif ban := _ban_without_an_end(line, ended):
+    elif ban := _ban_without_an_end(line, _subjects_with_an_end(read_with)):
         gaps[Need.end] = ban
     return gaps
 
@@ -146,11 +147,10 @@ def _has_an_end(line: Line) -> bool:
     )
 
 
-def _subjects_with_an_end(guide: CheckedGuide) -> frozenset[Subject]:
-    """What some line of the guide gives a time for, so that another may leave it out."""
+def _subjects_with_an_end(lines: list[Line]) -> frozenset[Subject]:
     return frozenset(
         subject
-        for line in guide.lines
+        for line in lines
         for sentence in line.sentences
         if line.level is ActionLevel.none and _has_an_end(line)
         for subject in subjects_in(sentence) & _PAUSED
@@ -172,12 +172,20 @@ def _vague(line: Line, gaps: dict[Need, str], guide: CheckedGuide) -> Problem:
 
 def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
     """One problem however many lines say "fever". One temperature settles them all."""
-    if any(q.measure is Measure.temperature for line in guide.lines for q in line.quantities):
-        return
-    lines = [
+    about_fever = [
         line
         for line in guide.lines
         if line.level is not ActionLevel.normal and mentions(Subject.fever, line.text)
+    ]
+    lines = [
+        line
+        for line in about_fever
+        if not any(
+            q.measure is Measure.temperature
+            for other in guide.lines_read_with(line)
+            if other in about_fever
+            for q in other.quantities
+        )
     ]
     if lines:
         yield Problem(

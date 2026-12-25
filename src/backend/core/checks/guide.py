@@ -87,6 +87,11 @@ class CheckedGuide:
     def source_lines(self) -> list[Line]:
         return [line for line in self.lines if line.is_from_source]
 
+    def lines_read_with(self, line: Line) -> list[Line]:
+        """The line itself, and every other one that all of its readers get."""
+        options = {None, line.statement.option}
+        return [other for other in self.lines if other.statement.option in options]
+
     def passages_about(self, text: str) -> tuple[SourcePassage, ...]:
         """Every passage on what a text is about, whether or not it agrees."""
         subjects = subjects_in(text)

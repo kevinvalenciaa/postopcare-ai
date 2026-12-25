@@ -13,7 +13,8 @@ from core.checks.guide import CheckedGuide
 from core.quantities import quantities
 
 _FROM_SURGERY = re.compile(
-    r"\b(?:after|from|(?:day|night|weeks?|months?) of|since|following) (?:\w+ )?(?:surgery|operation|procedure)\b"
+    r"\b(?:after|from|(?:day|night|weeks?|months?) of|since|following) (?:\w+ )?"
+    r"(?:surgery|operation|procedure)\b"
     r"|\bafter (?:you (?:get|go|are|leave)|going|leaving|discharge)\b",
     re.IGNORECASE,
 )

@@ -281,6 +281,25 @@ def test_fever_without_a_temperature_is_one_problem_for_the_guide():
     assert (problem.needs, len(problem.lines)) == ((Need.temperature,), 2)
 
 
+def test_water_temperature_does_not_say_what_a_fever_is():
+    fever = line("Call us for a fever.", action_level="call_clinic")
+    water = line("Wash your hands in water at 90°F.")
+    assert kinds(fever, water) == [Kind.vague]
+
+
+def test_limit_for_some_patients_does_not_settle_a_vague_line_for_all():
+    for_all = line("No heavy lifting.")
+    for_some = line("Don’t lift more than 10 pounds for 4 weeks.", option="drain")
+    [problem] = problems(for_all, for_some)
+    assert [statement.text for statement in problem.lines] == ["No heavy lifting."]
+
+
+def test_limit_for_all_settles_a_vague_line_for_some():
+    for_some = line("No heavy lifting.", option="drain")
+    for_all = line("Don’t lift more than 10 pounds for 4 weeks.")
+    assert kinds(for_some, for_all) == []
+
+
 # Days
 
 
