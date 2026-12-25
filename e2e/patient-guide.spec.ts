@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { extractText, getDocumentProxy } from 'unpdf';
 import gallbladderSheet from '../src/backend/tests/fixtures/gallbladder_sheet.json';
 import type { OpenGuide } from '../src/types/patientGuide';
+import { DEVICES, expectNoViolations } from './accessibility';
 
 // Both are added by src/backend/tests/offline_app.py.
 const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
@@ -546,17 +546,7 @@ test('every screen works by keyboard', async ({ page, request }) => {
 });
 
 test.describe('Accessibility', () => {
-  async function expectNoViolations(page: Page) {
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-    expect(violations).toEqual([]);
-  }
-
-  for (const [device, viewport] of Object.entries({
-    phone: { width: 390, height: 844 },
-    desktop: { width: 1280, height: 900 },
-  })) {
+  for (const [device, viewport] of Object.entries(DEVICES)) {
     for (const screen of SCREENS) {
       test(`${screen || '#today'} meets WCAG 2.1 AA on a ${device}`, async ({ page, request }) => {
         await page.setViewportSize(viewport);

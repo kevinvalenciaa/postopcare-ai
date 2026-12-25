@@ -16,7 +16,10 @@ export function daysLabel(firstDay: number, lastDay = firstDay): string {
 }
 
 /** When a line applies, or null if it always does. */
-export function whenLabel({ firstDay, lastDay }: GuideLine): string | null {
+export function whenLabel({
+  firstDay,
+  lastDay,
+}: Pick<GuideLine, 'firstDay' | 'lastDay'>): string | null {
   const start = firstDay ?? DAY_OF_SURGERY;
   if (lastDay !== null) return daysLabel(start, lastDay);
   return start === DAY_OF_SURGERY ? null : `From ${daysAfterSurgery(start)}`;
