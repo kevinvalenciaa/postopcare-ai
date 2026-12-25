@@ -1,8 +1,8 @@
 # PostOpCare AI
 
-> A prototype that checks the recovery sheet a clinic already gives its patients.
+> A prototype that turns the recovery sheet a clinic already has into a guide its patients can use.
 
-A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. The checks compare wording and numbers. They don't judge medical advice, and they can miss things.
+A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. A clinician settles each problem, sets the limits and approves the guide. Patients then open it by link or QR code, or get it on paper. The checks compare wording and numbers. They don't judge medical advice, and they can miss things.
 
 **This is a demo clinic. Don't use it for real patients.** There is no sign-in.
 
@@ -10,18 +10,20 @@ A clinic pastes its sheet, for any surgery, and sees what is missing, vague, con
 
 1. Follow [Getting started](#getting-started). You don't need any API key.
 2. Open `http://localhost:3000` and click **Try the sample sheet**.
-3. You get a gallbladder surgery sheet with four problems: one missing line, one contradiction, one vague limit and one rule that no source covers. No AI model is used.
+3. You get a gallbladder surgery sheet with four problems: one missing line, one contradiction, one vague limit and one rule that no source covers. Settle each one. No AI model is used.
+4. Add or skip the suggested lines. You can also leave them.
+5. Click **Approve**, then **Open the patient page**. Your answers are on the page and on its printout.
 
 To check your own sheet, add an OpenAI key and paste the text. The key is only needed for that.
 
 ## What works today
 
 - **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
-- **Results page** at `/guides/{id}/review`: the sheet line by line, and its problems with the riskiest first. Each problem shows what the clinic has to supply and what published sources say. The page is read-only.
-- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with.
-- **Patient page** at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. It opens published guides only.
+- **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
+- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
+- **Patient page** at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
-Not built yet: no screen settles the problems, approves a guide or publishes it.
+Every guide approved here is a demo. It is signed "Demo reviewer", and the patient page says that no clinician reviewed it.
 
 ## How a pasted sheet is handled
 
@@ -47,12 +49,23 @@ Save a draft guide (SQLite)
 Find the problems (code, no AI)
 ```
 
-- **The model never writes text.** It gets numbered pieces of the sheet and answers with numbers and labels, so every line on the results page is in the clinic's own words. If its answer would split a list from the words that introduce it, such as "Do not:", the code keeps them together.
+- **The model never writes text.** It gets numbered pieces of the sheet and answers with numbers and labels, so every line starts out in the clinic's own words. If its answer would split a list from the words that introduce it, such as "Do not:", the code keeps them together.
 - **Only a line's own words can make it urgent or give it days.** The code reads "call 911" and "for 2 weeks" from the line. The model can't set either.
 - **Nothing disappears.** Any part of the sheet that is in no line is listed under "Left out of the guide".
-- **Patient details stop the request.** The API looks for emails, dates, record numbers and labels such as "Patient name:". Someone has to remove them, or confirm that those exact details aren't about a patient. A name with no label isn't found.
+- **Patient details stop the request.** The API looks at everything that is pasted or typed for emails, dates, record numbers and labels such as "Patient name:". Someone has to remove them, or confirm that those exact details aren't about a patient. A name with no label isn't found.
 - **A failure saves nothing.** The text stays in the form, with a "Try again" button.
 - **The pasted text is never written to a log.**
+
+## How a guide is reviewed and approved
+
+1. **Settle the problems.** One is open at a time, the riskiest first, with what published sources say below it. A vague limit has empty number boxes: the app puts the number into the line's own words and shows the finished line before saving. It never proposes a number. The checks are wrong now and then, so most problems can also be kept as they are. A missing phone number, a blank, and a line that its source's terms don't allow need a change.
+2. **Change the sheet.** Any line can be edited, deleted or added. A line with new words becomes the clinician's own and no longer credits its old source. The days a line shows on come from its words, such as "for 2 weeks".
+3. **Answer the suggested lines.** These come from published sources, for what the sheet doesn't cover. Each needs its own yes. One that nobody answers stays out, and doesn't block approval.
+4. **Approve.** The button stays locked while a problem is open. The API runs the checks again and refuses if one is, or if the guide has changed since the page loaded, such as in another tab.
+
+Every change is listed with the old wording, and can be undone until the guide is approved.
+
+An approved version is locked for good: the database refuses any change to it. **Change this guide** starts a new draft from it. Patients keep seeing the old version until the new one is approved. The clinician can then also close the older links, which tell patients to call the clinic.
 
 The older API endpoints that draft a handout with AI are still there, but no screen uses them. They write from general knowledge, and nothing in this repository fills the index they search.
 
@@ -61,7 +74,7 @@ The older API endpoints that draft a handout with AI are still there, but no scr
 **Frontend**
 - Next.js 16 (App Router) and React 19
 - TypeScript, Tailwind CSS v4, shadcn/ui, lucide-react
-- Server-rendered patient and results pages
+- Server-rendered patient page
 
 **Backend**
 - FastAPI and Pydantic v2
@@ -180,11 +193,24 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/guides/options` | What the start screen offers: the surgeries with sources, the longest sheet, and whether pasting is on. |
 | `POST` | `/api/guides/sample` | Save the sample sheet as a draft guide. Uses no model. |
 | `POST` | `/api/guides` | Sort a pasted sheet into a draft guide. Answers 409 with a list if the text may hold patient details. |
-| `GET` | `/api/guides/{id}/review` | A draft guide's lines, problems and notes. |
+| `GET` | `/api/guides/{id}/review` | A draft with its open problems, suggested lines and changes, or the approved version. |
+| `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
+| `POST` | `/api/guides/{id}/lines` | Add a line. |
+| `PUT` | `/api/guides/{id}/lines` | Change the words, topic or group of one or more lines. |
+| `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. |
+| `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
+| `POST` | `/api/guides/{id}/suggestions/add` | Add a suggested line. |
+| `POST` | `/api/guides/{id}/suggestions/skip` | Skip a suggested line. |
+| `DELETE` | `/api/guides/{id}/edits/{edit}` | Undo a change to a line. |
+| `DELETE` | `/api/guides/{id}/decisions/{decision}` | Undo a problem kept or a line skipped. |
+| `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
+| `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
 | `GET` | `/api/procedures` | Older. List procedures grouped by specialty. |
 | `POST` | `/api/generate-section` | Older. Generate a single handout section for a procedure. |
 | `POST` | `/api/generate-handout` | Older. Generate a draft handout, save it, and return it. |
+
+Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, and 409 if the guide is approved, a problem is still open or the text may hold patient details.
 
 ## Project structure
 
@@ -193,20 +219,22 @@ postopcare-ai/
 ├── src/
 │   ├── app/                       Next.js App Router
 │   │   ├── page.tsx               Start screen
-│   │   ├── guides/[id]/review/    Results page
+│   │   ├── guides/[id]/review/    Review page
 │   │   └── h/[slug]/              Patient page and printout
 │   ├── components/
-│   │   ├── clinic/                Start screen and results page
+│   │   ├── clinic/                Start screen and review page
 │   │   ├── patient/               Patient page and printout
 │   │   └── ui/                    Shared buttons and cards
 │   ├── lib/                       Frontend utilities
 │   ├── types/                     Shared TS types
 │   └── backend/
 │       ├── api/main.py            FastAPI composition root
-│       ├── api/guides.py          Start screen and results page
+│       ├── api/guides.py          Start screen
+│       ├── api/reviews.py         Review page and approval
 │       ├── api/patient_guides.py  What a patient link shows
 │       ├── core/                  Model client, patient details, wording rules
 │       │   ├── sheets/            Sorts a pasted sheet into lines
+│       │   ├── review/            Changes, decisions and what is left to settle
 │       │   └── checks/            Rules that find gaps in a guide before approval, without AI
 │       ├── db/                    SQLAlchemy models, migrations and seed script
 │       ├── ingestion/             Licensed source packets, sheet importer, PubMed search, PDF text extraction
@@ -218,13 +246,12 @@ postopcare-ai/
 
 ## Design choices worth noting
 
-- **Addresses are hard to guess.** Patient links and results pages use 12 random letters and digits. There is no login, so anyone with the address can open the page.
+- **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. There is no login, so anyone with the address can open the page.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
 
 ## Roadmap
 
 - Optional translation pass (Spanish first) once the English pipeline is stable
-- Settle problems, approve and publish a guide from the results page
 - Procedure-specific evidence freshness checks and re-ingestion jobs
 - Optional Postgres deployment recipe for production use
 
