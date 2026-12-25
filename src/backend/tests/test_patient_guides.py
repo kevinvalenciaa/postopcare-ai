@@ -1,4 +1,3 @@
-import json
 from datetime import date
 from typing import Iterator
 
@@ -7,15 +6,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from api.patient_guides import CONDITION_OF_OPTION, SECTION_OF_TOPIC
-from core.licences import Licence
+from core.licences import OPEN_GOVERNMENT_LICENCE, Licence
 from db.models import GuideVersion, Option, Topic, get_session
 from tests.patient_links import (
     GALLBLADDER_GUIDE,
     GALLBLADDER_SHEET,
-    PACKETS,
     approved_guide,
     demo_guide,
     draft_guide,
+    offered_lines,
     withdraw,
 )
 
@@ -80,10 +79,9 @@ def test_draft_does_not_open(client: TestClient, session: Session, guessed_link:
 
 def test_lines_keep_their_stored_text_and_order(client: TestClient, session: Session):
     guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
-    suggested = PACKETS[GALLBLADDER_GUIDE["packet"]].suggested_lines
     assert [line["text"] for line in guide["lines"]] == [
         *(line["text"] for line in GALLBLADDER_GUIDE["lines"]),
-        *(line.text for line in suggested),
+        *(line.text for line in offered_lines(GALLBLADDER_GUIDE)),
     ]
 
 
@@ -155,27 +153,28 @@ def test_line_for_every_patient_has_no_condition(client: TestClient, session: Se
 # Who made it
 
 
+REWORDED_NHS_CREDIT = (
+    "Contains public sector information licensed under the Open Government Licence v3.0. "
+    + OPEN_GOVERNMENT_LICENCE
+)
+
+
 def test_each_credit_shows_once_in_the_order_of_the_lines(client: TestClient, session: Session):
-    guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
-    openings = [
-        "Your clinic",
-        "Contains public sector information licensed under the Open Government Licence",
-        "Agency for Healthcare Research and Quality",
-        "US drug label: basic care acetaminophen",
-        "US drug label: ibuprofen",
-    ]
-    credits = zip(guide["credits"], openings, strict=True)
-    assert [credit[: len(opening)] for credit, opening in credits] == openings
+    nhs = {"publisher": "NHS website", "title": "Page", "licence": Licence.nhs, "credit": "Stored"}
+    content = GALLBLADDER_SHEET | {
+        "sources": GALLBLADDER_SHEET["sources"] | {"nhs": nhs},
+        "lines": [
+            {"topic": "other", "text": "Rest today.", "source": source}
+            for source in ["sheet", "nhs", "nhs", "sheet"]
+        ],
+    }
+    guide = open_link(client, session, demo_guide(session, content))
+    assert guide["credits"] == ["Your clinic", REWORDED_NHS_CREDIT]
 
 
 def test_source_that_no_line_quotes_is_not_credited(client: TestClient, session: Session):
     content = GALLBLADDER_SHEET | {"lines": [{"topic": "other", "text": "Rest today."}]}
     assert open_link(client, session, demo_guide(session, content))["credits"] == []
-
-
-def test_publisher_is_not_named_unless_the_credit_names_it(client: TestClient, session: Session):
-    guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
-    assert "NHS" not in json.dumps([guide["lines"], guide["credits"]])
 
 
 def guide_quoting(source: dict, **line: object) -> dict:

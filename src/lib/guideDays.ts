@@ -22,7 +22,7 @@ export function whenLabel({ firstDay, lastDay }: GuideLine): string | null {
   return start === DAY_OF_SURGERY ? null : `From ${daysAfterSurgery(start)}`;
 }
 
-export function appliesInFirstWeek(line: GuideLine): boolean {
+export function startsInFirstWeek(line: GuideLine): boolean {
   return (line.firstDay ?? DAY_OF_SURGERY) <= LAST_DAY_OF_FIRST_WEEK;
 }
 

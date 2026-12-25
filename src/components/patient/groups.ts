@@ -10,6 +10,9 @@ export const GROUPS: Record<LineGroup, { title: string; icon: LucideIcon }> = {
   normal: { title: 'Usually normal', icon: CircleCheck },
 };
 
+/** Lines that say what to do, in the order the page shows them. */
+export const ADVICE_GROUPS: LineGroup[] = ['do', 'avoid', 'medicines'];
+
 export function linesInGroup(group: LineGroup, lines: GuideLine[]): GuideLine[] {
   return lines.filter((line) => line.group === group);
 }

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from db.guides import approve, publish_demo, start_draft, withdraw_guide
 from db.models import Approver, Guide, GuideVersion, Origin, Source, Statement
-from ingestion.source_importer import add_sources, load_packets
+from ingestion.source_importer import SuggestedLine, add_sources, load_packets
 
 PACKETS = load_packets()
 
@@ -31,12 +31,19 @@ def draft_guide(session: Session, content: dict) -> GuideVersion:
     draft.sources = list(sources.values())
     statements = [_statement(line, sources) for line in content["lines"]]
     if "packet" in content:
-        statements += _packet_statements(session, draft, content["packet"])
+        add_sources(session, draft, PACKETS[content["packet"]])
+        statements += _source_statements(offered_lines(content), draft.sources)
     for position, statement in enumerate(statements):
         statement.position = position
     draft.statements = statements
     session.flush()
     return draft
+
+
+def offered_lines(content: dict) -> list[SuggestedLine]:
+    """The packet's lines that the clinic's sheet lacks, as if the reviewer added them all."""
+    sheet_lines = [line["text"] for line in content["lines"]]
+    return PACKETS[content["packet"]].lines_to_offer(sheet_lines)
 
 
 def demo_guide(session: Session, content: dict) -> GuideVersion:
@@ -64,11 +71,8 @@ def _statement(line: dict, sources: dict[str, Source]) -> Statement:
     return Statement(source=sources[source] if source else None, **fields)
 
 
-def _packet_statements(session: Session, draft: GuideVersion, packet_name: str) -> list[Statement]:
-    """Every line the packet suggests, as if the reviewer had added them all."""
-    packet = PACKETS[packet_name]
-    add_sources(session, draft, packet)
-    pages = {source.url: source for source in draft.sources}
+def _source_statements(lines: list[SuggestedLine], sources: list[Source]) -> list[Statement]:
+    pages = {source.url: source for source in sources}
     return [
         Statement(
             origin=Origin.source,
@@ -81,5 +85,5 @@ def _packet_statements(session: Session, draft: GuideVersion, packet_name: str) 
             first_day=line.first_day,
             last_day=line.last_day,
         )
-        for line in packet.suggested_lines
+        for line in lines
     ]

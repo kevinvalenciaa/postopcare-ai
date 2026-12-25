@@ -100,6 +100,23 @@ function withoutSpaces(text: string) {
   return text.replace(/\s/g, '');
 }
 
+/** The printout as one text, since a guide can continue on the next page. */
+function joined(pages: string[]) {
+  const banner = withoutSpaces(DEMO_BANNER);
+  return pages.map((text) => text.replace(banner, '').replace(/Page\d+of\d+/, '')).join('');
+}
+
+function timesIn(printout: string, text: string) {
+  return printout.split(withoutSpaces(text)).length - 1;
+}
+
+/** The type size of a text on paper, in points. */
+async function printedPoints(page: Page, text: string) {
+  const printed = page.getByText(text, { exact: true }).locator('visible=true');
+  const pixels = await printed.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  return (pixels * 72) / 96;
+}
+
 test.describe('Today', () => {
   test.beforeEach(({ page }) => page.clock.setFixedTime(TODAY));
 
@@ -329,62 +346,100 @@ test.describe('Full guide', () => {
 
 test.describe('Print', () => {
   for (const screen of SCREENS) {
-    test(`holds the whole guide when opened from ${screen || '#today'}`, async ({
-      page,
-      request,
-    }) => {
+    test(`has every line once when opened from ${screen || '#today'}`, async ({ page, request }) => {
       const path = await publish(request);
       await page.goto(path + screen);
 
-      const [first, second, ...others] = await printedPages(page);
+      const printout = joined(await printedPages(page));
 
-      expect(others).toEqual([]);
-      for (const text of [
-        DEMO_BANNER,
-        'Get help',
-        'Call 911 for chest pain or trouble breathing.',
-        'Daytime: 555-0100',
-        'After hours: 555-0199',
-        'First week',
-        'Keep the cuts dry for 2 days. (Day of surgery to 1 day after surgery)',
-        'Don’t lift more than 10 lb for 2 weeks.',
-        'Medicines',
-        'Ibuprofen 200 mg caplets: “Stomach bleeding warning:',
-      ]) {
-        expect(first).toContain(withoutSpaces(text));
+      for (const { text } of (await openGuide(request, path)).lines) {
+        expect(timesIn(printout, text), text).toBe(1);
       }
-      for (const text of [
-        DEMO_BANNER,
-        'Pain and medicines',
-        'Wound care',
-        'Activity',
-        'Food and nausea',
-        'Follow-up',
-        'Other advice',
-        'Who made this',
-        'Version 1.',
-        path,
-      ]) {
-        expect(second).toContain(withoutSpaces(text));
-      }
-      const { credits, lines } = await openGuide(request, path);
-      for (const credit of credits) expect(second).toContain(withoutSpaces(credit));
-      for (const { text } of lines) expect(first + second).toContain(withoutSpaces(text));
     });
   }
 
-  test('runs past two pages rather than cut a long guide', async ({ page, request }) => {
+  test('starts with the warning signs and whom to call', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    const [first] = await printedPages(page);
+
+    for (const text of [
+      'Get help',
+      'Call 911 for chest pain or trouble breathing.',
+      'Call us for a fever over 101°F',
+      'Daytime: 555-0100',
+      'After hours: 555-0199',
+    ]) {
+      expect(first).toContain(withoutSpaces(text));
+    }
+  });
+
+  test('ends with who signed it, the version, the credits and the link', async ({
+    page,
+    request,
+  }) => {
+    const path = await publish(request);
+    await page.goto(path);
+
+    const lastPage = (await printedPages(page)).at(-1);
+
+    const { credits } = await openGuide(request, path);
+    for (const text of ['Who made this', 'Version 1.', ...credits, path]) {
+      expect(lastPage).toContain(withoutSpaces(text));
+    }
+  });
+
+  test('says when a line applies', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    expect(joined(await printedPages(page))).toContain(
+      withoutSpaces('Keep the cuts dry for 2 days. (Day of surgery to 1 day after surgery)')
+    );
+  });
+
+  test('puts lines that start later after the first week', async ({ page, request }) => {
+    const content = guideWith(
+      { topic: 'activity', text: 'You may run.', first_day: 8 },
+      { topic: 'activity', text: 'You may walk.', first_day: 7 }
+    );
+    await page.goto(await publish(request, content));
+
+    expect(joined(await printedPages(page))).toMatch(
+      /Firstweek.*Youmaywalk\..*Afterthefirstweek.*Youmayrun\./
+    );
+  });
+
+  test('has no heading for later lines when there are none', async ({ page, request }) => {
+    await page.goto(await publish(request, guideWith({ topic: 'food', text: 'Eat small meals.' })));
+
+    expect(joined(await printedPages(page))).not.toContain('Afterthefirstweek');
+  });
+
+  test('has large enough type to read on paper', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await page.emulateMedia({ media: 'print' });
+
+    expect(await printedPoints(page, 'You may shower after 48 hours.')).toBeGreaterThanOrEqual(12);
+    expect(await printedPoints(page, 'From 2 days after surgery')).toBeGreaterThanOrEqual(12);
+    expect(await printedPoints(page, 'Your clinic')).toBeGreaterThanOrEqual(9);
+  });
+
+  test('uses more pages rather than cut a long guide', async ({ page, request }) => {
     const content = longGuide();
     await page.goto(await publish(request, content));
 
     const pages = await printedPages(page);
 
     expect(pages.length).toBeGreaterThan(2);
-    const [banner, pageNumber] = [withoutSpaces(DEMO_BANNER), /Page\d+of\d+/];
-    for (const printed of pages) expect(printed).toContain(banner);
-    // A line can start on one page and end on the next.
-    const guide = pages.map((text) => text.replace(banner, '').replace(pageNumber, '')).join('');
-    for (const { text } of content.lines) expect(guide).toContain(withoutSpaces(text));
+    for (const { text } of content.lines) expect(timesIn(joined(pages), text), text).toBe(1);
+  });
+
+  test('has the demo banner on every page', async ({ page, request }) => {
+    await page.goto(await publish(request, longGuide()));
+
+    for (const printed of await printedPages(page)) {
+      expect(printed).toContain(withoutSpaces(DEMO_BANNER));
+    }
   });
 
   test('has no demo banner on an approved guide', async ({ page, request }) => {

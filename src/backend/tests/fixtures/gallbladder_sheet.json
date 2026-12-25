@@ -44,8 +44,6 @@
     {
       "topic": "food",
       "text": "Eat small meals at first.",
-      "first_day": 0,
-      "last_day": 2,
       "source": "sheet"
     },
     {
