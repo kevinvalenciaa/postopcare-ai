@@ -566,9 +566,8 @@ def test_nothing_creates_an_approved_version(approved: ReviewScreen):
     approved.settle("POST", "/draft")
     approved.write("Walk a little every day.", "activity")
     approved.settle("POST", "/approval", {"closeOlderLinks": True})
-    with get_session() as session:
-        states = set(session.scalars(select(GuideVersion.state)))
-    assert VersionState.approved not in states
+    states = [version.state for version in stored_version(approved).guide.versions]
+    assert sorted(states) == [VersionState.demo, VersionState.withdrawn]
 
 
 def test_guide_a_source_forbids_is_not_published(client: TestClient):
