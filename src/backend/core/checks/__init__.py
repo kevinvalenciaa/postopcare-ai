@@ -1,0 +1,119 @@
+"""Find what is missing, vague, contradictory or unsourced in a guide, without any AI.
+
+    findings = check_guide(version, packet, today=date.today())
+
+The clinician settles every problem before approving. Notes never block approval.
+The checks compare wording and numbers. They don't judge whether advice is medically right.
+
+Run them again after each edit. Problem.key stays the same until an edit changes the problem
+itself, so a problem that was settled stays settled. A line the clinician writes or edits has to
+have the origin "clinician": those lines are not compared with a source.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+from typing import Iterable, Iterator, Optional
+
+from core.checks import (
+    changed_numbers,
+    contradictions,
+    counts_from_today,
+    dropped_donts,
+    frequencies,
+    medicines,
+    missing_topics,
+    no_source,
+    quotes,
+    reading_level,
+    source_rights,
+    unstated_days,
+    vague_words,
+    warning_signs,
+    wrong_country,
+)
+from core.checks.findings import (
+    Findings,
+    Kind,
+    Need,
+    Note,
+    NoteKind,
+    Problem,
+    SourcePassage,
+)
+from core.checks.guide import CheckedGuide, Line
+from core.checks.ranking import riskiest_first
+from core.licences import is_unchanged
+from db.models import GuideVersion
+from ingestion.source_importer import Packet
+
+__all__ = [
+    "Findings",
+    "Kind",
+    "Need",
+    "Note",
+    "NoteKind",
+    "Problem",
+    "SourcePassage",
+    "check_guide",
+]
+
+_RULES_FOR_EVERY_LINE = (
+    warning_signs.check,
+    missing_topics.check,
+    contradictions.check,
+    frequencies.check,
+    vague_words.check,
+    counts_from_today.check,
+    unstated_days.check,
+    no_source.check,
+    wrong_country.check,
+)
+_COMPARISONS_WITH_THE_SOURCE = (changed_numbers.check, dropped_donts.check, medicines.check)
+
+
+def check_guide(version: GuideVersion, packet: Optional[Packet], today: date) -> Findings:
+    """Check a guide, with the published sources for its surgery if there are any."""
+    guide = CheckedGuide(version, packet, today)
+    problems = [
+        *(problem for line in guide.source_lines for problem in _compare_with_source(line, guide)),
+        *(problem for rule in _RULES_FOR_EVERY_LINE for problem in rule(guide)),
+    ]
+    return Findings(
+        problems=riskiest_first(_one_for_each_key(problems)), notes=tuple(_notes(guide))
+    )
+
+
+def _compare_with_source(line: Line, guide: CheckedGuide) -> list[Problem]:
+    """Stop at the first step that fails: the next ones would only report the same gap again."""
+    no_basis = [*source_rights.check_licence(line, guide)] or [*quotes.check(line, guide)]
+    if no_basis:
+        return no_basis
+    if is_unchanged(line.statement.source, line.text, line.statement.quote):
+        return []
+    differences = [p for compare in _COMPARISONS_WITH_THE_SOURCE for p in compare(line, guide)]
+    return differences or [*source_rights.check_exact_words(line, guide)]
+
+
+def _one_for_each_key(problems: Iterable[Problem]) -> list[Problem]:
+    """Two lines with the same words have the same problem, so it is one problem on both."""
+    by_key: dict[str, Problem] = {}
+    for problem in problems:
+        same = by_key.get(problem.key)
+        lines = (*same.lines, *problem.lines) if same else problem.lines
+        by_key[problem.key] = replace(problem, lines=tuple(dict.fromkeys(lines)))
+    return list(by_key.values())
+
+
+def _notes(guide: CheckedGuide) -> Iterator[Note]:
+    if guide.packet is None:
+        yield Note(
+            kind=NoteKind.no_published_source,
+            message=(
+                "We have no published source for this surgery, "
+                "so nothing here was compared with one."
+            ),
+        )
+    yield from source_rights.overdue_notes(guide)
+    yield reading_level.note(guide)

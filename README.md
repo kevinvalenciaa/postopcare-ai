@@ -44,7 +44,7 @@ Clinician picks procedure
 
 The ingestion side (under `src/backend/ingestion/`) handles PubMed scraping, guideline scraping, and PDF text extraction. Documents are chunked, embedded, and indexed. At request time, `core/rag_pipeline.py` runs the hybrid search, formats a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the LLM for a single section. The API endpoint generates all six sections, persists everything, and returns the patient-facing payload.
 
-Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. No code calls `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
+Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. No code calls `core/hybrid_search.py`, `core/citation_verifier.py` or `core/citation_formatter.py`. No route calls the guide checks in `core/checks/` yet.
 
 ## Tech stack
 
@@ -160,6 +160,7 @@ postopcare-ai/
 │   └── backend/
 │       ├── api/main.py            FastAPI composition root
 │       ├── core/                  Model client, RAG pipeline, prompt loading
+│       │   └── checks/            Rules that find gaps in a guide before approval, without AI
 │       ├── db/                    SQLAlchemy models and seed scripts
 │       ├── ingestion/             PubMed, guideline, and PDF ingestion jobs
 │       ├── prompts/               Section prompt templates
