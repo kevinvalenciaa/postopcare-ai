@@ -149,6 +149,17 @@ def test_braking_line_is_not_offered_once_the_sheet_mentions_braking(gallbladder
     assert [line.passage.id for line in skipped] == ["drive-when-you-can-brake"]
 
 
+def test_limit_for_another_drug_does_not_hide_the_acetaminophen_limit(gallbladder: Packet):
+    offered = gallbladder.lines_to_offer(["Ibuprofen: do not exceed 6 caplets in 24 hours."])
+    assert "acetaminophen-daily-limit" in [line.passage.id for line in offered]
+
+
+@pytest.mark.parametrize("surgery", SURGERIES)
+def test_lines_already_added_are_not_offered_again(surgery: str):
+    added = [line.text for line in PACKETS[surgery].suggested_lines]
+    assert PACKETS[surgery].lines_to_offer(added) == []
+
+
 @pytest.mark.parametrize("line", SUGGESTED_LINES)
 def test_line_has_a_credit(line: SuggestedLine):
     assert credit_for_line(line.passage.source, line.text, line.passage.text).text

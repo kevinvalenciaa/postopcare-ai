@@ -53,7 +53,7 @@
       "topic": "medicines",
       "passage": "acetaminophen-daily-limit",
       "wording": null,
-      "covered_by": [["acetaminophen", "Tylenol", "6 caplets"], ["no more than", "not more than", "do not take more than", "don’t take more than", "do not exceed", "don’t exceed", "at most", "maximum", "limit"], ["24 hours", "a day", "per day", "daily", "each day", "one day"]],
+      "covered_by": [["acetaminophen", "Tylenol"], ["no more than", "not more than", "do not take more than", "don’t take more than", "do not exceed", "don’t exceed", "at most", "maximum", "limit"], ["24 hours", "a day", "per day", "daily", "each day", "one day"]],
       "option": "acetaminophen"
     }
   ]

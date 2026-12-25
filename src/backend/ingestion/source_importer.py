@@ -108,8 +108,11 @@ class SuggestedLine(_Part):
         return self.wording or self.passage.text
 
     def is_covered_by(self, sheet_line: str) -> bool:
-        """Whether one line of a sheet has a phrase from every group in covered_by."""
-        return all(mentions_any(sheet_line, phrases) for phrases in self.covered_by)
+        """Whether a line of a sheet is this one, or has a phrase from every covered_by group."""
+        return same_words(sheet_line, self.text) or self._has_every_phrase(sheet_line)
+
+    def _has_every_phrase(self, line: str) -> bool:
+        return all(mentions_any(line, phrases) for phrases in self.covered_by)
 
     @model_validator(mode="after")
     def _is_reworded_only_if_allowed(self) -> Self:
@@ -120,7 +123,9 @@ class SuggestedLine(_Part):
 
     @model_validator(mode="after")
     def _covers_itself(self) -> Self:
-        if not self.is_covered_by(self.text):
+        # A drug label's dose limit doesn't name the drug, but the label's title does.
+        line_with_title = f"{self.passage.source.title}: {self.text}"
+        if not self._has_every_phrase(line_with_title):
             raise ValueError(f"covered_by does not match the line itself: {self.text}")
         return self
 

@@ -178,7 +178,7 @@ class Option(StrEnum):
     """What a patient can have that switches some statements on."""
 
     drain = auto()
-    stitches = auto()
+    stitches = auto()  # ones that have to be taken out, not ones that dissolve
     blood_thinner = auto()
     opioid = auto()
     acetaminophen = auto()
