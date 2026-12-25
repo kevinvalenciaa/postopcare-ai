@@ -30,7 +30,8 @@ A suggested line:
 - A drug label's line opens with the product, which the importer reads from the label itself: Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, unless directed by a doctor”. Don't write the opening in `wording`.
 - `wording` has to be as strict as the passage, and right on any day the patient reads it. Count from the surgery ("2 weeks after surgery"), never from today ("in 2 weeks").
 - Write a "don't" as one sentence, so the patient page can list the line under Avoid.
-- Each topic a guide must cover needs a line, unless no source has one or the sources contradict each other. `TOPICS_WITHOUT_A_LINE` in `tests/test_source_packets.py` lists the exceptions.
+- A line must not raise a problem in `core/checks`. "Heavy" with no pounds does, and so does "fever" with no temperature. Reword the line, or leave it out if the source can't be reworded.
+- Each topic a guide must cover needs a line, unless no source has a usable one or the sources contradict each other. `TOPICS_WITHOUT_A_LINE` in `tests/test_source_packets.py` lists the exceptions.
 - `covered_by` holds groups of phrases. A sheet covers the line when one of its own lines has a phrase from every group. For a drug, one group must be its names. When unsure, make it harder to match: an extra offer costs the reviewer one click, but a missing one goes unseen.
 - `option`, `action_level`, `first_day` and `last_day` mean the same as on `Statement` in `db/models.py`. Leave out the ones that don't apply.
 

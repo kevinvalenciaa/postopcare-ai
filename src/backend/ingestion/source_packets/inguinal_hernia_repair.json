@@ -530,7 +530,7 @@
     {
       "topic": "infection",
       "passage": "niddk-call-right-away",
-      "wording": "Call us right away if you have drainage or redness in the area where you had surgery, or fever or chills.",
+      "wording": "Call us right away if you have chills, or if you have drainage or redness in the area where you had surgery.",
       "covered_by": [["fever", "temperature", "chills"], ["pus", "drainage", "draining", "oozing", "red", "redness"], ["call", "contact", "tell us", "let us know"]],
       "action_level": "call_clinic"
     },
@@ -546,12 +546,6 @@
       "passage": "surgery-diet",
       "wording": "Try to eat a healthy diet, and quit smoking if you smoke.",
       "covered_by": [["eat", "eating", "diet", "meals", "foods"], ["healthy", "normal", "usual", "regular", "balanced", "protein"]]
-    },
-    {
-      "topic": "lifting",
-      "passage": "heavy-lifting",
-      "wording": "Don’t do any heavy lifting or strenuous activity for at least 4 to 6 weeks after surgery.",
-      "covered_by": [["lift", "lifting"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
     }
   ]
 }

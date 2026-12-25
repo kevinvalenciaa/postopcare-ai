@@ -35,10 +35,11 @@ REQUIRED_TOPICS = {
     Topic.follow_up,
 }
 TOPICS_WITHOUT_A_LINE = {
-    # One source says 3 to 5 days, the other at least 1 to 2 weeks. The surgeon has to choose.
-    "inguinal_hernia_repair": {Topic.work, Topic.follow_up},
-    # Only the clinic knows when its own follow-up visit is.
-    "keyhole_gallbladder_removal": {Topic.follow_up},
+    # Work: one source says 3 to 5 days, the other at least 1 to 2 weeks. The surgeon has to choose.
+    # Lifting: the source says "heavy" and gives no pounds.
+    "inguinal_hernia_repair": {Topic.work, Topic.lifting, Topic.follow_up},
+    # Lifting: the same. Only the clinic knows when its own follow-up visit is.
+    "keyhole_gallbladder_removal": {Topic.lifting, Topic.follow_up},
     "knee_replacement": {Topic.follow_up},
 }
 REWORDED_LINES = [line for line in SUGGESTED_LINES if line.values[0].wording]

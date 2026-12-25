@@ -980,8 +980,8 @@
     {
       "topic": "lifting",
       "passage": "heavy-lifting",
-      "wording": "Don’t do household tasks that involve lifting or moving anything heavy for the first 3 months after surgery, like vacuuming or carrying groceries.",
-      "covered_by": [["lift", "lifting"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
+      "wording": "Don’t do household tasks like vacuuming or carrying groceries for the first 3 months after surgery.",
+      "covered_by": [["lift", "lifting", "carry", "carrying"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
     },
     {
       "topic": "driving",
