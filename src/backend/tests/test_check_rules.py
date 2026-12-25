@@ -235,6 +235,39 @@ def test_sign_after_an_introduction_is_covered(text: str, level: str, sign: str)
     assert sign not in lacking
 
 
+# Blanks nobody filled in
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "See Dr. ____ on ____",
+        "Take ___ tablets",
+        "Your visit is on [date]",
+        "Do not drive for ___ days",
+        "No heavy lifting (nothing over ___ lb)",
+        "No stairs for [number of days]",
+    ],
+)
+def test_line_with_blanks_is_one_problem(text: str):
+    [problem] = problems(line(text, origin="clinic"), packet=GALLBLADDER)
+    assert (problem.kind, problem.needs) == (Kind.blank, (Need.blank,))
+
+
+def test_blank_for_the_fever_is_not_also_a_missing_temperature():
+    fever = line("Call us for a fever over ____.", action_level="call_clinic")
+    assert kinds(fever) == [Kind.blank]
+
+
+def test_blank_for_the_time_is_not_also_an_unstated_day():
+    assert kinds(line("Keep the cuts dry for ___ days.", last_day=3)) == [Kind.blank]
+
+
+def test_blank_does_not_hide_the_wrong_action():
+    weak = line("Call us at ____ if you have chest pain.", action_level="call_clinic")
+    assert set(kinds(weak)) == {Kind.blank, Kind.warning_level}
+
+
 # Contradictions
 
 

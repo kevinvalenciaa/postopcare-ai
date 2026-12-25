@@ -7,6 +7,7 @@ from datetime import date
 from functools import cached_property
 from typing import Iterable, Optional
 
+from core.blanks import blanks
 from core.checks.findings import SourcePassage
 from core.checks.subjects import TOPIC_OF, Subject, has_another_meaning, subjects_in
 from core.introductions import words_it_is_about
@@ -50,6 +51,10 @@ class Line:
     @property
     def is_from_clinic(self) -> bool:
         return self.statement.origin is Origin.clinic
+
+    @cached_property
+    def has_blank(self) -> bool:
+        return bool(blanks(self.text))
 
     @cached_property
     def sentences(self) -> list[str]:

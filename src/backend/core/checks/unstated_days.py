@@ -15,7 +15,7 @@ from core.quantities import Measure
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for line in guide.lines:
         days = _days_shown(line)
-        if days and not any(q.measure is Measure.time for q in line.quantities):
+        if days and not _gives_a_time(line):
             yield Problem(
                 key=key_for(Kind.unstated_days, words_key(line.text), words_key(days)),
                 kind=Kind.unstated_days,
@@ -24,6 +24,11 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                 lines=(line.statement,),
                 passages=guide.passages_about(line.text),
             )
+
+
+def _gives_a_time(line: Line) -> bool:
+    """A blank may be where the time goes, and it is already reported."""
+    return line.has_blank or any(q.measure is Measure.time for q in line.quantities)
 
 
 def _days_shown(line: Line) -> str:

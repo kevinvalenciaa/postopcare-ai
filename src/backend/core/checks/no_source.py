@@ -76,6 +76,8 @@ def _passages_about(text: str, guide: CheckedGuide) -> tuple[SourcePassage, ...]
 def _unsupported_part(line: Line, guide: CheckedGuide) -> Optional[str]:
     if _is_an_arrangement(line):
         return None
+    if line.has_blank:
+        return None  # already reported, and what goes in it will be the clinician's own
     if vague_words.length_without_a_number(line):
         return None  # already reported, and the number will be the clinician's own
     if line.level is ActionLevel.none:

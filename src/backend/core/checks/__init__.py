@@ -28,6 +28,7 @@ from core.checks import (
     quotes,
     reading_level,
     source_rights,
+    unfilled_blanks,
     unstated_days,
     vague_words,
     warning_signs,
@@ -62,6 +63,7 @@ __all__ = [
 _RULES_FOR_EVERY_LINE = (
     warning_signs.check,
     missing_topics.check,
+    unfilled_blanks.check,
     contradictions.check,
     frequencies.check,
     vague_words.check,

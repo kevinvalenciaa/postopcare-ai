@@ -39,6 +39,8 @@ Each set has `guides`, which are clean, and `faults`. A fault is one change that
 
 Medical correctness is not judged.
 
+The set has no guide with a blank, such as "See Dr. ____". `test_check_rules.py` covers those.
+
 ## The faults
 
 | Kind | What it is |

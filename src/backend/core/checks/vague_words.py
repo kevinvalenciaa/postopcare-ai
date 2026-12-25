@@ -1,10 +1,15 @@
-"""Words where the patient needs a number: "heavy", "a few days", "fever", a limit with no end."""
+"""Words where the patient needs a number: "heavy", "a few days", "fever", a limit with no end.
+
+A blank counts as the number that goes in it: it is already reported, and filling it in runs
+these again.
+"""
 
 from __future__ import annotations
 
 import re
 from typing import Iterator, Optional
 
+from core.blanks import blanks
 from core.checks import changed_numbers
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
@@ -106,12 +111,14 @@ def _heavy_without_pounds(line: Line) -> Optional[str]:
 
 def _gives_a_weight(line: Line) -> bool:
     return any(q.measure is Measure.weight for q in line.quantities) or bool(
-        mentions(Subject.lifting, line.text) and _COMPARISON.search(line.text)
+        mentions(Subject.lifting, line.text) and (line.has_blank or _COMPARISON.search(line.text))
     )
 
 
 def length_without_a_number(line: Line) -> Optional[str]:
     for sentence in line.sentences:
+        if blanks(sentence):
+            continue  # "[number of days]"
         if vague_lengths(sentence) and _sets_a_limit(sentence):
             return sentence
     return None
@@ -141,7 +148,8 @@ def _ban_without_an_end(line: Line, ended: frozenset[Subject]) -> Optional[str]:
 
 def _has_an_end(line: Line) -> bool:
     return (
-        any(quantity.is_time_limit for quantity in line.quantities)
+        line.has_blank
+        or any(quantity.is_time_limit for quantity in line.quantities)
         or bool(vague_lengths(line.text))
         or _HAS_AN_END.search(line.text) is not None
     )
@@ -181,10 +189,9 @@ def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
         line
         for line in about_fever
         if not any(
-            q.measure is Measure.temperature
+            _gives_a_temperature(other)
             for other in guide.lines_read_with(line)
             if other in about_fever
-            for q in other.quantities
         )
     ]
     if lines:
@@ -196,3 +203,7 @@ def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
             lines=tuple(line.statement for line in lines),
             passages=guide.passages_on([Subject.fever]),
         )
+
+
+def _gives_a_temperature(line: Line) -> bool:
+    return line.has_blank or any(q.measure is Measure.temperature for q in line.quantities)
