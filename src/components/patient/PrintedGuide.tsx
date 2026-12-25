@@ -17,7 +17,7 @@ const QR_CODE_PX = 104;
  */
 export function PrintedGuide({ guide }: { guide: OpenGuide }) {
   return (
-    <table role="presentation" className="hidden w-full text-[11pt] leading-snug print:table">
+    <table role="presentation" className="hidden w-full text-[10.5pt] leading-[1.3] print:table">
       {guide.isDemo && (
         <thead>
           <tr>
@@ -112,15 +112,15 @@ function SecondPage({ guide }: { guide: OpenGuide }) {
   // Page 1 already has the warning signs in full, under Get help.
   const sections = filledSections(guide.lines).filter(({ id }) => id !== 'warning_signs');
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <h2 className="text-[14pt] font-bold">Full guide</h2>
       {sections.map((section) => (
         <div key={section.id}>
-          <h3 className="mb-1 border-b border-gray-400 text-[12pt] font-bold">{section.title}</h3>
+          <h3 className="border-b border-gray-400 text-[12pt] font-bold">{section.title}</h3>
           <SectionLines lines={section.lines} />
         </div>
       ))}
-      <div className="break-inside-avoid border-t border-gray-400 pt-3">
+      <div className="break-inside-avoid border-t border-gray-400 pt-2">
         {/* Loaded with the page: a lazy image in a hidden layout would be missing on paper. */}
         <Image
           src={guide.qrCode}

@@ -21,7 +21,7 @@
 }
 
 @page {
-  margin: 12mm 14mm 16mm;
+  margin: 10mm 12mm 13mm;
 
   @bottom-right {
     content: 'Page ' counter(page) ' of ' counter(pages);

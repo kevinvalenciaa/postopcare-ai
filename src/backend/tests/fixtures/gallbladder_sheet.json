@@ -1,0 +1,70 @@
+{
+  "operation_name": "Gallbladder removal (laparoscopic)",
+  "daytime_phone": "555-0100",
+  "after_hours_phone": "555-0199",
+  "sources": {
+    "sheet": {
+      "publisher": "Your clinic",
+      "title": "After gallbladder surgery",
+      "licence": "clinic",
+      "credit": "Your clinic"
+    }
+  },
+  "lines": [
+    {
+      "topic": "clot_signs",
+      "action_level": "call_911",
+      "text": "Call 911 for chest pain or trouble breathing.",
+      "source": "sheet"
+    },
+    {
+      "topic": "infection",
+      "action_level": "call_clinic",
+      "text": "Call us for a fever over 101°F, worse pain, pus from a cut, a swollen or painful leg, yellow skin or eyes, or if you keep throwing up.",
+      "source": "sheet"
+    },
+    {
+      "topic": "showering",
+      "text": "Keep the cuts dry for 2 days.",
+      "first_day": 0,
+      "last_day": 1,
+      "source": "sheet"
+    },
+    {
+      "topic": "showering",
+      "text": "You may shower after 48 hours.",
+      "first_day": 2,
+      "source": "sheet"
+    },
+    {
+      "topic": "pain",
+      "text": "Take your pain medicine as prescribed. Don’t drive while taking opioids.",
+      "source": "sheet"
+    },
+    {
+      "topic": "food",
+      "text": "Eat small meals at first.",
+      "first_day": 0,
+      "last_day": 2,
+      "source": "sheet"
+    },
+    {
+      "topic": "lifting",
+      "text": "Don’t lift more than 10 lb for 2 weeks.",
+      "first_day": 0,
+      "last_day": 13,
+      "source": "sheet"
+    },
+    {
+      "topic": "work",
+      "text": "Desk work is usually fine after 1 to 2 weeks.",
+      "first_day": 7,
+      "source": "sheet"
+    },
+    {
+      "topic": "follow_up",
+      "text": "See us 2 weeks after surgery.",
+      "source": "sheet"
+    }
+  ]
+}

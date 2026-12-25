@@ -15,6 +15,7 @@ AVOID_LINES = [
     "- Don't smoke.",
     "Don't drive. Don't drink alcohol.",
     "Avoid baths.\nAvoid pools.",
+    "Do NOT sit in water. And do not go into a pool until your doctor says it’s OK.",
     "Don't put the cuts under water, such as in a bath or pool, until they heal or we say it's safe.",
 ]
 
@@ -27,6 +28,7 @@ OTHER_LINES = [
     "Avoid baths - take showers.",
     "Avoid ibuprofen: take acetaminophen.",
     "Don't take a bath. Shower instead.",
+    "Don't take a bath. And take your medicine.",
     "Don't worry if you feel tired.",
     "Don't forget to take your medicine.",
     "Don't hesitate to call us.",

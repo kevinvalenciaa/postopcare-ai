@@ -10,7 +10,11 @@ from __future__ import annotations
 import re
 
 _PART_BREAK = re.compile(r"(?<=[.!?])\s+|\n+|[;:]|\s[-–—]\s|,?\s+(?:but|instead)\b", re.IGNORECASE)
-_LEAD_IN = r"(?:(?:for|until|while|when|if|after|before|during)\b[^,]*,\s*)?(?:please\s+)?"
+_LEAD_IN = (
+    r"(?:and\s+)?"
+    r"(?:(?:for|until|while|when|if|after|before|during)\b[^,]*,\s*)?"
+    r"(?:please\s+)?"
+)
 _REASSURANCE = r"(?:worry|forget|hesitate|be afraid)\b"
 _STATES_A_FACT = r"\b(?:is|are|was|were|need|needs|needed)\b"
 _DONT = re.compile(

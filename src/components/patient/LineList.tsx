@@ -9,7 +9,7 @@ interface LineListProps {
 
 export function LineList({ lines, daysOf = whenLabel }: LineListProps) {
   return (
-    <ul className="list-disc space-y-1.5 pl-5 text-gray-900 marker:text-gray-400 print:space-y-0.5">
+    <ul className="list-disc space-y-1.5 pl-5 text-gray-900 marker:text-gray-400 print:space-y-px">
       {lines.map((line, index) => {
         const days = daysOf(line);
         return (

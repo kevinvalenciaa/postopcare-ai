@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import io
+import logging
 import os
 from datetime import date
 from enum import StrEnum, auto
@@ -19,6 +20,7 @@ from pydantic.alias_generators import to_camel
 from sqlalchemy.orm import Session
 
 from core.avoid_rule import is_avoid_line
+from core.licences import credit_for_line
 from db.guides import WithdrawnGuide, open_patient_link
 from db.models import (
     ActionLevel,
@@ -30,6 +32,7 @@ from db.models import (
     get_session,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -78,7 +81,7 @@ SECTION_OF_TOPIC = {
 
 CONDITION_OF_OPTION = {
     Option.drain: "If you have a drain:",
-    Option.stitches: "If you have stitches:",
+    Option.stitches: "If you have stitches to remove:",
     Option.blood_thinner: "If you take a blood thinner:",
     Option.opioid: "If you take opioid pain medicine:",
     Option.acetaminophen: "If you take acetaminophen:",
@@ -193,13 +196,23 @@ def _section(statement: Statement) -> GuideSection:
 
 
 def credits_of(version: GuideVersion) -> list[str]:
-    """The credit texts of the sources the lines quote, each once.
+    """The credits the lines need, each once.
 
     Never adds a publisher's name: some licences forbid naming the publisher of
-    reworded text, so only the stored credit may say whose text it is.
+    reworded text, so only the credit itself may say whose text it is.
     """
-    quoted = [statement.source for statement in version.statements if statement.source]
-    return list(dict.fromkeys(source.credit for source in quoted))
+    sourced = [statement for statement in version.statements if statement.source]
+    return list(dict.fromkeys(_credit(statement) for statement in sourced))
+
+
+def _credit(statement: Statement) -> str:
+    source = statement.source
+    try:
+        return str(credit_for_line(source, statement.text, statement.quote))
+    except Exception:
+        # Whatever is wrong with a credit, the patient still needs the instructions.
+        logger.exception("Statement %s shows its source's stored credit", statement.id)
+        return source.credit
 
 
 def _patient_url(slug: str) -> str:

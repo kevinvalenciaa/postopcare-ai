@@ -3,7 +3,7 @@ import { OpenGuide } from '@/types/patientGuide';
 export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
   const role = guide.signedByRole && ` (${guide.signedByRole})`;
   return (
-    <div className="space-y-2 text-sm text-gray-700 print:space-y-1 print:text-[9pt]">
+    <div className="space-y-2 text-sm text-gray-700 print:space-y-1 print:text-[8pt]">
       <p>
         {guide.isDemo ? 'Signed' : 'Approved'} by {guide.signedByName}
         {role} on {longDate(guide.signedOn)}. Version {guide.versionNumber}.

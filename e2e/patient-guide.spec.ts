@@ -1,11 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { extractText, getDocumentProxy } from 'unpdf';
-import gallbladderGuide from '../src/backend/tests/fixtures/gallbladder_guide.json';
+import gallbladderSheet from '../src/backend/tests/fixtures/gallbladder_sheet.json';
+import type { OpenGuide } from '../src/types/patientGuide';
 
 // Both are added by src/backend/tests/offline_app.py.
 const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
 const LINK_THAT_FAILS = '/h/api-failure';
+
+const API_URL = 'http://127.0.0.1:8000/api/patient-guides';
+/** The clinic's lines, then every line its source packet suggests. */
+const gallbladderGuide = { ...gallbladderSheet, packet: 'keyhole_gallbladder_removal' };
 
 const DEMO_BANNER = 'Demo. Not reviewed by a clinician. Not medical advice.';
 const NOT_LOADED =
@@ -47,8 +52,15 @@ async function publish(request: APIRequestContext, content: object = gallbladder
   return (await response.json()) as string;
 }
 
+/** What the API says a published page has to show. */
+async function openGuide(request: APIRequestContext, path: string) {
+  const response = await request.get(path.replace('/h', API_URL));
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as OpenGuide;
+}
+
 function guideWith(...lines: Line[]) {
-  return { ...gallbladderGuide, lines };
+  return { ...gallbladderSheet, lines };
 }
 
 /** A line for every topic at every action level: far more than two pages. */
@@ -199,7 +211,7 @@ test.describe('Today', () => {
     await page.goto(await publish(request));
 
     await expect(group(page, 'Do')).toContainText(
-      'If you have stitches: Your stitches need to come out at a follow-up visit.'
+      'If you have stitches to remove: Your stitches need to come out at a follow-up visit.'
     );
   });
 });
@@ -303,12 +315,13 @@ test.describe('Full guide', () => {
   });
 
   test('ends with who signed it, the version and the credits', async ({ page, request }) => {
-    await page.goto(`${await publish(request, gallbladderGuide, { approved: true })}#guide`);
+    const path = await publish(request, gallbladderGuide, { approved: true });
+    await page.goto(`${path}#guide`);
 
     const whoMadeThis = group(page, 'Who made this');
     await expect(whoMadeThis).toContainText('Approved by Dr. Ada Okafor (Surgeon) on');
     await expect(whoMadeThis).toContainText('Version 1.');
-    for (const { credit } of Object.values(gallbladderGuide.sources)) {
+    for (const credit of (await openGuide(request, path)).credits) {
       await expect(whoMadeThis).toContainText(credit);
     }
   });
@@ -330,14 +343,13 @@ test.describe('Print', () => {
         DEMO_BANNER,
         'Get help',
         'Call 911 for chest pain or trouble breathing.',
-        'Call us if a cut is bleeding.',
         'Daytime: 555-0100',
         'After hours: 555-0199',
         'First week',
         'Keep the cuts dry for 2 days. (Day of surgery to 1 day after surgery)',
         'Don’t lift more than 10 lb for 2 weeks.',
         'Medicines',
-        'Ibuprofen 200 mg caplets: “This product contains an NSAID',
+        'Ibuprofen 200 mg caplets: “Stomach bleeding warning:',
       ]) {
         expect(first).toContain(withoutSpaces(text));
       }
@@ -348,18 +360,16 @@ test.describe('Print', () => {
         'Activity',
         'Food and nausea',
         'Follow-up',
+        'Other advice',
         'Who made this',
         'Version 1.',
         path,
       ]) {
         expect(second).toContain(withoutSpaces(text));
       }
-      for (const { credit } of Object.values(gallbladderGuide.sources)) {
-        expect(second).toContain(withoutSpaces(credit));
-      }
-      for (const { text } of gallbladderGuide.lines) {
-        expect(first + second).toContain(withoutSpaces(text));
-      }
+      const { credits, lines } = await openGuide(request, path);
+      for (const credit of credits) expect(second).toContain(withoutSpaces(credit));
+      for (const { text } of lines) expect(first + second).toContain(withoutSpaces(text));
     });
   }
 
@@ -399,7 +409,7 @@ test.describe('Withdrawn guide', () => {
 
     await expect(page.getByText('Your clinic has changed this guide. Call 555-0100.')).toBeVisible();
     const html = await page.content();
-    for (const { text } of gallbladderGuide.lines) expect(html).not.toContain(text);
+    for (const { text } of gallbladderSheet.lines) expect(html).not.toContain(text);
     expect(html).not.toContain(gallbladderGuide.operation_name);
   });
 
@@ -447,6 +457,19 @@ test('text that contains a script shows as plain text', async ({ page, request }
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page).not.toHaveTitle('ran');
 });
+
+for (const media of ['screen', 'print'] as const) {
+  test(`a list inside a line keeps its line breaks and bullets on ${media}`, async ({
+    page,
+    request,
+  }) => {
+    const text = 'On stairs:\n- Have someone help you.\n- Go one step at a time.';
+    await page.goto(await publish(request, guideWith({ topic: 'activity', text })));
+    await page.emulateMedia({ media });
+
+    expect(await lineWith(page, 'On stairs').first().innerText()).toBe(text);
+  });
+}
 
 test('every screen works by keyboard', async ({ page, request }) => {
   await page.goto(await publish(request));

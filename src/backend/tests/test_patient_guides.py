@@ -7,9 +7,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from api.patient_guides import CONDITION_OF_OPTION, SECTION_OF_TOPIC
+from core.licences import Licence
 from db.models import GuideVersion, Option, Topic, get_session
 from tests.patient_links import (
     GALLBLADDER_GUIDE,
+    GALLBLADDER_SHEET,
+    PACKETS,
     approved_guide,
     demo_guide,
     draft_guide,
@@ -33,7 +36,7 @@ def open_link(client: TestClient, session: Session, version: GuideVersion) -> di
 
 def only_line(client: TestClient, session: Session, **line: object) -> dict:
     """The one line of a guide, as the patient page gets it."""
-    content = GALLBLADDER_GUIDE | {"lines": [{"topic": "other", "text": "Rest today."} | line]}
+    content = GALLBLADDER_SHEET | {"lines": [{"topic": "other", "text": "Rest today."} | line]}
     return open_link(client, session, demo_guide(session, content))["lines"][0]
 
 
@@ -77,8 +80,10 @@ def test_draft_does_not_open(client: TestClient, session: Session, guessed_link:
 
 def test_lines_keep_their_stored_text_and_order(client: TestClient, session: Session):
     guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
+    suggested = PACKETS[GALLBLADDER_GUIDE["packet"]].suggested_lines
     assert [line["text"] for line in guide["lines"]] == [
-        line["text"] for line in GALLBLADDER_GUIDE["lines"]
+        *(line["text"] for line in GALLBLADDER_GUIDE["lines"]),
+        *(line.text for line in suggested),
     ]
 
 
@@ -139,7 +144,8 @@ def test_every_option_has_a_condition_to_show(option: Option):
 
 
 def test_line_for_some_patients_carries_its_condition(client: TestClient, session: Session):
-    assert only_line(client, session, option="stitches")["condition"] == "If you have stitches:"
+    line = only_line(client, session, option="stitches")
+    assert line["condition"] == "If you have stitches to remove:"
 
 
 def test_line_for_every_patient_has_no_condition(client: TestClient, session: Session):
@@ -149,20 +155,68 @@ def test_line_for_every_patient_has_no_condition(client: TestClient, session: Se
 # Who made it
 
 
-def test_credits_are_the_quoted_sources_credits_each_once(client: TestClient, session: Session):
+def test_each_credit_shows_once_in_the_order_of_the_lines(client: TestClient, session: Session):
     guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
-    sources = GALLBLADDER_GUIDE["sources"]
-    assert sorted(guide["credits"]) == sorted(source["credit"] for source in sources.values())
+    openings = [
+        "Your clinic",
+        "Contains public sector information licensed under the Open Government Licence",
+        "Agency for Healthcare Research and Quality",
+        "US drug label: basic care acetaminophen",
+        "US drug label: ibuprofen",
+    ]
+    credits = zip(guide["credits"], openings, strict=True)
+    assert [credit[: len(opening)] for credit, opening in credits] == openings
 
 
 def test_source_that_no_line_quotes_is_not_credited(client: TestClient, session: Session):
-    content = GALLBLADDER_GUIDE | {"lines": [{"topic": "other", "text": "Rest today."}]}
+    content = GALLBLADDER_SHEET | {"lines": [{"topic": "other", "text": "Rest today."}]}
     assert open_link(client, session, demo_guide(session, content))["credits"] == []
 
 
 def test_publisher_is_not_named_unless_the_credit_names_it(client: TestClient, session: Session):
     guide = open_link(client, session, demo_guide(session, GALLBLADDER_GUIDE))
     assert "NHS" not in json.dumps([guide["lines"], guide["credits"]])
+
+
+def guide_quoting(source: dict, **line: object) -> dict:
+    """A guide with one line, which quotes one source."""
+    page = {"publisher": "Publisher", "title": "Page", "credit": "Stored credit"} | source
+    quoting = {"topic": "medicines", "text": "Take one.", "source": "page"} | line
+    return GALLBLADDER_SHEET | {"sources": {"page": page}, "lines": [quoting]}
+
+
+UNDATED_LABEL = {
+    "licence": Licence.openfda,
+    "text": "Active ingredient (in each caplet) Ibuprofen 200 mg\nStomach bleeding warning",
+}
+GUIDES_THAT_CANNOT_BE_CREDITED = {
+    "reworded drug label": guide_quoting({"licence": Licence.openfda}),
+    "unknown licence": guide_quoting({"licence": "All rights reserved"}),
+    "drug label with no date": guide_quoting(
+        UNDATED_LABEL,
+        text="Ibuprofen 200 mg caplets: “Stomach bleeding warning”",
+        quote="Stomach bleeding warning",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "content", GUIDES_THAT_CANNOT_BE_CREDITED.values(), ids=GUIDES_THAT_CANNOT_BE_CREDITED
+)
+def test_guide_opens_with_the_stored_credit_when_a_line_cannot_be_credited(
+    client: TestClient, session: Session, content: dict
+):
+    guide = open_link(client, session, demo_guide(session, content))
+    assert guide["credits"] == ["Stored credit"]
+
+
+def test_line_that_cannot_be_credited_is_logged(
+    client: TestClient, session: Session, caplog: pytest.LogCaptureFixture
+):
+    version = demo_guide(session, GUIDES_THAT_CANNOT_BE_CREDITED["unknown licence"])
+    open_link(client, session, version)
+    [record] = [record for record in caplog.records if record.name == "api.patient_guides"]
+    assert (record.levelname, record.args) == ("ERROR", (version.statements[0].id,))
 
 
 def test_approved_guide_names_who_signed_it(client: TestClient, session: Session):
