@@ -25,8 +25,8 @@ from core.licences import credit_for_quote, is_overdue_for_review
 from core.llm_client import RefusedError, UnusableReplyError, has_api_key
 from core.patient_details import PatientDetail, find_patient_details, without_confirmed
 from core.sheets.sorter import SortResult, sort_sheet
-from db.guides import latest_draft
-from db.models import ActionLevel, GuideVersion, Statement, Topic
+from db.guides import latest_version
+from db.models import ActionLevel, GuideVersion, Statement, Topic, VersionState
 from ingestion.sheet_importer import ClinicSheet, add_pasted_sheet, add_sample_sheet
 from ingestion.source_importer import load_packets, packet_for
 
@@ -205,8 +205,8 @@ def _sort(sheet: str) -> SortResult:
 
 @router.get("/{public_id}/review", response_model=ReviewOut)
 def review_guide(public_id: str, session: DatabaseSession) -> ReviewOut:
-    draft = latest_draft(session, public_id)
-    if draft is None:
+    draft = latest_version(session, public_id)
+    if draft is None or draft.state is not VersionState.draft:
         raise HTTPException(status_code=404, detail="No draft has this address")
     today = date.today()
     findings = check_guide(draft, packet_for(draft.guide.operation_name), today)

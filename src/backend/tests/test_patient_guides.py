@@ -199,18 +199,30 @@ GUIDES_THAT_CANNOT_BE_CREDITED = {
 }
 
 
+@pytest.fixture
+def published_before_wording_was_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Publishing refuses these guides now, but an older database may hold one."""
+    monkeypatch.setattr("db.guides.require_allowed_wording", lambda statement: None)
+
+
 @pytest.mark.parametrize(
     "content", GUIDES_THAT_CANNOT_BE_CREDITED.values(), ids=GUIDES_THAT_CANNOT_BE_CREDITED
 )
 def test_guide_opens_with_the_stored_credit_when_a_line_cannot_be_credited(
-    client: TestClient, session: Session, content: dict
+    client: TestClient,
+    session: Session,
+    published_before_wording_was_checked: None,
+    content: dict,
 ):
     guide = open_link(client, session, demo_guide(session, content))
     assert guide["credits"] == ["Stored credit"]
 
 
 def test_line_that_cannot_be_credited_is_logged(
-    client: TestClient, session: Session, caplog: pytest.LogCaptureFixture
+    client: TestClient,
+    session: Session,
+    published_before_wording_was_checked: None,
+    caplog: pytest.LogCaptureFixture,
 ):
     version = demo_guide(session, GUIDES_THAT_CANNOT_BE_CREDITED["unknown licence"])
     open_link(client, session, version)

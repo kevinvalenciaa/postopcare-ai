@@ -13,10 +13,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Optional
 
-from sqlalchemy import func, inspect, select
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
-from db.models import Approver, Guide, GuideVersion, VersionState, utc_now
+from core.licences import RewordingNotAllowed, is_unchanged, may_reword
+from db.models import Approver, Guide, GuideVersion, Statement, VersionState, utc_now
 from db.random_ids import random_id
 
 DEMO_REVIEWER = "Demo reviewer"
@@ -31,6 +32,14 @@ class WithdrawnGuide:
     after_hours_phone: str
     withdrawn_at: datetime
     was_demo: bool
+
+
+def begin_change(session: Session) -> None:
+    """Take the database's write lock now, so nothing read from here on changes before the commit.
+
+    SQLite would otherwise take it at the first write, after the reads that decided on it.
+    """
+    session.execute(text("BEGIN IMMEDIATE"))
 
 
 def start_draft(
@@ -57,7 +66,10 @@ def start_draft(
 
 
 def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
-    """Start a draft with a version's content. This is how a published guide is changed."""
+    """Start a draft with a version's content. This is how a published guide is changed.
+
+    What the reviewer decided comes along. Their edits don't: they are part of the content now.
+    """
     draft = start_draft(session, version.guide, version.model_version, version.prompt_version)
     draft.daytime_phone = version.daytime_phone
     draft.after_hours_phone = version.after_hours_phone
@@ -67,6 +79,7 @@ def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
         _copy(statement, source=copied_sources.get(statement.source_id))
         for statement in version.statements
     ]
+    draft.decisions = [_copy(decision) for decision in version.decisions]
     session.flush()
     return draft
 
@@ -89,15 +102,36 @@ def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
     )
 
 
-def latest_draft(session: Session, public_id: str) -> Optional[GuideVersion]:
-    """The draft behind a guide's address. None if there is no such guide, or no draft of it."""
+def latest_version(session: Session, public_id: str) -> Optional[GuideVersion]:
+    """The version behind a guide's address: its draft, or the last one published."""
     return session.scalar(
         select(GuideVersion)
         .join(Guide)
-        .where(Guide.public_id == public_id, GuideVersion.state == VersionState.draft)
+        .where(Guide.public_id == public_id)
         .order_by(GuideVersion.number.desc())
         .limit(1)
     )
+
+
+def newest_open_version(guide: Guide) -> Optional[GuideVersion]:
+    """The newest version that patients can open."""
+    is_open = [version for version in guide.versions if version.state in OPEN_STATES]
+    return max(is_open, key=lambda version: version.number, default=None)
+
+
+def wording_is_allowed(statement: Statement) -> bool:
+    """Whether the terms of a line's source allow its wording. If not, it has no credit to show."""
+    source = statement.source
+    return (
+        source is None
+        or is_unchanged(source, statement.text, statement.quote)
+        or may_reword(source.licence)
+    )
+
+
+def require_allowed_wording(statement: Statement) -> None:
+    if not wording_is_allowed(statement):
+        raise RewordingNotAllowed(f"“{statement.source.title}” may only be quoted word for word")
 
 
 def withdraw_guide(session: Session, guide: Guide, withdrawn_by: str) -> None:
@@ -142,6 +176,8 @@ def _publish(
     signed_by_role: Optional[str] = None,
     approver_id: Optional[int] = None,
 ) -> None:
+    for statement in version.statements:
+        require_allowed_wording(statement)
     # Unsaved statements and sources have to go in while the version is still a draft.
     session.flush()
     version.state = state

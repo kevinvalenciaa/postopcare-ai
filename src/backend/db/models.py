@@ -1,6 +1,6 @@
 """SQLAlchemy ORM schema.
 
-Guides: guides, guide_versions, statements, sources, statement_edits, approvers.
+Guides: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers.
 Older tables: procedures, documents, chunks, handouts, handout_sections, citations.
 
 The tables are created by the migrations in db/migrations, which also hold the
@@ -186,6 +186,16 @@ class Option(StrEnum):
     acetaminophen = auto()
 
 
+class Choice(StrEnum):
+    """What a reviewer decided without changing a line."""
+
+    not_needed = auto()  # something the guide lacks
+    both_right = auto()  # two amounts that seem to contradict each other
+    own_rule = auto()  # a line without a published source
+    as_it_is = auto()  # any other problem
+    skipped = auto()  # a suggested line
+
+
 def _growing_list(values: type[StrEnum]) -> Enum:
     """A list checked here and not in the database.
 
@@ -256,10 +266,15 @@ class GuideVersion(Base):
         back_populates="version", cascade="all, delete-orphan"
     )
     statements: Mapped[list["Statement"]] = relationship(
-        back_populates="version", cascade="all, delete-orphan", order_by="Statement.position"
+        back_populates="version",
+        cascade="all, delete-orphan",
+        order_by="(Statement.position, Statement.id)",
     )
     edits: Mapped[list["StatementEdit"]] = relationship(
         back_populates="version", cascade="all, delete-orphan", order_by="StatementEdit.id"
+    )
+    decisions: Mapped[list["ReviewDecision"]] = relationship(
+        back_populates="version", cascade="all, delete-orphan", order_by="ReviewDecision.id"
     )
 
 
@@ -314,7 +329,11 @@ class Statement(Base):
 
 
 class StatementEdit(Base):
-    """A change the reviewer made to a statement, as the statement's fields before and after."""
+    """What the reviewer did to one statement, as its fields before the review and now.
+
+    A statement has one of these, however often it is changed. Change it only through
+    core.review.changes.
+    """
 
     __tablename__ = "statement_edits"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -322,7 +341,23 @@ class StatementEdit(Base):
     before: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))  # empty: line added
     after: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))  # empty: line deleted
     edited_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    statement_id: Mapped[Optional[int]] = mapped_column(ForeignKey("statements.id"))
     version: Mapped["GuideVersion"] = relationship(back_populates="edits")
+    statement: Mapped[Optional["Statement"]] = relationship()  # empty: line deleted
+
+
+class ReviewDecision(Base):
+    """A problem the reviewer kept as it is, or a suggested line they skipped."""
+
+    __tablename__ = "review_decisions"
+    __table_args__ = (UniqueConstraint("version_id", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version_id: Mapped[int] = mapped_column(ForeignKey("guide_versions.id"), index=True)
+    key: Mapped[str] = mapped_column(Text)  # the problem's or the suggested line's
+    choice: Mapped[Choice] = mapped_column(_growing_list(Choice))
+    about: Mapped[str] = mapped_column(Text)  # the problem's message, or the line's text
+    decided_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    version: Mapped["GuideVersion"] = relationship(back_populates="decisions")
 
 
 def make_engine(database_url: str) -> Engine:

@@ -6,12 +6,14 @@ from sqlalchemy import delete, insert, literal_column, select, update
 from sqlalchemy.exc import IntegrityError, NoResultFound, StatementError
 from sqlalchemy.orm import Session
 
+from core.licences import Licence, RewordingNotAllowed
 from db.guides import (
     DEMO_REVIEWER,
     WithdrawnGuide,
     approve,
     copy_to_draft,
-    latest_draft,
+    latest_version,
+    newest_open_version,
     open_patient_link,
     publish_demo,
     start_draft,
@@ -19,9 +21,11 @@ from db.guides import (
 )
 from db.models import (
     Approver,
+    Choice,
     Guide,
     GuideVersion,
     Origin,
+    ReviewDecision,
     Source,
     Statement,
     StatementEdit,
@@ -30,7 +34,7 @@ from db.models import (
     utc_now,
 )
 
-CONTENT_TABLES = [Source, Statement, StatementEdit]
+CONTENT_TABLES = [Source, Statement, StatementEdit, ReviewDecision]
 CHANGED_BY_WITHDRAWAL = {"state", "withdrawn_by", "withdrawn_at"}
 WITHDRAWAL = {
     "state": VersionState.withdrawn,
@@ -71,6 +75,12 @@ def make_edit() -> StatementEdit:
     return StatementEdit(before={"text": "No heavy lifting."}, after={"text": "10 lb"})
 
 
+def make_decision() -> ReviewDecision:
+    return ReviewDecision(
+        key="missing:work", choice=Choice.not_needed, about="No line is about going back to work."
+    )
+
+
 def approval_by(approver_id: int | None) -> dict:
     """What approve() writes, for tests that go around it."""
     return {
@@ -101,6 +111,7 @@ def draft(session: Session) -> GuideVersion:
     draft.statements = [make_statement()]
     draft.statements[0].source = draft.sources[0]
     draft.edits = [make_edit()]
+    draft.decisions = [make_decision()]
     session.flush()
     return draft
 
@@ -242,6 +253,14 @@ def test_publishing_needs_both_phone_numbers(
         publish_demo(session, draft)
 
 
+def test_reworded_line_is_not_published_if_its_source_forbids_it(
+    session: Session, draft: GuideVersion
+):
+    draft.sources[0].licence = Licence.ahrq
+    with pytest.raises(RewordingNotAllowed, match="word for word"):
+        publish_demo(session, draft)
+
+
 def test_unsaved_statements_are_published_too(session: Session, draft: GuideVersion):
     draft.statements.append(make_statement())
     publish_demo(session, draft)
@@ -330,7 +349,7 @@ def test_published_version_cannot_be_replaced(session: Session, published: Guide
         session.execute(insert(GuideVersion).prefix_with("OR REPLACE").values(draft))
 
 
-@pytest.mark.parametrize("content", ["sources", "statements", "edits"])
+@pytest.mark.parametrize("content", ["sources", "statements", "edits", "decisions"])
 def test_published_content_cannot_be_replaced_by_draft_content(
     session: Session, published: GuideVersion, content: str
 ):
@@ -345,7 +364,7 @@ def test_published_content_cannot_be_replaced_by_draft_content(
         session.execute(insert(table).prefix_with("OR REPLACE").values(values))
 
 
-@pytest.mark.parametrize("make_row", [make_source, make_statement, make_edit])
+@pytest.mark.parametrize("make_row", [make_source, make_statement, make_edit, make_decision])
 def test_content_cannot_be_added_to_a_published_version(
     session: Session, published: GuideVersion, make_row: Callable
 ):
@@ -402,13 +421,38 @@ def test_copy_keeps_what_stayed_out_of_the_sheet(session: Session, draft: GuideV
     assert copy_to_draft(session, draft).sources[0].left_out == ["Page 1 of 2"]
 
 
-def test_address_finds_the_latest_draft(session: Session, draft: GuideVersion):
-    newer = copy_to_draft(session, draft)
-    assert latest_draft(session, draft.guide.public_id) is newer
+def test_copy_keeps_what_the_reviewer_decided(session: Session, published: GuideVersion):
+    [decision] = copy_to_draft(session, published).decisions
+    assert (decision.key, decision.choice) == ("missing:work", Choice.not_needed)
 
 
-def test_address_of_a_published_guide_has_no_draft(session: Session, published: GuideVersion):
-    assert latest_draft(session, published.guide.public_id) is None
+def test_copy_starts_without_edits(session: Session, published: GuideVersion):
+    assert copy_to_draft(session, published).edits == []
+
+
+def test_address_finds_the_published_version(session: Session, published: GuideVersion):
+    assert latest_version(session, published.guide.public_id) is published
+
+
+def test_address_finds_the_draft_of_a_published_guide(session: Session, published: GuideVersion):
+    draft = copy_to_draft(session, published)
+    assert latest_version(session, published.guide.public_id) is draft
+
+
+def test_unknown_address_finds_nothing(session: Session, draft: GuideVersion):
+    assert latest_version(session, "no-such-guide") is None
+
+
+def test_patients_keep_the_published_version_beside_a_draft(
+    session: Session, published: GuideVersion
+):
+    draft = copy_to_draft(session, published)
+    session.refresh(draft.guide)
+    assert newest_open_version(draft.guide) is published
+
+
+def test_draft_is_not_open_to_patients(draft: GuideVersion):
+    assert newest_open_version(draft.guide) is None
 
 
 # Withdrawal
