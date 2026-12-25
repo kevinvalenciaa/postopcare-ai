@@ -1,6 +1,5 @@
 from datetime import date, datetime
-from pathlib import Path
-from typing import Callable, Iterator
+from typing import Callable
 
 import pytest
 from sqlalchemy import delete, insert, literal_column, select, update
@@ -27,8 +26,6 @@ from db.models import (
     StatementEdit,
     Topic,
     VersionState,
-    make_engine,
-    migrate,
     utc_now,
 )
 
@@ -83,15 +80,6 @@ def approval_by(approver_id: int | None) -> dict:
         "signed_by_role": "x",
         "signed_at": utc_now(),
     }
-
-
-@pytest.fixture
-def session(tmp_path: Path) -> Iterator[Session]:
-    engine = make_engine(f"sqlite:///{tmp_path}/guides.db")
-    migrate(engine)
-    with Session(engine, autoflush=False) as session:
-        yield session
-    engine.dispose()
 
 
 @pytest.fixture
