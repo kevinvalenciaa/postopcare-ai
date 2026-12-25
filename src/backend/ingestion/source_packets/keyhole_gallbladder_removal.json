@@ -604,6 +604,7 @@
       "topics": ["pain", "nausea", "bleeding", "infection", "clot_signs"],
       "about": ["fever", "temperature", "chills", "shivering", "red", "redness", "pus", "drainage", "oozing", "swelling", "swollen", "vomiting", "throwing up", "belly", "bloated", "bleed", "bleeding", "leg", "legs", "calf"],
       "text": [
+        "Ask for an urgent GP appointment or get help from NHS 111 if:",
         "You recently had a laparoscopy and:",
         "- you have a high temperature, or feel hot, cold or shivery",
         "- you have severe or continuous vomiting",
@@ -686,7 +687,8 @@
         "Signs to look out for after your operation include:",
         "- pain or swelling in your leg",
         "- the skin of your leg feeling hot or discoloured",
-        "- the veins near the surface of your leg appearing larger than normal"
+        "- the veins near the surface of your leg appearing larger than normal",
+        "Read more about the symptoms of DVT (deep vein thrombosis). If you experience any of these symptoms, seek medical help immediately."
       ]
     },
     {
@@ -989,6 +991,59 @@
       "wording": "Your stitches need to come out at a follow-up visit.",
       "covered_by": [["stitch", "stitches", "sutures"], ["come out", "taken out", "take out", "remove", "removed"]],
       "option": "stitches"
+    },
+    {
+      "topic": "bleeding",
+      "passage": "keyhole-urgent-signs",
+      "wording": "Call us right away if there is bleeding around your cuts.",
+      "covered_by": [["bleed", "bleeds", "bleeding"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "pain",
+      "passage": "urgent-signs",
+      "wording": "Call us right away if you have severe or worsening pain that doesn’t go away.",
+      "covered_by": [["pain"], ["worse", "worsening", "severe", "very bad", "not controlled", "getting better"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "nausea",
+      "passage": "keyhole-urgent-signs",
+      "wording": "Call us right away if you have severe vomiting or vomiting that doesn’t stop.",
+      "covered_by": [["nausea", "nauseous", "sick to your stomach", "throw up", "throwing up", "vomit", "vomiting"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "infection",
+      "passage": "ahrq-call-right-away",
+      "wording": null,
+      "covered_by": [["fever", "temperature", "chills"], ["pus", "drainage", "draining", "oozing", "red", "redness"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "clot_signs",
+      "passage": "urgent-signs",
+      "wording": "Call us right away if you have swelling, tenderness, or throbbing or cramping pain in your leg.",
+      "covered_by": [["leg", "legs", "calf"], ["pain", "painful", "swelling", "swollen", "tender", "tenderness", "cramping"], ["call", "contact", "tell us", "let us know"]],
+      "action_level": "call_clinic"
+    },
+    {
+      "topic": "food",
+      "passage": "small-meals",
+      "wording": "Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days after surgery.",
+      "covered_by": [["eat", "eating", "diet", "meals", "foods"], ["healthy", "normal", "usual", "regular", "balanced", "protein", "small meals"]]
+    },
+    {
+      "topic": "lifting",
+      "passage": "ahrq-lifting",
+      "wording": null,
+      "covered_by": [["lift", "lifting"], ["not", "no", "don’t", "don't", "never", "avoid", "limit", "lb", "lbs", "pounds"]]
+    },
+    {
+      "topic": "work",
+      "passage": "back-to-work",
+      "wording": "You may be able to go back to work 1 to 2 weeks after surgery, depending on the type of work you do and the type of surgery you had.",
+      "covered_by": [["work", "job", "desk"], ["back", "return", "off", "fine", "day", "days", "week", "weeks"]]
     }
   ]
 }
