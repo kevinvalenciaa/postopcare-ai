@@ -2,13 +2,13 @@
 
 > Evidence-based, patient-friendly post-operative recovery handouts, generated in seconds and grounded in real medical literature.
 
-PostOpCare AI helps clinicians produce trustworthy after-surgery instructions for their patients. A clinician picks a procedure, the system retrieves relevant evidence from PubMed and clinical guidelines, and a large language model writes a six-section recovery guide at a 6th to 8th grade reading level. Every claim is backed by an inline citation, and every handout gets a shareable public link plus a printable QR code that the front desk can hand to the patient on the way out.
+PostOpCare AI helps clinicians produce trustworthy after-surgery instructions for their patients. A clinician picks a procedure, the system retrieves relevant evidence, and a large language model writes a six-section recovery guide at a 6th to 8th grade reading level. Every claim is backed by an inline citation, and every handout gets a shareable public link plus a printable QR code that the front desk can hand to the patient on the way out.
 
 The goal is to close a real gap in care: the discharge paperwork patients receive today is often generic, hard to read, and quickly thrown away. PostOpCare AI keeps the writing tailored, the evidence current, and the delivery patient-friendly.
 
 ## Highlights
 
-- **Retrieval-augmented generation** over a curated corpus of PubMed abstracts and society guidelines, with BM25 and dense-vector hybrid search.
+- **Retrieval-augmented generation** with BM25 and dense-vector hybrid search.
 - **Citation-first writing.** Inline `[^N]` markers map to a numbered source list. The pipeline never invents references.
 - **Readability gating.** Every section is scored with Flesch-Kincaid (ease of understanding) before publishing; anything above 9th grade is flagged.
 - **Patient-ready delivery.** Each handout gets a stable slug, a public `/h/{slug}` page, a print stylesheet, and a server-rendered QR code.
@@ -41,7 +41,7 @@ Clinician picks procedure
    /h/{slug} public page  +  /api/handouts/{slug}/qr.png
 ```
 
-The ingestion side (under `src/backend/ingestion/`) handles PubMed scraping, guideline scraping, and PDF text extraction. Documents are chunked, embedded, and indexed. At request time, `core/rag_pipeline.py` runs the hybrid search, formats a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the LLM for a single section. The API endpoint generates all six sections, persists everything, and returns the patient-facing payload.
+The ingestion side (under `src/backend/ingestion/`) handles PubMed citation search and PDF text extraction. Documents are chunked, embedded, and indexed. At request time, `core/rag_pipeline.py` runs the hybrid search, formats a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the LLM for a single section. The API endpoint generates all six sections, persists everything, and returns the patient-facing payload.
 
 ## Tech stack
 
@@ -107,7 +107,7 @@ uvicorn api.main:app --reload --port 8000
 
 The API will be live at `http://localhost:8000`. Hit `GET /api/health` to confirm.
 
-### 4. Seed procedures and ingest evidence
+### 4. Seed procedures and find papers
 
 From `src/backend` with the venv active:
 
@@ -116,7 +116,7 @@ python -m db.seed_procedures
 python -m ingestion.pubmed_scraper --procedure total-knee-replacement
 ```
 
-The scrapers populate Pinecone and the local SQLite database so the RAG pipeline has something to retrieve.
+The first command fills the procedure list in SQLite. The second prints matching PubMed papers, with links, for an author to read. It leaves out abstracts and saves nothing, because publishers may hold the copyright.
 
 ### 5. Run the frontend
 
@@ -157,7 +157,7 @@ postopcare-ai-1/
 │       ├── api/main.py            FastAPI composition root
 │       ├── core/                  RAG pipeline, hybrid search, prompts, readability
 │       ├── db/                    SQLAlchemy models and seed scripts
-│       ├── ingestion/             PubMed, guideline, and PDF ingestion jobs
+│       ├── ingestion/             PubMed citation search and PDF text extraction
 │       ├── prompts/               Section prompt templates
 │       └── tests/                 Backend test suite
 ├── public/                        Static assets

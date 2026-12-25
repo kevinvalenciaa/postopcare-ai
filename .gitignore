@@ -53,3 +53,7 @@ __pycache__/
 
 # sqlite databases
 *.db
+
+# output of earlier scraper versions: publishers' text that must not be committed
+*_articles.json
+**/data/guidelines.json
