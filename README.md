@@ -2,15 +2,15 @@
 
 > A prototype that uses an AI model to draft post-operative recovery handouts for patients.
 
-**No medical sources are loaded yet.** The model writes from general knowledge, nothing checks the text, and no clinician reviews it. Every handout says "Draft. Written without sources. Not reviewed." Where this page mentions evidence, citations or hybrid search, it describes the plan, not what runs today.
+**No medical sources are loaded yet.** The model writes from general knowledge, nothing checks the text, and no clinician reviews it. Every handout says "Draft. Written without sources. Not reviewed."
 
-PostOpCare AI helps clinicians produce trustworthy after-surgery instructions for their patients. A clinician picks a procedure, the system retrieves relevant evidence, and a large language model writes a six-section recovery guide at a 6th to 8th grade reading level. Every claim is backed by an inline citation, and every handout gets a shareable public link plus a printable QR code that the front desk can hand to the patient on the way out.
+A clinician picks a procedure, and the app asks the model for five sections of recovery advice, written for a 6th to 8th grade reader. The result is a draft for the clinician to check. Each one gets a public link, and a QR code that opens it.
 
 The goal is discharge paperwork that patients can read and will keep.
 
 ## Highlights
 
-- **Retrieval-augmented generation** with BM25 and dense-vector hybrid search.
+- **Retrieval step, with nothing to retrieve yet.** Before each section, the API searches a vector index and adds any matching passages to the prompt. Nothing fills that index today.
 - **Patient link.** Each handout gets a public `/h/{slug}` page and a QR code that opens it.
 - **Ten procedures** in the picker, across Orthopedic, General Surgery, OB/GYN, and Emergency Medicine.
 - **Five written sections:** Overview, Pain Management, Wound Care, Warning Signs, and Follow-Up Care. A sixth prompt, Activity Restrictions, is skipped because it needs a value the code doesn't supply.
@@ -42,9 +42,11 @@ Clinician picks procedure
    /h/{slug} public page  +  /api/handouts/{slug}/qr.png
 ```
 
-The ingestion side (under `src/backend/ingestion/`) handles PubMed citation search and PDF text extraction. Documents are chunked, embedded, and indexed. At request time, `core/rag_pipeline.py` runs the hybrid search, formats a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the LLM for a single section. The API endpoint generates all six sections, persists everything, and returns the patient-facing payload.
+For each section, `core/rag_pipeline.py` searches the vector index, puts any passages it finds in a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the model for the text. The API then saves the finished handout and returns it.
 
-Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. No code calls `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
+The folder `src/backend/ingestion/` holds two stand-alone scripts. One lists PubMed papers for an author to read, and the other extracts text from PDFs. Neither one feeds the app.
+
+Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. The app doesn't call `core/hybrid_search.py`, `core/citation_verifier.py`, `core/citation_formatter.py` or `core/readability.py`.
 
 ## Tech stack
 
