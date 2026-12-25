@@ -58,6 +58,7 @@ def test_part_of_a_word_is_not_a_mention():
         ("Showers are fine, but no baths.", ["baths."]),
         ("Rest.\n- Do not smoke\n- Do not drink", ["smoke", "drink"]),
         ("You should not drive.", ["drive."]),
+        ("If you have a drain, please don't bathe.", ["bathe."]),
     ],
 )
 def test_dont_is_found_however_it_is_worded(text: str, banned: list[str]):
@@ -72,12 +73,73 @@ def test_dont_is_found_however_it_is_worded(text: str, banned: list[str]):
         "Don’t wait to call us.",
         "No stitches need to come out, and no dressing is needed.",
         "Call us if you can't stop throwing up.",
+        "If you can't sleep, take your medicine.",
+        "No stitches are used.",
         "Wash your hands to avoid infection.",
         "Walk every day.",
     ],
 )
 def test_reassurance_symptom_or_reason_is_not_a_dont(text: str):
     assert not donts(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "banned"),
+    [
+        ("Do not: lift more than 10 lb", ["lift more than 10 lb"]),
+        ("DO NOT: - drive", ["drive"]),
+        ("Don’t: drive", ["drive"]),
+        ("Avoid: driving for 1 week", ["driving for 1 week"]),
+        ("Avoid: no driving", ["driving"]),
+        ("Avoid these activities for 2 weeks: driving", ["driving"]),
+        ("No: driving", ["driving"]),
+        ("Never: drive", ["drive"]),
+        ("You should not: drive", ["drive"]),
+        ("Do not do any of the following: drive", ["drive"]),
+        ("Do not take: aspirin", ["take aspirin"]),
+        ("Things to avoid: driving", ["driving"]),
+        ("Don’ts: drive", ["drive"]),
+        ("Unless we say so, do not: drive", ["drive"]),
+        ("For the first 2 weeks do not: drive", ["drive"]),
+        ("Activity restrictions: no driving", ["driving"]),
+        ("Activity restrictions: driving for 1 week", ["driving for 1 week"]),
+        ("Activity: Do not: drive", ["drive"]),
+    ],
+)
+def test_introduction_is_read_with_its_item(text: str, banned: list[str]):
+    assert list(donts(text)) == banned
+
+
+@pytest.mark.parametrize(
+    ("text", "banned"),
+    [
+        ("Avoid ibuprofen: take acetaminophen.", ["ibuprofen"]),
+        ("Do not drive: ask for a ride.", ["drive"]),
+        ("Driving: do not drive for 2 days.", ["drive for 2 days."]),
+        ("Can I drive? No: ask us first.", []),
+    ],
+)
+def test_other_colon_keeps_its_halves_apart(text: str, banned: list[str]):
+    assert list(donts(text)) == banned
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Call 911 if you have: no feeling in your leg",
+        "Call us if: you can't stop throwing up",
+        "Call us for: a fever, no urine for 8 hours; no bowel movement",
+        "Activity restrictions: walk every day",
+        "Activity restrictions: driving is OK after 2 days",
+    ],
+)
+def test_sign_or_permission_after_an_introduction_is_not_a_dont(text: str):
+    assert not donts(text)
+
+
+def test_doctors_title_does_not_end_a_sentence():
+    text = "See Dr. Lee in 2 weeks. Bring your medicines."
+    assert sentences(text) == ["See Dr. Lee in 2 weeks.", "Bring your medicines."]
 
 
 def test_each_bullet_is_a_sentence():

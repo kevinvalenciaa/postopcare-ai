@@ -9,9 +9,10 @@ from typing import Iterable, Optional
 
 from core.checks.findings import SourcePassage
 from core.checks.subjects import TOPIC_OF, Subject, has_another_meaning, subjects_in
+from core.introductions import words_it_is_about
 from core.licences import Licence
 from core.quantities import Quantity, quantities, sets_a_limit
-from core.wording import mentions_any, same_words, sentences
+from core.wording import mentions_any, same_words, sentences, straight_quotes
 from db.models import ActionLevel, GuideVersion, Origin, Statement, Topic
 from ingestion.source_importer import Packet, Passage, SuggestedLine
 
@@ -94,11 +95,11 @@ class CheckedGuide:
 
     def passages_about(self, text: str) -> tuple[SourcePassage, ...]:
         """Every passage on what a text is about, whether or not it agrees."""
-        subjects = subjects_in(text)
+        subjects, words = subjects_in(text), words_it_is_about(straight_quotes(text))
         return self._passages(
             passage
             for passage in self._all_passages
-            if mentions_any(text, passage.about) or subjects & _subjects_of(passage)
+            if mentions_any(words, passage.about) or subjects & _subjects_of(passage)
         )
 
     def passages_on(self, subjects: Iterable[Subject]) -> tuple[SourcePassage, ...]:

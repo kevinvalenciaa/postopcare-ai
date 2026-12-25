@@ -1,0 +1,107 @@
+"""Read a list item together with the introduction in front of it: "Do not: lift more than 10 lb".
+
+Clinics write an introduction with a colon, then a list, and each item is stored with it. Any
+other colon is left alone: in "Avoid ibuprofen: take acetaminophen", each half says its own thing.
+"""
+
+from __future__ import annotations
+
+import re
+
+# What can come before a "don't" and leave it one: "For 2 weeks, don't lift".
+LEAD_IN = (
+    r"(?:and\s+)?"
+    r"(?:(?:for|until|unless|while|when|if|after|before|during)\b[^,]*,\s*)?"
+    r"(?:please\s+)?"
+)
+_START = r"(?:^|(?<=[:.]\s))"
+_COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
+_TIME = r"(?:for|until|after|before|during|while)\b[^:;,.?!]*"
+_LISTED = (
+    r"(?:things?|activit(?:y|ies)|exercises?|movements?|positions?|foods?|drinks?|items?"
+    r"|products?|medicines?|medications?)"
+)
+# It names nothing itself, or only a verb: "Do not:", "Things to avoid:", "Do not take:".
+_DONT = re.compile(
+    rf"""{_START}
+    (?:(?:for|after|before|during)\b[^:;.?!]*?\s+)?{LEAD_IN}
+    (?:
+        (?:you\s+)?(?:do\s+not|don't|dont|never|cannot|can't|shouldn't|mustn't
+            |(?:should|must|may|can)\s+not
+            |(?:(?:should|must|need\s+to|try\s+to)\s+)?avoid)
+        |no|don'ts|do\s+nots
+        |(?:what|(?:other\s+)?{_LISTED})\s+(?:you\s+)?(?:should\s+|must\s+)?(?:to\s+)?
+            (?:avoid|not\s+(?:to\s+)?do)
+        |(?:{_LISTED}\s+)?not\s+allowed
+    )
+    (?P<verb>\s+(?:take|taking|use|using|wear|wearing|apply|applying))?
+    (?:\s+do)?(?:\s+any\s+of)?(?:\s+(?:the\s+following|these)(?:\s+{_LISTED})?)?
+    (?:\s+{_LISTED}\s+(?:such\s+as|like))?
+    (?:\s+{_TIME})?
+    {_COLON}
+    (?:(?:do\s+not|don't|no|never|avoid)\s+)?  # the item may say it again
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+_RESTRICTIONS = (
+    rf"{_START}(?:[\w/&'-]+\s+){{0,3}}(?:restrictions?|precautions?|limitations?|limits?)"
+    rf"(?:\s+{_TIME})?{_COLON}"
+)
+_ALLOWS_IT = (
+    r"(?:(?!\b(?:until|while|unless)\b).)*"
+    r"\b(?:ok|okay|fine|allowed|may|can|is|are|only|after|once|when|limit\w*|max(?:imum)?|up\s+to"
+    r"|at\s+most|or\s+less|less\s+than|under|below|as\s+tolerated|no|not|none"
+    r"|slowly|gently|carefully|with\s+(?:help|care))\b"
+)
+_HARD_ACTIVITY = (
+    rf"(?!{_ALLOWS_IT})(?:any\s+)?(?:(?:heavy|strenuous|vigorous|hard|intense|contact)\s+"
+    r"(?:lifting|exercises?|activit(?:y|ies)|sports?|work|workouts?|housework|objects?|things)\b"
+    r"|(?:lifting|driving|swimming|bathing|soaking|running|jogging|biking|cycling|climbing"
+    r"|kneeling|squatting|bending|twisting|pushing|pulling|flying|smoking|sports|alcohol)\b)(?!\s*:)"
+)
+# "Activity restrictions: lifting more than 10 lb" only names something hard, so it's a "don't".
+_RESTRICTED = re.compile(rf"{_RESTRICTIONS}(?={_HARD_ACTIVITY})", re.IGNORECASE)
+# Any other item speaks for itself: "Activity restrictions: walk every day", "For 2 weeks: rest".
+_HEADING = re.compile(rf"{_RESTRICTIONS}|{_START}{_TIME}{_COLON}", re.IGNORECASE)
+
+_BEFORE_ITEMS = re.compile(rf"(?:{_DONT.pattern})|(?:{_RESTRICTIONS})", re.IGNORECASE | re.VERBOSE)
+_ANY_ACTIVITY = re.compile(r"\b(?:activit(?:y|ies)|exercises?)\b", re.IGNORECASE)
+
+# "Call 911 if you have: chest pain", "Call us if your leg: is swollen", "Watch for: a fever".
+_THE_FOLLOWING = r"(?:any\s+of\s+)?(?:the\s+following|these|signs|symptoms)(?:\s+\w+){0,2}"
+_SIGNS = re.compile(
+    r"\b(?:"
+    r"(?:if|when)(?:\s+(?:you|your\s+\w+(?:\s+\w+)?))?"
+    r"(?:\s+(?:are|is|have|has|had|notice|see|feel|get|develop|start))?"
+    rf"(?:\s+(?:any\s+)?{_THE_FOLLOWING})?"
+    r"|(?:call|phone|contact|tell|watch|look)\b[^:;.?!]*\b(?:for|of|about)(?:\s+any)?"
+    rf"(?:\s+{_THE_FOLLOWING})?"
+    r")\s*:",
+    re.IGNORECASE,
+)
+
+
+def read_through_introduction(sentence: str) -> str:
+    """ "Do not: drive" as "do not drive"."""
+    sentence = _DONT.sub(r"do not\g<verb> ", sentence)
+    return _HEADING.sub("", _RESTRICTED.sub("do not ", sentence))
+
+
+def without_listed_signs(sentence: str) -> str:
+    """ "Call us if you have:" without the signs, such as "no urine", which ask for nothing."""
+    signs = _SIGNS.search(sentence)
+    return sentence[: signs.end()] if signs else sentence
+
+
+def words_it_is_about(text: str) -> str:
+    """The text without what an introduction adds, at the same length so that positions hold.
+
+    "Call us if your leg: is swollen" loses its colon, which would keep the leg and the swelling
+    apart. "Activity restrictions: no driving" is about driving, not about activity.
+    """
+    text = _SIGNS.sub(lambda signs: f"{signs[0][:-1]} ", text)
+    return _BEFORE_ITEMS.sub(
+        lambda introduction: _ANY_ACTIVITY.sub(lambda word: "_" * len(word[0]), introduction[0]),
+        text,
+    )

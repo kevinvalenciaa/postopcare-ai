@@ -6,6 +6,7 @@ import re
 from enum import StrEnum, auto
 from functools import lru_cache
 
+from core.introductions import words_it_is_about
 from core.wording import straight_quotes
 from db.models import Topic
 
@@ -205,7 +206,7 @@ _PATTERNS: dict[Subject, str] = {
     Subject.visit: (
         r"\bfollow[- ]?up\b|\bappointments?\b|\bvisits?\b|\bcheck-?ups?\b"
         r"|\bpost-?op (?:visit|check)"
-        r"|\bsee (?:us|you|(?:your|the) (?:surgeon|doctor))\b|\bcome back\b"
+        r"|\bsee (?:us|you|dr|(?:your|the) (?:surgeon|doctor))\b|\bcome back\b"
     ),
     Subject.stitches: r"\bstitch(?:es)?\b|\bstaples?\b|\bsutures?\b",
     Subject.sling: r"\bslings?\b|\bbraces?\b|\bsplints?\b",
@@ -279,7 +280,7 @@ def mentions(subject: Subject, text: str) -> bool:
 @lru_cache(maxsize=16384)
 def places_of(subject: Subject, text: str) -> tuple[int, ...]:
     """Where a text mentions a subject."""
-    plain = straight_quotes(text)
+    plain = words_it_is_about(straight_quotes(text))
     if subject in _COMPILED_OTHER_MEANINGS:
         plain = _COMPILED_OTHER_MEANINGS[subject].sub(lambda match: "_" * len(match[0]), plain)
     return tuple(match.start() for match in _COMPILED[subject].finditer(plain))

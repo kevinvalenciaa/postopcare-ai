@@ -9,6 +9,8 @@ import re
 from functools import lru_cache
 from typing import Iterable
 
+from core.introductions import LEAD_IN, read_through_introduction, without_listed_signs
+
 
 def same_words(one: str, other: str) -> bool:
     return one.split() == other.split()
@@ -30,7 +32,8 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
-_SENTENCE_BREAK = re.compile(r"(?<=[.!])[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+")
+# "Dr." ends no sentence.
+_SENTENCE_BREAK = re.compile(r"(?<=[.!])(?<!\b[Dd][Rr]\.)[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+")
 _LIST_MARK = re.compile(r"^(?:[-*•]|\d{1,2}[.)])\s+")
 
 
@@ -44,40 +47,55 @@ def sentences(text: str) -> list[str]:
 # Where one instruction ends and another can start: "Avoid baths, but showers are fine."
 _INSTRUCTION_BREAK = re.compile(r"[;:?]|\s[-–—]\s|,?\s+(?:but|instead)\b", re.IGNORECASE)
 
-# What can come before a command, as in "For 2 days, don't drive" and "Rest and don't drive".
-_COMMAND_START = r"(?:^|[,(/]\s*|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
 # "Don't worry" and "you don't need to" do not ask the patient to avoid anything.
 _REASSURANCE = (
     r"(?:worry|forget|hesitate|panic|mind|need|have\s+to|wait(?!\s+until)"
     r"|be\s+(?:able|afraid|alarmed|concerned|surprised))\b"
 )
+# "No stitches are used" states a fact. "No driving while you are sore" doesn't.
+_STATES_A_FACT = (
+    r"(?:(?!\b(?:until|if|while|when|unless|after|before|for)\b)[^.])*"
+    r"\b(?:is|are|was|were)\b(?!\s+(?:allowed|permitted|recommended|safe)\b)"
+)
 _NO_WITHOUT_A_BAN = (
-    r"(?:need|longer|more|less|later|matter|problem|one|sign|other)\b"
+    r"(?:need|longer|more|less|later|matter|problem|one|sign|other"
+    r"|restrictions?|limits?|limitations?)\b"
     r"|[^,.]*\b(?:needed|required|necessary|needs?\s+to)\b"
+    rf"|{_STATES_A_FACT}"
 )
+
+# What tells the patient not to do something, wherever a command can start.
+_COMMAND = rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
+# "You should not feel pain" describes.
+_HOW_IT_FEELS = (
+    r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
+)
+# The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
+_ADVICE = (
+    r"(?:\byou\s+(?:should|must)\s+|(?<!\bto\s)\b)avoid(?:ing)?\s+"
+    r"|\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
+    r"|\b(?:try|best|important|sure)\s+not\s+to\s+"
+    rf"|(?:\byou\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
+)
+# These too, but some only describe ("you can't feel your arm yet"), and under a heading that
+# says "Avoid", "Skip a dose" or "Stay off your feet" could be read as the opposite.
+_COMMAND_TO_SKIP = r"skip\s+|none\s+(?=until|for|before)"
 _ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
-_DONT = re.compile(
-    "|".join(
-        [
-            rf"{_COMMAND_START}(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})",
-            rf"{_COMMAND_START}no\s+(?!{_NO_WITHOUT_A_BAN})",
-            rf"{_COMMAND_START}skip\s+",
-            r"(?:^|\b(?:and|or)\s+)none\s+(?=until|for|before)",
-            r"(?<!\bto\s)\bavoid(?:ing)?\s+",  # "to avoid infection" is a reason
-            r"\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+",
-            r"\b(?:try|best|important|sure)\s+not\s+to\s+",
-            r"\b(?:must|should)(?:\s+not|n't)\s+",
-            rf"\byou\s+{_ABILITY}\s+",
-            r"\byou\s+may\s+not\s+(?!be|feel|have|need|notice|want)",
-            r"\b(?:refrain\s+from|hold\s+off(?:\s+on)?)\s+",
-            r"\b(?:stay|keep)\s+(?:out\s+of|away\s+from|off(?!\s+work))\s+",
-            r"^(?=.*\b(?:not\s+(?:recommended|allowed|permitted|safe)|off\s+limits)\b)",
-        ]
-    ),
-    re.IGNORECASE,
+_LESS_CLEAR = (
+    rf"\byou\s+{_ABILITY}\s+"
+    r"|\byou\s+may\s+not\s+(?!be|feel|have|need|notice|want)"
+    r"|\b(?:refrain\s+from|hold\s+off(?:\s+on)?)\s+"
+    r"|\b(?:stay|keep)\s+(?:out\s+of|away\s+from|off(?!\s+work))\s+"
+    r"|^(?=.*\b(?:not\s+(?:recommended|allowed|permitted|safe)|off\s+limits)\b)"
 )
+# What can come before a command, as in "For 2 days, don't drive" and "Rest and don't drive".
+_COMMAND_START = r"(?:^|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
+_DONT = re.compile(
+    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
+)
+_OPENS_WITH_A_DONT = re.compile(rf"{LEAD_IN}(?:{_COMMAND}|{_ADVICE})", re.IGNORECASE)
 # "Call us if you can't stop vomiting" describes a symptom.
-_SYMPTOM_LEAD_IN = re.compile(r"\S.*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
+_SYMPTOM_LEAD_IN = re.compile(r".*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
 
 
 @lru_cache(maxsize=4096)
@@ -86,13 +104,23 @@ def donts(text: str) -> tuple[str, ...]:
 
     It counts whatever words say so: "do not", "never", "avoid", "no", "stay out of" and so on.
     """
-    instructions = (part for sentence in sentences(text) for part in _instructions(sentence))
-    return tuple(dont for part in instructions if (dont := _dont_in(part)) is not None)
+    return tuple(dont for part in instructions(text) if (dont := _dont_in(part)) is not None)
 
 
-def _instructions(sentence: str) -> list[str]:
-    parts = _INSTRUCTION_BREAK.split(straight_quotes(sentence))
-    return [part for part in (re.sub(r"^\W+", "", part) for part in parts) if part]
+def opens_with_a_dont(instruction: str) -> bool:
+    """Whether an instruction is a clear "don't" from its first words on."""
+    return _OPENS_WITH_A_DONT.match(instruction) is not None
+
+
+def instructions(text: str) -> list[str]:
+    """What a text tells the patient, one thing at a time."""
+    asked = (without_listed_signs(sentence) for sentence in sentences(straight_quotes(text)))
+    parts = (
+        re.sub(r"^\W+", "", part)
+        for sentence in asked
+        for part in _INSTRUCTION_BREAK.split(read_through_introduction(sentence))
+    )
+    return [part for part in parts if part]
 
 
 def _dont_in(instruction: str) -> str | None:

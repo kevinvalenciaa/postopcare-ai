@@ -182,9 +182,57 @@ def test_body_part_alone_is_not_a_source():
     assert kinds(binder, packet=GALLBLADDER) == [Kind.no_source]
 
 
-def test_follow_up_visit_needs_no_source():
-    visit = line("See us 2 weeks after surgery.", topic="follow_up", origin="clinic")
+@pytest.mark.parametrize(
+    "text", ["See us 2 weeks after surgery.", "See Dr. Lee 2 weeks after surgery."]
+)
+def test_follow_up_visit_needs_no_source(text: str):
+    visit = line(text, topic="follow_up", origin="clinic")
     assert kinds(visit, packet=GALLBLADDER) == []
+
+
+# Items stored with their list's introduction
+
+
+def test_ban_after_an_introduction_needs_an_end():
+    [problem] = problems(line("Do not: drive"))
+    assert (problem.kind, problem.needs) == (Kind.vague, (Need.end,))
+
+
+def test_ban_after_an_introduction_is_kept_from_its_source():
+    kept = quoting(NO_BATH_FOR_2_WEEKS, "Do not: take a bath for the first 2 weeks after surgery")
+    assert kinds(kept, packet=GALLBLADDER) == []
+
+
+def test_ban_after_an_introduction_that_its_source_lacks_is_a_problem():
+    added = quoting("keyhole-move", "Avoid: moving around")
+    assert Kind.dropped_dont in kinds(added, packet=GALLBLADDER)
+
+
+def test_ban_after_an_introduction_needs_a_source():
+    tea = line("Avoid: herbal tea", origin="clinic")
+    assert kinds(tea, packet=GALLBLADDER) == [Kind.no_source]
+
+
+def test_item_with_another_time_after_an_introduction_is_a_contradiction():
+    drive = line("You may drive 2 days after surgery.")
+    assert kinds(line("Avoid: driving for 1 week"), drive) == [Kind.contradiction]
+
+
+def test_heading_is_not_what_its_item_is_about():
+    assert "missing:activity" in missing(line("Activity restrictions: no driving for 1 week"))
+
+
+@pytest.mark.parametrize(
+    ("text", "level", "sign"),
+    [
+        ("Call 911 if you have: chest pain", "call_911", "chest_pain"),
+        ("Call us if your leg: is swollen", "call_clinic", "leg"),
+        ("Call us if your pain: gets worse", "call_clinic", "worse_pain"),
+    ],
+)
+def test_sign_after_an_introduction_is_covered(text: str, level: str, sign: str):
+    lacking = " ".join(missing(line(text, action_level=level)))
+    assert sign not in lacking
 
 
 # Contradictions

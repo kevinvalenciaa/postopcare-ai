@@ -8,6 +8,7 @@ from typing import Iterable, Iterator
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line, quoted_passage_first
 from core.checks.subjects import subjects_in
+from core.introductions import read_through_introduction
 from core.licences import may_reword
 from core.wording import content_words, donts, sentences, straight_quotes
 
@@ -70,7 +71,7 @@ def _lost_nots(text: str, quote: str) -> Iterator[str]:
     It finds "stitches need to be removed", which isn't a ban, and one "do not" gone out of two
     on the same subject.
     """
-    text, quote = straight_quotes(text), straight_quotes(quote)
+    text, quote = _read_through(text), _read_through(quote)
     already_lost = _lost_donts(text, quote)
     outside_bans = _without(donts(text), text)
     outside_limits = _without(_held_back(text), outside_bans)
@@ -83,6 +84,11 @@ def _lost_nots(text: str, quote: str) -> Iterator[str]:
             yield negated
     if _TOLD_NOT_TO.search(quote) and _TOLD_TO.search(text):
         yield "to"
+
+
+def _read_through(text: str) -> str:
+    """ "Do not: drive" has its "not" beside its verb too."""
+    return "\n".join(map(read_through_introduction, sentences(straight_quotes(text))))
 
 
 def _without(parts: Iterable[str], text: str) -> str:
