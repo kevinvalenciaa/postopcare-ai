@@ -19,12 +19,14 @@ from datetime import datetime, timezone
 from typing import Optional
 
 import qrcode
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from nanoid import generate as generate_nanoid
 from openai import OpenAIError
 from pydantic import BaseModel, Field
 
+from core.llm_client import UnusableReplyError
 from core.rag_pipeline import generate_handout_section
 from db.models import (
     Citation,
@@ -57,6 +59,11 @@ app.add_middleware(
 @app.on_event("startup")
 def _startup():
     init_db()
+
+
+@app.exception_handler(UnusableReplyError)
+def _report_unusable_reply(_request: Request, error: UnusableReplyError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"detail": str(error)})
 
 
 SECTION_ORDER = [
@@ -167,6 +174,7 @@ def _persist_handout(
     sections: list[SectionOut],
     citations: list[CitationOut],
     citation_source_by_id: dict[int, tuple[str, str]],
+    model_version: str,
 ) -> Handout:
     """Insert handout + sections + citations. Returns the saved Handout."""
     for _ in range(5):
@@ -179,7 +187,7 @@ def _persist_handout(
     handout = Handout(
         procedure_id=procedure.id,
         slug=slug,
-        model_version="gpt-4o-mini",
+        model_version=model_version,
         status="published",
         published=True,
     )
@@ -263,6 +271,7 @@ def generate_handout(req: GenerateSectionRequest):
         sections_out: list[SectionOut] = []
         citation_meta: dict[str, dict] = {}
         citation_source_by_id: dict[int, tuple[str, str]] = {}
+        answering_models: list[str] = []
 
         for section_type, section_title in SECTION_ORDER:
             try:
@@ -294,13 +303,18 @@ def generate_handout(req: GenerateSectionRequest):
                 content=r.text,
                 citationIds=sorted(set(section_citation_ids)),
             ))
+            answering_models.append(r.model)
 
         citations_out = [
             CitationOut(id=meta["id"], title=citation_source_by_id.get(meta["id"], ("", ""))[1][:120])
             for meta in sorted(citation_meta.values(), key=lambda m: m["id"])
         ]
 
-        handout = _persist_handout(session, proc, sections_out, citations_out, citation_source_by_id)
+        # Usually one name. OpenAI can move a model to a new version between sections.
+        model_version = ", ".join(dict.fromkeys(answering_models))
+        handout = _persist_handout(
+            session, proc, sections_out, citations_out, citation_source_by_id, model_version
+        )
         public_url = f"{PUBLIC_BASE_URL.rstrip('/')}/h/{handout.slug}"
 
         return HandoutOut(

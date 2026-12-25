@@ -9,14 +9,37 @@ from __future__ import annotations
 
 import logging
 import os
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
 
 from dotenv import load_dotenv
 from openai import OpenAI
+from openai.types.chat import ChatCompletion
 
 load_dotenv()
 logger = logging.getLogger(__name__)
+
+DEFAULT_TEXT_MODEL = "gpt-6-luna"
+
+# Covers the model's hidden reasoning as well as its reply. A tighter limit can be
+# used up by reasoning alone, which leaves an empty or cut-off reply. OpenAI
+# recommends at least 25,000: https://developers.openai.com/api/docs/guides/reasoning
+MAX_COMPLETION_TOKENS = 25_000
+
+
+class UnusableReplyError(Exception):
+    """The model's reply was empty or unfinished.
+
+    Extends Exception directly because callers catch ValueError and RuntimeError
+    and carry on, which would save a handout with a section missing.
+    """
+
+
+@dataclass(frozen=True)
+class ModelReply:
+    text: str
+    model: str  # The model that answered, which can be a dated version of the one requested.
 
 
 @lru_cache(maxsize=1)
@@ -29,43 +52,53 @@ def _client() -> OpenAI:
     return OpenAI(api_key=api_key)
 
 
-def generate_text(
-    prompt: str,
-    system: Optional[str] = None,
-    model: str = "gpt-4o-mini",
-    temperature: float = 0.3,
-    max_tokens: int = 1500,
-) -> str:
+def text_model() -> str:
+    """The model that writes text: OPENAI_MODEL, or the default when it is blank."""
+    return os.getenv("OPENAI_MODEL") or DEFAULT_TEXT_MODEL
+
+
+def generate_text(prompt: str, system: Optional[str] = None) -> ModelReply:
     """Generate a chat completion.
 
     Args:
         prompt: User message.
         system: Optional system message setting the model's role.
-        model: OpenAI chat model. Default gpt-4o-mini for cost.
-        temperature: 0.0 deterministic, 1.0 creative. Medical content stays low.
-        max_tokens: Cap response length.
 
     Returns:
-        The model's text response.
+        The finished reply and the model that wrote it.
+
+    Raises:
+        UnusableReplyError: The reply was empty or unfinished.
     """
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
 
-    response = _client().chat.completions.create(
-        model=model,
+    completion = _client().chat.completions.create(
+        model=text_model(),
         messages=messages,
-        temperature=temperature,
-        max_tokens=max_tokens,
+        max_completion_tokens=MAX_COMPLETION_TOKENS,
     )
-    text = response.choices[0].message.content or ""
     logger.info(
         "generate_text model=%s tokens_in=%d tokens_out=%d",
-        model,
-        response.usage.prompt_tokens if response.usage else -1,
-        response.usage.completion_tokens if response.usage else -1,
+        completion.model,
+        completion.usage.prompt_tokens if completion.usage else -1,
+        completion.usage.completion_tokens if completion.usage else -1,
     )
+    return ModelReply(text=_finished_text(completion), model=completion.model)
+
+
+def _finished_text(completion: ChatCompletion) -> str:
+    """Return the reply's text, or raise if it is empty or unfinished."""
+    choice = completion.choices[0]
+    if choice.finish_reason != "stop":
+        raise UnusableReplyError(
+            f"{completion.model} did not finish its reply (finish_reason: {choice.finish_reason})."
+        )
+    text = choice.message.content or ""
+    if not text.strip():
+        raise UnusableReplyError(f"{completion.model} returned an empty reply.")
     return text
 
 
@@ -96,6 +129,6 @@ def embed_batch(texts: list[str], model: str = "text-embedding-3-small") -> list
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    print(generate_text("Say 'hello' in one word.", system="You are terse."))
+    print(generate_text("Say 'hello' in one word.", system="You are terse.").text)
     vec = embed_text("knee replacement post-operative pain")
     print(f"embedding dim={len(vec)} first5={vec[:5]}")

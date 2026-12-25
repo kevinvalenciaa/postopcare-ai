@@ -4,6 +4,12 @@
 """
 PubMed API Scraper for PostopCare
 
+Lists papers for an author to read. Abstracts are left out and nothing is
+saved to disk, because publishers may hold the copyright.
+
+Usage (from src/backend):
+    python -m ingestion.pubmed_scraper --procedure total-knee-replacement
+
 Setup:
     pip install requests
     Get free API key: https://www.ncbi.nlm.nih.gov/account/
@@ -13,8 +19,8 @@ PubMed API returns XML by default. Key endpoints:
     - efetch: Get full article details by PMID
 """
 # make sure to install python-dotenv and requests to ensure dependencies work properly
+import argparse
 import requests
-import json
 import xml.etree.ElementTree as ET
 from typing import Optional
 import os
@@ -89,7 +95,7 @@ def search_pubmed(query: str, max_results: int = 10) -> list[str]:
 
 def fetch_article_details(pmids: list[str]) -> list[dict]:
     """
-    Fetch full article details for given PMIDs.
+    Fetch citation details for given PMIDs, without the abstracts.
     
     Uses the efetch endpoint: {BASE_URL}/efetch.fcgi
     
@@ -102,7 +108,6 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
                 "pmid": "39847123",
                 "title": "Post-operative care following total knee arthroplasty",
                 "authors": ["Smith J", "Johnson M"],
-                "abstract": "Background: Total knee arthroplasty is a common...",
                 "journal": "Journal of Bone and Joint Surgery",
                 "year": "2023"
             },
@@ -119,9 +124,6 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
                     <PMID>39847123</PMID>
                     <Article>
                         <ArticleTitle>Post-operative care...</ArticleTitle>
-                        <Abstract>
-                            <AbstractText>Background: Total knee...</AbstractText>
-                        </Abstract>
                         <AuthorList>
                             <Author>
                                 <LastName>Smith</LastName>
@@ -144,7 +146,7 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
     # 2. Make GET request
     # 3. Parse XML using ET.fromstring(response.text)
     # 4. Loop through each PubmedArticle element
-    # 5. Extract: PMID, ArticleTitle, AbstractText, Authors, Journal Title, Year
+    # 5. Extract: PMID, ArticleTitle, Authors, Journal Title, Year
     # 6. Return list of article dicts
     
     #coma seperated list of pmids
@@ -189,14 +191,6 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
         title_elem = article.find('ArticleTitle')
         title = title_elem.text if title_elem is not None else ""
         
-        # get the abstract 
-        abstract_text = ""
-        abstract = article.find('Abstract')
-        if abstract is not None:
-            abstract_text_elem = abstract.find('AbstractText')
-            if abstract_text_elem is not None:
-                abstract_text = abstract_text_elem.text if abstract_text_elem.text else ""
-        
         # get author name
         authors = []
         author_list = article.find('AuthorList')
@@ -228,7 +222,6 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
             "pmid": pmid,
             "title": title,
             "authors": authors,
-            "abstract": abstract_text,
             "journal": journal_title,
             "year": year
         }
@@ -238,94 +231,23 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
     return articles
 
 
-def search_and_save(query: str, output_file: str, max_results: int = 10) -> None:
-    """
-    Search PubMed and save results to JSON file.
-    
-    Input:
-        query = "appendectomy post operative instructions"
-        output_file = "appendectomy_articles.json"
-        max_results = 10
-    
-    Output (saved to appendectomy_articles.json):
-        {
-            "query": "appendectomy post operative instructions",
-            "count": 10,
-            "articles": [
-                {
-                    "pmid": "12345678",
-                    "title": "Recovery after appendectomy...",
-                    "authors": ["Smith J", "Johnson M"],
-                    "abstract": "This study examined...",
-                    "journal": "Surgery Today",
-                    "year": "2023"
-                },
-                ...
-            ]
-        }
-    """
-    # TODO: Implement
-    # 1. Call search_pubmed(query, max_results)
-    # 2. Call fetch_article_details(pmids)
-    # 3. Build result dict with query, count, articles
-    # 4. Save to JSON using json.dump()
-    
-    # Call search_pubmed to get PMIDs
-    pmids = search_pubmed(query, max_results)
-    
-    # Call fetch_article_details to get full article information
-    articles = fetch_article_details(pmids)
-    
-    # Build result dict
-    result = {
-        "query": query,
-        "count": len(articles),
-        "articles": articles
-    }
-    
-    # Save to JSON file
-    with open(output_file, 'w') as f:
-        json.dump(result, f, indent=2)
+def main() -> None:
+    """Print the papers PubMed finds for one procedure."""
+    parser = argparse.ArgumentParser(description="List PubMed papers about recovery from a procedure.")
+    parser.add_argument("--procedure", required=True, help="for example total-knee-replacement")
+    procedure = parser.parse_args().procedure.replace("-", " ")
+
+    pmids = search_pubmed(f"{procedure} post operative care")
+    if not pmids:
+        print(f"No papers found for {procedure}.")
+        return
+
+    for article in fetch_article_details(pmids):
+        print(f"PMID: {article['pmid']}")
+        print(f"  Title: {article['title']}")
+        print(f"  Authors: {', '.join(article['authors'][:2])}")
+        print(f"  Link: https://pubmed.ncbi.nlm.nih.gov/{article['pmid']}/")
 
 
-# Test the module
 if __name__ == "__main__":
-    # Example usage - uncomment to test:
-    # 
-    # # Test search
-    # pmids = search_pubmed("knee replacement post operative care", max_results=5)
-    # print(f"Found PMIDs: {pmids}")
-
-    
-    # Test search_pubmed function
-    print("Testing search_pubmed()...")
-    pmids = search_pubmed("knee replacement post operative care", max_results=5)
-    print(f"Found {len(pmids)} PMIDs: {pmids}")
-    print()
-    # Test fetch_article_details function
-    print("\nTesting fetch_article_details()...")
-    articles = fetch_article_details(pmids)
-    print(f"Retrieved {len(articles)} articles:")
-    for article in articles:
-        print(f"  - PMID: {article['pmid']}")
-        print(f"    Title: {article['title']}")
-        print(f"    Authors: {', '.join(article['authors'][:2])}")
-        print()
-    
-    # Test search_and_save function
-    print("Testing search_and_save()...")
-    output_file = "knee_articles.json"
-    search_and_save("knee replacement post operative care", output_file, max_results=3)
-    print(f"Saved results to {output_file}")
-    print()
-    
-    # Display saved file contents
-    print("testing save and search results...")
-    with open(output_file, 'r') as f:
-        saved_data = json.load(f)
-        print(f"  Query: {saved_data['query']}")
-        print(f"  Count: {saved_data['count']}")
-        print(f"  First article title: {saved_data['articles'][0]['title'][:60]}...")
-    # Test full pipeline
-    search_and_save("knee replacement post operative care", "knee_articles.json", max_results=10)
-    print("Saved to knee_articles.json")
+    main()
