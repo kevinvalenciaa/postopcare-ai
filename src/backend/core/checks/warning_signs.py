@@ -177,6 +177,7 @@ def _missing(topic: Topic, signs: list[Sign], guide: CheckedGuide) -> Problem:
         message=f"No line says {actions}.",
         needs=(Need.line,),
         missing=topic,
+        missing_level=max((sign.level for sign in signs), key=_URGENCY.__getitem__),
         passages=guide.passages_on(subjects),
         suggested_lines=tuple(
             line

@@ -275,6 +275,10 @@ def test_decision_on_a_problem_that_is_gone_is_not_listed(sample: ReviewScreen):
     assert sample.shown["decisions"] == []
 
 
+def test_missing_warning_sign_names_the_group_its_line_belongs_in(sample: ReviewScreen):
+    assert sample.problem(Kind.missing)["missingLevel"] == "call_clinic"
+
+
 # Changes to lines
 
 
@@ -453,11 +457,12 @@ def test_no_two_suggested_lines_share_a_key(packet):
 
 
 def test_settled_guide_opens_its_patient_page(settled: ReviewScreen, client: TestClient):
+    texts = settled.texts
     settled.settle("POST", "/approval", {})
     assert settled.shown["status"] == "published"
     slug = settled.shown["patientPath"].removeprefix("/h/")
     patient_guide = client.get(f"/api/patient-guides/{slug}").json()
-    assert [line["text"] for line in patient_guide["lines"]] == settled.texts
+    assert [line["text"] for line in patient_guide["lines"]] == texts
 
 
 def test_approval_is_signed_as_a_demo(approved: ReviewScreen):
@@ -604,12 +609,13 @@ def test_edited_line_no_longer_credits_its_source(settled: ReviewScreen, client:
 # A new version
 
 
-def test_changing_a_published_guide_starts_a_draft(approved: ReviewScreen):
-    texts = approved.texts
-    approved.settle("POST", "/draft")
-    assert (approved.shown["status"], approved.shown["versionNumber"]) == ("draft", 2)
-    assert approved.shown["openVersion"] == 1
-    assert (approved.texts, approved.shown["edits"]) == (texts, [])
+def test_changing_a_published_guide_starts_a_draft(settled: ReviewScreen):
+    texts = settled.texts
+    settled.settle("POST", "/approval", {})
+    settled.settle("POST", "/draft")
+    assert (settled.shown["status"], settled.shown["versionNumber"]) == ("draft", 2)
+    assert settled.shown["openVersion"] == 1
+    assert (settled.texts, settled.shown["edits"]) == (texts, [])
 
 
 def test_new_draft_keeps_what_was_settled(approved: ReviewScreen):

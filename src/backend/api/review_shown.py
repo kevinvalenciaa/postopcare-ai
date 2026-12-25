@@ -10,8 +10,20 @@ from typing import Annotated, Any, Iterable, Literal, Optional, Union
 from pydantic import Field
 
 from api.shared import CamelModel
-from core.checks import Amount, FillIn, Kind, LineToFill, Need, Note, NoteKind, Problem
-from core.licences import LicensedSource, credit_for_quote, is_overdue_for_review
+from core.checks import (
+    Amount,
+    FillIn,
+    Kind,
+    LineToFill,
+    Need,
+    Note,
+    NoteKind,
+    Problem,
+    SourcePassage,
+)
+from core.checks.guide import source_passage
+from core.checks.subjects import subjects_of_topic
+from core.licences import credit_for_quote, is_overdue_for_review
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
 from db.guides import newest_open_version
@@ -80,6 +92,7 @@ class ProblemOut(CamelModel):
     needs: list[NeedOut]
     line_ids: list[int]
     missing: Optional[str]
+    missing_level: ActionLevel  # what a line about it has to tell patients to do
     passages: list[PassageOut]
     suggestion_keys: list[str]
     fill_in: Optional[FillInOut]
@@ -122,9 +135,6 @@ class DecisionOut(CamelModel):
 class _VersionOut(CamelModel):
     operation_name: str
     version_number: int
-    daytime_phone: str
-    after_hours_phone: str
-    lines: list[ReviewLineOut]
     edits: list[EditOut]
     decisions: list[DecisionOut]
 
@@ -133,6 +143,9 @@ class DraftOut(_VersionOut):
     status: Literal["draft"] = "draft"
     revision: str = ""  # changes with anything else here. A change has to send it back.
     open_version: Optional[int]  # what patients see until this one is approved
+    daytime_phone: str
+    after_hours_phone: str
+    lines: list[ReviewLineOut]
     left_out: list[str]
     problems: list[ProblemOut]  # the open ones, riskiest first
     suggestions: list[SuggestionOut]
@@ -167,6 +180,11 @@ def draft_shown(review: Review, today: date) -> DraftOut:
     shown = DraftOut(
         **_shared_fields(draft, review.decisions),
         open_version=open_version.number if open_version else None,
+        daytime_phone=draft.daytime_phone or "",
+        after_hours_phone=draft.after_hours_phone or "",
+        lines=[
+            ReviewLineOut.model_validate(line, from_attributes=True) for line in draft.statements
+        ],
         left_out=[text for source in draft.sources for text in source.left_out or []],
         problems=[_problem(problem, today) for problem in review.open_problems],
         suggestions=[_suggestion(suggestion, today) for suggestion in review.suggestions],
@@ -183,11 +201,6 @@ def _shared_fields(version: GuideVersion, decisions: Iterable[ReviewDecision]) -
     return {
         "operation_name": version.guide.operation_name,
         "version_number": version.number,
-        "daytime_phone": version.daytime_phone or "",
-        "after_hours_phone": version.after_hours_phone or "",
-        "lines": [
-            ReviewLineOut.model_validate(line, from_attributes=True) for line in version.statements
-        ],
         "edits": [_edit(edit) for edit in version.edits],
         "decisions": [
             DecisionOut.model_validate(decision, from_attributes=True) for decision in decisions
@@ -211,10 +224,8 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         needs=[_need(need) for need in problem.needs],
         line_ids=_ids(problem.lines),
         missing=problem.missing,
-        passages=[
-            _passage(passage.text, passage.excerpt, passage.source, today)
-            for passage in problem.passages
-        ],
+        missing_level=problem.missing_level,
+        passages=[_passage(passage, today) for passage in problem.passages],
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
         disagreement=problem.disagreement,
@@ -226,11 +237,11 @@ def _need(need: Need) -> NeedOut:
     return NeedOut(id=need.name, text=need.value)
 
 
-def _passage(text: str, excerpt: Iterable[str], source: LicensedSource, today: date) -> PassageOut:
-    credit = credit_for_quote(source)
+def _passage(passage: SourcePassage, today: date) -> PassageOut:
+    source, credit = passage.source, credit_for_quote(passage.source)
     return PassageOut(
-        text=text,
-        excerpt=list(excerpt),
+        text=passage.text,
+        excerpt=list(passage.excerpt),
         title=source.title,
         credit=credit.text,
         link=credit.link,
@@ -256,14 +267,15 @@ def _line_to_fill(line: LineToFill) -> LineToFillOut:
 
 
 def _suggestion(suggestion: Suggestion, today: date) -> SuggestionOut:
-    line, passage = suggestion.line, suggestion.line.passage
+    line = suggestion.line
+    passage = source_passage(line.passage, subjects_of_topic(line.topic), line.text)
     return SuggestionOut(
         key=suggestion.key,
         text=line.text,
         topic=line.topic,
         action_level=line.action_level,
         option=line.option,
-        passage=_passage(passage.text, [passage.text], passage.source, today),
+        passage=_passage(passage, today),
         answer=_answer(suggestion),
         line_id=suggestion.added_as.id if suggestion.added_as else None,
         decision_id=suggestion.skipped.id if suggestion.skipped else None,

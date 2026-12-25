@@ -10,7 +10,7 @@ from typing import Optional
 
 from core.licences import LicensedSource
 from core.wording import straight_quotes
-from db.models import Statement
+from db.models import ActionLevel, Statement
 from ingestion.source_importer import SuggestedLine
 
 
@@ -102,6 +102,7 @@ class Problem:
     needs: tuple[Need, ...]
     lines: tuple[Statement, ...] = ()
     missing: Optional[str] = None  # the topic, or "phone_numbers", when there is no line
+    missing_level: ActionLevel = ActionLevel.none  # what the missing line tells patients to do
     passages: tuple[SourcePassage, ...] = ()
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
     fill_in: Optional[FillIn] = None  # set when a number settles it
