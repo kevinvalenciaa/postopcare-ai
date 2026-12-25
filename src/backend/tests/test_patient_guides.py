@@ -99,6 +99,20 @@ def test_line_without_an_action_level_is_grouped_by_its_wording(
     assert only_line(client, session, text=text)["group"] == group
 
 
+@pytest.mark.parametrize("text", ["May cause stomach bleeding.", "Don't take more than 6 a day."])
+def test_medicines_line_has_its_own_group_whatever_its_wording(
+    client: TestClient, session: Session, text: str
+):
+    assert only_line(client, session, topic="medicines", text=text)["group"] == "medicines"
+
+
+@pytest.mark.parametrize("level", ["call_911", "call_clinic", "normal"])
+def test_medicines_line_with_an_action_level_is_grouped_by_the_level(
+    client: TestClient, session: Session, level: str
+):
+    assert only_line(client, session, topic="medicines", action_level=level)["group"] == level
+
+
 @pytest.mark.parametrize("level", ["call_911", "call_clinic"])
 def test_warning_goes_in_the_warning_section_whatever_its_topic(
     client: TestClient, session: Session, level: str

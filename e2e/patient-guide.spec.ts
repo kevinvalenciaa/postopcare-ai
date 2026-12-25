@@ -68,6 +68,10 @@ function group(page: Page, title: string) {
   return page.getByRole('heading', { name: title, exact: true }).locator('..');
 }
 
+function lineWith(page: Page, text: string | RegExp) {
+  return page.getByRole('listitem').filter({ hasText: text });
+}
+
 async function pickSurgeryDate(page: Page, date: string) {
   await page.getByLabel('When was your surgery?').fill(date);
 }
@@ -103,7 +107,61 @@ test.describe('Today', () => {
     await expect(group(page, 'Do')).toContainText('You may shower after 48 hours.');
     await expect(group(page, 'Do')).not.toContainText('Have someone stay with you');
     await expect(group(page, 'Avoid')).toContainText('Don’t lift more than 10 lb for 2 weeks.');
+    await expect(group(page, 'Medicines')).toContainText('may cause severe stomach bleeding');
     await expect(group(page, 'Usually normal')).toContainText('more tired than normal');
+  });
+
+  test('puts Medicines after Avoid', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    await expect(page.locator('#today').getByRole('heading', { level: 3 })).toHaveText([
+      'Do',
+      'Avoid',
+      'Medicines',
+      'Usually normal',
+    ]);
+  });
+
+  test('has every line that is not a warning', async ({ page, request }) => {
+    const content = longGuide();
+    const advice = content.lines.filter((line) => !/call_/.test(String(line.action_level)));
+    await page.goto(await publish(request, content));
+
+    await expect(page.locator('#today').getByRole('listitem')).toHaveCount(advice.length);
+  });
+
+  test('says on what date a line ends', async ({ page, request }) => {
+    await page.clock.setFixedTime(new Date('2026-01-02T09:00:00'));
+    await page.goto(await publish(request));
+    await pickSurgeryDate(page, '2025-12-23');
+
+    await expect(lineWith(page, 'Don’t lift')).toHaveText(
+      'Don’t lift more than 10 lb for 2 weeks. Until January 5'
+    );
+  });
+
+  test('says how many days a line lasts until a date is picked', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    await expect(lineWith(page, 'Don’t lift')).toHaveText(
+      'Don’t lift more than 10 lb for 2 weeks. Day of surgery to 13 days after surgery'
+    );
+  });
+
+  test('adds no days to a line without an end', async ({ page, request }) => {
+    await page.goto(await publish(request));
+    await pickSurgeryDate(page, TWO_DAYS_AGO);
+
+    await expect(lineWith(page, 'You may shower')).toHaveText('You may shower after 48 hours.');
+  });
+
+  test('never says to keep the cuts dry and to shower on one day', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    for (const surgeryDate of ['2026-03-10', '2026-03-09', TWO_DAYS_AGO]) {
+      await pickSurgeryDate(page, surgeryDate);
+      await expect(lineWith(page, /Keep the cuts dry|You may shower/)).toHaveCount(1);
+    }
   });
 
   test('keeps the surgery date after a reload', async ({ page, request }) => {
@@ -276,8 +334,10 @@ test.describe('Print', () => {
         'Daytime: 555-0100',
         'After hours: 555-0199',
         'First week',
-        'Keep the cuts dry for 2 days. (Day of surgery to 2 days after surgery)',
+        'Keep the cuts dry for 2 days. (Day of surgery to 1 day after surgery)',
         'Don’t lift more than 10 lb for 2 weeks.',
+        'Medicines',
+        'Ibuprofen 200 mg caplets: “This product contains an NSAID',
       ]) {
         expect(first).toContain(withoutSpaces(text));
       }

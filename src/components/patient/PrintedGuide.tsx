@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { appliesInFirstWeek } from '@/lib/guideDays';
 import { GuideLine, LineGroup, OpenGuide } from '@/types/patientGuide';
 import { DemoBanner } from './DemoBanner';
-import { DatedLineList } from './LineList';
+import { LineList } from './LineList';
 import { SectionLines } from './SectionLines';
 import { WhoMadeThis } from './WhoMadeThis';
 import { GROUPS, linesInGroup } from './groups';
@@ -62,6 +62,7 @@ function FirstPage({ guide }: { guide: OpenGuide }) {
         <h2 className="text-[14pt] font-bold">First week</h2>
         <PrintedGroup group="do" lines={linesThisWeek} />
         <PrintedGroup group="avoid" lines={linesThisWeek} />
+        <PrintedGroup group="medicines" lines={linesThisWeek} />
       </div>
     </div>
   );
@@ -102,7 +103,7 @@ function PrintedGroup({ group, lines }: { group: LineGroup; lines: GuideLine[] }
         <Icon className="h-4 w-4" aria-hidden />
         {title}
       </h3>
-      <DatedLineList lines={printedLines} />
+      <LineList lines={printedLines} />
     </div>
   );
 }
@@ -111,7 +112,7 @@ function SecondPage({ guide }: { guide: OpenGuide }) {
   // Page 1 already has the warning signs in full, under Get help.
   const sections = filledSections(guide.lines).filter(({ id }) => id !== 'warning_signs');
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <h2 className="text-[14pt] font-bold">Full guide</h2>
       {sections.map((section) => (
         <div key={section.id}>

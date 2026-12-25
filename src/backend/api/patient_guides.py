@@ -34,13 +34,14 @@ router = APIRouter()
 
 
 class LineGroup(StrEnum):
-    """What a line asks of the patient."""
+    """The heading a line goes under."""
 
     call_911 = auto()
     call_clinic = auto()
     normal = auto()
     do = auto()
     avoid = auto()
+    medicines = auto()
 
 
 class GuideSection(StrEnum):
@@ -178,9 +179,11 @@ def _line(statement: Statement) -> LineOut:
 
 
 def _group(statement: Statement) -> LineGroup:
-    if statement.action_level is ActionLevel.none:
-        return LineGroup.avoid if is_avoid_line(statement.text) else LineGroup.do
-    return LineGroup(statement.action_level)
+    if statement.action_level is not ActionLevel.none:
+        return LineGroup(statement.action_level)
+    if statement.topic is Topic.medicines:
+        return LineGroup.medicines
+    return LineGroup.avoid if is_avoid_line(statement.text) else LineGroup.do
 
 
 def _section(statement: Statement) -> GuideSection:

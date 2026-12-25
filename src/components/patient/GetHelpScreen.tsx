@@ -3,7 +3,7 @@ import { GuideLine, OpenGuide } from '@/types/patientGuide';
 import { CallButton, DEMO_CALL_NOTE_ID } from './CallButton';
 import { FullGuideLink } from './FullGuideLink';
 import { IconHeading } from './IconHeading';
-import { DatedLineList } from './LineList';
+import { LineList } from './LineList';
 import { Screen, ScreenTitle } from './Screen';
 import { GROUPS, linesInGroup } from './groups';
 
@@ -59,7 +59,7 @@ function HelpLevel({ level, lines, children }: HelpLevelProps) {
       <IconHeading as="h2" icon={icon} iconClass={styles.icon}>
         {title}
       </IconHeading>
-      {lines.length > 0 && <DatedLineList lines={lines} />}
+      {lines.length > 0 && <LineList lines={lines} />}
       {children && <div className="mt-4 flex flex-wrap gap-3">{children}</div>}
     </div>
   );

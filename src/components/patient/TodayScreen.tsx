@@ -2,8 +2,8 @@
 
 import { useId } from 'react';
 import { FileText } from 'lucide-react';
-import { appliesOn, daysLabel } from '@/lib/guideDays';
-import { daysBetween, useSurgeryDate, useToday } from '@/lib/surgeryDate';
+import { appliesOn, daysLabel, whenLabel } from '@/lib/guideDays';
+import { dateAfter, daysBetween, useSurgeryDate, useToday } from '@/lib/surgeryDate';
 import { GuideLine } from '@/types/patientGuide';
 import { FullGuideLink } from './FullGuideLink';
 import { GetHelpLink } from './GetHelpLink';
@@ -17,6 +17,7 @@ import { GROUPS, linesInGroup } from './groups';
 const GROUPS_ON_TODAY = [
   { group: 'do', iconClass: 'bg-green-50 text-green-600' },
   { group: 'avoid', iconClass: 'bg-orange-50 text-orange-600' },
+  { group: 'medicines', iconClass: 'bg-purple-50 text-purple-600' },
   { group: 'normal', iconClass: 'bg-blue-50 text-blue-600' },
 ] as const;
 
@@ -33,6 +34,11 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
   const isBeforeSurgery = daysSinceSurgery !== null && daysSinceSurgery < 0;
   const knownDay = isBeforeSurgery ? null : daysSinceSurgery;
 
+  function endLabel(line: GuideLine): string | null {
+    if (line.lastDay === null) return null;
+    return knownDay === null ? whenLabel(line) : `Until ${dateAfter(surgeryDate, line.lastDay)}`;
+  }
+
   return (
     <Screen id="today">
       <TodayHeader operationName={operationName} />
@@ -46,6 +52,7 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
       <DayAdvice
         title={knownDay === null ? 'First 24 hours' : daysLabel(knownDay)}
         lines={lines.filter((line) => appliesOn(knownDay ?? 0, line))}
+        endLabel={endLabel}
       />
       <div className="flex gap-3">
         <FullGuideLink />
@@ -105,7 +112,13 @@ function SurgeryDateField({ value, latest, isAfterToday, onChange }: SurgeryDate
   );
 }
 
-function DayAdvice({ title, lines }: { title: string; lines: GuideLine[] }) {
+interface DayAdviceProps {
+  title: string;
+  lines: GuideLine[];
+  endLabel: (line: GuideLine) => string | null;
+}
+
+function DayAdvice({ title, lines, endLabel }: DayAdviceProps) {
   const groups = GROUPS_ON_TODAY.map(({ group, iconClass }) => ({
     ...GROUPS[group],
     iconClass,
@@ -126,7 +139,7 @@ function DayAdvice({ title, lines }: { title: string; lines: GuideLine[] }) {
             <IconHeading as="h3" icon={group.icon} iconClass={group.iconClass}>
               {group.title}
             </IconHeading>
-            <LineList lines={group.lines} />
+            <LineList lines={group.lines} daysOf={endLabel} />
           </PatientCard>
         ))}
       </div>

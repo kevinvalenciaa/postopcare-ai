@@ -1,6 +1,6 @@
 // What GET /api/patient-guides/{slug} returns. See src/backend/api/patient_guides.py.
 
-export type LineGroup = 'call_911' | 'call_clinic' | 'normal' | 'do' | 'avoid';
+export type LineGroup = 'call_911' | 'call_clinic' | 'normal' | 'do' | 'avoid' | 'medicines';
 
 export type SectionId =
   | 'warning_signs'

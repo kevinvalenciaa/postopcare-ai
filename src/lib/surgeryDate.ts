@@ -31,6 +31,15 @@ export function daysBetween(earlier: string, later: string): number {
   return (Date.parse(later) - Date.parse(earlier)) / MS_PER_DAY;
 }
 
+/** The date some days after another, such as "January 5". */
+export function dateAfter(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * MS_PER_DAY).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 function subscribeToDates(notify: () => void) {
   listeners.add(notify);
   return () => listeners.delete(notify);

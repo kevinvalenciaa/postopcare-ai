@@ -66,7 +66,7 @@
       "topic": "showering",
       "text": "Keep the cuts dry for 2 days.",
       "first_day": 0,
-      "last_day": 2,
+      "last_day": 1,
       "source": "sheet"
     },
     {
@@ -94,13 +94,13 @@
     {
       "topic": "medicines",
       "option": "acetaminophen",
-      "text": "do not take more than 6 caplets in 24 hours, unless directed by a doctor",
+      "text": "Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, unless directed by a doctor”",
       "source": "acetaminophen"
     },
     {
       "topic": "medicines",
       "option": "blood_thinner",
-      "text": "“This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you” … “take a blood thinning (anticoagulant) or steroid drug”",
+      "text": "Ibuprofen 200 mg caplets: “This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you” … “take a blood thinning (anticoagulant) or steroid drug”",
       "source": "ibuprofen"
     },
     {
@@ -114,7 +114,7 @@
       "topic": "lifting",
       "text": "Don’t lift more than 10 lb for 2 weeks.",
       "first_day": 0,
-      "last_day": 14,
+      "last_day": 13,
       "source": "sheet"
     },
     {
@@ -139,12 +139,11 @@
       "topic": "work",
       "text": "Desk work is usually fine after 1 to 2 weeks.",
       "first_day": 7,
-      "last_day": 14,
       "source": "sheet"
     },
     {
       "topic": "follow_up",
-      "text": "See us in 2 weeks.",
+      "text": "See us 2 weeks after surgery.",
       "source": "sheet"
     }
   ]

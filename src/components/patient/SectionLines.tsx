@@ -1,15 +1,17 @@
 import { GuideLine, LineGroup } from '@/types/patientGuide';
-import { DatedLineList } from './LineList';
+import { LineList } from './LineList';
 import { GROUPS, linesInGroup } from './groups';
+
+const ADVICE_GROUPS: LineGroup[] = ['do', 'avoid', 'medicines'];
 
 /** A section's lines. A warning or a "usually normal" line says so, since its text may not. */
 export function SectionLines({ lines }: { lines: GuideLine[] }) {
-  const advice = lines.filter(({ group }) => group === 'do' || group === 'avoid');
+  const advice = lines.filter(({ group }) => ADVICE_GROUPS.includes(group));
   return (
     <div className="space-y-3 print:space-y-1">
       <LabelledLines group="call_911" lines={lines} />
       <LabelledLines group="call_clinic" lines={lines} />
-      {advice.length > 0 && <DatedLineList lines={advice} />}
+      {advice.length > 0 && <LineList lines={advice} />}
       <LabelledLines group="normal" lines={lines} />
     </div>
   );
@@ -25,7 +27,7 @@ function LabelledLines({ group, lines }: { group: LineGroup; lines: GuideLine[] 
         <Icon className="h-4 w-4 shrink-0" aria-hidden />
         {title}
       </h3>
-      <DatedLineList lines={labelled} />
+      <LineList lines={labelled} />
     </div>
   );
 }
