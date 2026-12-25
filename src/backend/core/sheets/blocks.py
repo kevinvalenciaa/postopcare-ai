@@ -19,6 +19,7 @@ class Block:
     mark: str = ""  # "•" or "1." for a list item
     indent: int = 0
     follows_gap: bool = False  # an empty line comes before it
+    may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
     last_row_length: int = 0
 
     @property

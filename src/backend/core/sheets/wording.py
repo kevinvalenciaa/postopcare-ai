@@ -268,6 +268,12 @@ def is_heading(text: str) -> bool:
     return _is_set_like_a_heading(text) and not _gives_advice(text)
 
 
+def may_be_page_header(repeated: str) -> bool:
+    """Whether a row that comes back can be a name, and not advice, a subject or an opening."""
+    is_subject = _is_made_of(repeated, _SECTION_WORDS | _CAN_BE_BANNED)
+    return not (is_subject or opens_a_list(repeated) or reads_like_advice(repeated))
+
+
 def is_label(text: str, following: str) -> bool:
     """ "Drain" above "Empty it twice a day.", and "Driving" above "No driving for 2 weeks." """
     is_short = len(text.split()) <= _MAX_LABEL_WORDS and text[0].isupper()

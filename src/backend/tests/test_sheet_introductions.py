@@ -126,6 +126,46 @@ def test_page_number_does_not_end_a_list():
     ]
 
 
+def test_sign_in_two_lists_keeps_both_introductions():
+    sheet = "Call 911 if you have:\nChest pain\n\nCall us if you have:\nFever\nChest pain"
+    assert lines_without_help(sheet) == [
+        "Call 911 if you have: Chest pain",
+        "Call us if you have:\nFever\nChest pain",
+    ]
+
+
+def test_dont_in_two_lists_keeps_both_introductions():
+    sheet = "WEEK 1\nDo not:\nLift over 10 pounds\n\nWEEK 2\nDo not:\nLift over 10 pounds"
+    assert lines_without_help(sheet) == [
+        "WEEK 1: Do not: Lift over 10 pounds",
+        "WEEK 2: Do not: Lift over 10 pounds",
+    ]
+
+
+PAGE_HEADER_IN_A_LIST = """Rest today.
+LEE ORTHOPEDICS
+
+Do not:
+• drive
+LEE ORTHOPEDICS
+• swim"""
+
+
+def test_page_header_does_not_end_a_list():
+    lines = lines_from(PAGE_HEADER_IN_A_LIST, ["Do not:", "drive", "swim"])
+    assert [line for line in lines if "Do not:" in line] == ["Do not: drive", "Do not: swim"]
+
+
+def test_list_with_a_page_header_stays_whole_without_the_models_help():
+    whole_list = "Do not:\ndrive\nLEE ORTHOPEDICS\nswim"
+    assert whole_list in lines_without_help(PAGE_HEADER_IN_A_LIST)
+
+
+def test_repeated_heading_can_end_a_list():
+    week = "Do not:\n• lift\nYOUR DRAIN\n• Empty the bag daily\n"
+    assert not any("Do not: Empty" in line for line in lines_without_help(week + week))
+
+
 def test_item_that_says_dont_itself_needs_no_heading():
     assert lines_without_help("RESTRICTIONS\n• No driving") == ["No driving"]
 

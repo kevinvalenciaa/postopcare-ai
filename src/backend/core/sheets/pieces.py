@@ -23,6 +23,7 @@ from core.sheets.wording import (
     is_next_step,
     is_section_name,
     is_title,
+    may_be_page_header,
     only_gives_a_time,
     opens_a_list,
     reads_like_a_sentence,
@@ -67,15 +68,24 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    blocks = read_blocks(text)
-    times_seen = Counter(block.text for block in blocks)
+    blocks = _with_page_headers_marked(read_blocks(text))
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
-        if _is_page_furniture(block, is_repeated=times_seen[block.text] > 1):
+        if _is_page_furniture(block, first=blocks[0]):
             reader.add_furniture(block)
         else:
             reader.add(block, following)
     return _with_lone_introductions_as_text(reader.pieces)
+
+
+def _with_page_headers_marked(blocks: list[Block]) -> list[Block]:
+    times_seen = Counter(block.text for block in blocks)
+    return [
+        replace(block, may_be_page_header=True)
+        if times_seen[block.text] > 1 and not block.is_item and may_be_page_header(block.text)
+        else block
+        for block in blocks
+    ]
 
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
@@ -102,12 +112,13 @@ _PAGE_NUMBER = re.compile(
 _PAGE_OF = re.compile(r"\bpage \d{1,2} of \d{1,2}\b", re.IGNORECASE)
 
 
-def _is_page_furniture(block: Block, is_repeated: bool) -> bool:
-    """A page number, or a header that comes back on every page. It doesn't end a list."""
+def _is_page_furniture(block: Block, first: Block) -> bool:
+    """A page number, or the sheet's title coming back on every page. It doesn't end a list."""
     if block.is_item:
         return False
     is_numbered = _PAGE_NUMBER.fullmatch(block.text) or _PAGE_OF.search(block.text)
-    return bool(is_numbered) or (is_repeated and not opens_a_list(block.text))
+    is_title_again = block.may_be_page_header and block.text == first.text and is_title(block.text)
+    return bool(is_numbered) or is_title_again
 
 
 @dataclass
@@ -223,7 +234,8 @@ class _Reader:
             certainty = _certainty(scope, block)
             if certainty is None:
                 break
-            scope.is_in_doubt |= certainty in (Certainty.unlikely, Certainty.no)
+            is_apart = certainty in (Certainty.unlikely, Certainty.no)
+            scope.is_in_doubt |= is_apart and not block.may_be_page_header
             scope.followers.append(block)
             still_open.append(scope)
             if certainty is not Certainty.no:
@@ -248,6 +260,8 @@ class _Reader:
         if block.is_item:
             return False
         is_label_of_next = following is not None and is_label(block.text, following.text)
+        if block.may_be_page_header and any(scope.opens for scope in self._scopes):
+            return False
         lists = [scope for scope in self._scopes if scope.opens and not scope.only_gives_a_time]
         if not lists or is_section_name(block.text):
             return is_heading(block.text) or is_label_of_next
@@ -320,13 +334,17 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
         return Certainty.no
     if not scope.followers:
         return Certainty.sure
-    if scope.is_in_doubt or scope.followers[0].is_item != block.is_item:
+    members = [follower for follower in scope.followers if not follower.may_be_page_header]
+    if not members:
+        return Certainty.likely
+    if scope.is_in_doubt or members[0].is_item != block.is_item:
         return Certainty.likely if block.text[0].islower() else Certainty.unlikely
     if _leaves_a_new_gap(scope, block):
         return Certainty.likely if block.is_item else Certainty.unlikely
-    if is_a_ban(scope.piece.text) and all(has_its_own_ban(each.text) for each in scope.followers):
+    if is_a_ban(scope.piece.text) and all(has_its_own_ban(each.text) for each in members):
         return Certainty.unlikely  # "Restrictions" was only a heading over "No driving"
-    is_bullet_of_this_list = block.is_item and not scope.block.is_item
+    is_uninterrupted = len(members) == len(scope.followers)
+    is_bullet_of_this_list = block.is_item and not scope.block.is_item and is_uninterrupted
     is_sure = is_bullet_of_this_list or scope.only_gives_a_time
     return Certainty.sure if is_sure else Certainty.likely
 
