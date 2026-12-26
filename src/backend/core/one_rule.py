@@ -56,7 +56,8 @@ _IN_A_SLING = re.compile(
 
 # "No bowel movement for 3 days" and "Can't keep fluids down for 24 hours" are no rules.
 _NAMES_A_SYMPTOM = re.compile(
-    r"(?:(?:no|not|any|new|severe|bad|constant|heavy|light|mild|some|more|less|your) )*"
+    r"(?:(?:no|not|any|new|severe|bad|constant|heavy|light|mild|some|more|less|your|worse"
+    r"|worsening|increased|increasing|sudden|unusual|spreading) )*"
     r"(?:fevers?|chills|pain|soreness|aches?|cramps?|headaches?|nausea|vomiting|throwing up"
     r"|diarrhea|constipation|bowel movements?|passing|gas|urin\w+|peeing|bleeding|blood|drainage"
     r"|pus|redness|swelling|bruis\w+|numbness|tingling|weakness|dizziness|trouble|coughs?"
@@ -95,7 +96,7 @@ def is_one_rule(text: str) -> bool:
     """Whether a text is surely one rule, such as "Do not: lift, push or pull"."""
     rule, is_under_a_ban = _without_introductions(text)
     rule = _STATES.sub("dry", rule).strip()
-    if not rule or _NAMES_A_SYMPTOM.match(rule) or _MORE_THAN_A_RULE.search(rule):
+    if not rule or opens_with_a_symptom(rule) or _MORE_THAN_A_RULE.search(rule):
         return False
     opening = _OPENS_WITH_A_BAN.match(rule)
     if _BAN.search(rule, opening.end() if opening else 0):
@@ -104,6 +105,10 @@ def is_one_rule(text: str) -> bool:
     if is_a_ban:
         return _is_one_list(rule) and not _IN_A_SLING.search(rule)
     return _JOINT.search(rule) is None
+
+
+def opens_with_a_symptom(text: str) -> bool:
+    return _NAMES_A_SYMPTOM.match(text) is not None
 
 
 def is_plain_list(text: str) -> bool:

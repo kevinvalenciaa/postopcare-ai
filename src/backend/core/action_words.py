@@ -1,12 +1,16 @@
-"""What a line's own words tell the patient to do: get emergency care, or call the clinic."""
+"""What a line's own words tell the patient to do: get emergency care, or call the clinic.
+
+"Get help if you feel faint" counts as a call to the clinic: it sends the patient for help, and
+only the words "911" or "emergency room" can mean more.
+"""
 
 from __future__ import annotations
 
 import re
 from typing import Optional
 
-from core.checks.subjects import mentions
-from core.checks.warning_signs import SIGNS
+from core.checks.warning_signs import names_a_sign
+from core.help_sentences import sends_for_help
 from core.warning_headings import is_listed_as_a_warning
 from core.wording import straight_quotes
 from db.models import ActionLevel
@@ -31,8 +35,7 @@ _SAYS_TO_CALL = re.compile(
     rf"\b(?:call|phone|contact|notify|tell|text|message|page)\b[^.;]{{0,40}}?(?:{_CLINIC})"
     r"|\bcall (?:right away|immediately|at once|if|for|when|with)\b"
     r"|\bwhen to (?:call|phone)\b"
-    r"|\blet us know\b"
-    r"|\b(?:get|seek) (?:\w+ )?medical (?:help|care|attention)\b",
+    r"|\blet us know\b",
     re.IGNORECASE,
 )
 # "Do not call 911 for refills" and "If you go to the emergency room, bring this sheet".
@@ -47,7 +50,7 @@ def sends_to_emergency_care(text: str) -> bool:
 
 
 def says_to_call_the_clinic(text: str) -> bool:
-    return _orders(_SAYS_TO_CALL, text)
+    return _orders(_SAYS_TO_CALL, text) or sends_for_help(text)
 
 
 def _orders(pattern: re.Pattern[str], text: str) -> bool:
@@ -75,11 +78,10 @@ def action_level_of(text: str, suggested: Optional[ActionLevel]) -> ActionLevel:
     """
     if sends_to_emergency_care(text):
         return ActionLevel.call_911
-    if is_listed_as_a_warning(text):
+    if is_listed_as_a_warning(text) or sends_for_help(text):
         return ActionLevel.call_clinic
     if says_to_call_the_clinic(text):
-        names_a_sign = any(mentions(sign.subject, text) for sign in SIGNS)
-        is_no_warning = suggested is ActionLevel.none and not names_a_sign
+        is_no_warning = suggested is ActionLevel.none and not names_a_sign(text)
         return ActionLevel.none if is_no_warning else ActionLevel.call_clinic
     if suggested is ActionLevel.normal and _says_it_is_normal(text):
         return ActionLevel.normal
