@@ -134,7 +134,9 @@ def test_a_table_below_an_unclear_heading_is_a_problem(heading: str, gap: str):
     assert whole.startswith(heading) and is_a_problem(whole)
 
 
-@pytest.mark.parametrize("heading", ["From week 7 on", "Goals for week 6"])
+@pytest.mark.parametrize(
+    "heading", ["From week 7 on", "Goals for week 6", "Week 6 goals", "Stage 3 goals"]
+)
 def test_a_later_time_stays_with_every_item(heading: str):
     lines = lines_of(f"{heading}\n• Drive\n• Swim in a pool")
     assert lines == [f"{heading}: Drive", f"{heading}: Swim in a pool"]

@@ -124,6 +124,8 @@ _CUT_SHORT = re.compile(
     r"|you cannot|you can't|unless|while|during|until)|:|^stop)$",
     re.IGNORECASE,
 )
+_GROUP = r"(?:activities|goals?|exercises?|milestones)"
+_PART_OF_RECOVERY = r"(?:weeks?|months?|days?|phase|stage) \d"
 _HEADING_THAT_COUNTS = re.compile(
     r"(?:when|who|where|how|what|why) .+"
     r"|(?:\w+ )?things .+"
@@ -137,7 +139,7 @@ _HEADING_THAT_COUNTS = re.compile(
     rf"|{ASKS_FOR_HELP}(?!.*\b(?:if|for|when)\b)"
     r"(?!.*\d{3}[-. ]\d{4}).*"
     r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+"
-    r"|(?:activities|goals?|exercises?|milestones) (?:for|from|by|after|in) (?:weeks?|months?|days?) \d.*",
+    rf"|{_GROUP} (?:for|from|by|after|in) {_PART_OF_RECOVERY}.*|{_PART_OF_RECOVERY}.* {_GROUP}",
     re.IGNORECASE,
 )
 _WORDS_ABOUT_TIME = re.compile(
