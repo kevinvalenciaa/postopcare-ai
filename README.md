@@ -21,7 +21,7 @@ To check your own sheet, add an OpenAI key and paste the text. The key is only n
 - **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
 - **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Other names that surely mean one of them work too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The start screen and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
-- **Patient page** at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
+- **Patient page** at `/h/{slug}`: advice for the day, what still has to wait, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
 Every guide approved here is a demo. It is signed "Demo reviewer", and the patient page says that no clinician reviewed it.
 
@@ -120,7 +120,7 @@ The backend reads these variables:
 | `PINECONE_API_KEY` | no | Vector search for the older handout endpoints. Without it, they use an in-memory index |
 | `PINECONE_INDEX_NAME` | no | Defaults to `postopcare-rag`. Created if missing |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
-| `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000` |
+| `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
 
 The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
@@ -129,7 +129,7 @@ The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:80
 
 ```bash
 cd src/backend
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn api.main:app --reload --port 8000
 ```
@@ -145,6 +145,22 @@ npm run dev
 ```
 
 Open `http://localhost:3000` and click **Try the sample sheet**.
+
+### Open a guide on a phone
+
+By default, the QR code on a printed guide holds `http://localhost:3000/h/...`. On a phone, `localhost` is the phone itself, so the code opens nothing. To try it, the phone has to be on the same Wi-Fi as your computer.
+
+1. Find your computer's address on that network: `ipconfig getifaddr en0` on a Mac, `hostname -I` on Linux, or `ipconfig` on Windows. The next step uses `192.168.1.20` as an example.
+2. Start the backend with that address, from `src/backend` with the venv active:
+
+   ```bash
+   PUBLIC_BASE_URL=http://192.168.1.20:3000 uvicorn api.main:app --reload --port 8000
+   ```
+
+3. Start the frontend from the repo root, with `npm run dev` or with `npm run build && npm run start`. If the computer has changed networks, restart it: in development, Next.js only serves the addresses that the computer had at the start. If a firewall asks, allow incoming connections for Node.
+4. On the computer, approve a guide at `http://localhost:3000`, open its patient page and click **Print**. Scan the code from the preview or from paper. Guides that you approved before get the new address too.
+
+Only patient pages work on the phone. The start screen and the review page need `localhost`, because the API accepts browser calls from the same machine only.
 
 ### Sort a sheet from the command line
 
@@ -184,7 +200,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser tests start the API and the frontend themselves, so stop your own first: ports 3000 and 8000 have to be free.
+The browser tests start the API and the frontend themselves, so stop your own first: ports 3000, 3100 and 8000 have to be free.
 
 ## API reference
 

@@ -10,6 +10,7 @@ import pytest
 from core.sheets.assembly import assemble
 from core.sheets.pieces import split_into_pieces
 from core.sheets.reply import SortedLine, SortReply
+from core.sheets.wording import introduction_of
 from db.models import ActionLevel, Topic
 
 
@@ -288,3 +289,42 @@ def test_next_step_in_its_own_bullet_stays_with_the_step_before():
 def test_sentences_the_model_joins_are_one_line():
     sheet = "Rest at home. Walk a little every hour."
     assert lines_from(sheet, ["Rest at home.", "Walk a little every hour."]) == [sheet]
+
+
+@pytest.mark.parametrize(
+    ("introduction", "item"),
+    [
+        ("Do not:", "drive"),
+        ("Don’t:", "drive"),
+        ("For 2 weeks: Do not:", "drive"),
+        ("DAYS 2 TO 10: AVOID:", "gripping hard"),
+        ("Avoid these foods:", "nuts"),
+        ("Activity restrictions:", "No lifting"),
+        ("You may:", "shower"),
+        ("CALL OUR OFFICE AT 555-0142 IF YOU HAVE:", "Fever over 101"),
+        ("NOTIFY US IMMEDIATELY FOR:", "Chest pain"),
+        ("Call Dr. Lee if you have:", "a fever at 8:00 or later"),
+    ],
+)
+def test_introduction_of_a_line_is_everything_before_its_item(introduction: str, item: str):
+    assert introduction_of(f"{introduction} {item}") == introduction
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Walk every day.",
+        "You may shower at 8:00.",
+        "Fever:",
+        "Avoid ibuprofen: take acetaminophen",
+        "For pain: Avoid ibuprofen: take acetaminophen",
+        "Call us if you have:\nFever\nChest pain",
+    ],
+)
+def test_line_that_may_not_be_one_item_has_no_introduction(text: str):
+    assert introduction_of(text) is None
+
+
+def test_every_item_of_a_sheet_gets_back_the_introduction_it_was_joined_with():
+    lines = lines_without_help("AVOID THE FOLLOWING:\n• Driving\n• Swimming\n\nRest today.")
+    assert [introduction_of(line) for line in lines] == ["AVOID THE FOLLOWING:"] * 2 + [None]

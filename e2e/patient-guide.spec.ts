@@ -1,20 +1,23 @@
-import { APIRequestContext, expect, Page, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import gallbladderSheet from '../src/backend/tests/fixtures/gallbladder_sheet.json';
-import type { OpenGuide } from '../src/types/patientGuide';
 import { DEVICES, expectNoViolations } from './accessibility';
+import {
+  gallbladderGuide,
+  group,
+  guideWith,
+  lineWith,
+  openGuide,
+  pickSurgeryDate,
+  publish,
+  TODAY,
+} from './patient';
 import { DEMO_BANNER, joined, printedPages, timesIn, withoutSpaces } from './printout';
 
-// Both are added by src/backend/tests/offline_app.py.
-const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
+// Added by src/backend/tests/offline_app.py.
 const LINK_THAT_FAILS = '/h/api-failure';
-
-const API_URL = 'http://127.0.0.1:8000/api/patient-guides';
-/** The clinic's lines, then every line its source packet suggests. */
-const gallbladderGuide = { ...gallbladderSheet, packet: 'keyhole_gallbladder_removal' };
 
 const NOT_LOADED =
   'We can’t load your guide. Call the number on your printed copy. In an emergency, call 911.';
-const TODAY = new Date('2026-03-10T09:00:00');
 const TWO_DAYS_AGO = '2026-03-08';
 const THREE_DAYS_AGO = '2026-03-07';
 const ONE_WEEK_AGO = '2026-03-03';
@@ -38,32 +41,6 @@ const TOPICS = [
 ];
 const ACTION_LEVELS = ['call_911', 'call_clinic', 'normal', 'none'];
 
-interface Line {
-  topic: string;
-  text: string;
-  [field: string]: unknown;
-}
-
-type State = { approved?: boolean; withdrawn?: boolean };
-
-/** Publishes a guide and returns the path of its patient page. */
-async function publish(request: APIRequestContext, content: object = gallbladderGuide, state: State = {}) {
-  const response = await request.post(PUBLISH_URL, { data: content, params: { ...state } });
-  expect(response.ok()).toBe(true);
-  return (await response.json()) as string;
-}
-
-/** What the API says a published page has to show. */
-async function openGuide(request: APIRequestContext, path: string) {
-  const response = await request.get(path.replace('/h', API_URL));
-  expect(response.ok()).toBe(true);
-  return (await response.json()) as OpenGuide;
-}
-
-function guideWith(...lines: Line[]) {
-  return { ...gallbladderSheet, lines };
-}
-
 /** A line for every topic at every action level: far more than two pages. */
 function longGuide() {
   return guideWith(
@@ -75,18 +52,6 @@ function longGuide() {
       }))
     )
   );
-}
-
-function group(page: Page, title: string) {
-  return page.getByRole('heading', { name: title, exact: true }).locator('..');
-}
-
-function lineWith(page: Page, text: string | RegExp) {
-  return page.getByRole('listitem').filter({ hasText: text });
-}
-
-async function pickSurgeryDate(page: Page, date: string) {
-  await page.getByLabel('When was your surgery?').fill(date);
 }
 
 /** The type size of a text on paper, in points. */
@@ -119,13 +84,14 @@ test.describe('Today', () => {
     await expect(group(page, 'Usually normal')).toContainText('more tired than normal');
   });
 
-  test('puts Medicines after Avoid', async ({ page, request }) => {
+  test('shows its groups in one order', async ({ page, request }) => {
     await page.goto(await publish(request));
 
     await expect(page.locator('#today').getByRole('heading', { level: 3 })).toHaveText([
       'Do',
       'Avoid',
       'Medicines',
+      'Not yet',
       'Usually normal',
     ]);
   });
@@ -188,8 +154,9 @@ test.describe('Today', () => {
       [THREE_DAYS_AGO, 'You may shower'],
     ]) {
       await pickSurgeryDate(page, surgeryDate);
-      await expect(lineWith(page, /Keep the cuts dry|You may shower/)).toHaveCount(1);
-      await expect(lineWith(page, line)).toBeVisible();
+      const advice = group(page, 'Do').getByRole('listitem');
+      await expect(advice).toHaveCount(1);
+      await expect(advice).toContainText(line);
     }
   });
 
@@ -413,10 +380,10 @@ test.describe('Print', () => {
     expect(timesIn(printout, 'You may shower after 48 hours. (')).toBe(0);
   });
 
-  test('puts lines that start later after the first week', async ({ page, request }) => {
+  test('puts what starts after 1 week after the first week', async ({ page, request }) => {
     const content = guideWith(
-      { topic: 'activity', text: 'You may run.', first_day: 8 },
-      { topic: 'activity', text: 'You may walk.', first_day: 7 }
+      { topic: 'driving', text: 'You may run.', first_day: 7 },
+      { topic: 'activity', text: 'You may walk.', first_day: 6 }
     );
     await page.goto(await publish(request, content));
 

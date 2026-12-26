@@ -160,6 +160,15 @@ def test_line_for_every_patient_has_no_condition(client: TestClient, session: Se
     assert only_line(client, session)["condition"] is None
 
 
+@pytest.mark.parametrize(
+    "text, introduction", [("Do not: drive", "Do not:"), ("Walk every day.", None)]
+)
+def test_line_says_what_introduces_it(
+    client: TestClient, session: Session, text: str, introduction: str | None
+):
+    assert only_line(client, session, text=text)["introduction"] == introduction
+
+
 # Who made it
 
 
