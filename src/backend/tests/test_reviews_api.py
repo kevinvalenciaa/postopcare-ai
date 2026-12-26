@@ -393,6 +393,7 @@ PASS_OUT = "Call 911 if you pass out or can’t wake up fully."
 DRESSING = "Call us right away if the dressing falls off."
 QUESTIONS = "Call us with questions."
 LISTED_SIGN = "Warning signs: Yellow skin or eyes."
+SENDS_FOR_HELP = "Get help if you feel faint."
 
 
 @pytest.mark.parametrize(
@@ -406,6 +407,11 @@ LISTED_SIGN = "Warning signs: Yellow skin or eyes."
         ("Call us for a fever.", "none", "call_clinic"),
         (LISTED_SIGN, None, "call_clinic"),
         (LISTED_SIGN, "none", "call_clinic"),
+        (SENDS_FOR_HELP, None, "call_clinic"),
+        (SENDS_FOR_HELP, "none", "call_clinic"),
+        ("Come back to the hospital if your cut opens.", "normal", "call_clinic"),
+        ("Report any numbness.", "none", "call_clinic"),
+        ("Call us if you feel faint.", "none", "call_clinic"),
         (QUESTIONS, None, "call_clinic"),
         (QUESTIONS, "none", "none"),
         ("Rest.", None, "none"),
