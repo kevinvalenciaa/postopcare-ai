@@ -428,6 +428,31 @@ test.describe('A blank', () => {
   });
 });
 
+test.describe('A table that lost its columns', () => {
+  test.beforeEach(async ({ page }) => {
+    await openPasted(page, "DO DON'T\nRest often Lift a child\nUse a walker Climb ladders");
+    await openProblemAbout(page, /lost its columns/);
+  });
+
+  test('can’t be kept', async ({ page }) => {
+    await expect(openProblem(page).getByRole('button')).toHaveText(['Edit', 'Delete']);
+  });
+
+  test('is written out as what isn’t OK', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+    await openProblem(page).getByLabel(LINE_TEXT).fill('Do not lift a child.');
+    await openProblem(page).getByRole('button', { name: 'Save' }).click();
+    await expect(sheetLines(page).first()).toContainText('Do not lift a child.');
+    await expect(problems(page).filter({ hasText: /lost its columns/ })).toHaveCount(0);
+  });
+
+  test('goes away with its line', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Delete line 1' }).click();
+    await expect(sheetLines(page)).toHaveCount(0);
+    await expect(problems(page).filter({ hasText: /lost its columns/ })).toHaveCount(0);
+  });
+});
+
 test.describe('A phone number that isn’t one of the clinic’s two', () => {
   test.beforeEach(async ({ page }) => {
     await openOtherNumber(page);

@@ -12,14 +12,9 @@ from dataclasses import dataclass, replace
 from typing import Iterator, Optional
 
 from core.introductions import CROSSES
-from core.sheets.tables import (
-    Table,
-    read_table,
-    side_of_heading,
-    split_at_marks,
-    without_marks,
-)
+from core.sheets.tables import Table, read_table, split_at_marks
 from core.sheets.wording import is_heading, is_unfinished, opens_a_list
+from core.sides import side_of_heading, without_marks
 
 
 @dataclass(frozen=True)

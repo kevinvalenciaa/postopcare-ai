@@ -8,7 +8,6 @@ hand, but nobody notices a "don't" that turned into a "do".
 from __future__ import annotations
 
 import re
-from enum import StrEnum, auto
 from itertools import groupby
 from operator import itemgetter
 from typing import Iterable, Iterator, NamedTuple, Optional
@@ -22,13 +21,8 @@ from core.sheets.wording import (
     opens_a_list,
     sends_for_help,
 )
+from core.sides import Side, both_headings_in, side_of_heading, side_of_mark, without_marks
 from core.warning_headings import names_warnings
-from core.wording import straight_quotes
-
-
-class Side(StrEnum):
-    do = auto()
-    dont = auto()
 
 
 class Cell(NamedTuple):
@@ -42,66 +36,7 @@ class Table(NamedTuple):
     length: int  # in lines of the sheet
 
 
-_DO = (
-    r"(?:do'?s?|(?:ok(?:ay)?|allowed|permitted|safe|recommended)(?: to do)?"
-    r"|(?:(?:what|things|activities) )?you (?:may|can)(?: do)?"
-    r"|(?:what|things|activities) to do|(?:safe|allowed) activities)"
-)
-_DONT = (
-    r"(?:don'?t'?s?(?: do)?|dont's|do not(?: do)?|never|avoid"
-    r"|not (?:ok(?:ay)?|allowed|permitted|safe|recommended)(?: to do)?|not yet|off limits|forbidden"
-    r"|(?:(?:what|things|activities) )?you (?:may not|cannot|can not|can't|should not|shouldn't)"
-    r"(?: do)?|(?:what|things|activities) (?:to avoid|not to do))"
-)
-_MARK = rf"[{TICKS}{CROSSES}]"
-
-
-def _heading(words: str, words_with_a_mark: str, mark: str) -> str:
-    """ "DO", "✓ DO", "DO ✓", or only "✓". Forms use "Yes" and "No", so those need their mark."""
-    any_mark = f"[{TICKS}{mark}]"  # ticks can be bullets, but "✗ DO" is unclear
-    return (
-        rf"(?:(?:{any_mark}\s*)?{words}\s*:?(?:\s*{any_mark})?"
-        rf"|[{mark}]\s*{words_with_a_mark}\s*:?|{words_with_a_mark}\s*[{mark}]|[{mark}])"
-    )
-
-
-_DO_HEADING = _heading(_DO, "yes", TICKS)
-_DONT_HEADING = _heading(_DONT, "no", CROSSES)
-_HEADING_OF = {
-    Side.do: re.compile(_DO_HEADING, re.IGNORECASE),
-    Side.dont: re.compile(_DONT_HEADING, re.IGNORECASE),
-}
-_BETWEEN = r"(?:\s*[/|]\s*|\s+)"
-_BOTH_HEADINGS = [
-    re.compile(rf"({one}){_BETWEEN}({other})", re.IGNORECASE)
-    for one, other in ((_DO_HEADING, _DONT_HEADING), (_DONT_HEADING, _DO_HEADING))
-]
-
-
-def side_of_heading(text: str) -> Optional[Side]:
-    """ "✓ OK to do" and "Not allowed", by their words. A mark only counts where there are none."""
-    plain = _plain(straight_quotes(text))
-    return next((side for side, heading in _HEADING_OF.items() if heading.fullmatch(plain)), None)
-
-
-def side_of_mark(text: str) -> Optional[Side]:
-    """The side of an item by the tick or the cross in front of it."""
-    mark = text.strip()[:1]
-    if not mark or mark not in TICKS + CROSSES:
-        return None
-    return Side.do if mark in TICKS else Side.dont
-
-
-def has_a_cross(text: str) -> bool:
-    return any(mark in text for mark in CROSSES)
-
-
-def without_marks(heading: str) -> str:
-    """ "OK to do" from "✓ OK to do". A heading that is only a mark stays."""
-    return heading.strip(f" {TICKS}{CROSSES}") or heading.strip()
-
-
-_BEFORE_A_MARK = re.compile(rf"(?<=\S)\s*(?={_MARK})")
+_BEFORE_A_MARK = re.compile(rf"(?<=\S)\s*(?=[{TICKS}{CROSSES}])")
 
 
 def split_at_marks(row: str) -> list[str]:
@@ -137,8 +72,7 @@ class _Header(NamedTuple):
         return set(self.sides) == set(Side)
 
     def above(self, rows: Iterable[str]) -> str:
-        headings = ("\n" if self.is_stacked else " ").join(filter(None, map(_plain, self.cells)))
-        return "\n".join([headings, *map(_plain, filter(str.strip, rows))])
+        return "\n".join(map(_plain, filter(str.strip, [*self.cells, *rows])))
 
 
 def _tabbed_header(lines: list[str]) -> Optional[_Header]:
@@ -154,13 +88,8 @@ def _tabbed_header(lines: list[str]) -> Optional[_Header]:
 
 
 def _header_on_one_line(line: str) -> Optional[_Header]:
-    plain = _plain(line)
-    is_one_cell = "  " not in line.strip()
-    if is_one_cell and side_of_heading(plain):  # "DON'T DO"
-        return None
-    matches = (both.fullmatch(straight_quotes(plain)) for both in _BOTH_HEADINGS)
-    match = next(filter(None, matches), None)
-    return match and _Header(tuple(plain[slice(*match.span(n))] for n in (1, 2)), length=1)
+    headings = both_headings_in(line)
+    return headings and _Header(headings, length=1)
 
 
 def _stacked_header(lines: list[str]) -> Optional[_Header]:

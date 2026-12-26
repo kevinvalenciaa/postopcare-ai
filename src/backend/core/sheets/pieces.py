@@ -14,7 +14,7 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.sheets.blocks import Block, read_blocks
-from core.sheets.tables import Side, Table, has_a_cross, side_of_heading, side_of_mark
+from core.sheets.tables import Table
 from core.sheets.wording import (
     allows_a_list,
     ends_sentence,
@@ -39,6 +39,7 @@ from core.sheets.wording import (
     stands_alone,
     starts_a_new_rule,
 )
+from core.sides import Side, has_a_cross, side_of_heading, side_of_mark
 
 
 class Kind(StrEnum):

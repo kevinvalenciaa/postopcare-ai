@@ -102,16 +102,16 @@ def test_a_table_that_lost_its_columns_stays_whole_below_both_headings(sheet: st
 def test_a_row_without_its_tabs_stays_whole_below_both_headings():
     sheet = "DO\tDON'T\n• Walk\n• Shower\n• Eat\t• Drive\n• Swim\n• Kneel"
     assert lines_of(sheet) == [
-        "DO DON'T\n• Walk\n• Shower",
+        "DO\nDON'T\n• Walk\n• Shower",
         "Eat",
         "DON'T: Drive",
-        "DO DON'T\n• Swim\n• Kneel",
+        "DO\nDON'T\n• Swim\n• Kneel",
     ]
 
 
 def test_a_mark_that_contradicts_its_column_keeps_the_row_whole():
     sheet = "DO\tDON'T\n✗ Drive\tSwim\nWalk\tKneel"
-    assert lines_of(sheet) == ["DO DON'T\n✗ Drive Swim", "Walk", "DON'T: Kneel"]
+    assert lines_of(sheet) == ["DO\nDON'T\n✗ Drive Swim", "Walk", "DON'T: Kneel"]
 
 
 @pytest.mark.parametrize(
@@ -125,7 +125,7 @@ def test_a_mark_that_contradicts_its_column_keeps_the_row_whole():
 )
 def test_a_cell_broken_in_two_keeps_its_rows_whole(row: str, rest: str):
     assert lines_of(f"DO\tDON'T\n{row}\n{rest}\nShower\tSwim") == [
-        "DO DON'T\n" + row.replace("\t", " ") + f"\n{rest}",
+        "DO\nDON'T\n" + row.replace("\t", " ") + f"\n{rest}",
         "DO: Shower",
         "DON'T: Swim",
     ]
@@ -134,7 +134,7 @@ def test_a_cell_broken_in_two_keeps_its_rows_whole(row: str, rest: str):
 def test_a_cell_broken_before_its_tab_keeps_its_rows_whole():
     sheet = "DO\tDON'T\nTake aspirin for\n14 days\tDrive\nShower\tSwim"
     assert lines_of(sheet) == [
-        "DO DON'T\nTake aspirin for\n14 days Drive",
+        "DO\nDON'T\nTake aspirin for\n14 days Drive",
         "DO: Shower",
         "DON'T: Swim",
     ]
@@ -142,7 +142,7 @@ def test_a_cell_broken_before_its_tab_keeps_its_rows_whole():
 
 def test_a_paragraph_right_below_a_table_leaves_its_last_row_alone():
     sheet = "DO\tDON'T\nWalk\tDrive\nCall us with questions."
-    assert lines_of(sheet) == ["Walk", "DON'T: Drive", "DO DON'T\nCall us with questions."]
+    assert lines_of(sheet) == ["Walk", "DON'T: Drive", "DO\nDON'T\nCall us with questions."]
 
 
 def test_a_wrapped_item_with_a_mark_stays_one_item():
