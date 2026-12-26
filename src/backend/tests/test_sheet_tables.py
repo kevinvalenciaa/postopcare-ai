@@ -201,8 +201,9 @@ def test_a_ticked_item_is_not_banned_with_the_crossed_out_ones():
     assert lines_of("Do not:\n✗ Drive\n✓ Walk") == ["Do not: ✗ Drive", "Walk"]
 
 
-def test_ticks_can_be_the_bullets_of_a_list_of_donts():
-    assert lines_of("Do not:\n✓ drive\n✓ swim") == ["Do not: drive", "Do not: swim"]
+@pytest.mark.parametrize("ban", ["Do not:", "✗"])
+def test_ticks_can_be_the_bullets_of_a_list_of_donts(ban: str):
+    assert lines_of(f"{ban}\n✓ Drive\n✓ Swim") == [f"{ban} Drive", f"{ban} Swim"]
 
 
 def test_two_marked_items_on_one_line_are_two_lines():

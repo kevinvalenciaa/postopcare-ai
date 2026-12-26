@@ -366,11 +366,12 @@ def _is_marked_otherwise(scope: _Scope, block: Block) -> bool:
     """Whether "✗ Drive" comes below "OK to do", or "✓ Walk" in a list of crossed-out items."""
     if has_a_cross(block.text):
         return _is_for_what_to_do(scope.piece)
-    if side_of_mark(block.mark) is Side.do and scope.opens and is_a_ban(scope.piece.text):
-        # Ticks alone can also be the bullets of "Do not:".
-        words_before = [scope.piece.text, *(follower.text for follower in scope.followers)]
-        return any(map(has_a_cross, words_before))
-    return False
+    is_ticked_under_a_ban = side_of_mark(block.mark) is Side.do and is_a_ban(scope.piece.text)
+    if not (is_ticked_under_a_ban and scope.opens and scope.followers):
+        return False
+    ticks_are_bullets = side_of_mark(scope.followers[0].mark) is Side.do
+    words_before = [scope.piece.text, *(follower.text for follower in scope.followers)]
+    return any(map(has_a_cross, words_before)) and not ticks_are_bullets
 
 
 def _is_for_what_to_do(heading: Piece) -> bool:
