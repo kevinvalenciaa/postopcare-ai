@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import Any, Optional
 
 import pytest
@@ -88,7 +89,7 @@ class ReviewScreen:
     def keep(self, kind: Kind) -> Response:
         return self.send("POST", "/problems/keep", {"key": self.problem(kind)["key"]})
 
-    def approve(self, **choices: bool) -> Response:
+    def approve(self, **choices: Any) -> Response:
         return self.send("POST", "/approval", choices)
 
 
@@ -620,6 +621,23 @@ def test_outdated_page_cannot_approve(settled: ReviewScreen, client: TestClient)
     assert refused.status_code == 412
     assert refused.json()["review"] == other_tab.shown
     assert stored_version(settled).state is VersionState.draft
+
+
+EVENING_IN_NEW_YORK = datetime(2026, 12, 26, 1, 30)  # UTC
+
+
+def test_signing_date_is_the_reviewers_own(
+    settled: ReviewScreen, client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr("db.guides.utc_now", lambda: EVENING_IN_NEW_YORK)
+    settled.settle("POST", "/approval", {"utcOffsetMinutes": -300})
+    assert settled.shown["signedOn"] == "2026-12-25"
+    assert patient_guide(client, settled)["signedOn"] == "2026-12-25"
+
+
+@pytest.mark.parametrize("minutes", [-721, 841])
+def test_offset_of_no_time_zone_is_refused(settled: ReviewScreen, minutes: int):
+    assert settled.approve(utcOffsetMinutes=minutes).status_code == 422
 
 
 NEW_PHONES = {"daytimePhone": "402-555-0136", "afterHoursPhone": "402-555-0137"}

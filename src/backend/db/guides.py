@@ -10,7 +10,7 @@ sqlalchemy.exc.IntegrityError; the rules are in db/migrations/versions/0002_guid
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy import func, inspect, select, text
@@ -84,9 +84,16 @@ def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
     return draft
 
 
-def publish_demo(session: Session, version: GuideVersion) -> None:
-    """Freeze a draft and give it a patient link, marked as not reviewed by a clinician."""
-    _publish(session, version, VersionState.demo, signed_by_name=DEMO_REVIEWER)
+def publish_demo(
+    session: Session, version: GuideVersion, utc_offset: timedelta = timedelta()
+) -> None:
+    """Freeze a draft and give it a patient link, marked as not reviewed by a clinician.
+
+    The offset is the reviewer's, so that the date is the one on their own calendar.
+    """
+    _publish(
+        session, version, VersionState.demo, signed_by_name=DEMO_REVIEWER, utc_offset=utc_offset
+    )
 
 
 def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
@@ -188,6 +195,7 @@ def _publish(
     signed_by_name: str,
     signed_by_role: Optional[str] = None,
     approver_id: Optional[int] = None,
+    utc_offset: timedelta = timedelta(),
 ) -> None:
     for statement in version.statements:
         require_allowed_wording(statement)
@@ -199,6 +207,7 @@ def _publish(
     version.signed_by_name = signed_by_name
     version.signed_by_role = signed_by_role
     version.signed_at = utc_now()
+    version.signed_on = (version.signed_at + utc_offset).date()
     session.flush()
 
 

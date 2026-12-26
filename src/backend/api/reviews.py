@@ -19,7 +19,7 @@ is refused if the guide has changed since, so nobody changes or approves what th
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Iterable, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -88,6 +88,8 @@ class KeyIn(_In):
 
 class ApprovalIn(_In):
     close_older_links: bool = False
+    # Where the reviewer is, such as -300 in New York. It decides the day they signed on.
+    utc_offset_minutes: Annotated[int, Field(ge=-12 * 60, le=14 * 60)] = 0
 
 
 class RefusalOut(CamelModel):
@@ -244,7 +246,7 @@ def approve(approval: ApprovalIn, review: ReviewOnScreen, session: DatabaseSessi
     draft.decisions = list(review.decisions)  # the others settle nothing any more
     if approval.close_older_links and newest_open_version(draft.guide):
         withdraw_guide(session, draft.guide, withdrawn_by=DEMO_REVIEWER)
-    publish_demo(session, draft)
+    publish_demo(session, draft, timedelta(minutes=approval.utc_offset_minutes))
     return _saved(session, draft)
 
 

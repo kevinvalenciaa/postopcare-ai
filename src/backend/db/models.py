@@ -257,6 +257,7 @@ class GuideVersion(Base):
     signed_by_name: Mapped[Optional[str]] = mapped_column(String(200))
     signed_by_role: Mapped[Optional[str]] = mapped_column(String(200))
     signed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    signed_on: Mapped[Optional[date]] = mapped_column(Date)  # the day where the reviewer was
 
     withdrawn_by: Mapped[Optional[str]] = mapped_column(String(200))
     withdrawn_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
@@ -276,6 +277,11 @@ class GuideVersion(Base):
     decisions: Mapped[list["ReviewDecision"]] = relationship(
         back_populates="version", cascade="all, delete-orphan", order_by="ReviewDecision.id"
     )
+
+    @property
+    def signing_date(self) -> date:
+        """The UTC day for a version signed before signed_on was kept."""
+        return self.signed_on or self.signed_at.date()
 
 
 class Source(Base):

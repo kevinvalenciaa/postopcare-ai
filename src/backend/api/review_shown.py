@@ -170,7 +170,7 @@ def version_shown(version: GuideVersion, today: date) -> VersionShown:
     return PublishedOut(
         **_shared_fields(version, version.decisions),
         signed_by_name=version.signed_by_name,
-        signed_on=version.signed_at.date(),
+        signed_on=version.signing_date,
         patient_path=f"/h/{version.patient_slug}",
     )
 
