@@ -13,6 +13,7 @@ from core.blanks import blanks
 from core.checks import changed_numbers
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
+from core.checks.labels import without_labels
 from core.checks.number_boxes import boxes_for_a_fever, boxes_for_gaps
 from core.checks.subjects import Subject, mentions, subjects_in
 from core.quantities import Measure, vague_lengths
@@ -162,7 +163,7 @@ def _subjects_with_an_end(lines: list[Line]) -> frozenset[Subject]:
         for line in lines
         for sentence in line.sentences
         if line.level is ActionLevel.none and _has_an_end(line)
-        for subject in subjects_in(sentence) & _PAUSED
+        for subject in subjects_in(without_labels(sentence, _PAUSED)) & _PAUSED
     )
 
 

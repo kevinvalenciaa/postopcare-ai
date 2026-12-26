@@ -9,6 +9,7 @@ from typing import Iterator, Optional
 
 from core.checks.findings import Amount, FillIn, Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
+from core.checks.labels import without_labels
 from core.checks.number_boxes import Place, boxes_for_one_answer
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
 from core.quantities import Measure, Quantity, quantities
@@ -38,6 +39,8 @@ _COMPARED = {
     Subject.kneeling: "kneeling",
     Subject.visit: "the follow-up visit",
 }
+# "Stitches: see us in 2 weeks to have them out" is still about the stitches.
+_NAMED_AFTER_A_LABEL = _COMPARED.keys() - {Subject.visit}
 _BOX_FOR = {
     Measure.time: Amount.time,
     Measure.weight: Amount.pounds,
@@ -173,11 +176,12 @@ def _clauses_clash(one: _Limit, other: _Limit) -> bool:
 def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
     if line.level is not ActionLevel.none:
         return
-    for sentence in line.sentences:
-        if not _is_about(subject, sentence):
+    for sentence, next_sentence in zip(line.sentences, [*line.sentences[1:], ""]):
+        unlabelled = without_labels(sentence, _NAMED_AFTER_A_LABEL, next_sentence)
+        if not _is_about(subject, unlabelled):
             continue
         limits = []
-        for clause, part in _parts_with_one_time(sentence):
+        for clause, part in _parts_with_one_time(unlabelled):
             if not _is_about(subject, part if _is_about_several(clause) else clause):
                 continue
             amounts = quantities(part)
@@ -185,7 +189,7 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
             time = times[0] if times else _no_wait(part)
             weight = next((q for q in amounts if q.measure is Measure.weight), None)
             if time or weight:
-                start = _start_of([line.text, sentence, clause, part])
+                start = line.text.index(sentence) + _start_of([unlabelled, clause, part])
                 limits.append(_Limit(line, sentence, clause, start, time, weight))
         # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
         covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)

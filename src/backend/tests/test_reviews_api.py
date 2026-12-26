@@ -208,6 +208,46 @@ def test_blank_is_settled_by_deleting_the_line(client: TestClient):
     assert Kind.blank not in screen.kinds()
 
 
+OTHER_NUMBER = {"topic": "other", "text": "Call our office at 555-0142."}
+
+
+def test_other_number_is_settled_by_editing_the_line(client: TestClient):
+    screen = open_draft(client, OTHER_NUMBER)
+    assert Kind.other_number in screen.kinds()
+    screen.reword(OTHER_NUMBER["text"], "Call our office at 555-0100.")
+    assert Kind.other_number not in screen.kinds()
+
+
+def test_other_number_is_settled_by_changing_the_clinics_numbers(client: TestClient):
+    screen = open_draft(client, OTHER_NUMBER)
+    phones = {"daytimePhone": "(402) 555-0142", "afterHoursPhone": "555-0199"}
+    screen.settle("PUT", "/phones", phones)
+    assert Kind.other_number not in screen.kinds()
+
+
+def test_other_number_can_be_kept(client: TestClient):
+    screen = open_draft(client, OTHER_NUMBER)
+    assert screen.problem(Kind.other_number)["keepAs"] == Choice.as_it_is
+    screen.keep(Kind.other_number)
+    screen.reword(OTHER_NUMBER["text"], "Call our nurse line at 555-0142.")
+    assert Kind.other_number not in screen.kinds()
+
+
+def test_keeping_a_number_does_not_keep_one_with_another_area_code(client: TestClient):
+    screen = open_draft(client, {"topic": "other", "text": "Call our office at (402) 555-0142."})
+    screen.keep(Kind.other_number)
+    screen.reword("Call our office at (402) 555-0142.", "Call our office at (712) 555-0142.")
+    assert Kind.other_number in screen.kinds()
+
+
+def test_changing_the_clinics_numbers_raises_the_ones_left_in_lines(client: TestClient):
+    screen = open_draft(client, {"topic": "other", "text": "Call our office at 555-0100."})
+    assert Kind.other_number not in screen.kinds()
+    phones = {"daytimePhone": "555-0142", "afterHoursPhone": "555-0199"}
+    screen.settle("PUT", "/phones", phones)
+    assert Kind.other_number in screen.kinds()
+
+
 @pytest.mark.parametrize(
     ("kind", "choice"),
     [
