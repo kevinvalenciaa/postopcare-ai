@@ -6,7 +6,7 @@ import re
 from enum import StrEnum, auto
 from typing import Optional
 
-from core.introductions import CROSSES, TICKS
+from core.introductions import CROSSES, TICKS, introduces_donts
 from core.wording import straight_quotes
 
 
@@ -44,6 +44,10 @@ _HEADING_OF = {
     Side.do: re.compile(_DO_HEADING, re.IGNORECASE),
     Side.dont: re.compile(_DONT_HEADING, re.IGNORECASE),
 }
+_ALLOWS_ITEMS = re.compile(
+    r"\b(?:you (?:may|can|should|must)|(?<!not )(?:ok(?:ay)?|safe|allowed) to)(?: do)?\s*:$",
+    re.IGNORECASE,
+)
 _BETWEEN = r"(?:\s*[/|]\s*|\s+)"
 _BOTH_HEADINGS = [
     re.compile(rf"({one}){_BETWEEN}({other})", re.IGNORECASE)
@@ -66,6 +70,14 @@ def side_of_heading(text: str) -> Optional[Side]:
     """ "✓ OK to do" and "Not allowed", by their words. A mark only counts where there are none."""
     plain = " ".join(straight_quotes(text).split())
     return next((side for side, heading in _HEADING_OF.items() if heading.fullmatch(plain)), None)
+
+
+def side_of_items_below(heading: str) -> Optional[Side]:
+    """Do or don't, if the heading says so itself: "First 2 weeks: Do not:", "Today you may:"."""
+    nearest = straight_quotes(heading).rpartition(": ")[2]
+    if introduces_donts(nearest):
+        return Side.dont
+    return side_of_heading(nearest) or (Side.do if _ALLOWS_ITEMS.search(nearest) else None)
 
 
 def side_of_mark(text: str) -> Optional[Side]:

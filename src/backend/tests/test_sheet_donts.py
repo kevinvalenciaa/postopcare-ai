@@ -5,12 +5,13 @@ from __future__ import annotations
 import pytest
 
 from core.avoid_rule import is_avoid_line
+from core.introductions import has_a_null_sign
 from tests.test_sheet_introductions import lines_from
 from tests.test_sheet_tables import lines_of
 
 WORD_TICKS = ["ü", "þ", "\uf0fc", "\uf0fe"]
 WORD_CROSSES = ["û", "ý", "\uf0fb", "\uf0fd"]
-WORD_BULLETS = ["o", "§", "Ø", "·", "\uf0b7", "\uf0a7", "\uf0d8"]
+WORD_BULLETS = ["o", "§", "·", "\uf0b7", "\uf0a7", "\uf0d8"]
 in_both_spacings = pytest.mark.parametrize("space", [" ", "\t"], ids=["space", "tab"])
 
 
@@ -81,6 +82,11 @@ def test_a_row_after_an_empty_line_that_lost_its_tab_does_not_end_the_table():
     ]
 
 
+def test_a_last_row_after_an_empty_line_that_lost_its_tab_belongs_to_the_table():
+    sheet = "DO\tDON'T\nWalk\tDrive\n\nUse a walker Climb ladders"
+    assert lines_of(sheet) == ["DO\nDON'T\nWalk Drive\nUse a walker Climb ladders"]
+
+
 def test_a_phone_number_after_a_table_is_not_one_of_its_rows():
     sheet = "DO\tDON'T\nWalk\tDrive\n\nDaytime phone:\t555-0100"
     assert lines_of(sheet)[-1] == "Daytime phone: 555-0100"
@@ -137,3 +143,80 @@ def test_marks_from_word_show_the_columns_of_a_table(space: str):
 @pytest.mark.parametrize("text", ["Señor Müller may drive.", "Ask for form 12 § 3.", "ünder 5 lb"])
 def test_the_same_letters_inside_a_text_are_no_marks(text: str):
     assert lines_of(text) == [text]
+
+
+# "Ø", which is Word's arrow bullet or a clinician's "no"
+
+
+def test_an_arrow_from_word_is_a_bullet_under_any_heading():
+    assert lines_of("Activity:\nØ\tWalk\nØ\tRest") == ["Walk", "Activity: Rest"]
+
+
+@in_both_spacings
+@pytest.mark.parametrize("heading", ["You may:", "OK to do", "After 2 weeks, you may:"])
+def test_an_arrow_is_a_bullet_below_what_is_allowed(heading: str, space: str):
+    lines = lines_of(f"{heading}\nØ{space}Walk\nØ{space}Shower")
+    assert len(lines) == 2 and not any(map(has_a_null_sign, lines))
+
+
+@pytest.mark.parametrize("after", ["Call us with questions.", "Wound care\nKeep it dry."])
+def test_what_comes_after_a_list_of_arrows_does_not_change_them(after: str):
+    lines = lines_of(f"You may:\nØ Walk.\nØ Shower.\n\n{after}")
+    assert not any(map(has_a_null_sign, lines))
+
+
+@in_both_spacings
+@pytest.mark.parametrize("heading", ["Do not:", "Avoid", "Things to avoid:", "Ø Do not:"])
+def test_an_arrow_is_a_bullet_below_a_ban(heading: str, space: str):
+    lines = lines_of(f"{heading}\nØ{space}Drive\nØ{space}Swim")
+    assert all(map(is_avoid_line, lines)) and not any(map(has_a_null_sign, lines))
+
+
+def test_arrows_are_bullets_in_the_columns_of_a_table():
+    sheet = "DO\tDON'T\nØ Walk\tØ Drive\nØ Shower\tØ Swim"
+    assert lines_of(sheet) == ["Walk", "DON'T: Drive", "DO: Shower", "DON'T: Swim"]
+
+
+@pytest.mark.parametrize("sign", ["Ø ", "ø ", "∅ ", "∅"])
+@pytest.mark.parametrize("heading", ["Activity:", "Restrictions:", "First 2 weeks:", "Call us if:"])
+def test_a_no_stays_in_the_line_below_any_other_heading(heading: str, sign: str):
+    lines = lines_of(f"{heading}\n{sign}driving\n{sign}lifting")
+    assert len(lines) == 2 and all(map(has_a_null_sign, lines))
+
+
+@pytest.mark.parametrize(
+    "sheet",
+    [
+        "Shower daily, Ø driving",
+        "Driving Ø",
+        "Driving\tØ",
+        "Ø\nDriving",
+        "Activity:\nØdriving",
+        "✓\tWalk\nØ\tDrive",
+        "DO\tDON'T\nWalk\tDrive\nØ Lift\tRun",
+    ],
+)
+def test_a_no_stays_in_the_line_wherever_it_is(sheet: str):
+    assert any(map(has_a_null_sign, lines_of(sheet)))
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        "✓ Walk\nØ Drive",
+        "Ø Drive\nWalk daily",
+        "Ø Drive\n\n✓ Walk",
+        "Ø Drive\n\nWalk daily",
+    ],
+)
+def test_a_no_in_front_of_some_of_what_is_allowed_stays(items: str):
+    assert any(map(has_a_null_sign, lines_of(f"You may:\n{items}")))
+
+
+@pytest.mark.parametrize("sheet", ["Ø Allowed\n- Drive\n- Swim", "Allowed Ø:\n- Drive\n- Swim"])
+def test_a_no_in_a_heading_stays_with_its_items(sheet: str):
+    assert all(map(has_a_null_sign, lines_of(sheet)))
+
+
+def test_items_with_a_no_are_not_parts_of_the_item_above():
+    assert lines_of("• Walk\nØ Drive\n• Shower") == ["Walk", "Ø Drive", "Shower"]

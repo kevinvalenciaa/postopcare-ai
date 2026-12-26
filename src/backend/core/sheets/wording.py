@@ -13,7 +13,13 @@ from typing import Optional
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
-from core.introductions import CROSSES, TICKS, read_through_introduction
+from core.introductions import (
+    CROSSES,
+    NULL_SIGNS,
+    TICKS,
+    read_through_introduction,
+    without_null_sign,
+)
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
@@ -156,8 +162,9 @@ def refers_to_a_list(text: str) -> bool:
 def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
     text = straight_quotes(_last_sentence(text))
-    if _points_ahead(text) or text.endswith("?") or is_only_a_cross(text):
+    if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text):
         return True
+    text = without_null_sign(text)
     if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
         return False
     if names_warnings(text):  # before the titles: "Danger signs after surgery" isn't one
@@ -172,6 +179,10 @@ def opens_a_list(text: str) -> bool:
 def is_only_a_cross(text: str) -> bool:
     """A "✗" on its own is the heading of what comes below it, as "Do not:" is."""
     return len(text) == 1 and text in CROSSES
+
+
+def is_only_a_sign(text: str) -> bool:
+    return is_only_a_cross(text) or text in list(NULL_SIGNS)
 
 
 def only_gives_a_time(text: str) -> bool:
@@ -427,7 +438,7 @@ def stands_alone(heading: str) -> bool:
 
 def joined(introduction: str, text: str) -> str:
     """The checks and the patient page look for a colon after an introduction."""
-    has_a_mark = introduction[-1] in f":;,–—-.?!{TICKS}{CROSSES}"
+    has_a_mark = introduction[-1] in f":;,–—-.?!{TICKS}{CROSSES}{NULL_SIGNS}"
     return f"{introduction}{'' if has_a_mark else ':'} {text}"
 
 

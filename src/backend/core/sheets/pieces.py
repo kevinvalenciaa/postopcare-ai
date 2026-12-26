@@ -13,6 +13,8 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
+from core.introductions import has_a_null_sign, starts_with_a_null_sign
+from core.sheets.arrows import without_arrows
 from core.sheets.blocks import Block, read_blocks
 from core.sheets.tables import Table
 from core.sheets.wording import (
@@ -76,7 +78,7 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    blocks = _with_page_headers_marked(read_blocks(text))
+    blocks = _with_page_headers_marked(without_arrows(read_blocks(text)))
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
         if _is_page_furniture(block, first=blocks[0]):
@@ -103,7 +105,7 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
         replace(piece, kind=Kind.text)
         if piece.kind is Kind.introduction
         and piece.number not in introducing
-        and (stands_alone(piece.text) or _is_an_answer(piece))
+        and (stands_alone(piece.text) or _is_an_answer(piece) or has_a_null_sign(piece.text))
         else piece
         for piece in pieces
     ]
@@ -318,7 +320,7 @@ class _Reader:
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
-        if block.is_item:
+        if block.is_item or has_a_null_sign(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True
@@ -401,7 +403,8 @@ def _is_nested(block: Block, parent: Block) -> bool:
     sides = side_of_mark(parent.mark), side_of_mark(block.mark)
     if sides == (Side.do, Side.dont):
         return False
-    is_marked_like_it = block.is_marked_like(parent) or None not in sides
+    has_a_no = any(starts_with_a_null_sign(item.text) for item in (parent, block))
+    is_marked_like_it = block.is_marked_like(parent) or None not in sides or has_a_no
     return block.indent > parent.indent + 1 or not is_marked_like_it
 
 

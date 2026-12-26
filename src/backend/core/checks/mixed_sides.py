@@ -12,7 +12,7 @@ from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
 from core.dont_lists import read_dont_list
-from core.introductions import WORD_CROSSES, crosses_out_something
+from core.introductions import WORD_CROSSES, crosses_out_something, has_a_null_sign
 from core.sides import has_both_marks, is_below_both_headings
 from db.models import ActionLevel
 
@@ -23,6 +23,7 @@ _LOST_ITS_COLUMNS = (
 _BOTH_MARKS = (
     "This line has both a ✓ and a ✗. Write out what is OK and what isn’t in lines of their own."
 )
+_NULL_SIGN = "“Ø” can mean “no”. Write out what is OK and what isn’t."
 _NO_CLEAR_END = (
     "It isn’t clear where this list of don’ts ends. Write out what is OK and what isn’t "
     "in lines of their own."
@@ -58,6 +59,8 @@ def _what_is_mixed(line: Line) -> Optional[str]:
         return _LOST_ITS_COLUMNS
     if has_both_marks(line.text):
         return _BOTH_MARKS
+    if has_a_null_sign(line.text):
+        return _NULL_SIGN
     if is_avoid_line(line.text):
         return None
     if read_dont_list(line.text):

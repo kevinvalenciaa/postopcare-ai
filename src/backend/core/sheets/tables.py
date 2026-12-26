@@ -36,6 +36,7 @@ class Table(NamedTuple):
     length: int  # in lines of the sheet
 
 
+_CAPITAL_INSIDE = re.compile(r"[a-z] (?=[A-Z][a-z])")  # "Use a walker Climb ladders"
 _BEFORE_A_MARK = re.compile(rf"(?<=\S)\s*(?=[{TICKS}{CROSSES}])")
 
 
@@ -124,7 +125,8 @@ def _goes_on(rows: list[str], paragraph: list[str]) -> bool:
     tabbed = next((row for row in paragraph if "\t" in row), None)
     if tabbed and tabbed.partition("\t")[0].rstrip().endswith(":"):  # "Daytime phone:<tab>555-0100"
         return False
-    comparable = [row for row in rows if tabbed or "\t" not in row]
+    may_have_lost_its_tab = tabbed or _CAPITAL_INSIDE.search(first)
+    comparable = [row for row in rows if may_have_lost_its_tab or "\t" not in row]
     return first == tabbed or any(_is_one_more_like(row, first) for row in comparable)
 
 

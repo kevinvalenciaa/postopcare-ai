@@ -324,6 +324,14 @@ def test_cross_from_word_that_was_not_read_is_a_problem(text: str):
     assert problem.message.startswith("Word draws a mark in this line as a ✗")
 
 
+@pytest.mark.parametrize(
+    "text", ["Ø smoking", "Walk daily, Ø smoking", "Smoking ø", "∅ smoking", "Øsmoking"]
+)
+def test_sign_that_can_mean_no_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message == "“Ø” can mean “no”. Write out what is OK and what isn’t."
+
+
 def test_crosses_can_mark_the_signs_of_an_emergency():
     signs = line(
         "Call 911 if you have:\n✗ Chest pain\n✗ Trouble breathing", action_level="call_911"
@@ -348,6 +356,7 @@ def test_crosses_can_mark_the_signs_of_an_emergency():
         "You can walk, but do not lift a child.",
         "You can avoid a clot by walking.",
         "Do's and don'ts: walk, but do not lift a child.",
+        "Ask for Dr. Østergaard or Dr. Bjørn Ødegaard.",
     ],
 )
 def test_line_that_says_which_side_it_is_on_is_not_mixed(text: str):

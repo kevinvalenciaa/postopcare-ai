@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 from typing import NamedTuple, Optional
 
-from core.introductions import CROSSES, STEP, TICKS, introduces_donts, speaks_for_itself
-from core.sides import Side, side_of_heading
+from core.introductions import CROSSES, STEP, TICKS, speaks_for_itself
+from core.sides import Side, side_of_heading, side_of_items_below
 from core.wording import straight_quotes
 
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
@@ -65,8 +65,7 @@ def _list_in_a_row(row: str) -> Optional[DontList]:
 
 
 def _is_a_heading(text: str) -> bool:
-    nearest = text.rpartition(": ")[2]  # "First 2 weeks: Do not:"
-    return side_of_heading(nearest) is Side.dont or introduces_donts(nearest)
+    return side_of_items_below(text) is Side.dont
 
 
 def _reads_like_a_rule(item: str) -> bool:

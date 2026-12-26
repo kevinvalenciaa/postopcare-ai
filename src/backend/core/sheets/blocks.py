@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Iterator, Optional
 
-from core.introductions import CROSSES, WORD_CROSSES, WORD_TICKS
+from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
 from core.sheets.tables import Table, read_table, split_at_marks
 from core.sheets.wording import is_heading, is_unfinished, opens_a_list, says_what_to_do
 from core.sides import side_of_heading, side_of_mark, without_marks
@@ -45,14 +45,19 @@ _WORD_MARK = re.compile(
 )
 _BULLET = r"[•●○◦▪■▸►▶➢➤·∙⁃*✓✔✅\uf0a7\uf0b7\uf0d8]"
 _MARK = re.compile(
-    rf"(?P<mark>{_BULLET}+|(?:[-–—+o§Ø]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
+    rf"(?P<mark>{_BULLET}+|(?:[-–—+o§]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
 )
 _TAB_BEHIND_A_MARK = re.compile(
     rf"(?P<mark>(?:^|\t)[ ]*(?:{_BULLET}|[-–—+o§Ø{CROSSES}]|\d{{1,2}}[.)]))\t(?=\w)", re.MULTILINE
 )
+# Word's arrow "➢" is pasted as "Ø" and a tab. A "no" has a space behind it, unless the sheet
+# has a column of signs: "✓", a tab and "Walk" above "Ø", a tab and "Drive".
+_ROW_WITH_AN_ARROW = re.compile(r"^[ \t]*Ø[ ]*\t[ ]*(?=\S).*", re.MULTILINE)
+_ARROW = re.compile(r"(?P<start>^[ \t]*|\t[ ]*)Ø[ ]*\t[ ]*(?=\S)")
+_COLUMN_OF_SIGNS = re.compile(rf"^[ \t]*[{TICKS}{CROSSES}][ ]*\t", re.MULTILINE)
 _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
-# A box or a cross says something, so it stays in the text: "☐ No lifting", "✗ Driving".
-_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒{CROSSES}]|\[[ xX]?\])\s*(?=\S)")
+# These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
+_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)")
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
 
@@ -119,14 +124,25 @@ def _table_block(table: Table, follows_gap: bool) -> Block:
         cell if cell.column is None else cell._replace(text=_row(cell.text, False).text)
         for cell in table.cells
     )
-    words = "\n".join([*table.headings, *(cell.text for cell in cells)])
-    return Block(words, follows_gap=follows_gap, table=table._replace(cells=cells))
+    return block_of(table._replace(cells=cells), follows_gap)
+
+
+def block_of(table: Table, follows_gap: bool) -> Block:
+    words = "\n".join([*table.headings, *(cell.text for cell in table.cells)])
+    return Block(words, follows_gap=follows_gap, table=table)
 
 
 def _clean(text: str) -> str:
     text = re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
-    text = _WORD_MARK.sub(_plain_mark, text.translate(_NOT_SHOWN).replace("\u00a0", " "))
+    text = text.translate(_NOT_SHOWN).replace("\u00a0", " ")
+    if not _COLUMN_OF_SIGNS.search(text):
+        text = _ROW_WITH_AN_ARROW.sub(_with_plain_arrows, text)
+    text = _WORD_MARK.sub(_plain_mark, text)
     return _TAB_BEHIND_A_MARK.sub(r"\g<mark> ", text)
+
+
+def _with_plain_arrows(row: re.Match[str]) -> str:
+    return _ARROW.sub(r"\g<start>➢ ", row[0])
 
 
 def _plain_mark(word_mark: re.Match[str]) -> str:

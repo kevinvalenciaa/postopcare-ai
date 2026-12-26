@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from core.headings import TIME_WORDS, read_without_heading
+from core.headings import ACTIVITIES, TIME_WORDS, read_without_heading
 
 # What a patient is asked to do, unless "you", "to" or "the" comes first: "while you rest".
 STEP = (
@@ -86,6 +86,10 @@ TICKS = "✓✔✅☑"
 # Word draws these letters as ticks and crosses, and a pasted sheet has only the letters.
 WORD_TICKS = "üþ\uf0fc\uf0fe"
 WORD_CROSSES = "ûý\uf0fb\uf0fd"
+# Many clinicians write "no" with one: "Ø driving", or "Ødriving". "Østergaard" is a name.
+NULL_SIGNS = "Øø∅"
+_NULL_SIGN = re.compile(rf"∅|(?<!\w)[Øø](?:(?!\w)|(?={ACTIVITIES}\b))", re.IGNORECASE)
+_NULL_SIGN_IN_FRONT = re.compile(r"^(?:∅\s*|[Øø](?:\s+|$))")
 _ANY_MARK = rf"[{TICKS}{CROSSES}]\ufe0f?"
 # "Drive. ✗" is one sentence: the mark says something about the words before it.
 NOT_A_LAST_MARK = rf"(?!{_ANY_MARK}\s*$)"
@@ -142,6 +146,19 @@ def speaks_for_itself(item: str) -> bool:
 def crosses_out_something(sentence: str) -> bool:
     """Whether it has a "✗" that isn't only a warning, as in "⛔ Call us first"."""
     return any(mark in _CROSS_ONLY.sub("", sentence) for mark in CROSSES)
+
+
+def has_a_null_sign(text: str) -> bool:
+    return _NULL_SIGN.search(text) is not None
+
+
+def starts_with_a_null_sign(text: str) -> bool:
+    return _NULL_SIGN_IN_FRONT.match(text) is not None
+
+
+def without_null_sign(item: str) -> str:
+    """ "driving" from "Ø driving"."""
+    return _NULL_SIGN_IN_FRONT.sub("", item)
 
 
 def without_listed_signs(sentence: str) -> str:
