@@ -26,7 +26,7 @@ from core.checks.subjects import subjects_of_topic
 from core.licences import credit_for_quote, is_overdue_for_review
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
-from db.guides import newest_open_version
+from db.guides import newest_open_version, open_links_have_other_phones
 from db.models import (
     ActionLevel,
     Choice,
@@ -143,6 +143,7 @@ class DraftOut(_VersionOut):
     status: Literal["draft"] = "draft"
     revision: str = ""  # changes with anything else here. A change has to send it back.
     open_version: Optional[int]  # what patients see until this one is approved
+    open_links_have_other_phones: bool
     daytime_phone: str
     after_hours_phone: str
     lines: list[ReviewLineOut]
@@ -180,6 +181,7 @@ def draft_shown(review: Review, today: date) -> DraftOut:
     shown = DraftOut(
         **_shared_fields(draft, review.decisions),
         open_version=open_version.number if open_version else None,
+        open_links_have_other_phones=open_links_have_other_phones(draft),
         daytime_phone=draft.daytime_phone or "",
         after_hours_phone=draft.after_hours_phone or "",
         lines=[

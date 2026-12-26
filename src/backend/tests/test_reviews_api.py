@@ -622,6 +622,25 @@ def test_outdated_page_cannot_approve(settled: ReviewScreen, client: TestClient)
     assert stored_version(settled).state is VersionState.draft
 
 
+NEW_PHONES = {"daytimePhone": "402-555-0136", "afterHoursPhone": "402-555-0137"}
+
+
+def test_new_phone_numbers_are_told_apart_from_those_of_open_links(approved: ReviewScreen):
+    approved.settle("POST", "/draft")
+    assert approved.shown["openLinksHaveOtherPhones"] is False
+    approved.settle("PUT", "/phones", NEW_PHONES)
+    assert approved.shown["openLinksHaveOtherPhones"] is True
+
+
+def test_closed_link_gives_the_new_phone_numbers(approved: ReviewScreen, client: TestClient):
+    older = approved.shown["patientPath"].removeprefix("/h/")
+    approved.settle("POST", "/draft")
+    approved.settle("PUT", "/phones", NEW_PHONES)
+    approved.settle("POST", "/approval", {"closeOlderLinks": True})
+    closed = client.get(f"/api/patient-guides/{older}").json()
+    assert closed == {"status": "withdrawn", "isDemo": True, **NEW_PHONES}
+
+
 def test_change_without_a_revision_is_refused(sample: ReviewScreen, client: TestClient):
     assert client.post(f"{sample.address}/approval", json={}).status_code == 422
 
