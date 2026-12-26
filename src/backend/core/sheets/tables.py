@@ -8,7 +8,7 @@ hand, but nobody notices a "don't" that turned into a "do".
 from __future__ import annotations
 
 import re
-from itertools import groupby
+from itertools import dropwhile, groupby, takewhile
 from operator import itemgetter
 from typing import Iterable, Iterator, NamedTuple, Optional
 
@@ -106,7 +106,7 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     rows: list[str] = []
     for index, line in enumerate(below):
         is_gap = _is_empty(line) and _next_row(rows) != ""
-        if is_gap and not _goes_on(rows, _next_row(below[index:])):
+        if is_gap and not _goes_on(rows, _next_paragraph(below[index:])):
             break
         if _is_next_heading(line, header, rows):
             break
@@ -116,15 +116,29 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     return rows
 
 
-def _goes_on(rows: list[str], row: str) -> bool:
-    """Whether a row after an empty line is one more of the table, going by the rows before it."""
-    first_cell, *other_cells = row.split("\t")
-    if other_cells:
-        return not first_cell.rstrip().endswith(":")  # "Daytime phone:<tab>555-0100"
-    is_marked = side_of_mark(row) is not None
-    like_it = [r for r in rows if "\t" not in r and (side_of_mark(r) is not None) == is_marked]
-    is_one_more = any(is_written_like(row, above) for above in like_it if not _is_empty(above))
-    return is_one_more and (is_marked or not sends_for_help(row))
+def _goes_on(rows: list[str], paragraph: list[str]) -> bool:
+    """Whether the rows after an empty line are more of the table, going by the rows before it."""
+    if not paragraph:
+        return False
+    first = paragraph[0]
+    tabbed = next((row for row in paragraph if "\t" in row), None)
+    if tabbed and tabbed.partition("\t")[0].rstrip().endswith(":"):  # "Daytime phone:<tab>555-0100"
+        return False
+    comparable = [row for row in rows if tabbed or "\t" not in row]
+    return first == tabbed or any(_is_one_more_like(row, first) for row in comparable)
+
+
+def _is_one_more_like(row: str, following: str) -> bool:
+    is_marked = side_of_mark(following) is not None
+    if _is_empty(row) or (side_of_mark(row) is not None) != is_marked:
+        return False
+    is_for_the_table = is_marked or not sends_for_help(following)
+    return is_for_the_table and is_written_like(following, _plain(row))
+
+
+def _next_paragraph(lines: list[str]) -> list[str]:
+    from_its_start = dropwhile(_is_empty, lines)
+    return list(takewhile(lambda line: not _is_empty(line), from_its_start))
 
 
 def _next_row(lines: list[str]) -> str:

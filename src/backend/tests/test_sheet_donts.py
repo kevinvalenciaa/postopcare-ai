@@ -58,6 +58,15 @@ def test_an_empty_line_in_a_table_without_tabs_does_not_end_it():
     assert lines_of(sheet) == ["DO\nDON'T\nWalk Drive\nUse a walker Climb ladders"]
 
 
+def test_a_row_after_an_empty_line_that_lost_its_tab_does_not_end_the_table():
+    sheet = "DO\tDON'T\nWalk\tDrive\n\nUse a walker Climb ladders\nShower\tSwim"
+    assert lines_of(sheet) == [
+        "DO\nDON'T\nWalk Drive\nUse a walker Climb ladders",
+        "DO: Shower",
+        "DON'T: Swim",
+    ]
+
+
 def test_a_phone_number_after_a_table_is_not_one_of_its_rows():
     sheet = "DO\tDON'T\nWalk\tDrive\n\nDaytime phone:\t555-0100"
     assert lines_of(sheet)[-1] == "Daytime phone: 555-0100"
