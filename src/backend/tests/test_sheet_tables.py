@@ -322,6 +322,7 @@ def test_a_table_below_do_not_stays_below_it():
     [
         ("Phone:\t555-0100\nFax:\t555-0101", ["Phone: 555-0100", "Fax: 555-0101"]),
         ("•\tWalk daily\n•\tRest often", ["Walk daily", "Rest often"]),
+        ("o\t✗ Drive\no\t✗ Swim", ["✗ Drive", "✗ Swim"]),
         ("1.\tWalk daily\n2.\tRest often", ["Walk daily", "Rest often"]),
         ("Oakwood Surgical Center\tPage 1\nRest often.", ["Rest often."]),
     ],
