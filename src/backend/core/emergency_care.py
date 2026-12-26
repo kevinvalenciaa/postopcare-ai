@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 
 from core.checks.medicines import names_a_medicine
+from core.checks.warning_signs import names_a_sign
+from core.one_rule import SYMPTOM
 from core.wording import sentences, straight_quotes
 
 _911 = r"(?:\b(?:911|9-1-1|9 1 1)\b|\bnine[- ]one[- ]one\b)"
@@ -35,6 +37,11 @@ _SAME_STEP = (
 )
 _FEW_WORDS = rf"{_SAME_STEP}{{0,4}}? "
 _NO_REASON_FOLLOWS = r"(?!.*\b(?:if|when|whenever|for|in case)\b)"
+# "Do not go to the ER by car" sends the patient there in another way.
+_ANOTHER_WAY = (
+    r"(?:alone|yourself|on your own|by (?:car|taxi|cab|bus|bike)|on foot"
+    r"|in (?:an?|your|your own) (?:car|taxi|cab))"
+)
 # "If you go to the emergency room, bring this sheet" and "Do not call 911 for refills". "Do not go
 # to the ER alone" and "Don't call 911 unless you have chest pain" do send someone.
 _IF_YOU_ARE_THERE = (
@@ -49,7 +56,7 @@ _NO_NEED = (
     r"\b(?:(?:do not|don't|never) (?:call|dial|phone|go|come|use|visit)"
     r"|(?:no need|not necessary|(?:do not|don't) (?:need|have)|need not)"
     r"(?: to (?:call|dial|phone|go|come|use|visit|be))?)"
-    rf"{_FEW_WORDS}{_CARE}(?![^.]*\b(?:unless|except|alone|yourself|on your own|without|until)\b)"
+    rf"{_FEW_WORDS}{_CARE}(?![^.]*\b(?:unless|except|without|until|{_ANOTHER_WAY})\b)"
 )
 _SENDS_NOBODY = re.compile(
     rf"{_IF_YOU_ARE_THERE}|{_NO_NEED}|\bnon-?emergenc(?:y|ies)\b"
@@ -68,11 +75,28 @@ _NAME_AND_ER = re.compile(
     r"(?P<dose>:? (?:[\d,.]+ ?(?:mg|mcg|milligrams?)|tablets?|pills?|capsules?)\b)?",
     re.IGNORECASE,
 )
+# "Bleeding that soaks a pad in an hour: hospital."
+_REASON_AND_HOSPITAL = re.compile(
+    r"(?P<reason>.+?)(?::| [-–—]) (?:(?:the|your|nearest|closest|local) )*hospital"
+    r"(?: (?:now|right away|immediately|at once))?\W*",
+    re.IGNORECASE,
+)
+_SYMPTOM = re.compile(rf"\b{SYMPTOM}\b", re.IGNORECASE)
 
 
 def names_emergency_care(text: str) -> bool:
     """Whether a line has to be under "Call 911" until a reviewer moves it."""
-    return any(_NAMES_IT.search(sentence) for sentence in _sentences_about_care(text))
+    return any(
+        _NAMES_IT.search(sentence) or _answers_a_symptom_with_the_hospital(sentence)
+        for sentence in _sentences_about_care(text)
+    )
+
+
+def _answers_a_symptom_with_the_hospital(sentence: str) -> bool:
+    parts = _REASON_AND_HOSPITAL.fullmatch(sentence)
+    if parts is None:
+        return False
+    return names_a_sign(parts["reason"]) or _SYMPTOM.search(parts["reason"]) is not None
 
 
 def sends_to_emergency_care(text: str) -> bool:

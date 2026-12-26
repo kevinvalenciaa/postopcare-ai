@@ -45,7 +45,7 @@ _WAYS_TO_GET_HELP = re.compile(
     r"(?! (?:with|to|from|at home|\w+ing)\b)"
     rf"|(?:go|come|get|return|report|head|be taken|(?:take|drive|bring) you){_WAY} to {_THE_CLINIC}"
     rf"|(?:(?:come|go) back|return)(?: in)?(?= (?:{_AT_ONCE}|if|for)\b|\W*$)"
-    rf"|(?:call|come in|follow up)(?= (?:{_AT_ONCE}|if|for)\b)"
+    rf"|(?:call|(?:come|go) in|follow up)(?= (?:{_AT_ONCE}|if|for)\b)"
     rf"|(?:see|visit|consult|follow up with|talk to|talk with|speak to|speak with|check with)"
     rf" {_THE_CLINICIAN}"
     rf"|(?:call|phone|contact|notify|tell|alert|inform) (?:someone|{_THE_CLINICIAN}|{_THE_CLINIC})"
