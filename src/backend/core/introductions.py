@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from core.heading_words import AFTER_A_BAN, ASKS_FOR_HELP, BANS_ITEMS, TIME_TAIL
 from core.headings import ACTIVITIES, TIME_WORDS, read_without_heading
 
 # What a patient is asked to do, unless "you", "to" or "the" comes first: "while you rest".
@@ -30,29 +31,13 @@ LEAD_IN = (
 )
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
-_TIME = r"(?:for|until|after|before|during|while)\b[^:;,.?!]*"
-_LISTED = (
-    r"(?:things?|activit(?:y|ies)|exercises?|movements?|positions?|foods?|drinks?|items?"
-    r"|products?|medicines?|medications?)"
-)
 # It names nothing itself, or only a verb: "Do not:", "Things to avoid:", "Do not take:".
 _DONT = re.compile(
     rf"""{_START}
     (?:(?:for|after|before|during)\b[^:;.?!]*?\s+)?{LEAD_IN}
-    (?:
-        (?:you\s+)?(?:do\s+not|don't|dont|never|cannot|can't|shouldn't|mustn't
-            |(?:should|must|may|can)\s+not
-            |(?:(?:should|must|need\s+to|try\s+to)\s+)?avoid)
-        |no|don'ts|do\s+nots
-        |(?:what|(?:other\s+)?{_LISTED})\s+(?:you\s+)?(?:should\s+|must\s+)?(?:to\s+)?
-            (?:avoid|not\s+(?:to\s+)?do)
-        |(?:{_LISTED}\s+)?not\s+(?:allowed|permitted|recommended|safe|ok|okay|yet)
-        |off\s+limits|forbidden
-    )
+    (?:{BANS_ITEMS}|no)
     (?P<verb>\s+(?:take|taking|use|using|wear|wearing|apply|applying))?
-    (?:\s+do)?(?:\s+any\s+of)?(?:\s+(?:the\s+following|these)(?:\s+{_LISTED})?)?
-    (?:\s+{_LISTED}\s+(?:such\s+as|like))?
-    (?:\s+{_TIME})?
+    {AFTER_A_BAN}
     {_COLON}
     (?:(?:do\s+not|don't|no|never|avoid)\s+)?  # the item may say it again
     """,
@@ -61,7 +46,7 @@ _DONT = re.compile(
 
 _RESTRICTIONS = (
     rf"{_START}(?:[\w/&'-]+\s+){{0,3}}(?:restrictions?|precautions?|limitations?|limits?)"
-    rf"(?:\s+{_TIME})?{_COLON}"
+    rf"(?:\s+{TIME_TAIL})?{_COLON}"
 )
 _ALLOWS_IT = (
     r"(?:(?!\b(?:until|while|unless)\b).)*"
@@ -78,7 +63,7 @@ _HARD_ACTIVITY = (
 # "Activity restrictions: lifting more than 10 lb" only names something hard, so it's a "don't".
 _RESTRICTED = re.compile(rf"{_RESTRICTIONS}(?={_HARD_ACTIVITY})", re.IGNORECASE)
 # Any other item speaks for itself: "Activity restrictions: walk every day", "For 2 weeks: rest".
-_HEADING = re.compile(rf"{_RESTRICTIONS}|{_START}{_TIME}{_COLON}", re.IGNORECASE)
+_HEADING = re.compile(rf"{_RESTRICTIONS}|{_START}{TIME_TAIL}{_COLON}", re.IGNORECASE)
 
 # A crossed-out item, as in "✗ Drive". Some sheets mark a warning with one: "⛔ Call us first".
 CROSSES = "✗✘✕✖❌🚫⛔"
@@ -100,7 +85,7 @@ _CROSS_BEHIND = re.compile(
 _CROSS = rf"(?:^|(?<=:\s))[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (
     r"(?:(?:please\s+)?(?:do\s+not|don't|dont|never|no|not|none|nothing|avoid|stop|quit|cannot|can't)"
-    r"|you|if|when|call|phone|contact|ask|tell|see|seek|go\s+to|get\s+help|watch|warning|caution)\b"
+    rf"|you|if|when|{ASKS_FOR_HELP}|warning|caution)\b"
 )
 _RULE_OF_ITS_OWN = re.compile(_SPEAKS_FOR_ITSELF, re.IGNORECASE)
 _CROSS_ONLY = re.compile(rf"{_CROSS}(?={_SPEAKS_FOR_ITSELF})", re.IGNORECASE)

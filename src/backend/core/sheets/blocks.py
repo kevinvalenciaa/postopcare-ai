@@ -25,6 +25,7 @@ class Block:
     indent: int = 0
     follows_gap: bool = False  # an empty line comes before it
     may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
+    is_unclear_heading: bool = False  # "Common mistakes" above "Drive"
     last_row_length: int = 0
     table: Optional[Table] = None  # a whole table is one block
 

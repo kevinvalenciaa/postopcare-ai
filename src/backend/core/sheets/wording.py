@@ -13,6 +13,7 @@ from typing import Optional
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
+from core.heading_words import ASKS_FOR_HELP
 from core.introductions import (
     CROSSES,
     NULL_SIGNS,
@@ -20,7 +21,9 @@ from core.introductions import (
     read_through_introduction,
     without_null_sign,
 )
+from core.list_headings import side_of_items_below
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
+from core.sides import Side
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
 
@@ -128,7 +131,7 @@ _HEADING_THAT_COUNTS = re.compile(
     r"(?:normal|common|expected)(?: .+)?"
     r"|(?:not )?(?:allowed|permitted|recommended|safe|ok|okay)(?: to do)?|off limits|forbidden"
     r"|(?:(?:you )?(?:do|should|may|can) not|(?:you )?(?:don't|can't|cannot|shouldn't)) do|not yet"
-    r"|(?:call|phone|contact|notify|go to|seek|get) (?!.*\b(?:if|for|when)\b)"
+    rf"|{ASKS_FOR_HELP}(?!.*\b(?:if|for|when)\b)"
     r"(?!.*\d{3}[-. ]\d{4}).+"
     r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+",
     re.IGNORECASE,
@@ -172,7 +175,10 @@ def opens_a_list(text: str) -> bool:
     if is_section_name(text) or is_title(text):
         return False
     return bool(
-        _CUT_SHORT.search(text) or _HEADING_THAT_COUNTS.fullmatch(text) or only_gives_a_time(text)
+        _CUT_SHORT.search(text)
+        or _HEADING_THAT_COUNTS.fullmatch(text)
+        or only_gives_a_time(text)
+        or side_of_items_below(text) is Side.dont
     )
 
 
@@ -209,7 +215,7 @@ _OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
 
 
 def is_a_ban(text: str) -> bool:
-    return _BAN.search(straight_quotes(text)) is not None
+    return _BAN.search(straight_quotes(text)) is not None or side_of_items_below(text) is Side.dont
 
 
 def has_its_own_ban(text: str) -> bool:
@@ -296,7 +302,7 @@ def is_heading(text: str) -> bool:
         return False
     if _is_made_of(text, _SECTION_WORDS | _CAN_BE_BANNED) or is_title(text):
         return True
-    return _is_set_like_a_heading(text) and not _gives_advice(text)
+    return is_set_like_a_heading(text) and not _gives_advice(text)
 
 
 def may_be_page_header(repeated: str) -> bool:
@@ -331,11 +337,11 @@ def is_title(text: str) -> bool:
 def is_written_like(text: str, item: str) -> bool:
     """Whether a text can be one more item of a list: "Swimming" after "Drive", not "Wound care"."""
     has_same_style = (text.isupper(), ends_sentence(text)) == (item.isupper(), ends_sentence(item))
-    is_new_heading = _is_set_like_a_heading(text) and not _is_set_like_a_heading(item)
+    is_new_heading = is_set_like_a_heading(text) and not is_set_like_a_heading(item)
     return has_same_style and not (is_new_heading or is_section_name(text) or is_title(text))
 
 
-def _is_set_like_a_heading(text: str) -> bool:
+def is_set_like_a_heading(text: str) -> bool:
     long_words = [word for word in re.findall(r"[^\W\d_][\w'’-]*", text) if len(word) > 3]
     is_title_case = len(long_words) > 1 and all(word[0].isupper() for word in long_words)
     return text.isupper() or is_title_case
@@ -376,6 +382,11 @@ def is_a_sentence_of_advice(text: str) -> bool:
 def _reads_like_advice(text: str) -> bool:
     is_about_recovery = bool(subjects_in(text)) and not is_heading(text)
     return _gives_advice(text) or is_about_recovery or bool(blanks(text))
+
+
+def is_a_command(text: str) -> bool:
+    """ "Keep the bandage dry", unlike "Limit these"."""
+    return _COMMAND.match(straight_quotes(text)) is not None and not is_a_ban(text)
 
 
 def _gives_advice(text: str) -> bool:

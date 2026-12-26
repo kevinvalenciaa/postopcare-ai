@@ -9,7 +9,8 @@ import re
 from typing import NamedTuple, Optional
 
 from core.introductions import CROSSES, STEP, TICKS, speaks_for_itself
-from core.sides import Side, side_of_heading, side_of_items_below
+from core.list_headings import side_of_items_below
+from core.sides import Side, side_of_heading
 from core.wording import straight_quotes
 
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")

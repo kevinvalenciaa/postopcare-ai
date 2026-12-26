@@ -122,7 +122,7 @@ class _Sheet:
             match self._verdict(introduction, introduction.number in claimed):
                 case Certainty.sure:
                     applied.append(introduction.number)
-                case Certainty.likely:
+                case Certainty.likely | Certainty.unclear:
                     return self._list_kept_whole(introduction.number, last.number)
         if first.heading and (first.heading in claimed or self._lacks_a_heading(group, applied)):
             applied.append(first.heading)

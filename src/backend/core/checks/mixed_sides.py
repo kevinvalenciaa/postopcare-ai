@@ -14,6 +14,7 @@ from core.checks.guide import CheckedGuide, Line
 from core.columns import has_columns
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, crosses_out_something, has_a_null_sign
+from core.list_headings import unclear_heading_of
 from core.sides import has_both_marks, is_below_both_headings
 from db.models import ActionLevel
 
@@ -28,6 +29,10 @@ _NULL_SIGN = "“Ø” can mean “no”. Write out what is OK and what isn’t.
 _NO_CLEAR_END = (
     "It isn’t clear where this list of don’ts ends. Write out what is OK and what isn’t "
     "in lines of their own."
+)
+_UNCLEAR_HEADING = (
+    "It isn’t clear whether “{}” says what to do or what not to do. Write out what is OK and "
+    "what isn’t in lines of their own."
 )
 _UNCLEAR_CROSS = (
     "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
@@ -66,6 +71,8 @@ def _what_is_mixed(line: Line) -> Optional[str]:
         return None
     if read_dont_list(line.text):
         return _NO_CLEAR_END
+    if heading := unclear_heading_of(line.text):
+        return _UNCLEAR_HEADING.format(heading)
     if _LONE_WORD_CROSS.search(line.text):
         return _UNREAD_CROSS
     has_unclear_cross = any(map(crosses_out_something, line.sentences))

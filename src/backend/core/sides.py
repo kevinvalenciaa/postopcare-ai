@@ -6,7 +6,8 @@ import re
 from enum import StrEnum, auto
 from typing import Optional
 
-from core.introductions import CROSSES, TICKS, introduces_donts
+from core.heading_words import ALLOWS_ITEMS, BANS_ITEMS
+from core.introductions import CROSSES, TICKS
 from core.wording import straight_quotes
 
 
@@ -15,17 +16,6 @@ class Side(StrEnum):
     dont = auto()
 
 
-_DO = (
-    r"(?:do'?s?|(?:ok(?:ay)?|allowed|permitted|safe|recommended)(?: to do)?"
-    r"|(?:(?:what|things|activities) )?you (?:may|can)(?: do)?"
-    r"|(?:what|things|activities) to do|(?:safe|allowed) activities)"
-)
-_DONT = (
-    r"(?:don'?t'?s?(?: do)?|dont's|do not(?: do)?|never|avoid"
-    r"|not (?:ok(?:ay)?|allowed|permitted|safe|recommended)(?: to do)?|not yet|off limits|forbidden"
-    r"|(?:(?:what|things|activities) )?you (?:may not|cannot|can not|can't|should not|shouldn't)"
-    r"(?: do)?|(?:what|things|activities) (?:to avoid|not to do))"
-)
 _MARK = rf"[{TICKS}{CROSSES}]"
 
 
@@ -38,16 +28,12 @@ def _heading(words: str, words_with_a_mark: str, mark: str) -> str:
     )
 
 
-_DO_HEADING = _heading(_DO, "yes", TICKS)
-_DONT_HEADING = _heading(_DONT, "no", CROSSES)
+_DO_HEADING = _heading(ALLOWS_ITEMS, "yes", TICKS)
+_DONT_HEADING = _heading(rf"(?:{BANS_ITEMS}|don'?t'?s?|dont's)(?: do)?", "no", CROSSES)
 _HEADING_OF = {
     Side.do: re.compile(_DO_HEADING, re.IGNORECASE),
     Side.dont: re.compile(_DONT_HEADING, re.IGNORECASE),
 }
-_ALLOWS_ITEMS = re.compile(
-    r"\b(?:you (?:may|can|should|must)|(?<!not )(?:ok(?:ay)?|safe|allowed) to)(?: do)?\s*:$",
-    re.IGNORECASE,
-)
 _BETWEEN = r"(?:\s*[/|]\s*|\s+)"
 _BOTH_HEADINGS = [
     re.compile(rf"({one}){_BETWEEN}({other})", re.IGNORECASE)
@@ -70,14 +56,6 @@ def side_of_heading(text: str) -> Optional[Side]:
     """ "✓ OK to do" and "Not allowed", by their words. A mark only counts where there are none."""
     plain = " ".join(straight_quotes(text).split())
     return next((side for side, heading in _HEADING_OF.items() if heading.fullmatch(plain)), None)
-
-
-def side_of_items_below(heading: str) -> Optional[Side]:
-    """Do or don't, if the heading says so itself: "First 2 weeks: Do not:", "Today you may:"."""
-    nearest = straight_quotes(heading).rpartition(": ")[2]
-    if introduces_donts(nearest):
-        return Side.dont
-    return side_of_heading(nearest) or (Side.do if _ALLOWS_ITEMS.search(nearest) else None)
 
 
 def side_of_mark(text: str) -> Optional[Side]:
