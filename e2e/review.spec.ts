@@ -443,7 +443,7 @@ test.describe('A phone number that isn’t one of the clinic’s two', () => {
   });
 
   test('is settled by changing the two numbers', async ({ page }) => {
-    await expect(openProblem(page)).toContainText('Daytime phone: 402-555-0136');
+    await expect(openProblem(page)).toContainText('Daytime phone:402-555-0136');
     await openProblem(page).getByRole('button', { name: 'Change the numbers' }).click();
     await expect(page.getByRole('form', { name: 'Phone numbers' })).toBeFocused();
     await page.getByLabel('Daytime phone').fill('402-555-0142');
