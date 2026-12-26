@@ -14,13 +14,16 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.sheets.blocks import Block, read_blocks
+from core.sheets.tables import Side, Table, side_of_heading, side_of_mark
 from core.sheets.wording import (
+    allows_a_list,
     gives_a_time,
     has_its_own_ban,
     is_a_ban,
     is_heading,
     is_label,
     is_next_step,
+    is_only_a_cross,
     is_section_name,
     is_title,
     may_be_page_header,
@@ -142,6 +145,7 @@ class _Reader:
         self._scopes: list[_Scope] = []
         self._heading: Optional[Piece] = None
         self._blocks_read = 0
+        self._pieces_up_to_a_table = 0
 
     def add_furniture(self, block: Block) -> None:
         self.pieces.append(
@@ -151,7 +155,9 @@ class _Reader:
 
     def add(self, block: Block, following: Optional[Block]) -> None:
         is_followed = following is not None and not following.follows_gap
-        if refers_to_a_list(block.text) and not (opens_a_list(block.text) and is_followed):
+        if block.table:
+            self._add_table(block, block.table)
+        elif refers_to_a_list(block.text) and not (opens_a_list(block.text) and is_followed):
             self._add_end_of_list(block)
         elif opens_a_list(block.text):
             self._add_opening(block)
@@ -159,6 +165,42 @@ class _Reader:
             self._add_heading(block)
         else:
             self._add_text(block)
+        self._blocks_read += 1
+
+    def _add_table(self, block: Block, table: Table) -> None:
+        around = tuple(
+            introduction
+            for introduction in self._introductions_for(block)
+            if introduction.certainty is Certainty.sure
+            and only_gives_a_time(self.pieces[introduction.number - 1].text)
+        )
+        shows_columns = any(cell.column is not None for cell in table.cells)
+        headings = [
+            self._add_table_heading(heading, around)
+            for heading in (table.headings if shows_columns else ())
+        ]
+        for cell in table.cells:
+            heading = None if cell.column is None else headings[cell.column]
+            self._add_cell(cell.text, heading, around)
+        self._scopes = [scope for scope in self._scopes if scope.only_gives_a_time]
+        self._pieces_up_to_a_table = len(self.pieces)
+
+    def _add_table_heading(self, heading: str, around: tuple[Introduction, ...]) -> Piece:
+        introduces = side_of_heading(heading) is Side.dont or opens_a_list(heading)
+        piece = self._add_piece(heading, Kind.introduction if introduces else Kind.heading, around)
+        self._blocks_read += 1
+        return piece
+
+    def _add_cell(
+        self, text: str, heading: Optional[Piece], around: tuple[Introduction, ...]
+    ) -> None:
+        introductions = around
+        if heading and heading.kind is Kind.introduction:
+            introductions = (*around, Introduction(heading.number, Certainty.sure))
+        piece = self._add_piece(text, Kind.text, introductions, is_item=True)
+        if heading and heading.kind is Kind.heading:
+            piece = replace(piece, heading=heading.number)
+        self.pieces[-1] = replace(piece, is_next_step=False)  # the cell before is another column's
         self._blocks_read += 1
 
     def _add_opening(self, block: Block) -> None:
@@ -180,7 +222,7 @@ class _Reader:
 
     def _start_of_the_last_list(self) -> Optional[int]:
         start = None
-        for piece in reversed(self.pieces):
+        for piece in reversed(self.pieces[self._pieces_up_to_a_table :]):
             if piece.kind is not Kind.text or not (piece.is_item or start is None):
                 break
             start = piece.number
@@ -219,12 +261,18 @@ class _Reader:
             kind=kind,
             block=self._blocks_read,
             introductions=tuple(self._needed(introductions, text)),
-            heading=self._heading.number if self._heading else None,
+            heading=self._heading_for(text),
             is_item=is_item,
             is_next_step=is_next_step(text),
         )
         self.pieces.append(piece)
         return piece
+
+    def _heading_for(self, text: str) -> Optional[int]:
+        is_crossed_out = side_of_mark(text) is Side.dont
+        if not self._heading or (is_crossed_out and _is_for_what_to_do(self._heading)):
+            return None
+        return self._heading.number
 
     def _introductions_for(self, block: Block) -> tuple[Introduction, ...]:
         """What introduces a block. An introduction whose list has ended is dropped for good."""
@@ -250,8 +298,9 @@ class _Reader:
         """
         words = [self.pieces[introduction.number - 1].text for introduction in introductions]
         for index, introduction in enumerate(introductions):
+            is_marked_too = is_only_a_cross(words[index]) and side_of_mark(text) is Side.dont
             is_repeated = any(map(says_what_to_do, words[index + 1 :])) or (
-                is_a_ban(words[index]) and has_its_own_ban(text)
+                is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too)
             )
             if gives_a_time(words[index]) or not is_repeated:
                 yield introduction
@@ -293,6 +342,8 @@ def _replaces(opening: Piece, heading: Piece) -> bool:
 
 def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
     """How surely a block belongs to these words. None if the list has ended."""
+    if _is_marked_otherwise(scope, block):
+        return None
     if scope.block.is_item:
         return _certainty_under_item(scope, block)
     if opens_a_list(block.text) and not block.is_item:
@@ -300,6 +351,23 @@ def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
     if scope.piece.text.endswith("?") and scope.followers and not block.is_item:
         return None
     return _certainty_in_list(scope, block)
+
+
+def _is_marked_otherwise(scope: _Scope, block: Block) -> bool:
+    """Whether "✗ Drive" comes below "OK to do", or "✓ Walk" in a list of crossed-out items."""
+    match side_of_mark(block.mark):
+        case Side.dont:
+            return _is_for_what_to_do(scope.piece)
+        case Side.do if scope.opens and is_a_ban(scope.piece.text):  # ticks can also be bullets
+            words_before = [scope.piece.text, *(follower.text for follower in scope.followers)]
+            return any(side_of_mark(words) is Side.dont for words in words_before)
+    return False
+
+
+def _is_for_what_to_do(heading: Piece) -> bool:
+    return side_of_heading(heading.text) is Side.do or (
+        heading.kind is Kind.introduction and allows_a_list(heading.text)
+    )
 
 
 def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
@@ -315,7 +383,11 @@ def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
 def _is_nested(block: Block, parent: Block) -> bool:
     if not block.is_item or block.indent < parent.indent - 1:
         return False
-    return block.indent > parent.indent + 1 or not block.is_marked_like(parent)
+    sides = side_of_mark(parent.mark), side_of_mark(block.mark)
+    if sides == (Side.do, Side.dont):
+        return False
+    is_marked_like_it = block.is_marked_like(parent) or None not in sides
+    return block.indent > parent.indent + 1 or not is_marked_like_it
 
 
 def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:

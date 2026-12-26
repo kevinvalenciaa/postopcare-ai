@@ -46,7 +46,8 @@ _DONT = re.compile(
         |no|don'ts|do\s+nots
         |(?:what|(?:other\s+)?{_LISTED})\s+(?:you\s+)?(?:should\s+|must\s+)?(?:to\s+)?
             (?:avoid|not\s+(?:to\s+)?do)
-        |(?:{_LISTED}\s+)?not\s+allowed
+        |(?:{_LISTED}\s+)?not\s+(?:allowed|permitted|recommended|safe|ok|okay|yet)
+        |off\s+limits|forbidden
     )
     (?P<verb>\s+(?:take|taking|use|using|wear|wearing|apply|applying))?
     (?:\s+do)?(?:\s+any\s+of)?(?:\s+(?:the\s+following|these)(?:\s+{_LISTED})?)?
@@ -81,6 +82,7 @@ _HEADING = re.compile(rf"{_RESTRICTIONS}|{_START}{_TIME}{_COLON}", re.IGNORECASE
 
 # A crossed-out item, as in "✗ Drive". Some sheets mark a warning with one: "⛔ Call us first".
 CROSSES = "✗✘✕✖❌🚫⛔"
+TICKS = "✓✔✅☑"
 _CROSS = rf"[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (
     r"(?:(?:please\s+)?(?:do\s+not|don't|dont|never|no|not|none|nothing|avoid|stop|quit|cannot|can't)"

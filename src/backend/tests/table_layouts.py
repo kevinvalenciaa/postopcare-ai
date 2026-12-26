@@ -56,7 +56,7 @@ def side(sep):
 
 
 def aligned(h, a, b):
-    return [f"{x:<26}{y}" for x, y in [h, *zip(a, b)]]
+    return [f"{x:<38}{y}" for x, y in [h, *zip(a, b)]]
 
 
 def reverse(f):
@@ -105,6 +105,7 @@ def faults(sheet, heads):
         t = line.text
         no, ok = [i for i in NO if i in t], [i for i in OK if i in t]
         has_no = (no_head and no_head in t) or any(c in t for c in "✗❌✖")
+        t = t.replace("DON'T DO", "DON'T").replace("Do not Do", "Do not")  # one heading
         has_ok = bool(ok_head) and ok_head in t.replace(no_head, "") if no_head else False
         if no and not ok and (not has_no or (has_ok and not has_no)):
             bad.append(("DON'T WITHOUT ITS BAN", t))

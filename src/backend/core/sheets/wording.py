@@ -13,7 +13,7 @@ from typing import Optional
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
-from core.introductions import read_through_introduction
+from core.introductions import CROSSES, read_through_introduction
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
@@ -121,6 +121,7 @@ _HEADING_THAT_COUNTS = re.compile(
     r"|(?:(?:usually|often|what is|what's|this is|it is|it's) )?(?:not )?"
     r"(?:normal|common|expected)(?: .+)?"
     r"|(?:not )?(?:allowed|permitted|recommended|safe|ok|okay)(?: to do)?|off limits|forbidden"
+    r"|(?:(?:you )?(?:do|should|may|can) not|(?:you )?(?:don't|can't|cannot|shouldn't)) do|not yet"
     r"|(?:call|phone|contact|notify|go to|seek|get) (?!.*\b(?:if|for|when)\b)"
     r"(?!.*\d{3}[-. ]\d{4}).+"
     r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+",
@@ -155,7 +156,7 @@ def refers_to_a_list(text: str) -> bool:
 def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
     text = straight_quotes(_last_sentence(text))
-    if _points_ahead(text) or text.endswith("?"):
+    if _points_ahead(text) or text.endswith("?") or is_only_a_cross(text):
         return True
     if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
         return False
@@ -166,6 +167,11 @@ def opens_a_list(text: str) -> bool:
     return bool(
         _CUT_SHORT.search(text) or _HEADING_THAT_COUNTS.fullmatch(text) or only_gives_a_time(text)
     )
+
+
+def is_only_a_cross(text: str) -> bool:
+    """A "✗" on its own is the heading of what comes below it, as "Do not:" is."""
+    return len(text) == 1 and text in CROSSES
 
 
 def only_gives_a_time(text: str) -> bool:
@@ -185,7 +191,7 @@ def _last_sentence(text: str) -> str:
 
 _BAN = re.compile(
     r"\b(?:not|don'?ts?|dont's|never|avoid\w*|no|stop|cannot|can't|shouldn't|mustn't|without"
-    r"|restrictions?|limits?|limitations?|precautions?|forbidden)\b",
+    rf"|restrictions?|limits?|limitations?|precautions?|forbidden)\b|^[{CROSSES}]$",
     re.IGNORECASE,
 )
 _OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
@@ -214,6 +220,11 @@ def says_what_to_do(introduction: str) -> bool:
         or says_to_call_the_clinic(introduction)
         or _SAYS_WHAT_TO_DO.search(introduction)
     )
+
+
+def allows_a_list(introduction: str) -> bool:
+    """ "OK to do" and "After 2 weeks you may:", unlike "You may not:"."""
+    return bool(_SAYS_WHAT_TO_DO.search(introduction)) and not is_a_ban(introduction)
 
 
 # "Do not:" can't go on with "You may shower", so the list has ended there.
@@ -403,7 +414,7 @@ def stands_alone(heading: str) -> bool:
 
 def joined(introduction: str, text: str) -> str:
     """The checks and the patient page look for a colon after an introduction."""
-    has_a_mark = introduction[-1] in ":;,–—-.?!"
+    has_a_mark = introduction[-1] in f":;,–—-.?!{CROSSES}"
     return f"{introduction}{'' if has_a_mark else ':'} {text}"
 
 

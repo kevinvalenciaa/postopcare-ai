@@ -1,0 +1,215 @@
+"""A pasted table of what to do and what not to do keeps its two columns apart.
+
+Where the text no longer shows which column an item was in, the rows stay whole below both
+headings. No line may guess, and none may hold an item of the other column without saying so.
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from core.avoid_rule import is_avoid_line
+from core.sheets.assembly import SortedSheet, assemble
+from core.sheets.pieces import split_into_pieces
+from core.sheets.reply import SortReply
+from db.models import ActionLevel
+
+
+def sort(sheet: str) -> SortedSheet:
+    """Sorted when the model forgets every piece, so that only the layout decides."""
+    return assemble(split_into_pieces(sheet), SortReply(lines=[], left_out=[]))
+
+
+def lines_of(sheet: str) -> list[str]:
+    return [line.text for line in sort(sheet).lines]
+
+
+HEADINGS = [
+    ("DO", "DON'T"),
+    ("✓ DO", "✗ DON'T"),
+    ("DO ✓", "DON'T ✗"),
+    ("DO'S", "DON'TS"),
+    ("OK", "NOT OK"),
+    ("✓ OK to do", "✗ NOT OK"),
+    ("✅ Allowed", "❌ Not allowed"),
+    ("✔️ YES", "✖️ NO"),
+    ("Safe", "Not safe"),
+    ("You may:", "You may not:"),
+    ("What to do", "What not to do"),
+    ("Things you can do", "Things to avoid"),
+    ("✓", "✗"),
+]
+in_every_heading_style = pytest.mark.parametrize(("do", "dont"), HEADINGS)
+
+
+@in_every_heading_style
+def test_tabs_show_the_columns(do: str, dont: str):
+    walk, drive, shower, swim = sort(f"{do}\t{dont}\nWalk\tDrive\nShower\tSwim").lines
+    assert [walk.text.split(": ")[-1], shower.text.split(": ")[-1]] == ["Walk", "Shower"]
+    assert drive.text.endswith("Drive") and swim.text.endswith("Swim")
+    assert [is_avoid_line(line.text) for line in (walk, drive, shower, swim)] == [
+        False,
+        True,
+        False,
+        True,
+    ]
+
+
+LAYOUTS_WITH_MARKS = {
+    "a tab between the cells": "{do}\t{dont}\n✓ Walk\t✗ Drive\n✓ Shower\t✗ Swim",
+    "spaces between the cells": "{do}    {dont}\n✓ Walk    ✗ Drive\n✓ Shower    ✗ Swim",
+    "one space between the cells": "{do} {dont}\n✓ Walk ✗ Drive\n✓ Shower ✗ Swim",
+    "one cell on each line": "{do}\n{dont}\n✓ Walk\n✗ Drive\n✓ Shower\n✗ Swim",
+    "empty lines between the cells": "{do}\n\n{dont}\n\n✓ Walk\n\n✗ Drive\n\n✓ Shower\n\n✗ Swim",
+    "one column after the other": "{do}\n✓ Walk\n✓ Shower\n{dont}\n✗ Drive\n✗ Swim",
+    "both headings, then the columns": "{do}\n{dont}\n✓ Walk\n✓ Shower\n✗ Drive\n✗ Swim",
+}
+
+
+@in_every_heading_style
+@pytest.mark.parametrize("layout", LAYOUTS_WITH_MARKS.values(), ids=LAYOUTS_WITH_MARKS)
+def test_a_mark_on_every_item_shows_the_columns(layout: str, do: str, dont: str):
+    lines = lines_of(layout.format(do=do, dont=dont))
+    assert len(lines) == 4
+    assert {line.split()[-1]: is_avoid_line(line) for line in lines} == {
+        "Walk": False,
+        "Shower": False,
+        "Drive": True,
+        "Swim": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "sheet",
+    [
+        "DO DON'T\nWalk Drive\nShower Swim",
+        "DO    DON'T\nWalk    Drive\nShower    Swim",
+        "DO\nDON'T\nWalk\nDrive\nShower\nSwim",
+        "DO\nDON'T\nWalk\n✗ Drive\nShower\n✗ Swim",
+        "DON'T    DO\nDrive    Walk\nSwim    Shower",
+        "Activity\tOK\tNot OK\nDrive\t\t✗\nWalk\t✓\t",
+        "\tDO\tDON'T\nWeek 1\tWalk\tDrive\nWeek 2\tShower\tSwim",
+    ],
+)
+def test_a_table_that_lost_its_columns_stays_whole_below_both_headings(sheet: str):
+    [line] = lines_of(sheet)
+    assert line.split() == sheet.split()
+    assert "\n" in line
+
+
+def test_a_row_without_its_tabs_stays_whole_below_both_headings():
+    sheet = "DO\tDON'T\n• Walk\n• Shower\n• Eat\t• Drive\n• Swim\n• Kneel"
+    assert lines_of(sheet) == [
+        "DO DON'T\n• Walk\n• Shower",
+        "Eat",
+        "DON'T: Drive",
+        "DO DON'T\n• Swim\n• Kneel",
+    ]
+
+
+def test_a_mark_that_contradicts_its_column_keeps_the_row_whole():
+    sheet = "DO\tDON'T\n✗ Drive\tSwim\nWalk\tKneel"
+    assert lines_of(sheet) == ["DO DON'T\n✗ Drive Swim", "Walk", "DON'T: Kneel"]
+
+
+def test_a_cell_broken_in_two_keeps_its_rows_whole():
+    sheet = "DO\tDON'T\nWalk\tDrive\nuntil you see your surgeon\nShower\tSwim"
+    assert lines_of(sheet) == [
+        "DO DON'T\nWalk Drive\nuntil you see your surgeon",
+        "DO: Shower",
+        "DON'T: Swim",
+    ]
+
+
+def test_a_wrapped_item_with_a_mark_stays_one_item():
+    sheet = "DO\nDON'T\n✓ Walk\n✗ Drive until you see\nyour surgeon\n✓ Shower"
+    assert "DON'T: ✗ Drive until you see your surgeon" in lines_of(sheet)
+
+
+def test_an_empty_cell_moves_nothing_to_the_other_column():
+    sheet = "DO\tDON'T\nWalk\t\n\tDrive"
+    assert lines_of(sheet) == ["Walk", "DON'T: Drive"]
+
+
+def test_a_table_goes_on_after_an_empty_line():
+    sheet = "DO\tDON'T\nWalk\tDrive\n\nShower\tSwim"
+    assert lines_of(sheet) == ["Walk", "DON'T: Drive", "DO: Shower", "DON'T: Swim"]
+
+
+def test_tabs_also_show_other_columns():
+    sheet = "Call us if:\tCall 911 if:\nFever\tChest pain"
+    assert [(line.text, line.action_level) for line in sort(sheet).lines] == [
+        ("Call us if: Fever", ActionLevel.call_clinic),
+        ("Call 911 if: Chest pain", ActionLevel.call_911),
+    ]
+
+
+def test_the_time_above_a_table_counts_for_every_cell():
+    sheet = "First 2 weeks:\nDO\tDON'T\nWalk\tDrive"
+    assert lines_of(sheet) == ["First 2 weeks: Walk", "First 2 weeks: DON'T: Drive"]
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        "\nKeep your incision dry.",
+        "Wound care\nKeep your incision dry.",
+        "Wound care:\nKeep it dry.",
+    ],
+)
+def test_a_table_ends_at_an_empty_line_or_the_next_heading(after: str):
+    [*_, drive, last] = lines_of(f"DO\tDON'T\nWalk\tDrive\n{after}")
+    assert drive == "DON'T: Drive"
+    assert last.endswith("dry.") and "DON'T" not in last
+
+
+def test_any_of_these_does_not_reach_into_a_table():
+    sheet = "DO\tDON'T\nWalk\tDrive\n\nIf you have any of these, call us."
+    assert lines_of(sheet)[-1] == "If you have any of these, call us."
+
+
+# Lists with both marks, outside a table
+
+
+def test_a_crossed_out_item_does_not_carry_the_heading_of_what_is_allowed():
+    sheet = "OK to do:\n✓ Shower after 3 days\n✗ Drive until you see your surgeon"
+    assert lines_of(sheet) == [
+        "OK to do: Shower after 3 days",
+        "✗ Drive until you see your surgeon",
+    ]
+
+
+def test_a_ticked_item_is_not_banned_with_the_crossed_out_ones():
+    assert lines_of("Do not:\n✗ Drive\n✓ Walk") == ["Do not: ✗ Drive", "Walk"]
+
+
+def test_ticks_can_be_the_bullets_of_a_list_of_donts():
+    assert lines_of("Do not:\n✓ drive\n✓ swim") == ["Do not: drive", "Do not: swim"]
+
+
+def test_two_marked_items_on_one_line_are_two_lines():
+    assert lines_of("✓ Walk ✗ Drive") == ["Walk", "✗ Drive"]
+
+
+def test_a_cross_on_a_line_of_its_own_counts_for_what_is_below_it():
+    assert lines_of("✗\n• Drive\n• Swim") == ["✗ Drive", "✗ Swim"]
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["NOT OK", "Not safe", "Not permitted", "Not yet", "Off limits", "Forbidden", "DON'T DO"],
+)
+def test_every_heading_for_a_dont_bans_its_items(heading: str):
+    [line] = lines_of(f"{heading}\n• Drive")
+    assert is_avoid_line(line)
+
+
+@pytest.mark.parametrize("marks", ["✓✗", "  "], ids=["with marks", "without marks"])
+@pytest.mark.parametrize("layout", LAYOUTS_WITH_MARKS.values(), ids=LAYOUTS_WITH_MARKS)
+def test_every_word_of_a_table_is_in_a_line_or_was_left_out(layout: str, marks: str):
+    sheet = layout.format(do="DO", dont="DON'T").translate(str.maketrans("✓✗", marks))
+    sorted_sheet = sort(sheet)
+    shown = " ".join([*(line.text for line in sorted_sheet.lines), *sorted_sheet.left_out])
+    assert set(re.findall(r"[\w']+", sheet)) == set(re.findall(r"[\w']+", shown))
