@@ -100,4 +100,4 @@ def _read_row_by_row(rows: list[list[str]]) -> Optional[Table]:
 
 def _table_of(headings: list[str], rows: list[list[str]]) -> Table:
     lines = tuple(Cell(line_of(row, headings or None), None) for row in rows)
-    return Table(tuple(headings), lines, len(rows) + bool(headings), True)
+    return Table(tuple(filter(None, headings)), lines, len(rows) + bool(headings), True)
