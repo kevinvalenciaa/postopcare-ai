@@ -1,6 +1,6 @@
-import { ActionLevel, ProblemKind, Topic } from '@/types/clinicGuide';
+import { ActionLevel, Choice, Option, ProblemKind, Topic } from '@/types/clinicGuide';
 
-type Tone = 'red' | 'amber' | 'gray';
+type Tone = 'red' | 'amber' | 'green' | 'gray';
 
 export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> = {
   missing: { label: 'Missing', tone: 'red' },
@@ -37,15 +37,48 @@ export const TOPIC_LABELS: Record<Topic, string> = {
   other: 'Other',
 };
 
-export const ACTION_LABELS: Record<ActionLevel, string | null> = {
+export const GROUP_LABELS: Record<ActionLevel, string> = {
   call_911: 'Call 911',
-  call_clinic: 'Call the clinic',
-  normal: 'Normal',
-  none: null,
+  call_clinic: 'Call us',
+  normal: 'Usually normal',
+  none: 'Plain advice',
+};
+
+/** Whom a line is for, when it isn't for everyone. */
+export const OPTION_LABELS: Record<Option, string> = {
+  drain: 'Drain',
+  stitches: 'Stitches to remove',
+  blood_thinner: 'Blood thinner',
+  opioid: 'Opioid pain medicine',
+  acetaminophen: 'Acetaminophen',
+};
+
+/** The button that settles a problem without a change, named for what it means. */
+export const KEEP_LABELS: Record<Choice, string> = {
+  not_needed: 'Not needed',
+  both_right: 'Both are right',
+  own_rule: 'Keep as our own rule',
+  as_it_is: 'Keep as it is',
+  skipped: 'Skip',
+};
+
+export const DECISION_LABELS: Record<Choice, string> = {
+  not_needed: 'Not needed',
+  both_right: 'Both are right',
+  own_rule: 'Kept as our own rule',
+  as_it_is: 'Kept as it is',
+  skipped: 'Skipped',
 };
 
 export const TAG_CLASSES: Record<Tone, string> = {
   red: 'bg-red-100 text-red-900',
   amber: 'bg-amber-100 text-amber-900',
+  green: 'bg-green-100 text-green-900',
   gray: 'bg-gray-200 text-gray-900',
 };
+
+/** "Wound care · Call us". Plain advice goes without saying. */
+export function filedUnder({ topic, actionLevel }: { topic: Topic; actionLevel: ActionLevel }) {
+  const group = actionLevel === 'none' ? [] : [GROUP_LABELS[actionLevel]];
+  return [TOPIC_LABELS[topic], ...group].join(' · ');
+}

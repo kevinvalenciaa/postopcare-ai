@@ -17,7 +17,7 @@ interface PatientDetailsWarningProps {
   onConfirm: () => void;
 }
 
-/** Shows what was found. Confirming covers these details only. */
+/** Shows what was found, inside the form that sent it. Confirming covers these details only. */
 export function PatientDetailsWarning({ details, onConfirm }: PatientDetailsWarningProps) {
   const warning = useRef<HTMLDivElement>(null);
   useEffect(() => warning.current?.focus(), [details]);
@@ -35,7 +35,7 @@ export function PatientDetailsWarning({ details, onConfirm }: PatientDetailsWarn
       </h3>
       <p className="mt-1">
         Nothing was sent or saved. If any of it is about a patient, take it out of the form and
-        check again.
+        try again.
       </p>
       <ul className="mt-3 space-y-2">
         {details.map((detail, index) => (
@@ -53,7 +53,9 @@ export function PatientDetailsWarning({ details, onConfirm }: PatientDetailsWarn
         type="button"
         variant="outline"
         className="mt-4 h-auto min-h-11 whitespace-normal text-gray-900"
-        onClick={onConfirm}
+        onClick={(event) => {
+          if (event.currentTarget.form?.reportValidity()) onConfirm();
+        }}
       >
         None of this is about a patient. Continue
       </Button>

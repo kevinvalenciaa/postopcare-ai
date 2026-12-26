@@ -8,6 +8,7 @@ from functools import cached_property
 from typing import Iterable, Optional
 
 from core.blanks import blanks
+from core.checks.excerpts import excerpt
 from core.checks.findings import SourcePassage
 from core.checks.subjects import TOPIC_OF, Subject, has_another_meaning, subjects_in
 from core.introductions import words_it_is_about
@@ -101,8 +102,8 @@ class CheckedGuide:
     def passages_about(self, text: str) -> tuple[SourcePassage, ...]:
         """Every passage on what a text is about, whether or not it agrees."""
         subjects, words = subjects_in(text), words_it_is_about(straight_quotes(text))
-        return self._passages(
-            passage
+        return _limits_first(
+            source_passage(passage, subjects, words)
             for passage in self._all_passages
             if mentions_any(words, passage.about) or subjects & _subjects_of(passage)
         )
@@ -112,9 +113,9 @@ class CheckedGuide:
 
         Drug labels are left out: each is about its own drug, whatever else it mentions.
         """
-        wanted = set(subjects)
-        return self._passages(
-            passage
+        wanted = frozenset(subjects)
+        return _limits_first(
+            source_passage(passage, wanted)
             for passage in self._all_passages
             if wanted & _subjects_of(passage) and passage.source.licence != Licence.openfda
         )
@@ -136,16 +137,27 @@ class CheckedGuide:
     def _all_passages(self) -> tuple[Passage, ...]:
         return self.packet.passages if self.packet else ()
 
-    @staticmethod
-    def _passages(passages: Iterable[Passage]) -> tuple[SourcePassage, ...]:
-        """The ones that set a limit first."""
-        found = [SourcePassage(passage.text, passage.source) for passage in passages]
-        return tuple(sorted(found, key=lambda passage: not sets_a_limit(passage.text)))
+
+def source_passage(
+    passage: Passage, subjects: frozenset[Subject], words: str = ""
+) -> SourcePassage:
+    """A passage as the reviewer sees it: first the part about some subjects, or some words."""
+    named = [phrase for phrase in passage.about if mentions_any(words, [phrase])]
+
+    def is_about_it(row: str) -> bool:
+        return bool(subjects & subjects_in(row) or named and mentions_any(row, named))
+
+    return SourcePassage(passage.text, passage.source, excerpt(passage.text, is_about_it))
+
+
+def _limits_first(passages: Iterable[SourcePassage]) -> tuple[SourcePassage, ...]:
+    return tuple(sorted(passages, key=lambda passage: not sets_a_limit(passage.text)))
 
 
 def quoted_passage_first(line: Line, guide: CheckedGuide) -> tuple[SourcePassage, ...]:
     """What a line quotes, then the other passages on its subject."""
-    quoted = SourcePassage(line.statement.quote or "", line.statement.source)
+    quote = line.statement.quote or ""
+    quoted = SourcePassage(quote, line.statement.source, excerpt=(quote,))
     others = [
         passage
         for passage in guide.passages_about(line.text)

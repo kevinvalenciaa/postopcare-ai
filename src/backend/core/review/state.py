@@ -1,0 +1,72 @@
+"""What is left to do in a draft. Worked out again after every change, and never stored."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from typing import Iterator, Optional
+
+from core.checks import Findings, Problem, check_guide
+from core.review.decisions import decision_on, kept_as, suggestion_key
+from core.wording import same_words
+from db.models import Choice, GuideVersion, ReviewDecision, Statement
+from ingestion.source_importer import Packet, SuggestedLine, packet_for
+
+
+@dataclass(frozen=True)
+class Suggestion:
+    """A line the sheet doesn't cover. Unanswered, it stays out of the guide."""
+
+    key: str
+    line: SuggestedLine
+    added_as: Optional[Statement]
+    skipped: Optional[ReviewDecision]
+
+
+@dataclass(frozen=True)
+class Review:
+    draft: GuideVersion
+    findings: Findings
+    open_problems: tuple[Problem, ...]
+    suggestions: tuple[Suggestion, ...]
+    decisions: tuple[ReviewDecision, ...]  # the ones that still settle something
+
+
+def review_of(draft: GuideVersion, today: date) -> Review:
+    packet = packet_for(draft.guide.operation_name)
+    findings = check_guide(draft, packet, today)
+    suggestions = tuple(_suggestions(draft, packet)) if packet else ()
+    kept = {problem.key for problem in findings.problems if _is_kept(draft, problem)}
+    skipped = {suggestion.key for suggestion in suggestions if suggestion.skipped}
+    return Review(
+        draft=draft,
+        findings=findings,
+        open_problems=tuple(each for each in findings.problems if each.key not in kept),
+        suggestions=suggestions,
+        decisions=tuple(each for each in draft.decisions if each.key in kept | skipped),
+    )
+
+
+def _is_kept(draft: GuideVersion, problem: Problem) -> bool:
+    decision, choice = decision_on(draft, problem.key), kept_as(problem)
+    return decision is not None and choice is not None and decision.choice is choice
+
+
+def _suggestions(draft: GuideVersion, packet: Packet) -> Iterator[Suggestion]:
+    """The lines to offer, and the ones already added, in the packet's order."""
+    offered = packet.lines_to_offer(line.text for line in draft.statements)
+    for line in packet.suggested_lines:
+        added_as = next((each for each in draft.statements if _is_from(each, line)), None)
+        if added_as or line in offered:
+            key = suggestion_key(line)
+            decision = decision_on(draft, key)
+            is_skipped = added_as is None and decision and decision.choice is Choice.skipped
+            yield Suggestion(key, line, added_as, decision if is_skipped else None)
+
+
+def _is_from(statement: Statement, line: SuggestedLine) -> bool:
+    return (
+        statement.quote is not None
+        and same_words(statement.quote, line.passage.text)
+        and same_words(statement.text, line.text)
+    )

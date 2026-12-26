@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createSampleGuide } from '@/lib/clinicApi';
-import { FailureNotice } from './FailureNotice';
+import { FailureNotice } from '../FailureNotice';
 import { Panel } from '../Panel';
+import { primaryButtonClass } from '../buttonStyles';
 
 export function SampleSheetPanel({ onCreated }: { onCreated: (id: string) => void }) {
   const [isOpening, setIsOpening] = useState(false);
@@ -32,7 +33,7 @@ export function SampleSheetPanel({ onCreated }: { onCreated: (id: string) => voi
       </p>
       <Button
         size="lg"
-        className="mt-4 h-12 w-full bg-blue-700 text-base hover:bg-blue-800 sm:w-auto"
+        className={`mt-4 h-12 w-full text-base sm:w-auto ${primaryButtonClass}`}
         onClick={openSample}
         disabled={isOpening}
       >

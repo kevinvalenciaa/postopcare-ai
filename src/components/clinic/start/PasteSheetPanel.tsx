@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadPasteOptions } from '@/lib/clinicApi';
 import { PasteOptions } from '@/types/clinicGuide';
-import { FailureNotice } from './FailureNotice';
-import { PasteSheetForm } from './PasteSheetForm';
+import { FailureNotice } from '../FailureNotice';
 import { Panel } from '../Panel';
+import { PasteSheetForm } from './PasteSheetForm';
 
 export function PasteSheetPanel({ onCreated }: { onCreated: (id: string) => void }) {
   return (

@@ -1,7 +1,7 @@
-import { GuideReview } from '@/types/clinicGuide';
+import { DraftReview } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
 
-export function NotesPanel({ notes }: Pick<GuideReview, 'notes'>) {
+export function NotesPanel({ notes }: Pick<DraftReview, 'notes'>) {
   if (notes.length === 0) return null;
   return (
     <Panel aria-labelledby="notes-heading">
