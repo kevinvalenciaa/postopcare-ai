@@ -14,7 +14,14 @@ from operator import itemgetter
 from typing import Iterable, Iterator, NamedTuple, Optional
 
 from core.introductions import CROSSES, TICKS
-from core.sheets.wording import is_section_name, is_unfinished, opens_a_list
+from core.sheets.wording import (
+    ends_sentence,
+    is_a_sentence_of_advice,
+    is_section_name,
+    is_unfinished,
+    opens_a_list,
+    sends_for_help,
+)
 from core.warning_headings import names_warnings
 from core.wording import straight_quotes
 
@@ -166,16 +173,32 @@ def _stacked_header(lines: list[str]) -> Optional[_Header]:
 
 def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     """Up to an empty line, unless the table goes on after it, or up to the next heading."""
-    has_gaps = not all(map(str.strip, lines[: header.length + 1]))
+    below = lines[header.length :]
     rows: list[str] = []
-    for index, line in enumerate(lines[header.length :], header.length):
-        goes_on = has_gaps or (header.tabs and _next_row(lines[index:]).count("\t") == header.tabs)
-        if (_is_empty(line) and not goes_on) or _is_next_heading(line, header, rows):
+    for index, line in enumerate(below):
+        is_gap = _is_empty(line) and _next_row(rows) != ""
+        if is_gap and not _goes_on(header, rows, _next_row(below[index:])):
+            break
+        if _is_next_heading(line, header, rows):
             break
         rows.append(line)
     while rows and _is_empty(rows[-1]):
         rows.pop()
     return rows
+
+
+def _goes_on(header: _Header, rows: list[str], row: str) -> bool:
+    """Whether a row after an empty line has the same tabs, or all rows have such a line between."""
+    if header.tabs:
+        return row.count("\t") == header.tabs
+    is_spaced = _is_empty(rows[0]) and not any(map(_are_close, rows, rows[1:]))
+    is_like_the_first = ends_sentence(_next_row(rows))
+    is_paragraph = sends_for_help(row) or (is_a_sentence_of_advice(row) and not is_like_the_first)
+    return is_spaced and (side_of_mark(row) is not None or not is_paragraph)
+
+
+def _are_close(row: str, following: str) -> bool:
+    return not (_is_empty(row) or _is_empty(following))
 
 
 def _next_row(lines: list[str]) -> str:
@@ -240,8 +263,14 @@ def _with_columns_checked(header: _Header, rows: list[str]) -> Iterator[tuple[bo
 
 
 def _is_one_row(header: _Header, above: str, row: str) -> bool:
-    """ "until you see your surgeon" goes on with the cell above it."""
-    return _starts_small(row) and not (_fits(header, above) and _fits(header, row))
+    """Whether "14 days" may go on with a cell above it, "Take aspirin for"."""
+    has_all_tabs = row.count("\t") == header.tabs
+    if has_all_tabs and above.count("\t") == header.tabs:
+        return False
+    is_item = not row.strip()[:1].isalnum()
+    is_paragraph = sends_for_help(row) or is_a_sentence_of_advice(row)
+    starts_midway = _starts_small(row) or row.strip()[:1].isdigit()
+    return starts_midway or not (has_all_tabs or is_item or is_paragraph)
 
 
 def _fits(header: _Header, row: str) -> bool:

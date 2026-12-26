@@ -351,6 +351,10 @@ def reads_like_advice(text: str) -> bool:
     return any(map(_reads_like_advice, _PART_BREAK.split(text)))
 
 
+def is_a_sentence_of_advice(text: str) -> bool:
+    return ends_sentence(text) and reads_like_advice(text)
+
+
 def _reads_like_advice(text: str) -> bool:
     is_about_recovery = bool(subjects_in(text)) and not is_heading(text)
     return _gives_advice(text) or is_about_recovery or bool(blanks(text))

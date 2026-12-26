@@ -21,6 +21,7 @@ from core.sheets.wording import (
     gives_a_time,
     has_its_own_ban,
     is_a_ban,
+    is_a_sentence_of_advice,
     is_heading,
     is_label,
     is_next_step,
@@ -31,7 +32,6 @@ from core.sheets.wording import (
     only_gives_a_time,
     opens_a_list,
     reads_like_a_sentence,
-    reads_like_advice,
     refers_to_a_list,
     says_what_to_do,
     sends_for_help,
@@ -441,8 +441,8 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
         return False
     first = scope.followers[0]
     is_set_like_the_list = not first.is_item and ends_sentence(first.text)
-    is_its_own_sentence = ends_sentence(block.text) and reads_like_advice(block.text)
-    return sends_for_help(block.text) or (is_its_own_sentence and not is_set_like_the_list)
+    is_advice = is_a_sentence_of_advice(block.text)
+    return sends_for_help(block.text) or (is_advice and not is_set_like_the_list)
 
 
 def _leaves_a_new_gap(scope: _Scope, block: Block) -> bool:

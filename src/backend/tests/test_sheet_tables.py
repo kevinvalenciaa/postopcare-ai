@@ -114,13 +114,35 @@ def test_a_mark_that_contradicts_its_column_keeps_the_row_whole():
     assert lines_of(sheet) == ["DO DON'T\n✗ Drive Swim", "Walk", "DON'T: Kneel"]
 
 
-def test_a_cell_broken_in_two_keeps_its_rows_whole():
-    sheet = "DO\tDON'T\nWalk\tDrive\nuntil you see your surgeon\nShower\tSwim"
-    assert lines_of(sheet) == [
-        "DO DON'T\nWalk Drive\nuntil you see your surgeon",
+@pytest.mark.parametrize(
+    ("row", "rest"),
+    [
+        ("Walk\tDrive", "until you see your surgeon"),
+        ("Take aspirin for\tDrive", "14 days"),
+        ("Take aspirin\tDrive", "14 days"),
+        ("Walk\tDrive until you see", "Dr. Lee"),
+    ],
+)
+def test_a_cell_broken_in_two_keeps_its_rows_whole(row: str, rest: str):
+    assert lines_of(f"DO\tDON'T\n{row}\n{rest}\nShower\tSwim") == [
+        "DO DON'T\n" + row.replace("\t", " ") + f"\n{rest}",
         "DO: Shower",
         "DON'T: Swim",
     ]
+
+
+def test_a_cell_broken_before_its_tab_keeps_its_rows_whole():
+    sheet = "DO\tDON'T\nTake aspirin for\n14 days\tDrive\nShower\tSwim"
+    assert lines_of(sheet) == [
+        "DO DON'T\nTake aspirin for\n14 days Drive",
+        "DO: Shower",
+        "DON'T: Swim",
+    ]
+
+
+def test_a_paragraph_right_below_a_table_leaves_its_last_row_alone():
+    sheet = "DO\tDON'T\nWalk\tDrive\nCall us with questions."
+    assert lines_of(sheet) == ["Walk", "DON'T: Drive", "DO DON'T\nCall us with questions."]
 
 
 def test_a_wrapped_item_with_a_mark_stays_one_item():
@@ -163,6 +185,24 @@ def test_a_table_ends_at_an_empty_line_or_the_next_heading(after: str):
     [*_, drive, last] = lines_of(f"DO\tDON'T\nWalk\tDrive\n{after}")
     assert drive == "DON'T: Drive"
     assert last.endswith("dry.") and "DON'T" not in last
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "DO\tDON'T\n\nWalk\tDrive",
+        "DO DON'T\n\nWalk Drive\nShower Swim",
+        "DO DON'T\n\nWalk Drive\n\nShower Swim",
+        "DO\n\nDON'T\n\nWalk\n\nDrive",
+        "DO\n\nDON'T\n\n✓ Walk\n\n✗ Drive",
+    ],
+)
+@pytest.mark.parametrize(
+    "paragraph", ["If you have chest pain, call 911.", "Keep your incision dry."]
+)
+def test_a_table_with_a_gap_below_its_headings_ends_before_a_paragraph(table: str, paragraph: str):
+    aspirin = "Take aspirin daily."
+    assert lines_of(f"{table}\n\n{paragraph}\n{aspirin}")[-2:] == [paragraph, aspirin]
 
 
 def test_any_of_these_does_not_reach_into_a_table():
