@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from itertools import takewhile
 from typing import Iterator, Optional
 
 from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
+from core.list_headings import may_head_donts, names_an_activity
 from core.sheets.lone_signs import read_lone_signs
 from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
@@ -26,6 +28,7 @@ class Block:
     indent: int = 0
     follows_gap: bool = False  # an empty line comes before it
     may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
+    starts_an_item: bool = False  # though no mark says so
     is_unclear_heading: bool = False  # "Common mistakes" above "Drive"
     last_row_length: int = 0
     table: Optional[Table] = None  # a whole table is one block
@@ -62,11 +65,12 @@ _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: �
 # These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
 _KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)")
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
+_MAX_WORDS_OF_AN_ITEM = 6
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
 
 
 def read_blocks(text: str) -> list[Block]:
-    rows = _rows(text)
+    rows = _with_bare_items_marked(_rows(text))
     full_length = _NEARLY_FULL * max((row.last_row_length for row in rows), default=0)
     blocks: list[Block] = []
     for row in rows:
@@ -75,6 +79,31 @@ def read_blocks(text: str) -> list[Block]:
         else:
             blocks.append(row)
     return blocks
+
+
+def _with_bare_items_marked(rows: list[Block]) -> list[Block]:
+    """ "Drive" and "swim" below "Too soon for" are no rest of a sentence that was wrapped."""
+    marked = list(rows)
+    for index, row in enumerate(rows):
+        if row.table or row.is_item or not may_head_donts(row.text):
+            continue
+        for item in _bare_items(rows[index + 1 :]):
+            index += 1
+            marked[index] = replace(item, starts_an_item=True)
+    return marked
+
+
+def _bare_items(below: list[Block]) -> list[Block]:
+    items = list(takewhile(_is_a_bare_activity, below))
+    has_capitals = bool(items) and items[0].text[0].isupper()
+    return items if has_capitals or len(items) > 1 else []
+
+
+def _is_a_bare_activity(row: Block) -> bool:
+    is_bare = not (row.table or row.is_item or row.follows_gap)
+    return (
+        is_bare and len(row.text.split()) <= _MAX_WORDS_OF_AN_ITEM and names_an_activity(row.text)
+    )
 
 
 def _rows(text: str) -> list[Block]:
@@ -179,6 +208,8 @@ def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
         return False
     is_full = above.last_row_length >= full_length
     if row.is_item or _starts_a_list(above, is_full):
+        return False
+    if row.starts_an_item:
         return False
     if is_unfinished(above.text):
         return True

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from core.heading_words import ASKS_FOR_HELP, GIVES_A_PURPOSE, OPENS_WHAT_IS_FINE
+from core.heading_words import ASKS_FOR_HELP, GIVES_A_PURPOSE, OPENS_WHAT_IS_FINE, REASSURES
 from core.headings import ACTIVITIES, TIME_WORDS
 from core.introductions import (
     has_a_null_sign,
@@ -24,6 +24,7 @@ from core.wording import straight_quotes
 
 _ALLOWS = re.compile(rf"{OPENS_WHAT_IS_FINE}\W*", re.IGNORECASE)
 _HAS_A_PURPOSE = re.compile(GIVES_A_PURPOSE, re.IGNORECASE)
+_REASSURES = re.compile(REASSURES, re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"{TIME_WORDS}\W*", re.IGNORECASE)
 _NAMES_A_MOMENT = re.compile(r"(?:when|once|if|after|(?:each|every)\s+time)\b", re.IGNORECASE)
 _LISTS_SIGNS = re.compile(rf"(?:if\b|{ASKS_FOR_HELP})", re.IGNORECASE)
@@ -33,41 +34,46 @@ _HARMLESS_WORDS = frozenset(
     """
     a about activities activity after again all allergies always am an and anesthesia any
     appointment appointments are around arrange arrive as ask at back balance bandage bandages
-    bath bathing bathroom baths be bed bedtime before belly better bladder bleeding body bones
-    bowel bowels brace breakfast breathing bring bruising by can care caregiver caring cast
-    change changes changing check chest clean cleaning clothes clothing clots comfort
-    comfortable coming constipation contact contacts control cough coughing crutches daily dates
-    day days diet dinner directions discharge do doctor does doing dose doses down drain
-    dressing dressings drink drinking drinks drive driving during each early eat eating energy
-    equipment evening every everyday exercise exercises expect family feel feeling feet first
-    fluid fluids follow follow-up following followup food foods for friends from full general
-    get getting go goal goals going good great have healing health healthy heart help helper
-    helpers helpful helping helps here hernia hip home hospital hours house household how
-    hygiene i ice if important in incision incisions information instructions into is it items
-    job joint keep key knee know later learn leave leaving leg legs life lifestyle lift lifting
-    list living look looking lunch lungs main make manage management managing may meals medical
+    bath bathing bathroom baths be bed bedroom bedtime before belly better bladder bleeding body
+    bones bowel bowels brace breakfast breath breathing breaths bring bruising buy by can cane
+    car care caregiver caring cast center change changes changing check checklist chest clean
+    cleaning clinic clothes clothing clots comfort comfortable coming constipation contact
+    contacts control cough coughing crutches daily dates day days deep diet dinner directions
+    discharge do doctor does doing dose doses down drain dressing dressings drink drinking
+    drinks drive driver driving during each early easy eat eating elevate elevation emptying
+    encourage energy equipment evening every everyday exercise exercises expect family feel
+    feeling feet fiber first fluid fluids follow follow-up following followup food foods for
+    form forms friends from full gauze general gentle get getting go goal goals going good great
+    have healing health healthy heart help helper helpers helpful helping helps here hernia hip
+    home hospital hourly hours house household how hydrated hydration hygiene i ice if important
+    in incision incisions information instructions into is it items job joint keep key kitchen
+    knee know later learn leave leaving leg legs life lifestyle lift lifting light list little
+    living look looking lunch lungs main make manage management managing may meal meals medical
     medication medications medicine medicines meds mental milestones mobility month months mood
-    more morning move movement moving much muscles my nausea need needs next night nights normal
-    note notes nurse nutrition of often ok okay on once one operation order other our out over
-    overnight pack pain partner patient patients phase phone physical pills plan planning please
-    points positions post-op postop posture practice prepare preparing prescriptions prevention
-    procedure program progress questions quick reach ready reasons recommend recommendations
-    recommended recover recovering recovery regular relax relief remember reminder reminders
-    removal repair replacement rest resting resume resuming return returning right routine safe
-    safely safety schedule school self-care set sex shoulder shower showering showers showing
-    side skin sleep sleeping slowly smoking someone soon sores special stairs staples start
-    starting stay step steps stitches stockings stomach stool strength stretches stretching
-    strong summary supplies support surgeon surgery surgical swelling take taking team that the
-    their therapy these they things this three throat through time times tips to today together
-    tomorrow tonight top topics toward transportation travel treatment try two under up upcoming
-    urinating us use useful using vaccines visit visits vitamins walk walker walking warm wash
-    washing we wear wearing week weekly weeks well wellness what when where which while who why
-    will with work working worth wound wounds you your yourself
+    more morning move movement moving much muscles must-do my nausea need needs next night
+    nights normal note notes number numbers nurse nutrition of office often ok okay on once one
+    operation order other our out over overnight pack pain pair partner patient patients
+    pharmacy phase phone physical pillow pillows pills plan planning please points positions
+    post-op postop posture practice prepare preparing prescriptions prevention procedure program
+    progress protein pump pumps putting questions quick reach ready reasons recipe recipes
+    recommend recommendations recommended recover recovering recovery regular relax relief
+    remember reminder reminders removal repair replacement rest restart restarting resting
+    resume resuming return returning ride rides right routine safe safely safety schedule school
+    seat self-care set sex shopping shoulder shower showering showers showing side sign signs
+    skin sleep sleeping sling slowly smoking snack snacks someone soon sores special spirometer
+    stair stairs staples start starting stay steady step steps stitches stockings stomach stool
+    strength stretches stretching strong summary supplies support surgeon surgery surgical
+    swelling take taking tape team that the their therapy these they things this three throat
+    through time times tips to today together tomorrow tonight top topics toward transportation
+    travel treatment try two under up upcoming urinate urinating us use useful using vaccines
+    visit visits vitamins walk walker walking warm wash washing water we wear wearing week
+    weekly weeks well wellness what when where which while who why will with work working worth
+    wound wounds yogurt you your yourself
     """.split()
 )
 _SAYS_NO = re.compile(
     r"\b(?:\w+n't|not|no|none|nothing|never|without|avoid\w*|stop\w*|quit\w*|skip\w*|wait\w*"
-    r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|bann?\w*|refrain\w*|against|away|off|un\w+)\b",
+    r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|ban(?:s|ned)?|refrain\w*|against|away|off|un(?!der|it)\w+)\b",
     re.IGNORECASE,
 )
 # "Rest often", "Drink water", "Keep the bandage dry". Nobody tells a patient not to.
@@ -118,6 +124,12 @@ def could_be_a_heading(text: str) -> bool:
     return is_short and not (is_an_item or is_surely_good(text))
 
 
+def may_head_donts(text: str) -> bool:
+    """ "Too soon for" and "Never", even if "Drive" is the row below, without a colon."""
+    is_a_ban = side_of_items_below(text) is Side.dont
+    return could_be_a_heading(text) and (is_a_ban or is_unclear(text))
+
+
 def is_unclear(heading: str) -> bool:
     """Whether a heading may be about what not to do, for all that its words tell."""
     nearest = _nearest(heading)
@@ -134,6 +146,8 @@ def _bans_nothing(heading: str) -> bool:
         _HARMLESS_WORDS.issuperset(words)
         or _ONLY_A_TIME.fullmatch(heading)
         or _HAS_A_PURPOSE.match(heading)
+        or _REASSURES.match(heading)
+        or (is_surely_good(heading) and not says_no(heading))
         or (_NAMES_A_MOMENT.match(heading) and not says_no(heading))
         or _LISTS_SIGNS.match(heading)
         or names_warnings(heading)

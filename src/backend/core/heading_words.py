@@ -6,23 +6,26 @@ A heading in none of these is unclear, and never harmless: see core/list_heading
 from __future__ import annotations
 
 LISTED = (
-    r"(?:things?|activit(?:y|ies)|exercises?|movements?|positions?|foods?|drinks?|items?"
+    r"(?:(?:other\s+)?things?|activit(?:y|ies)|exercises?|movements?|positions?|foods?|drinks?|items?"
     r"|products?|medicines?|medications?)"
 )
-TIME_TAIL = r"(?:for|until|after|before|during|while)\b[^:;,.?!]*"
+TIME_TAIL = r"(?:(?:for|until|after|before|during|while)\b|x\s*\d)[^:;,.?!]*"
 
 _CANNOT = (
     r"(?:do\s+not|don't|dont|never|cannot|can't|shouldn't|mustn't"
     r"|(?:should|must|may|can)\s+not|(?:won't|will\s+not)\s+be\s+able\s+to)"
 )
-_ALLOWED = r"(?:allowed|permitted|recommended|encouraged|advised|cleared|safe|fine|ok|okay|a\s+good\s+idea)"
+_ALLOWED = (
+    r"(?:(?:allowed|permitted|recommended|encouraged|advised|cleared|safe|fine|ok|okay"
+    r"|a\s+good\s+idea)(?:\s+yet)?)"
+)
 _IS_NOT = r"(?:(?:it|that|this)\s+(?:is\s+not|isn't)|it's\s+not|not)"
 _YOU_ARE_NOT = r"you(?:\s+are\s+not|'re\s+not|\s+aren't)"
 _COMMANDS_TO_LEAVE_IT = (
-    r"(?:(?:should|must|need\s+to|try\s+to)\s+)?avoid|refrain\s+from|steer\s+clear\s+of"
+    r"(?:(?:(?:should|must|need\s+to|try\s+to)\s+)?avoid|refrain\s+from|steer\s+clear\s+of"
     r"|(?:stay|keep)\s+away\s+from|hold\s+off(?:\s+(?:on|from))?|resist(?:\s+the\s+urge\s+to)?"
     r"|skip|postpone|put\s+off|delay|stop|quit|give\s+up"
-    r"|wait\b[^:;.?!]*?\b(?:before(?:\s+you(?:\s+can)?)?|to)"
+    r"|wait\b[^:;.?!]*?\b(?:before(?:\s+you(?:\s+can)?)?|to))"
 )
 _NOT_TO = (
     r"(?:(?!what\b)[\w']+\s+){0,5}?not\s+to|we\s+(?:ask|advise|recommend)\s+(?:that\s+)?you\s+(?:do\s+)?not"
@@ -32,14 +35,15 @@ _NOT_TO = (
     rf"|{_YOU_ARE_NOT}\s+(?:(?:allowed|able|supposed)\s+to|(?:ready|cleared)\s+(?:to|for))"
 )
 _WHAT_NOT_TO_DO = (
-    rf"(?:what|(?:other\s+)?{LISTED})\s+(?:that\s+)?"
-    r"(?:(?:you\s+)?(?:should\s+|must\s+|need\s+to\s+)?(?:to\s+)?(?:avoid|skip|not\s+(?:to\s+)?do)"
-    rf"|you\s+{_CANNOT})"
+    rf"(?:what|{LISTED})\s+(?:that\s+)?"
+    rf"(?:(?:you\s+(?:should\s+|must\s+|need\s+to\s+)?|to\s+)?{_COMMANDS_TO_LEAVE_IT}"
+    rf"|(?:you\s+(?:should|must)\s+|to\s+)?not\s+(?:to\s+)?do|you\s+{_CANNOT})"
 )
 _NOT_ALLOWED = (
     rf"(?:{LISTED}\s+)?not\s+(?:{_ALLOWED}|yet)|off[\s-]limits|forbidden|prohibited|banned|unsafe"
     r"|contraindicated|discouraged|no-no'?s"
-    rf"|(?:forbidden|prohibited|banned|restricted|unsafe|off[\s-]limits)\s+{LISTED}"
+    r"|(?:forbidden|prohibited|banned|restricted|unsafe|contraindicated|off[\s-]limits)"
+    rf"\s+{LISTED}"
 )
 # "Do not", "Things you can't", "It is not safe to". What comes next is what not to do.
 BANS_ITEMS = (
@@ -52,13 +56,20 @@ AFTER_A_BAN = (
     r"(?:\s+do(?:ing)?)?(?:\s+any\s+of)?"
     rf"(?:\s+(?:the\s+following|these|this)(?:\s+{LISTED})?)?"
     rf"(?:\s+{LISTED}\s+(?:such\s+as|like))?"
-    rf"(?:\s+(?:yet|for\s+now|right\s+now|at\s+first))?(?:\s+{TIME_TAIL})?"
+    rf"(?:\s+(?:yet|for\s+now|right\s+now|at\s+first|this\s+\w+))?"
+    rf"(?:\s+{TIME_TAIL}|\s*\([^()]*\))?"
 )
 
 FINE = r"(?:ok|okay|fine|safe|allowed|permitted|recommended|encouraged|cleared|ready|free)"
+_FROM_WHEN = (
+    r"(?:\s+(?:right\s+away|now|today|any\s?time|(?:as\s+soon\s+as|from|starting)\b[^:;,.?!]*"
+    rf"|{TIME_TAIL}))"
+)
 # "What you may do", "Safe activities". As a heading of its own, it says what is fine to do.
 ALLOWS_ITEMS = (
-    rf"(?:do(?:'?s)?|{FINE}(?:\s+to\s+do|\s+{LISTED})?|you\s+(?:may|can)(?:\s+do)?"
+    rf"(?:do(?:'?s)?|{FINE}(?:\s+to\s+do|\s+(?:for\s+(?:the|these)\s+)?{LISTED})?{_FROM_WHEN}?"
+    rf"|you\s+(?:may|can)(?:\s+do)?|green\s+light(?:\s+{LISTED})?"
+    rf"|no\s+(?:restrictions?|limits?|limitations?)\s+(?:on|for)"
     rf"|(?:what|{LISTED})\s+(?:to\s+do|(?:that\s+)?you\s+(?:may|can|should|must)(?:\s+do)?))"
 )
 # "Today you may", "It is safe to", "Please do these". It needs the items below it.
@@ -80,9 +91,20 @@ ASKS_FOR_HELP = (
     rf"|(?:contact|phone|see)\s+(?:{_A_DOCTOR}|if|when|right\s+away|immediately|at\s+once)"
     rf"|watch\s+(?:for|out|your)|go\s+to\s+{_A_HOSPITAL})\b"
 )
-# "To prevent constipation" and "How to avoid falls" say what the items are good for.
+# "Don't forget to", "Do not skip these steps", "Things you don't need to worry about".
+REASSURES = (
+    r"(?:(?:please\s+)?(?:do\s+not|don't|never)\s+(?:forget|hesitate|worry|skip\s+(?:these|any|a))\b"
+    r"|(?:.*\s)?you\s+(?:do\s+not|don't)\s+(?:need|have)\s+to\b).*"
+)
+_GOOD_TO_DO_WITH_TROUBLE = (
+    r"(?:avoid|prevent|lower|reduc|reliev|eas|treat|manag|controll?|lessen|limit|stopp?)"
+)
+# "To prevent constipation", "How to wear your sling" and "Preventing falls" say what the items
+# are good for.
 GIVES_A_PURPOSE = (
-    r"(?:(?:how|ways?|steps?|tips?|what\s+to\s+do|things?\s+to\s+do)\s+)?(?:to|for)\s+(?:help\s+)?"
-    r"(?:avoid|prevent|lower|reduce|relieve|ease|treat|manage|control|lessen|limit|stop)(?:ing)?"
+    r"(?:how\s+to|what\s+to\s+do\s+(?:if|when|for)|tips\s+(?:for|to)"
+    r"|(?:(?:ways?|steps?|things?\s+to\s+do)\s+)?(?:to|for)\s+(?:help\s+)?"
+    rf"{_GOOD_TO_DO_WITH_TROUBLE}e?(?:ing)?"
+    r"|(?:preventing|lowering|reducing|relieving|easing|treating|managing|controlling))"
     r"\s+(?!the\s+following|these|this)[\w'].*"
 )

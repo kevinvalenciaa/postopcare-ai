@@ -173,17 +173,18 @@ def opens_a_list(text: str) -> bool:
     if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True
     text = without_null_sign(text)
-    if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
+    if ends_sentence(text):
+        return False
+    if side_of_items_below(text) is Side.dont:
+        return True
+    if len(text.split()) > _MAX_HEADING_WORDS:
         return False
     if names_warnings(text):  # before the titles: "Danger signs after surgery" isn't one
         return True
     if is_section_name(text) or is_title(text):
         return False
     return bool(
-        _CUT_SHORT.search(text)
-        or _HEADING_THAT_COUNTS.fullmatch(text)
-        or only_gives_a_time(text)
-        or side_of_items_below(text) is Side.dont
+        _CUT_SHORT.search(text) or _HEADING_THAT_COUNTS.fullmatch(text) or only_gives_a_time(text)
     )
 
 

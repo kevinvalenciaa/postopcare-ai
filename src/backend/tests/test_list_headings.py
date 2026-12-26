@@ -21,6 +21,11 @@ BANS = [
     "Banned for 6 weeks",
     "Contraindicated:",
     "Please don’t:",
+    "Don’t do these until we see you in the office",
+    "NO-NO'S AFTER SURGERY",
+    "Things to stay away from",
+    "Restricted Activities (First 6 Weeks)",
+    "AVOID X 6 WKS:",
 ]
 UNCLEAR = [
     "Too soon for:",
@@ -31,8 +36,23 @@ UNCLEAR = [
     "Common mistakes",
     "COMMON MISTAKES",
     "What could hurt your healing",
+    "Too soon for",
+    "Leave these to someone else for now",
+    "What Will Hurt Your Repair",
 ]
-HARMLESS = ["You may:", "Wound care", "At home", "To prevent constipation:", "Every day:", "Goals"]
+HARMLESS = [
+    "You may:",
+    "Wound care",
+    "At home",
+    "To prevent constipation:",
+    "Preventing Blood Clots",
+    "Every day:",
+    "Goals",
+    "Don't forget to:",
+    "Things you don't need to worry about",
+    "No restrictions on",
+    "Allowed from day 3 on:",
+]
 in_every_list_style = pytest.mark.parametrize("mark", ["", "• ", "- "], ids=["bare", "•", "-"])
 
 
@@ -77,6 +97,16 @@ def test_what_nobody_forbids_is_clear_below_any_heading(mark: str):
 @pytest.mark.parametrize("item", ["No driving", "Never drive", "Call us first"])
 def test_an_item_that_speaks_for_itself_needs_no_clear_heading(item: str):
     assert not any(map(is_a_problem, lines_of(f"Common mistakes:\n{item}")))
+
+
+@pytest.mark.parametrize("heading", ["Red light", "Too soon for", "Do not"])
+def test_items_with_small_letters_are_no_wrapped_sentence(heading: str):
+    assert lines_of(f"{heading}\ndrive\nswim")[0].startswith(f"{heading}\ndrive")
+
+
+def test_a_wrapped_sentence_is_still_one_line():
+    sheet = "Do not take a long bath or a hot\nshower until we have seen you."
+    assert lines_of(sheet) == [sheet.replace("\n", " ")]
 
 
 def test_an_item_after_an_empty_line_stays_below_an_unclear_heading():

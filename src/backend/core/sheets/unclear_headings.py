@@ -21,10 +21,11 @@ from core.sheets.wording import (
     is_a_command,
     is_heading,
     is_label,
-    is_set_like_a_heading,
     is_title,
     opens_a_list,
 )
+
+_MAX_WORDS_OF_AN_ITEM = 6
 
 
 def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
@@ -41,20 +42,20 @@ def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
     if not (ends_open or _is_set_as_a_heading(block, below[0])):
         return False
     items = _items(below)
-    are_marked = ends_open or any(item.is_item for item in items)
-    is_banned = may_be_banned if are_marked else _is_an_activity_below
+    is_banned = may_be_banned if ends_open or _surely_opens(block, items) else _is_an_activity
     return any(is_banned(item.text, block.text) for item in items)
 
 
 def _is_set_as_a_heading(block: Block, first: Block) -> bool:
-    text = block.text
-    is_right_above = not first.follows_gap or first.is_item or is_heading(text)
-    is_the_sheets_own = is_title(text) and is_set_like_a_heading(text) and not says_no(text)
-    return (
-        could_be_a_heading(text)
-        and is_right_above
-        and not (block.is_item or is_a_command(text) or is_the_sheets_own)
-    )
+    is_right_above = not first.follows_gap or first.is_item or is_heading(block.text)
+    return is_right_above and not block.is_item and could_be_a_heading(block.text)
+
+
+def _surely_opens(block: Block, items: list[Block]) -> bool:
+    """Whether the rows below it are its items, unlike those below a title or "Shower daily"."""
+    has_items = any(item.is_item for item in items)
+    is_the_sheets_own = is_title(block.text) and not says_no(block.text)
+    return has_items and not (is_a_command(block.text) or is_the_sheets_own)
 
 
 def _items(below: list[Block]) -> list[Block]:
@@ -73,5 +74,6 @@ def _is_a_label_of(row: Block, following: Block) -> bool:
     return following.is_item or is_label(row.text, following.text)
 
 
-def _is_an_activity_below(item: str, heading: str) -> bool:
-    return names_an_activity(item) and may_be_banned(item, heading)
+def _is_an_activity(item: str, heading: str) -> bool:
+    is_bare = len(item.split()) <= _MAX_WORDS_OF_AN_ITEM and ": " not in item
+    return is_bare and names_an_activity(item) and may_be_banned(item, heading)
