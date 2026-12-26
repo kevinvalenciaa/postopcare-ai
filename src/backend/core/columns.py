@@ -1,0 +1,33 @@
+"""Tell the cells of a pasted table by the tabs between them.
+
+A tab isn't always one: it also comes behind a bullet or a number, and behind a label, as in
+"Phone:<tab>555-0100".
+"""
+
+from __future__ import annotations
+
+import re
+
+_BULLET = r"(?:[•●○◦▪■▸►▶➢➤·∙⁃*–—\uf0a7\uf0b7\uf0d8-]|[o§Ø]|\(?(?:\d{1,2}|[a-zA-Z])[.)])"
+_MARK_IN_FRONT = r"(?:[^\w\s\"'“‘(\[]{1,3}|[Oüþûý]|\d{1,2})"  # in the first column, also "✓" or "1"
+_TAB_BEHIND_A_MARK = re.compile(
+    rf"(?P<mark>^[ ]*{_MARK_IN_FRONT}|(?:^|\t)[ ]*{_BULLET})[ ]*\t(?=[ ]*[^\W_])"
+)
+_TAB_BEHIND_A_LABEL = re.compile(r"(?<=\w:)[ ]*\t(?=[ ]*\S)")
+_BLANK_LINE = re.compile(r"_{3,}")
+
+
+def cells_in(row: str) -> list[str]:
+    """ "Lifting", "" and "✓" from "Lifting<tab><tab>✓". A row without columns is one cell."""
+    row = _TAB_BEHIND_A_LABEL.sub(" ", _TAB_BEHIND_A_MARK.sub(r"\g<mark> ", row.strip()))
+    return [" ".join(cell.split()) for cell in row.split("\t")]
+
+
+def is_in_columns(row: str) -> bool:
+    cells = cells_in(row)
+    is_a_form = all(":" in cell for cell in cells) or _BLANK_LINE.search(row) is not None
+    return len(cells) > 1 and not is_a_form
+
+
+def has_columns(text: str) -> bool:
+    return any(map(is_in_columns, text.split("\n")))

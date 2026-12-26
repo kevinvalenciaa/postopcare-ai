@@ -9,6 +9,7 @@ from typing import Iterator, Optional
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
+from core.columns import has_columns
 from core.sides import has_both_marks, is_below_both_headings
 
 _LOST_ITS_COLUMNS = (
@@ -35,6 +36,6 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 
 def _what_is_mixed(text: str) -> Optional[str]:
-    if is_below_both_headings(text):
+    if has_columns(text) or is_below_both_headings(text):
         return _LOST_ITS_COLUMNS
     return _BOTH_MARKS if has_both_marks(text) else None

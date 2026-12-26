@@ -177,12 +177,16 @@ class _Reader:
             introduction
             for introduction in self._introductions_for(block)
             if introduction.certainty is Certainty.sure
-            and only_gives_a_time(self.pieces[introduction.number - 1].text)
+            and (
+                table.is_row_by_row or only_gives_a_time(self.pieces[introduction.number - 1].text)
+            )
         )
-        shows_columns = any(cell.column is not None for cell in table.cells)
+        has_headings_apart = table.is_row_by_row or any(
+            cell.column is not None for cell in table.cells
+        )
         headings = [
             self._add_table_heading(heading, around)
-            for heading in (table.headings if shows_columns else ())
+            for heading in (table.headings if has_headings_apart else ())
         ]
         for cell in table.cells:
             heading = None if cell.column is None else headings[cell.column]

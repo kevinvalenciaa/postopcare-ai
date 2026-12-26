@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Iterator, Optional
 
 from core.introductions import CROSSES
+from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
 from core.sheets.wording import is_heading, is_unfinished, opens_a_list
 from core.sides import side_of_heading, without_marks
@@ -86,7 +87,7 @@ def _rows(text: str) -> list[Block]:
 def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
     index = 0
     while index < len(lines):
-        if table := read_table(lines[index:]):
+        if table := read_table(lines[index:]) or read_other_table(lines[index:]):
             yield table
             index += table.length
             continue
