@@ -17,6 +17,7 @@ from core.sheets.blocks import Block, read_blocks
 from core.sheets.tables import Side, Table, side_of_heading, side_of_mark
 from core.sheets.wording import (
     allows_a_list,
+    ends_sentence,
     gives_a_time,
     has_its_own_ban,
     is_a_ban,
@@ -30,8 +31,10 @@ from core.sheets.wording import (
     only_gives_a_time,
     opens_a_list,
     reads_like_a_sentence,
+    reads_like_advice,
     refers_to_a_list,
     says_what_to_do,
+    sends_for_help,
     split_sentences,
     stands_alone,
     starts_a_new_rule,
@@ -133,6 +136,7 @@ class _Scope:
     opens: bool  # False for a plain list item, which only introduces what is nested in it
     followers: list[Block] = field(default_factory=list)
     is_in_doubt: bool = False  # something in between may have ended the list
+    has_ended: bool = False  # a paragraph came after it. Only another list item could go back
 
     @property
     def only_gives_a_time(self) -> bool:
@@ -279,6 +283,7 @@ class _Reader:
         introductions = []
         still_open = []
         for scope in self._scopes:
+            scope.has_ended = scope.has_ended or _is_a_new_paragraph(scope, block)
             certainty = _certainty(scope, block)
             if certainty is None:
                 break
@@ -401,7 +406,11 @@ def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
 
 
 def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
-    is_new_rule = not scope.only_gives_a_time and starts_a_new_rule(block.text, scope.piece.text)
+    is_new_rule = not scope.only_gives_a_time and (
+        starts_a_new_rule(block.text, scope.piece.text)
+        or (scope.has_ended and not block.is_item)
+        or (block.follows_gap and sends_for_help(block.text))
+    )
     if is_new_rule and not (block.is_item and not scope.block.is_item):
         return Certainty.no
     if not scope.followers:
@@ -419,6 +428,16 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     is_bullet_of_this_list = block.is_item and not scope.block.is_item and is_uninterrupted
     is_sure = is_bullet_of_this_list or scope.only_gives_a_time
     return Certainty.sure if is_sure else Certainty.likely
+
+
+def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
+    """An empty line, then "If you have chest pain, call 911." or "Keep the bandage dry."."""
+    if block.is_item or not (scope.followers and _leaves_a_new_gap(scope, block)):
+        return False
+    first = scope.followers[0]
+    is_set_like_the_list = not first.is_item and ends_sentence(first.text)
+    is_its_own_sentence = ends_sentence(block.text) and reads_like_advice(block.text)
+    return sends_for_help(block.text) or (is_its_own_sentence and not is_set_like_the_list)
 
 
 def _leaves_a_new_gap(scope: _Scope, block: Block) -> bool:

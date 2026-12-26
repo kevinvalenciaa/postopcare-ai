@@ -142,8 +142,8 @@ def _points_ahead(text: str) -> bool:
 
 
 _REFERS_TO_A_LIST = re.compile(
-    r"\b(?:any|one|all|none) of (?:these|the above)\b|\bthe above\b"
-    r"|\bthese (?:signs|symptoms|problems)\b",
+    r"\b(?:(?:any|one|all|none) of (?:these|the above)|the above|these (?:signs|symptoms|problems))\b"
+    r"(?!(?: \w+){0,2}: ?\S)",  # "any of these: chest pain" has its list right there
     re.IGNORECASE,
 )
 
@@ -216,8 +216,7 @@ def says_what_to_do(introduction: str) -> bool:
     """Whether it is enough on its own. "Exercise:" isn't, in a list of things to avoid."""
     return bool(
         is_a_ban(introduction)
-        or sends_to_emergency_care(introduction)
-        or says_to_call_the_clinic(introduction)
+        or sends_for_help(introduction)
         or _SAYS_WHAT_TO_DO.search(introduction)
     )
 
@@ -242,6 +241,10 @@ _CONDITION = re.compile(r"(?:if|when)\b", re.IGNORECASE)
 def starts_a_new_rule(text: str, opener: str) -> bool:
     text = straight_quotes(text)
     return bool(_NEW_RULE.match(text)) or (is_a_ban(opener) and bool(_CONDITION.match(text)))
+
+
+def sends_for_help(text: str) -> bool:
+    return sends_to_emergency_care(text) or says_to_call_the_clinic(text)
 
 
 # Headings
@@ -358,8 +361,7 @@ def _gives_advice(text: str) -> bool:
     return bool(
         donts(text)
         or sets_a_limit(text)
-        or sends_to_emergency_care(text)
-        or says_to_call_the_clinic(text)
+        or sends_for_help(text)
         or _COMMAND.match(text)
         or _SPEAKS_TO_THE_PATIENT.search(text)
     )
