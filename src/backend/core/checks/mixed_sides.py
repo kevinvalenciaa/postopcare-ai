@@ -1,4 +1,4 @@
-"""A line that mixes what is OK with what isn't, such as a table that lost its columns.
+"""A line that mixes what is OK with what isn't, such as a table.
 
 The patient page would file the whole line under one of the two.
 """
@@ -25,6 +25,10 @@ from core.sides import (
 )
 from db.models import ActionLevel
 
+_NEEDS_ITS_COLUMNS = (
+    "Patients can’t read this table as it is. Write a line for each row that says what is OK "
+    "or what isn’t."
+)
 _LOST_ITS_COLUMNS = (
     "This table lost its columns when it was pasted. Write out what is OK and what isn’t, "
     "or paste it again one column at a time."
@@ -80,7 +84,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 
 def _lost_its_columns(text: str) -> bool:
-    return has_columns(text) or has_two_answers(text) or is_below_both_headings(text)
+    return has_two_answers(text) or is_below_both_headings(text)
 
 
 def _is_a_sign(row: str) -> bool:
@@ -88,6 +92,8 @@ def _is_a_sign(row: str) -> bool:
 
 
 def _what_is_mixed(line: Line) -> Optional[str]:
+    if has_columns(line.text):
+        return _NEEDS_ITS_COLUMNS
     if _lost_its_columns(line.text):
         return _LOST_ITS_COLUMNS
     if has_both_marks(line.text):
