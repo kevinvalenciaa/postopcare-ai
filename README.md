@@ -200,7 +200,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser tests start the API and the frontend themselves, so stop your own first: ports 3000, 3100 and 8000 have to be free.
+The browser tests start the API and the frontend themselves, so stop your own first: ports 3000 and 8000 have to be free.
 
 ## API reference
 
