@@ -1,0 +1,104 @@
+"""Read a short answer: "Driving a car: No", "Can I drive? Not until your visit." and "Yes"."""
+
+from __future__ import annotations
+
+import re
+
+from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
+
+_NO = r"(?:no|never|avoid|not(?:\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))?)"
+_WAIT = (
+    r"(?:wait|skip|hold\s+off)"  # "Wait 2 weeks" on its own is clearer than "Avoid: Wait 2 weeks"
+)
+_YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
+_BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
+_NO_BEHIND_A_SPACE = r"\s+(?:no|never|not\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))"
+_ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
+_ITEM = (
+    rf"(?:(?:{ACTIVITY_VERBS}|(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES})\b[^:;.?!=(\n]*?"
+    rf"|(?:[\w'-]+\s+){{1,3}}{ACTIVITIES})"
+)
+_UNTIL = r"\s+(?:for|until|before|during|while|x|\d)\b[^:;.?!\n]*"
+_ANSWERED_NO = re.compile(
+    rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
+    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
+    re.IGNORECASE,
+)
+_NAMES_A_GROUP = (
+    rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|not\s+yet|{TIME_WORDS}"
+    r"|(?:[\w'-]+\s+){0,3}(?:precautions?|restrictions?|limits|limitations?|rules?|guidelines?"
+    r"|instructions?|warnings?|reminders?|surgery|recovery|care))"
+)
+_ANSWER_ROW = re.compile(
+    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}(?:{_NO}|{_WAIT}|{_YES})\W*"
+    rf"|{_ITEM}(?:{_NO_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))",
+    re.IGNORECASE,
+)
+_ENDS_WITH_A_NO = re.compile(
+    rf"(?:.*:\s)?(?P<label>[^:?=(]*\w)(?:{_BETWEEN}(?:{_NO}|{_WAIT})|{_NO_BEHIND_A_SPACE})"
+    r"[).]?",
+    re.IGNORECASE,
+)
+_LOST_ITS_COLUMNS = re.compile(r".*\w\s+(?:yes|no|ok)\s+(?:yes|no|ok)\W*", re.IGNORECASE)
+# "Drain: No" and "Allergies: No" forbid nothing.
+_ASKED_ON_A_FORM = frozenset(
+    """
+    allergies allergy any appointment brace cast catheter crutches diabetes diabetic drain drains
+    dressing follow-up followup for interpreter known latex limit limits need needed pregnant
+    problems refill refills required restriction restrictions smoker sling splint staples stitches
+    tests walker weight you your
+    """.split()
+)
+_ANSWER_IN_FRONT = re.compile(r"(?:^|(?<=[:.]\s))(yes|no):\s", re.IGNORECASE | re.MULTILINE)
+_POINTS_BACK = re.compile(r"(?:it|this|that)(?:['’]s|\s+is)\b", re.IGNORECASE)
+_YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
+
+
+def read_answer(sentence: str) -> str:
+    """ "Driving a car: No" and "Can I drive? Not until your visit." as "no ..."."""
+    return _ANSWERED_NO.sub(r"\g<before>no \g<item>\g<rest>", sentence)
+
+
+def is_an_answer(row: str) -> bool:
+    """Whether a row holds its own answer, unlike "Activity: No" above a list."""
+    return _ANSWER_ROW.fullmatch(row) is not None
+
+
+def has_an_answer(row: str) -> bool:
+    """ "Driving: No" or "No: Driving"."""
+    return is_an_answer(row) or starts_with_an_answer(row)
+
+
+def starts_with_an_answer(row: str) -> bool:
+    """ "No: Driving"."""
+    return _ANSWER_IN_FRONT.match(row) is not None
+
+
+def has_a_yes_and_a_no_in_front(text: str) -> bool:
+    """ "No: Driving" above "Yes: Walking"."""
+    answers = {answer[1].lower() for answer in _ANSWER_IN_FRONT.finditer(text)}
+    return len(answers) > 1
+
+
+def is_only_a_yes(row: str) -> bool:
+    return _YES_ALONE.fullmatch(row) is not None
+
+
+def rules_something_out(sentence: str) -> bool:
+    """ "Pets in bed: No", unlike "Drain: No"."""
+    answer = _ENDS_WITH_A_NO.fullmatch(sentence)
+    return answer is not None and not _is_asked_on_a_form(answer["label"])
+
+
+def points_back(sentence: str) -> bool:
+    """ "It's not safe." is about the sentence before it."""
+    return _POINTS_BACK.match(sentence) is not None
+
+
+def _is_asked_on_a_form(label: str) -> bool:
+    return _ASKED_ON_A_FORM.issuperset(re.findall(r"[a-z]+(?:-[a-z]+)*", label.lower()))
+
+
+def has_two_answers(text: str) -> bool:
+    """ "Driving No Yes", from a table with a column for each time."""
+    return any(map(_LOST_ITS_COLUMNS.fullmatch, text.split("\n")))

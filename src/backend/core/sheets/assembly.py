@@ -14,6 +14,7 @@ from typing import Iterable, Iterator, NamedTuple
 
 from core.action_words import action_level_of
 from core.guide_days import Days, days_in
+from core.list_headings import is_a_shouted_ban
 from core.sheets.pieces import Certainty, Introduction, Kind, Piece
 from core.sheets.reply import SortedLine, SortReply
 from core.sheets.wording import (
@@ -98,7 +99,8 @@ class _Sheet:
             and not only_gives_a_time(self._text(introduction.number))
             for introduction in piece.introductions
         )
-        is_advice = is_in_a_list or reads_like_advice(piece.text)
+        is_kept_whole = "\n" in piece.text  # rows that lost their meaning, for the clinician
+        is_advice = is_in_a_list or is_kept_whole or reads_like_advice(piece.text)
         return piece.number in self._not_wanted and not is_advice
 
     def _go_together(self, before: Piece, piece: Piece) -> bool:
@@ -122,7 +124,7 @@ class _Sheet:
             match self._verdict(introduction, introduction.number in claimed):
                 case Certainty.sure:
                     applied.append(introduction.number)
-                case Certainty.likely:
+                case Certainty.likely | Certainty.unclear:
                     return self._list_kept_whole(introduction.number, last.number)
         if first.heading and (first.heading in claimed or self._lacks_a_heading(group, applied)):
             applied.append(first.heading)
@@ -186,7 +188,8 @@ class _Sheet:
         rows = [" ".join(map(self._text, block)) for _, block in blocks]
         text = rows[0]
         for row in rows[1:]:
-            text += (" " if ends_sentence(text) else "\n") + row
+            goes_on = ends_sentence(text) and not is_a_shouted_ban(text)
+            text += (" " if goes_on else "\n") + row
         return text
 
     def _text(self, number: int) -> str:

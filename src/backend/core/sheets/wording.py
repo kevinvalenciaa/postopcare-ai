@@ -11,10 +11,20 @@ import re
 from typing import Optional
 
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
+from core.answers import is_an_answer, is_only_a_yes, rules_something_out
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
-from core.introductions import CROSSES, read_through_introduction
+from core.heading_words import ASKS_FOR_HELP
+from core.introductions import (
+    CROSSES,
+    NULL_SIGNS,
+    TICKS,
+    read_through_introduction,
+    without_null_sign,
+)
+from core.list_headings import side_of_items_below
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
+from core.sides import Side, side_of_heading
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
 
@@ -91,6 +101,8 @@ _UNFINISHED = re.compile(
 
 
 def is_unfinished(text: str) -> bool:
+    if is_an_answer(text):
+        return False
     last_word = text.rsplit(maxsplit=1)[-1]
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 
@@ -112,6 +124,8 @@ _CUT_SHORT = re.compile(
     r"|you cannot|you can't|unless|while|during|until)|:|^stop)$",
     re.IGNORECASE,
 )
+_GROUP = r"(?:activities|goals?|exercises?|milestones)"
+_PART_OF_RECOVERY = r"(?:weeks?|months?|days?|phase|stage) \d"
 _HEADING_THAT_COUNTS = re.compile(
     r"(?:when|who|where|how|what|why) .+"
     r"|(?:\w+ )?things .+"
@@ -122,14 +136,16 @@ _HEADING_THAT_COUNTS = re.compile(
     r"(?:normal|common|expected)(?: .+)?"
     r"|(?:not )?(?:allowed|permitted|recommended|safe|ok|okay)(?: to do)?|off limits|forbidden"
     r"|(?:(?:you )?(?:do|should|may|can) not|(?:you )?(?:don't|can't|cannot|shouldn't)) do|not yet"
-    r"|(?:call|phone|contact|notify|go to|seek|get) (?!.*\b(?:if|for|when)\b)"
-    r"(?!.*\d{3}[-. ]\d{4}).+"
-    r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+",
+    rf"|{ASKS_FOR_HELP}(?!.*\b(?:if|for|when)\b)"
+    r"(?!.*\d{3}[-. ]\d{4}).*"
+    r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+"
+    rf"|{_GROUP} (?:for|from|by|after|in) {_PART_OF_RECOVERY}.*|{_PART_OF_RECOVERY}.* {_GROUP}",
     re.IGNORECASE,
 )
 _WORDS_ABOUT_TIME = re.compile(
     r"\b(?:the|your|first|next|last|days?|weeks?|months?|hours?|hrs?|after|before|until|of|at|home"
-    r"|to|and|for|in|during|from|surgery|operation|procedure|same|through|week|post-?op)\b|[\W\d]",
+    r"|to|and|for|in|during|from|surgery|operation|procedure|same|through|week|post-?op|on"
+    r"|onwards?|forward|later)\b|[\W\d]",
     re.IGNORECASE,
 )
 
@@ -155,10 +171,17 @@ def refers_to_a_list(text: str) -> bool:
 
 def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
+    if is_an_answer(text):
+        return False
     text = straight_quotes(_last_sentence(text))
-    if _points_ahead(text) or text.endswith("?") or is_only_a_cross(text):
+    if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True
-    if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
+    text = without_null_sign(text)
+    if ends_sentence(text):
+        return False
+    if side_of_items_below(text) is Side.dont:
+        return True
+    if len(text.split()) > _MAX_HEADING_WORDS:
         return False
     if names_warnings(text):  # before the titles: "Danger signs after surgery" isn't one
         return True
@@ -172,6 +195,10 @@ def opens_a_list(text: str) -> bool:
 def is_only_a_cross(text: str) -> bool:
     """A "✗" on its own is the heading of what comes below it, as "Do not:" is."""
     return len(text) == 1 and text in CROSSES
+
+
+def is_only_a_sign(text: str) -> bool:
+    return is_only_a_cross(text) or text in list(NULL_SIGNS)
 
 
 def only_gives_a_time(text: str) -> bool:
@@ -198,7 +225,7 @@ _OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
 
 
 def is_a_ban(text: str) -> bool:
-    return _BAN.search(straight_quotes(text)) is not None
+    return _BAN.search(straight_quotes(text)) is not None or side_of_items_below(text) is Side.dont
 
 
 def has_its_own_ban(text: str) -> bool:
@@ -281,11 +308,21 @@ def is_section_name(text: str) -> bool:
 
 
 def is_heading(text: str) -> bool:
-    if ends_sentence(text) or is_unfinished(text) or len(text.split()) > _MAX_HEADING_WORDS:
+    if (
+        _has_a_sign_behind_it(text)
+        or ends_sentence(text)
+        or is_unfinished(text)
+        or len(text.split()) > _MAX_HEADING_WORDS
+    ):
         return False
     if _is_made_of(text, _SECTION_WORDS | _CAN_BE_BANNED) or is_title(text):
         return True
-    return _is_set_like_a_heading(text) and not _gives_advice(text)
+    return is_set_like_a_heading(text) and not _gives_advice(text)
+
+
+def _has_a_sign_behind_it(text: str) -> bool:
+    """ "Driving ✗" says no to driving, and "DON'T ✗" is a heading."""
+    return text[-1:] in tuple(TICKS + CROSSES) and side_of_heading(text) is None
 
 
 def may_be_page_header(repeated: str) -> bool:
@@ -317,7 +354,14 @@ def is_title(text: str) -> bool:
     )
 
 
-def _is_set_like_a_heading(text: str) -> bool:
+def is_written_like(text: str, item: str) -> bool:
+    """Whether a text can be one more item of a list: "Swimming" after "Drive", not "Wound care"."""
+    has_same_style = (text.isupper(), ends_sentence(text)) == (item.isupper(), ends_sentence(item))
+    is_new_heading = is_set_like_a_heading(text) and not is_set_like_a_heading(item)
+    return has_same_style and not (is_new_heading or is_section_name(text) or is_title(text))
+
+
+def is_set_like_a_heading(text: str) -> bool:
     long_words = [word for word in re.findall(r"[^\W\d_][\w'’-]*", text) if len(word) > 3]
     is_title_case = len(long_words) > 1 and all(word[0].isupper() for word in long_words)
     return text.isupper() or is_title_case
@@ -348,7 +392,7 @@ def reads_like_a_sentence(text: str) -> bool:
 
 
 def reads_like_advice(text: str) -> bool:
-    return any(map(_reads_like_advice, _PART_BREAK.split(text)))
+    return bool(donts(text)) or any(map(_reads_like_advice, _PART_BREAK.split(text)))
 
 
 def is_a_sentence_of_advice(text: str) -> bool:
@@ -357,7 +401,8 @@ def is_a_sentence_of_advice(text: str) -> bool:
 
 def _reads_like_advice(text: str) -> bool:
     is_about_recovery = bool(subjects_in(text)) and not is_heading(text)
-    return _gives_advice(text) or is_about_recovery or bool(blanks(text))
+    says_no = rules_something_out(text)
+    return _gives_advice(text) or is_about_recovery or says_no or bool(blanks(text))
 
 
 def is_a_command(text: str) -> bool:
@@ -425,7 +470,7 @@ def stands_alone(heading: str) -> bool:
 
 def joined(introduction: str, text: str) -> str:
     """The checks and the patient page look for a colon after an introduction."""
-    has_a_mark = introduction[-1] in f":;,–—-.?!{CROSSES}"
+    has_a_mark = introduction[-1] in f":;,–—-.?!{TICKS}{CROSSES}{NULL_SIGNS}"
     return f"{introduction}{'' if has_a_mark else ':'} {text}"
 
 

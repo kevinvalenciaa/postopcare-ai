@@ -9,13 +9,28 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from itertools import takewhile
 from typing import Iterator, Optional
 
-from core.introductions import CROSSES
+from core.answers import starts_with_an_answer
+from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
+from core.list_headings import (
+    may_head_donts,
+    names_an_activity,
+    says_what_follows,
+    side_of_items_below,
+)
+from core.sheets.lone_signs import read_lone_signs
 from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
-from core.sheets.wording import is_heading, is_unfinished, opens_a_list
-from core.sides import side_of_heading, without_marks
+from core.sheets.wording import (
+    ends_sentence,
+    is_heading,
+    is_unfinished,
+    opens_a_list,
+    says_what_to_do,
+)
+from core.sides import Side, side_of_heading, side_of_mark, without_marks
 
 
 @dataclass(frozen=True)
@@ -25,6 +40,8 @@ class Block:
     indent: int = 0
     follows_gap: bool = False  # an empty line comes before it
     may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
+    starts_an_item: bool = False  # though no mark says so
+    is_unclear_heading: bool = False  # "Common mistakes" above "Drive"
     last_row_length: int = 0
     table: Optional[Table] = None  # a whole table is one block
 
@@ -40,19 +57,32 @@ class Block:
         return re.sub(r"[a-z]", "a", re.sub(r"\d+", "1", self.mark.lower()))
 
 
+_WORD_MARK = re.compile(
+    rf"(?P<start>^[ ]*|\t[ ]*|[ ]{{2,}})(?P<mark>[{WORD_TICKS}{WORD_CROSSES}])(?=[ \t]|$)",
+    re.MULTILINE,
+)
 _BULLET = r"[•●○◦▪■▸►▶➢➤·∙⁃*✓✔✅\uf0a7\uf0b7\uf0d8]"
 _MARK = re.compile(
-    rf"(?P<mark>{_BULLET}+|(?:[-–—+o]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
+    rf"(?P<mark>{_BULLET}+|(?:[-–—+o§]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
 )
+_TAB_BEHIND_A_MARK = re.compile(
+    rf"(?P<mark>(?:^|\t)[ ]*(?:{_BULLET}|[-–—+o§Ø{CROSSES}]|\d{{1,2}}[.)]))\t(?=\w)", re.MULTILINE
+)
+# Word's arrow "➢" is pasted as "Ø" and a tab. A "no" has a space behind it, unless the sheet
+# has a column of signs: "✓", a tab and "Walk" above "Ø", a tab and "Drive".
+_ROW_WITH_AN_ARROW = re.compile(r"^[ \t]*Ø[ ]*\t[ ]*(?=\S).*", re.MULTILINE)
+_ARROW = re.compile(r"(?P<start>^[ \t]*|\t[ ]*)Ø[ ]*\t[ ]*(?=\S)")
+_COLUMN_OF_SIGNS = re.compile(rf"^[ \t]*[{TICKS}{CROSSES}][ ]*\t", re.MULTILINE)
 _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
-# A box or a cross says something, so it stays in the text: "☐ No lifting", "✗ Driving".
-_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒{CROSSES}]|\[[ xX]?\])\s*(?=\S)")
+# These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
+_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)")
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
+_MAX_WORDS_OF_AN_ITEM = 6
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
 
 
 def read_blocks(text: str) -> list[Block]:
-    rows = _rows(text)
+    rows = _with_bare_items_marked(_rows(text))
     full_length = _NEARLY_FULL * max((row.last_row_length for row in rows), default=0)
     blocks: list[Block] = []
     for row in rows:
@@ -60,7 +90,55 @@ def read_blocks(text: str) -> list[Block]:
             blocks[-1] = _joined(blocks[-1], row)
         else:
             blocks.append(row)
-    return blocks
+    return _with_openings_marked(blocks)
+
+
+def _with_openings_marked(blocks: list[Block]) -> list[Block]:
+    """ "Avoid the following." opens the list right below it, as "Avoid the following:" does."""
+    marked = list(blocks)
+    for index, (block, first) in enumerate(zip(blocks, blocks[1:])):
+        follows_a_list = index > 0 and blocks[index - 1].is_item and not block.follows_gap
+        can_open = not (block.table or block.is_item or follows_a_list)
+        if can_open and says_what_follows(block.text) and _is_opened_by(block, first):
+            marked[index] = replace(block, text=_opening(block))
+    return marked
+
+
+def _opening(sentence: Block) -> str:
+    return sentence.text.rstrip(" .!") + ":"
+
+
+def _is_opened_by(sentence: Block, first: Block) -> bool:
+    if first.table or first.is_item:
+        return True
+    is_bare = len(first.text.split()) <= _MAX_WORDS_OF_AN_ITEM and not ends_sentence(first.text)
+    is_a_ban = side_of_items_below(_opening(sentence)) is Side.dont
+    return is_bare and (is_a_ban or not first.follows_gap)
+
+
+def _with_bare_items_marked(rows: list[Block]) -> list[Block]:
+    """ "Drive" and "swim" below "Too soon for" are no rest of a sentence that was wrapped."""
+    marked = list(rows)
+    for index, row in enumerate(rows):
+        if row.table or row.is_item or not may_head_donts(row.text):
+            continue
+        for item in _bare_items(rows[index + 1 :]):
+            index += 1
+            marked[index] = replace(item, starts_an_item=True)
+    return marked
+
+
+def _bare_items(below: list[Block]) -> list[Block]:
+    items = list(takewhile(_is_a_bare_activity, below))
+    has_capitals = bool(items) and items[0].text[0].isupper()
+    return items if has_capitals or len(items) > 1 else []
+
+
+def _is_a_bare_activity(row: Block) -> bool:
+    is_bare = not (row.table or row.is_item or row.follows_gap)
+    return (
+        is_bare and len(row.text.split()) <= _MAX_WORDS_OF_AN_ITEM and names_an_activity(row.text)
+    )
 
 
 def _rows(text: str) -> list[Block]:
@@ -79,6 +157,9 @@ def _rows(text: str) -> list[Block]:
         if row.is_item and not row.text:  # the bullet was copied as a line of its own
             lone_mark = row.mark
             continue
+        if row.is_item and side_of_mark(lone_mark):  # "✓" above "• Walk" is a heading
+            rows.append(Block(lone_mark, follows_gap=follows_gap))
+            follows_gap = False
         rows.append(replace(row, mark=row.mark or lone_mark))
         follows_gap, lone_mark = False, ""
     return rows
@@ -86,14 +167,31 @@ def _rows(text: str) -> list[Block]:
 
 def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
     index = 0
+    read_for_signs = 0
     while index < len(lines):
         if table := read_table(lines[index:]) or read_other_table(lines[index:]):
             yield table
             index += table.length
             continue
+        is_first = index == 0 or not lines[index - 1].strip()
+        if is_first and index >= read_for_signs and (block := read_lone_signs(lines[index:])):
+            read_for_signs = index + block.length
+            if block.rows:
+                yield from block.rows
+                index += block.length
+                continue
         for item in split_at_marks(lines[index].expandtabs(4)):
-            yield from _BULLET_IN_A_ROW.split(item)
+            yield from _items_in_a_row(item)
         index += 1
+
+
+def _items_in_a_row(row: str) -> list[str]:
+    """ "Do not:", "• drive" and "• swim" from "Do not: drive • swim"."""
+    first, *others = _BULLET_IN_A_ROW.split(row)
+    opening, _, item = first.partition(": ")
+    if others and item and says_what_to_do(opening):
+        return [f"{opening}:", f"• {item}", *others]
+    return [first, *others]
 
 
 def _table_block(table: Table, follows_gap: bool) -> Block:
@@ -101,13 +199,29 @@ def _table_block(table: Table, follows_gap: bool) -> Block:
         cell if cell.column is None else cell._replace(text=_row(cell.text, False).text)
         for cell in table.cells
     )
-    words = "\n".join([*table.headings, *(cell.text for cell in cells)])
-    return Block(words, follows_gap=follows_gap, table=table._replace(cells=cells))
+    return block_of(table._replace(cells=cells), follows_gap)
+
+
+def block_of(table: Table, follows_gap: bool) -> Block:
+    words = "\n".join([*table.headings, *(cell.text for cell in table.cells)])
+    return Block(words, follows_gap=follows_gap, table=table)
 
 
 def _clean(text: str) -> str:
     text = re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
-    return text.translate(_NOT_SHOWN).replace("\u00a0", " ")
+    text = text.translate(_NOT_SHOWN).replace("\u00a0", " ")
+    if not _COLUMN_OF_SIGNS.search(text):
+        text = _ROW_WITH_AN_ARROW.sub(_with_plain_arrows, text)
+    text = _WORD_MARK.sub(_plain_mark, text)
+    return _TAB_BEHIND_A_MARK.sub(r"\g<mark> ", text)
+
+
+def _with_plain_arrows(row: re.Match[str]) -> str:
+    return _ARROW.sub(r"\g<start>➢ ", row[0])
+
+
+def _plain_mark(word_mark: re.Match[str]) -> str:
+    return f"{word_mark['start']}{'✓' if word_mark['mark'] in WORD_TICKS else '✗'}"
 
 
 def _row(line: str, follows_gap: bool) -> Block:
@@ -131,7 +245,9 @@ def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
     if row.table or above.table:
         return False
     is_full = above.last_row_length >= full_length
-    if row.is_item or _starts_a_list(above, is_full):
+    if row.is_item or starts_with_an_answer(row.text) or _starts_a_list(above, is_full):
+        return False
+    if row.starts_an_item:
         return False
     if is_unfinished(above.text):
         return True
@@ -144,8 +260,9 @@ def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
 
 
 def _starts_a_list(block: Block, is_full: bool) -> bool:
+    is_heading_of_a_side = side_of_heading(block.text) is not None
     ends_early = not is_full or block.text.endswith(":")
-    return ends_early and opens_a_list(block.text)
+    return is_heading_of_a_side or (ends_early and opens_a_list(block.text))
 
 
 def _is_in_a_list_without_marks(blocks: list[Block]) -> bool:

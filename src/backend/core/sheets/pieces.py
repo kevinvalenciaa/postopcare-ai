@@ -13,8 +13,12 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
+from core.answers import has_an_answer
+from core.introductions import has_a_null_sign, starts_with_a_null_sign
+from core.sheets.arrows import without_arrows
 from core.sheets.blocks import Block, read_blocks
 from core.sheets.tables import Table
+from core.sheets.unclear_headings import with_unclear_headings_marked
 from core.sheets.wording import (
     allows_a_list,
     ends_sentence,
@@ -28,6 +32,7 @@ from core.sheets.wording import (
     is_only_a_cross,
     is_section_name,
     is_title,
+    is_written_like,
     may_be_page_header,
     only_gives_a_time,
     opens_a_list,
@@ -50,9 +55,13 @@ class Kind(StrEnum):
 
 class Certainty(StrEnum):
     sure = auto()
+    unclear = auto()  # it introduces them, but it doesn't say whether to do them
     likely = auto()
     unlikely = auto()
     no = auto()
+
+
+_INTRODUCES = {Certainty.sure, Certainty.unclear}
 
 
 @dataclass(frozen=True)
@@ -75,7 +84,8 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    blocks = _with_page_headers_marked(read_blocks(text))
+    blocks = _with_page_headers_marked(without_arrows(read_blocks(text)))
+    blocks = with_unclear_headings_marked(blocks)
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
         if _is_page_furniture(block, first=blocks[0]):
@@ -102,7 +112,7 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
         replace(piece, kind=Kind.text)
         if piece.kind is Kind.introduction
         and piece.number not in introducing
-        and (stands_alone(piece.text) or _is_an_answer(piece))
+        and (stands_alone(piece.text) or _is_an_answer(piece) or has_a_null_sign(piece.text))
         else piece
         for piece in pieces
     ]
@@ -143,6 +153,10 @@ class _Scope:
     def only_gives_a_time(self) -> bool:
         return only_gives_a_time(self.piece.text)
 
+    @property
+    def is_unclear(self) -> bool:
+        return self.block.is_unclear_heading
+
 
 class _Reader:
     def __init__(self) -> None:
@@ -159,9 +173,12 @@ class _Reader:
         self._blocks_read += 1
 
     def add(self, block: Block, following: Optional[Block]) -> None:
-        is_followed = following is not None and not following.follows_gap
+        ends_open = block.text.endswith(":")
+        is_followed = following is not None and (ends_open or not following.follows_gap)
         if block.table:
             self._add_table(block, block.table)
+        elif self._is_unclear_heading(block):
+            self._add_opening(block)
         elif refers_to_a_list(block.text) and not (opens_a_list(block.text) and is_followed):
             self._add_end_of_list(block)
         elif opens_a_list(block.text):
@@ -172,14 +189,19 @@ class _Reader:
             self._add_text(block)
         self._blocks_read += 1
 
+    def _is_unclear_heading(self, block: Block) -> bool:
+        lists = [scope for scope in self._scopes if scope.opens and not scope.only_gives_a_time]
+        is_an_item = (
+            lists and not block.text.endswith(":") and _could_be_in(lists[-1], block, False)
+        )
+        return block.is_unclear_heading and not is_an_item
+
     def _add_table(self, block: Block, table: Table) -> None:
         around = tuple(
             introduction
             for introduction in self._introductions_for(block)
-            if introduction.certainty is Certainty.sure
-            and (
-                table.is_row_by_row or only_gives_a_time(self.pieces[introduction.number - 1].text)
-            )
+            if (introduction.certainty is Certainty.sure and self._gives_a_time(introduction))
+            or (introduction.certainty in _INTRODUCES and table.is_row_by_row)
         )
         has_headings_apart = table.is_row_by_row or any(
             cell.column is not None for cell in table.cells
@@ -193,6 +215,9 @@ class _Reader:
             self._add_cell(cell.text, heading, around)
         self._scopes = [scope for scope in self._scopes if scope.only_gives_a_time]
         self._pieces_up_to_a_table = len(self.pieces)
+
+    def _gives_a_time(self, introduction: Introduction) -> bool:
+        return only_gives_a_time(self.pieces[introduction.number - 1].text)
 
     def _add_table_heading(self, heading: str, around: tuple[Introduction, ...]) -> Piece:
         introduces = side_of_heading(heading) is Side.dont or opens_a_list(heading)
@@ -256,7 +281,8 @@ class _Reader:
             for introduction in introductions
         )
         for sentence in [block.text] if changes_its_meaning else split_sentences(block.text):
-            piece = self._add_piece(sentence, Kind.text, introductions, block.is_item)
+            is_item = block.is_item or has_an_answer(sentence)
+            piece = self._add_piece(sentence, Kind.text, introductions, is_item)
         if block.is_item:
             self._scopes.append(_Scope(piece, block, opens=False))
 
@@ -281,9 +307,9 @@ class _Reader:
         return piece
 
     def _heading_for(self, text: str, introductions: tuple[Introduction, ...]) -> Optional[int]:
-        words = [text, *(self.pieces[each.number - 1].text for each in introductions)]
-        is_crossed_out = any(map(has_a_cross, words))
-        if not self._heading or (is_crossed_out and _is_for_what_to_do(self._heading)):
+        above = [self.pieces[introduction.number - 1].text for introduction in introductions]
+        is_a_dont = any(map(has_a_cross, [text, *above])) or any(map(is_a_ban, above))
+        if not self._heading or (is_a_dont and _is_for_what_to_do(self._heading)):
             return None
         return self._heading.number
 
@@ -301,6 +327,8 @@ class _Reader:
             scope.followers.append(block)
             still_open.append(scope)
             if certainty is not Certainty.no:
+                is_unclear = scope.is_unclear and not is_apart
+                certainty = Certainty.unclear if is_unclear else certainty
                 introductions.append(Introduction(scope.piece.number, certainty))
         self._scopes = still_open
         return tuple(introductions)
@@ -311,17 +339,22 @@ class _Reader:
         "Restrictions" adds nothing to "No driving", unless it is "Restrictions for 2 weeks".
         """
         words = [self.pieces[introduction.number - 1].text for introduction in introductions]
+        is_answered = has_an_answer(text)
         for index, introduction in enumerate(introductions):
             is_marked_too = is_only_a_cross(words[index]) and side_of_mark(text) is Side.dont
-            is_repeated = any(map(says_what_to_do, words[index + 1 :])) or (
-                is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too)
+            is_repeated = (
+                is_answered
+                or any(map(says_what_to_do, words[index + 1 :]))
+                or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
             if gives_a_time(words[index]) or not is_repeated:
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
-        if block.is_item:
+        if block.is_item or has_a_null_sign(block.text):
             return False
+        if side_of_mark(block.text) is Side.do:
+            return True
         is_label_of_next = following is not None and is_label(block.text, following.text)
         if block.may_be_page_header and any(scope.opens for scope in self._scopes):
             return False
@@ -337,9 +370,8 @@ def _could_be_in(scope: _Scope, block: Block, is_label_of_next: bool) -> bool:
         return scope.piece.text.endswith(":") or not is_label_of_next
     is_new_style = block.text.isupper() and not scope.followers[-1].text.isupper()
     is_after_bullets = scope.followers[0].is_item
-    return not (
-        is_label_of_next or is_after_bullets or is_new_style or _leaves_a_new_gap(scope, block)
-    )
+    is_apart = _leaves_a_new_gap(scope, block) and not _is_one_more_dont(scope, block)
+    return not (is_label_of_next or is_after_bullets or is_new_style or is_apart)
 
 
 def _outlasts_heading(scope: _Scope, heading: Block) -> bool:
@@ -386,7 +418,8 @@ def _is_for_what_to_do(heading: Piece) -> bool:
 
 
 def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
-    if block.is_item and _is_nested(block, scope.block):
+    is_apart = block.follows_gap and not scope.opens and block.indent <= scope.block.indent + 1
+    if _is_nested(block, scope.block) and not is_apart:
         stands_alone = scope.piece.text.endswith(".") and reads_like_a_sentence(block.text)
         return Certainty.sure if scope.opens or not stands_alone else Certainty.no
     has_nested_items = any(_is_nested(other, scope.block) for other in scope.followers)
@@ -401,7 +434,8 @@ def _is_nested(block: Block, parent: Block) -> bool:
     sides = side_of_mark(parent.mark), side_of_mark(block.mark)
     if sides == (Side.do, Side.dont):
         return False
-    is_marked_like_it = block.is_marked_like(parent) or None not in sides
+    has_a_no = any(starts_with_a_null_sign(item.text) for item in (parent, block))
+    is_marked_like_it = block.is_marked_like(parent) or None not in sides or has_a_no
     return block.indent > parent.indent + 1 or not is_marked_like_it
 
 
@@ -430,8 +464,11 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
         return Certainty.likely
     if scope.is_in_doubt or members[0].is_item != block.is_item:
         return Certainty.likely if block.text[0].islower() else Certainty.unlikely
+    if is_a_ban(scope.piece.text) and _is_a_sentence_after_items(scope, block):
+        return Certainty.unclear
     if _leaves_a_new_gap(scope, block):
-        return Certainty.likely if block.is_item else Certainty.unlikely
+        is_one_more = block.is_item or _is_one_more_dont(scope, block)
+        return Certainty.likely if is_one_more else Certainty.unlikely
     if is_a_ban(scope.piece.text) and all(has_its_own_ban(each.text) for each in members):
         return Certainty.unlikely  # "Restrictions" was only a heading over "No driving"
     is_uninterrupted = len(members) == len(scope.followers)
@@ -448,6 +485,19 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
     is_set_like_the_list = not first.is_item and ends_sentence(first.text)
     is_advice = is_a_sentence_of_advice(block.text)
     return sends_for_help(block.text) or (is_advice and not is_set_like_the_list)
+
+
+def _is_a_sentence_after_items(scope: _Scope, block: Block) -> bool:
+    """ "Walk every day." after "Drive" and "Swim", if the whole list has empty lines."""
+    is_like_the_list = block.is_item or not ends_sentence(block.text)
+    return block.follows_gap and not (is_like_the_list or ends_sentence(scope.followers[0].text))
+
+
+def _is_one_more_dont(scope: _Scope, block: Block) -> bool:
+    """Whether "Swimming" after an empty line is still under "Do not:", as "Drive" before it is."""
+    first = scope.followers[0]
+    is_like_it = first.is_item == block.is_item and is_written_like(block.text, first.text)
+    return is_like_it and (scope.is_unclear or is_a_ban(scope.piece.text))
 
 
 def _leaves_a_new_gap(scope: _Scope, block: Block) -> bool:

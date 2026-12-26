@@ -39,6 +39,13 @@ DONTS_WITHOUT_A_COMMAND = [
     "⛔️ Take a bath",
     "✗ No swimming",
     "✗ Drive ✗ Lift over 10 lb",
+    "Drive ✗",
+    "Drive. ✗",
+    "- Drive ❌️",
+    "Drive ✗\nSwim ✗",
+    "Do not drive ✗",
+    "First 2 weeks: ✗ Drive",
+    "First 2 weeks: Drive ✗",
 ]
 
 DONTS_AFTER_A_TIME = [
@@ -109,6 +116,12 @@ DONTS_AFTER_AN_INTRODUCTION = [
     "For 2 weeks, do not: drive",
     "Activity restrictions: No lifting over 10 lb",
     "Activity restrictions: driving for 1 week",
+    "Do not: drive; swim; lift a child.",
+    "Do not: Lift: children",
+    "Do not:\nDrive\nSwim",
+    "NOT OK\nDrive\nSwim",
+    "✗\nDrive\nSwim",
+    "First 2 weeks: Things to avoid:\nDrive\nSwim",
 ]
 
 OTHERS_AFTER_AN_INTRODUCTION = [
@@ -124,6 +137,11 @@ OTHERS_AFTER_AN_INTRODUCTION = [
     "Call us if you have: no bowel movement for 3 days",
     "If you can't: call us",
     "Can I drive? No: ask us first",
+    "Avoid: baths; take showers.",
+    "Avoid: ibuprofen: take acetaminophen",
+    "Do not:\nDrive\nTake your pills with food",
+    "Do not:\nDrive\nCall us with questions.",
+    "NOT OK\nOK\nDrive\nWalk",
     "Do not:",
 ]
 
