@@ -87,7 +87,9 @@ def _tabbed_header(lines: list[str]) -> Optional[_Header]:
         return None
     header = _Header(cells, length=1, tabs=tabs)
     goes_on_like_this = len(lines) > 1 and lines[1].count("\t") == tabs
-    return header if header.has_both_sides or goes_on_like_this else None
+    says_when = {only_gives_a_time(heading) for heading in cells}
+    is_like_the_others = goes_on_like_this and len(says_when) == 1
+    return header if header.has_both_sides or is_like_the_others else None
 
 
 def _says_what_is_below(heading: str) -> bool:

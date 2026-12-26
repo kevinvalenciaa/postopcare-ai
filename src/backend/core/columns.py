@@ -7,6 +7,7 @@ A tab isn't always one: it also comes behind a bullet or a number, and behind a 
 from __future__ import annotations
 
 import re
+from typing import Optional
 
 from core.introductions import CROSSES, TICKS
 
@@ -20,8 +21,13 @@ _TAB_BEHIND_A_LABEL = re.compile(r"(?<=\w:)[ ]*\t(?=[ ]*\S)")
 _BLANK_LINE = re.compile(r"_{3,}")
 
 
-def cells_in(row: str) -> list[str]:
-    """ "Lifting", "" and "✓" from "Lifting<tab><tab>✓". A row without columns is one cell."""
+def cells_in(row: str, columns: Optional[int] = None) -> list[str]:
+    """ "Lifting", "" and "✓" from "Lifting<tab><tab>✓". A row without columns is one cell.
+
+    In a row with a tab for each of the columns, "1<tab>Clear liquids" isn't an item of a list.
+    """
+    if row.count("\t") + 1 == columns:
+        return [" ".join(cell.split()) for cell in row.split("\t")]
     row = _TAB_BEHIND_A_LABEL.sub(" ", _TAB_BEHIND_A_MARK.sub(r"\g<mark> ", row.strip()))
     return [" ".join(cell.split()) for cell in row.split("\t")]
 

@@ -375,20 +375,54 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "Diet\tStart with clear liquids.\nWound care\tKeep it dry.",
             "Diet: Start with clear liquids.",
         ),
+        (
+            "Medicine\tMorning\tNight\nIbuprofen\t600 mg\t600 mg",
+            "Ibuprofen: 600 mg (Morning), 600 mg (Night)",
+        ),
+        ("\tMorning\tNight\nIbuprofen\t600 mg\t", "Ibuprofen: 600 mg (Morning)"),
+        ("Day\tWhat to eat\n1\tClear liquids\n2\tSoft foods", "Day 1: Clear liquids"),
+        (
+            "Week\tKnee bend\tWalking\n2\t90 degrees\tInside with a walker",
+            "Week 2: 90 degrees (Knee bend), Inside with a walker (Walking)",
+        ),
+        (
+            "If you have\tDo this\nFever over 101 F\tCall the office",
+            "Fever over 101 F: Call the office",
+        ),
+        ("7 a.m.\tBreakfast and pills\n9 p.m.\tEye drops, then bed", "7 a.m.: Breakfast and pills"),
     ],
 )
 def test_a_table_of_facts_goes_row_by_row(table: str, first: str):
     assert lines_of(table)[0] == first
 
 
+def test_an_empty_cell_is_left_out_if_the_others_keep_their_headings():
+    table = "Medicine\tMorning\tNoon\tNight\nSenna\t\t\t2 tablets\nDocusate\t1 capsule\t\t"
+    assert lines_of(table) == ["Senna: 2 tablets (Night)", "Docusate: 1 capsule (Morning)"]
+
+
+def test_answers_below_times_are_no_lists_of_what_to_do():
+    table = "What you can do\tMonth 1\tMonth 2\nDrive\tNot OK\tOK"
+    assert lines_of(table) == [table]
+
+
 @pytest.mark.parametrize(
     "table",
     [
-        "Medicine\tMorning\tNight\nIbuprofen\t600 mg\t600 mg",
+        "Medicine\tBefore\tAfter\nAspirin\t81 mg daily\tHold",
         "Medicine\tDose\tStop on\nIbuprofen\t600 mg\t3/14",
         "Medicine\tDose\tOK?\nIbuprofen\t600 mg\tNo",
         "Medicine\tDose\tHow often\nIbuprofen\t600 mg\t",
         "Activity\tDate\nDrive\t3/14",
+        "Activity\tDate\nTrampoline\t3/14",
+        "Activity\tHow many minutes\nDriving\t0",
+        "Exercise\tHow many\nTrampoline\t0",
+        "Food\tWhen\nGrapefruit\tToo soon",
+        "Skip these\tWhen\nAspirin\t81 mg every day",
+        "Medicine\tTake it?\nAspirin\t81 mg every day",
+        "Week\tWhat to do\nWeek 1\tDriving",
+        "Week\tWhat to do\nWeek 1\tLift a child ✗",
+        "Medicine\tMorning\tNight\n\t600 mg\t600 mg",
     ],
 )
 def test_a_table_of_facts_that_needs_its_columns_stays_whole(table: str):

@@ -360,6 +360,11 @@ def _reads_like_advice(text: str) -> bool:
     return _gives_advice(text) or is_about_recovery or bool(blanks(text))
 
 
+def is_a_command(text: str) -> bool:
+    """ "Keep the bandage dry", unlike "Limit these"."""
+    return _COMMAND.match(straight_quotes(text)) is not None and not is_a_ban(text)
+
+
 def _gives_advice(text: str) -> bool:
     text = straight_quotes(text)
     return bool(

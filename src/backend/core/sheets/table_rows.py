@@ -1,0 +1,218 @@
+"""Write a row of a pasted table as one line, if it can't turn into its opposite that way.
+
+A row says it all if it gives a fact, such as a dose or an appointment, or if it starts with a time
+and goes on with what to do then. "Drive<tab>2 weeks" can mean from then on or until then, and
+"Lifting<tab>No" needs its heading.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Iterator, Optional
+
+from core.avoid_rule import is_avoid_line
+from core.checks.subjects import subjects_in
+from core.harmless_words import has_only_harmless_words
+from core.headings import ACTIVITIES, ACTIVITY_VERBS
+from core.introductions import CROSSES, TICKS
+from core.quantities import Measure, quantities
+from core.sheets.wording import (
+    ends_sentence,
+    gives_a_time,
+    has_its_own_ban,
+    is_a_ban,
+    is_a_command,
+    is_a_sentence_of_advice,
+    is_section_name,
+    sends_for_help,
+)
+from core.sides import side_of_mark
+
+# Headings made of these words only ask when or how, so a line reads right without them.
+_NEEDLESS_WORDS = frozenset(
+    """
+    a activities activity after again amount and appointment are at be begin can care clinic
+    date day days details directions do doctor dose drink drop drops drug each eat equipment
+    exercise exercises expect eye feel food for go goal goals have how i if instructions is
+    it item location many may meal medication medications medicine medicines much name notes
+    number often ok okay operation phase phone place plan problem problems purpose reach
+    reason restart resume return s safe safely start starting step supplies supply surgery
+    symptom symptoms take task temperature test the this time timing to topic treatment used
+    visit week weeks what when why with wound you your
+    """.split()
+)
+_SAYS_WHEN = re.compile(
+    r"(?:after|once|when|as soon as|starting|not (?:until|before|yet)|any ?time|right away)\b",
+    re.IGNORECASE,
+)
+_NOT = re.compile(r"not\b", re.IGNORECASE)
+_ANSWER = re.compile(
+    r"(?:yes|no|not|none|nothing|ok|okay|wait|never|avoid|don'?t|stop|hold|skip|pause|limit(?:ed)?"
+    r"|later|too|[xyn])\b|0$",
+    re.IGNORECASE,
+)
+_SIGN = re.compile(rf"[{TICKS}{CROSSES}Ø∅]")
+_HOW_OFTEN = re.compile(
+    r"\b(?:every|daily|nightly|twice|once (?:a|an|per)|as needed|with (?:food|meals)|at bedtime)\b",
+    re.IGNORECASE,
+)
+_SERVING = re.compile(
+    r"\d\s*(?:cups?|g|oz|ounces?|cc|puffs?|sprays?|patch(?:es)?|capfuls?|units?|calories)\b",
+    re.IGNORECASE,
+)
+_PHONE_NUMBER = re.compile(r"\d{3}[-. ]\d{4}\b")
+_DATE = re.compile(
+    r"\b\d{1,2}/\d{1,2}\b|\b(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d",
+    re.IGNORECASE,
+)
+_CLOCK_TIME = re.compile(r"\b\d{1,2}(?::\d\d)?\s*[ap]\.?m\b|\b\d{1,2}:\d\d\b", re.IGNORECASE)
+_VISIT = re.compile(
+    r"\b(?:dr|doctor|surgeon|nurse|clinic|visits?|appointments?|check(?:-?up)?|follow-?up"
+    r"|therap(?:y|ist)|x-?rays?|scans?|tests?|removal)\b",
+    re.IGNORECASE,
+)
+_NAME_OF_A_TIME = re.compile(
+    r"(?:(?:same|next|first|every|each)\s+)?(?:days?|nights?|mornings?|afternoons?|evenings?|noon"
+    r"|bedtime|today|tonight|tomorrow|breakfast|lunch|dinner|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri"
+    r"|sat(?:ur)?|sun)(?:days?)?)\W*$",
+    re.IGNORECASE,
+)
+_MAX_WORDS_OF_A_NAME = 2
+_ONLY_NUMBERS = re.compile(r"\d[\d.,]*(?:\s*(?:-|–|to|or)\s*\d+)?(?:\s*(?:\+|and up))?", re.I)
+_ASKS_HOW_MANY = re.compile(
+    r"\b(?:how (?:many|much)|number|amount|repetitions?|reps|sets|times|minutes)\b", re.IGNORECASE
+)
+_ACTIVITY = re.compile(
+    rf"\b{ACTIVITIES}\b|^(?:\w+\s+)?{ACTIVITY_VERBS}\b|\b{ACTIVITY_VERBS}$", re.IGNORECASE
+)
+
+
+def bans_nothing(headings: list[str]) -> bool:
+    """Whether the headings only name what is in their columns. "OK?" asks for a yes or a no."""
+    are_all_named = all(headings[1:])
+    return are_all_named and not any(map(_may_ban, headings))
+
+
+def _may_ban(heading: str) -> bool:
+    return "?" in heading or not (_is_needless(heading) or has_only_harmless_words(heading))
+
+
+def is_surely_a_row(cells: list[str]) -> bool:
+    """ "Shower<tab>After 2 days" or "Ibuprofen<tab>600 mg", unlike "Activity<tab>When"."""
+    if len(cells) != 2 or cells[1].endswith("?"):
+        return False
+    label, rest = cells
+    if is_section_name(label) and is_a_sentence_of_advice(rest):
+        return True
+    names_something = subjects_in(label) or _says_how_much(rest) or _says_when(label)
+    is_a_heading = _is_needless(label)
+    return _gives_an_appointment(cells) or (
+        bool(names_something) and not is_a_heading and says_it_all(cells)
+    )
+
+
+def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
+    """Whether a row reads right as one line, with those of its headings that it needs."""
+    label, *others = row
+    rest = list(filter(None, others))
+    if not (label and rest) or (len(rest) < len(others) and _drops_an_empty_cell(row, headings)):
+        return False
+    if len(row) == 2 and (has_its_own_ban(rest[0]) or _NOT.match(rest[0])):
+        return len(rest[0].split()) > 1 and is_avoid_line(f"{label}: {rest[0]}")
+    if not _is_a_name(label) or any(map(_is_an_answer, rest)):
+        return False
+    if _says_when(label) or _is_a_number_of(label, headings):
+        return not any(map(_only_names_an_activity, rest))
+    if len(row) == 2 and (_SAYS_WHEN.match(rest[0]) or _says_what_to_do(label, rest[0])):
+        return True
+    return _gives_a_fact(row, headings)
+
+
+def line_of(row: list[str], headings: Optional[list[str]] = None) -> str:
+    """ "Ibuprofen: 600 mg, Every 6 hours", or "Ibuprofen: 600 mg (Morning)"."""
+    if headings is None:
+        return f"{row[0].rstrip(':')}: {row[1]}"
+    label, *rest = _with_headings(row, headings)
+    return f"{label.rstrip(':')}: {', '.join(rest)}"
+
+
+def _with_headings(row: list[str], headings: list[str]) -> Iterator[str]:
+    label, first_heading = row[0], headings[0]
+    if _is_a_number_of(label, headings):
+        yield f"{first_heading} {label}"
+    else:
+        yield label if _is_needless(first_heading) else f"{label} ({first_heading})"
+    for cell, heading in zip(row[1:], headings[1:]):
+        if cell:
+            yield cell if _is_needless(heading) else f"{cell} ({heading})"
+
+
+def _is_needless(heading: str) -> bool:
+    return _NEEDLESS_WORDS.issuperset(re.findall(r"[a-z]+|\d", heading.lower()))
+
+
+def _drops_an_empty_cell(row: list[str], headings: Optional[list[str]]) -> bool:
+    """An empty cell counts for nothing only if the headings of the others stay in the line."""
+    return headings is None or any(
+        _is_needless(heading) for cell, heading in zip(row[1:], headings[1:]) if not cell
+    )
+
+
+def _is_an_answer(cell: str) -> bool:
+    return (_ANSWER.match(cell) or _SIGN.search(cell)) is not None
+
+
+def _is_a_name(label: str) -> bool:
+    """ "Shower" or "Week 1". "No driving<tab>After 2 weeks" says the opposite."""
+    return not (is_a_ban(label) or side_of_mark(label) or ends_sentence(label))
+
+
+def _says_when(label: str) -> bool:
+    """ "Days 1 to 3", "8 a.m.", "Next day", or "Over 101 F"."""
+    has_a_name = _CLOCK_TIME.match(label) or _DATE.match(label) or _NAME_OF_A_TIME.match(label)
+    is_a_fever = any(amount.measure is Measure.temperature for amount in quantities(label))
+    return has_a_name is not None or gives_a_time(label) or is_a_fever
+
+
+def _is_a_number_of(label: str, headings: Optional[list[str]]) -> bool:
+    """ "2" below "Week", or "4 to 6" below "Pain level"."""
+    return headings is not None and _ONLY_NUMBERS.fullmatch(label) is not None
+
+
+def _only_names_an_activity(cell: str) -> bool:
+    is_short = len(cell.split()) <= _MAX_WORDS_OF_A_NAME
+    return is_short and _ACTIVITY.search(cell) is not None and not _SAYS_WHEN.match(cell)
+
+
+def _says_what_to_do(label: str, cell: str) -> bool:
+    is_about_an_activity = _ACTIVITY.search(label) is not None
+    return is_a_sentence_of_advice(cell) or (
+        not is_about_an_activity and (is_a_command(cell) or sends_for_help(cell))
+    )
+
+
+def _gives_a_fact(row: list[str], headings: Optional[list[str]]) -> bool:
+    label, *rest = row
+    counts = headings is not None and any(
+        _ONLY_NUMBERS.fullmatch(cell) and _ASKS_HOW_MANY.search(heading)
+        for cell, heading in zip(rest, headings[1:])
+    )
+    is_a_count = counts and _ACTIVITY.search(label) is None
+    return any(map(_says_how_much, rest)) or is_a_count or _gives_an_appointment(row)
+
+
+def _says_how_much(text: str) -> bool:
+    """ "600 mg every 6 hours"."""
+    says_a_serving = _HOW_OFTEN.search(text) or _SERVING.search(text)
+    return says_a_serving is not None or any(
+        amount.measure is Measure.dose or amount.is_rate for amount in quantities(text)
+    )
+
+
+def _gives_an_appointment(row: list[str]) -> bool:
+    """ "Dr. Lee<tab>3/14", or a phone number. "Drive<tab>3/14" can mean from or until then."""
+    label, *rest = row
+    text = " ".join(rest)
+    has_a_time = _CLOCK_TIME.search(text) or (_DATE.search(text) and _VISIT.search(label))
+    is_for_a_visit = has_a_time and _ACTIVITY.search(label) is None
+    return _PHONE_NUMBER.search(text) is not None or bool(is_for_a_visit)
