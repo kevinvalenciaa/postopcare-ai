@@ -283,14 +283,25 @@ def test_blank_does_not_hide_the_wrong_action():
         "DO DON’T Rest Lift a child",
         "First 2 weeks: OK / Not OK Rest / Lift a child",
         "What to do What to avoid Rest Lift a child",
-        "Activity\tYes\tNo\nLift a child\t\t✓",
-        "Activity\tWeeks 1 to 2\tWeeks 3 to 6\nLift a child\tNo\tYes",
     ],
 )
 def test_table_without_its_columns_is_a_problem(table: str):
     [problem] = problems(line(table, origin="clinic"))
     assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
     assert problem.message.startswith("This table lost its columns")
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "Activity\tYes\tNo\nLift a child\t\t✓",
+        "Activity\tWeeks 1 to 2\tWeeks 3 to 6\nLift a child\tNo\tYes",
+    ],
+)
+def test_table_that_kept_its_columns_asks_for_a_line_for_each_row(table: str):
+    [problem] = problems(line(table, origin="clinic"))
+    assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
+    assert problem.message.startswith("Patients can’t read this table as it is. Write a line")
 
 
 @pytest.mark.parametrize("text", ["✓ Walk ✗ Smoke", "✅ Walk\n❌ Smoke"])

@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import {
   alert,
@@ -457,15 +457,31 @@ test.describe('A table that lost its columns', () => {
   });
 });
 
-test('A table stays in its columns, so every answer is below its heading', async ({ page }) => {
-  await openPasted(page, 'Activity\tWeeks 1 to 2\tWeeks 3 to 6\nDriving\tNo\tYes');
-  await openProblemAbout(page, /lost its columns/);
-  for (const table of [sheetLines(page).getByRole('table'), openProblem(page).getByRole('table')]) {
-    const heading = await table.getByRole('cell', { name: 'Weeks 3 to 6' }).boundingBox();
-    const answer = await table.getByRole('cell', { name: 'Yes' }).boundingBox();
-    expect(answer?.x).toBe(heading?.x);
-  }
+test.describe('A table that kept its columns', () => {
+  test.beforeEach(async ({ page }) => {
+    await openPasted(page, 'Activity\tWeeks 1 to 2\tWeeks 3 to 6\nDriving\tNo\tYes');
+    await openProblemAbout(page, /Patients can’t read this table as it is/);
+  });
+
+  test('has every answer below its heading', async ({ page }) => {
+    await expectAnswerBelowItsHeading(sheetLines(page).getByRole('table'));
+    await expectAnswerBelowItsHeading(openProblem(page).getByRole('table'));
+  });
+
+  test('is still a table in the changes', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+    await openProblem(page).getByLabel(LINE_TEXT).fill('Do not drive for 2 weeks.');
+    await openProblem(page).getByRole('button', { name: 'Save' }).click();
+    await expect(changes(page)).toContainText('Do not drive for 2 weeks.');
+    await expectAnswerBelowItsHeading(changes(page).getByRole('table'));
+  });
 });
+
+async function expectAnswerBelowItsHeading(table: Locator) {
+  const heading = await table.getByRole('cell', { name: 'Weeks 3 to 6' }).boundingBox();
+  const answer = await table.getByRole('cell', { name: 'Yes' }).boundingBox();
+  expect(answer?.x).toBe(heading?.x);
+}
 
 test.describe('A phone number that isn’t one of the clinic’s two', () => {
   test.beforeEach(async ({ page }) => {
