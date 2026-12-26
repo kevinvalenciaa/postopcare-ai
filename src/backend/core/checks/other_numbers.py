@@ -34,6 +34,10 @@ class _Mention(NamedTuple):
     sentence: str
     number: str
 
+    @property
+    def digits(self) -> str:
+        return _digits(self.number)
+
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     clinic_numbers = [
@@ -42,12 +46,12 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     if not all(clinic_numbers):
         return  # that is already a problem, and the number in the line may be the one to fill in
     known = [*clinic_numbers, _POISON_CONTROL]
-    others: dict[str, list[_Mention]] = {}
-    for mention in _mentions(guide):
-        digits = _digits(mention.number)
-        if not any(_is_same_number(digits, other) for other in known):
-            others.setdefault(digits[-_WITHOUT_AREA_CODE:], []).append(mention)
-    for number, mentions in others.items():
+    others = [
+        mention
+        for mention in _mentions(guide)
+        if not any(_is_same_number(mention.digits, number) for number in known)
+    ]
+    for number, mentions in _by_number(others).items():
         yield Problem(
             key=key_for(Kind.other_number, number),
             kind=Kind.other_number,
@@ -63,6 +67,16 @@ def _mentions(guide: CheckedGuide) -> Iterator[_Mention]:
             for match in _PHONE_NUMBER.finditer(sentence):
                 if match["number"]:
                     yield _Mention(line, sentence, match["number"])
+
+
+def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
+    """Group "555-0142" with "(402) 555-0142", but not that one with "(712) 555-0142"."""
+    full_numbers = [m.digits for m in mentions if len(m.digits) == _WITH_AREA_CODE]
+    groups: dict[str, list[_Mention]] = {}
+    for mention in mentions:
+        same = (number for number in full_numbers if _is_same_number(mention.digits, number))
+        groups.setdefault(next(same, mention.digits), []).append(mention)
+    return groups
 
 
 def _digits(phone: str) -> str:

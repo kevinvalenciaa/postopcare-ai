@@ -233,6 +233,13 @@ def test_other_number_can_be_kept(client: TestClient):
     assert Kind.other_number not in screen.kinds()
 
 
+def test_keeping_a_number_does_not_keep_one_with_another_area_code(client: TestClient):
+    screen = open_draft(client, {"topic": "other", "text": "Call our office at (402) 555-0142."})
+    screen.keep(Kind.other_number)
+    screen.reword("Call our office at (402) 555-0142.", "Call our office at (712) 555-0142.")
+    assert Kind.other_number in screen.kinds()
+
+
 def test_changing_the_clinics_numbers_raises_the_ones_left_in_lines(client: TestClient):
     screen = open_draft(client, {"topic": "other", "text": "Call our office at 555-0100."})
     assert Kind.other_number not in screen.kinds()

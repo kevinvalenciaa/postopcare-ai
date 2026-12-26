@@ -308,6 +308,11 @@ def test_two_other_numbers_are_two_problems():
     assert kinds(both) == [Kind.other_number, Kind.other_number]
 
 
+def test_numbers_with_other_area_codes_are_two_problems():
+    three = [line("Call 555-0142."), line("Call (402) 555-0142."), line("Call (712) 555-0142.")]
+    assert [len(problem.lines) for problem in problems(*three)] == [2, 1]
+
+
 @pytest.mark.parametrize(
     "text",
     [
