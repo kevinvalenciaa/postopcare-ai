@@ -1,10 +1,17 @@
 // What the endpoints under /api/guides take and return. See src/backend/api/guides.py and reviews.py.
 
+/** A surgery we have published sources for. */
+export interface CoveredSurgery {
+  name: string;
+  /** Such as "TKR". Leaves out names that could mean another surgery. */
+  otherNames: string[];
+  publishers: string[];
+}
+
 export interface PasteOptions {
   /** False when the API has no OpenAI key. */
   canPaste: boolean;
-  /** The surgeries we have published sources for. */
-  surgeries: string[];
+  surgeries: CoveredSurgery[];
   maxSheetLength: number;
 }
 
@@ -89,6 +96,8 @@ export interface SheetLine extends GuideLine {
   /** Days after surgery. 0 is the day of surgery, and null means no limit. */
   firstDay: number | null;
   lastDay: number | null;
+  /** Its own words are more exact than any day, so no day is shown beside it. */
+  isTimedInHours: boolean;
 }
 
 /** A source's exact words, with the credit its terms ask for. */

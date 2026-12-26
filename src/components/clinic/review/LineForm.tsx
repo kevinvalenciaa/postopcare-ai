@@ -45,7 +45,7 @@ function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: Li
   return (
     <form
       aria-label={label}
-      className="w-full rounded-lg border border-gray-300 bg-white p-4"
+      className="scroll-mt-4 w-full rounded-lg border border-gray-300 bg-white p-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -160,6 +160,6 @@ function GroupField({ value, choices, onChange }: GroupFieldProps) {
 
 function whyNotLower(choices: ActionLevel[]): string | null {
   if (!choices.includes('call_clinic')) return 'These words send patients to 911.';
-  if (!choices.includes('none')) return 'These words tell patients to call you.';
+  if (!choices.includes('none')) return 'With these words, patients should call you.';
   return null;
 }

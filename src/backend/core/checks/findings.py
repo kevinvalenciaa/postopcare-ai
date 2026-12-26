@@ -54,6 +54,7 @@ class Need(StrEnum):
 
 
 class NoteKind(StrEnum):
+    compared_with = auto()
     no_published_source = auto()
     source_overdue = auto()
     reading_level = auto()

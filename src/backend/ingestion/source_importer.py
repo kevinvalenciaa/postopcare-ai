@@ -143,6 +143,7 @@ class SuggestedLine(_Part):
 
 class Packet(_Part):
     name: Text
+    other_names: tuple[Text, ...] = ()  # only those that can't mean another surgery
     sources: Annotated[tuple[PacketSource, ...], Field(min_length=1)]
     passages: Annotated[tuple[Passage, ...], Field(min_length=1)]
     disagreements: tuple[Disagreement, ...]
@@ -159,6 +160,13 @@ class Packet(_Part):
             if repeated:
                 raise ValueError(f"{kind} used twice: {', '.join(sorted(repeated))}")
         return self
+
+    @property
+    def publishers(self) -> list[str]:
+        return list(dict.fromkeys(source.publisher for source in self.sources))
+
+    def is_for(self, operation_name: str) -> bool:
+        return any(is_same_name(name, operation_name) for name in (self.name, *self.other_names))
 
     def passages_on(self, topic: Topic) -> list[Passage]:
         """What the sources say on a topic, such as beside a limit the surgeon has to set."""
@@ -191,9 +199,17 @@ def load_packets() -> dict[str, Packet]:
 
 
 def packet_for(operation_name: str) -> Optional[Packet]:
-    """The packet with this name. None if we have no published source for the surgery."""
-    wanted = " ".join(operation_name.split()).casefold()
-    return next((p for p in load_packets().values() if p.name.casefold() == wanted), None)
+    """The packet for a surgery, by any of its names. None if we have no published source."""
+    return next((each for each in load_packets().values() if each.is_for(operation_name)), None)
+
+
+def is_same_name(one: str, other: str) -> bool:
+    """Whatever the capitals, spaces and hyphens. surgeryNames.ts compares them the same way."""
+    return _plain(one) == _plain(other)
+
+
+def _plain(name: str) -> str:
+    return " ".join(name.replace("-", " ").split()).casefold()
 
 
 def read_packet(path: Path) -> Packet:
@@ -218,6 +234,7 @@ def _merge(packet: Packet, others: list[Packet]) -> Packet:
     packets = [packet, *others]
     return Packet(
         name=packet.name,
+        other_names=packet.other_names,
         sources=[source for each in packets for source in each.sources],
         passages=[passage for each in packets for passage in each.passages],
         disagreements=[item for each in packets for item in each.disagreements],

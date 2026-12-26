@@ -18,6 +18,7 @@ const KNEE_SHEET = readFileSync(
   'src/backend/tests/fixtures/sheets/knee_replacement_bullets.txt',
   'utf8'
 );
+const KNEE_SOURCES = 'We compare your sheet with sources on knee replacement from: NHS website';
 
 async function failOnce(page: Page, reason: string) {
   await page.route(
@@ -84,10 +85,47 @@ test.describe('A pasted sheet', () => {
     await expect(sheetField(page)).toHaveValue(tooLong);
   });
 
-  test('says before it is sent what another surgery lacks', async ({ page }) => {
+  test('says before it is sent which sources it is compared with', async ({ page }) => {
+    await fillIn(page, { surgery: 'Knee replacement' });
+    await expect(page.getByText(KNEE_SOURCES)).toBeVisible();
+    await page.getByRole('radio', { name: 'Another surgery' }).check();
+    await expect(page.getByText(KNEE_SOURCES)).toBeHidden();
+    await page.getByLabel('Name of the surgery').fill('Tonsil removal');
+    await expect(page.getByText('We have no published source under this name')).toBeVisible();
+  });
+
+  for (const name of ['Total knee replacement', ' tkr ']) {
+    test(`finds the published sources for “${name}”`, async ({ page }) => {
+      await fillIn(page, { otherSurgery: name });
+      await expect(page.getByText(KNEE_SOURCES)).toBeVisible();
+      await check(page);
+      await expect(page.getByRole('heading', { level: 1, name: name.trim() })).toBeVisible();
+      await expect(page.getByText('We compared your sheet with sources on knee')).toBeVisible();
+      await expect(page.getByText('We have no published source')).toHaveCount(0);
+    });
+  }
+
+  for (const phone of ['-', '0', '()', '+', 'ext 5', '555-010 ext. 1234']) {
+    test(`is not sent with “${phone}” as a phone number`, async ({ page }) => {
+      await fillIn(page);
+      await page.getByLabel('Daytime phone').fill(phone);
+      await check(page);
+      await expect(page.getByLabel('Daytime phone')).toBeFocused();
+      await expect(page).toHaveURL('/');
+    });
+  }
+
+  test('is sent with a phone number that has an extension', async ({ page }) => {
+    await fillIn(page);
+    await page.getByLabel('Daytime phone').fill('(402) 555-0136 ext. 12');
+    await check(page);
+    await expect(page.getByText('(402) 555-0136 ext. 12')).toBeVisible();
+  });
+
+  test('says what a phone number needs', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('radio', { name: 'Another surgery' })).toHaveAccessibleDescription(
-      /no published source/
+    await expect(page.getByLabel('Daytime phone')).toHaveAccessibleDescription(
+      /at least 7 digits, not counting an extension/
     );
   });
 });

@@ -30,7 +30,7 @@ export function PhoneForm({ focusAfter, onCancel }: PhoneFormProps) {
       id={PHONE_FORM}
       tabIndex={-1}
       aria-label="Phone numbers"
-      className="rounded-lg focus:outline-2 focus:outline-offset-4 focus:outline-blue-700"
+      className="scroll-mt-4 rounded-lg focus:outline-2 focus:outline-offset-4 focus:outline-blue-700"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

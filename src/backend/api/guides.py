@@ -36,9 +36,15 @@ router = APIRouter(prefix="/api/guides")
 SurgeryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
+class SurgeryOut(CamelModel):
+    name: str
+    other_names: list[str]
+    publishers: list[str]
+
+
 class OptionsOut(CamelModel):
     can_paste: bool  # False when the API has no OpenAI key
-    surgeries: list[str]  # the ones with published sources
+    surgeries: list[SurgeryOut]  # the ones with published sources
     max_sheet_length: int
 
 
@@ -60,7 +66,10 @@ class NewGuideOut(CamelModel):
 def get_options() -> OptionsOut:
     return OptionsOut(
         can_paste=has_api_key(),
-        surgeries=[packet.name for packet in load_packets().values()],
+        surgeries=[
+            SurgeryOut.model_validate(packet, from_attributes=True)
+            for packet in load_packets().values()
+        ],
         max_sheet_length=MAX_TEXT_LENGTH,
     )
 

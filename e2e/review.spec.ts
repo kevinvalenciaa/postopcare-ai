@@ -580,6 +580,36 @@ test.describe('The sheet', () => {
     await expect(page.getByText('402-555-0136')).toBeVisible();
   });
 
+  test('says why a phone number that is too short isn’t saved', async ({ page }) => {
+    await openSample(page);
+    await page.getByRole('button', { name: 'Change the numbers' }).click();
+    const phone = page.getByLabel('Daytime phone');
+    await phone.fill('555-010 ext. 1234');
+    await page.getByRole('button', { name: 'Save the numbers' }).click();
+    await expect(phone).toBeFocused();
+    await expect(phone).toHaveAccessibleDescription(
+      /Each needs at least 7 digits, not counting an extension/
+    );
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('Daytime phone:555-0100')).toBeVisible();
+  });
+
+  test('files a typed warning sign under “Call us”', async ({ page }) => {
+    await openSample(page);
+    await writeLine(page, 'Warning signs: Yellow skin or eyes.');
+    const form = page.getByRole('form', { name: 'Add a line' });
+    await expect(form.getByRole('radio', { name: 'Call us' })).toBeChecked();
+    await expect(form.getByRole('radio', { name: 'Plain advice' })).toBeDisabled();
+    await expect(form).toContainText('With these words, patients should call you.');
+  });
+
+  test('adds no days to a line that gives its time in hours', async ({ page }) => {
+    await openSample(page);
+    const shower = sheetLines(page).filter({ hasText: 'You may shower after 24 hours.' });
+    await expect(shower).toBeVisible();
+    await expect(shower).not.toContainText('after surgery');
+  });
+
   test('asks about typed details that may be about a patient', async ({ page }) => {
     await openSample(page);
     await page.getByRole('button', { name: 'Add a line' }).click();
@@ -1040,6 +1070,17 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       await openSample(page);
       await settleSample(page);
       await expectGoodPage(page);
+    });
+
+    test('a form that stops approval shows why', async ({ page }) => {
+      await openSample(page);
+      await settleSample(page);
+      await editLine(page, 6, 'Eat small meals for 2 days.');
+      await approveButton(page).click();
+      const form = page.getByRole('form', { name: 'Edit line 6' });
+      await expect(form.getByLabel(LINE_TEXT)).toBeFocused();
+      await expect(form.getByRole('alert')).toBeInViewport({ ratio: 1 });
+      await expect(form.getByLabel(LINE_TEXT)).toBeInViewport({ ratio: 1 });
     });
 
     test('a form that stops approval is accessible', async ({ page }) => {
