@@ -207,7 +207,7 @@ _PRODUCTS = (
 )
 _THINS_THE_BLOOD = r"(?:aspirin|ibuprofen|naproxen)"
 # "Medicines with aspirin", "Aspirin products" and "Foods that change your blood"
-_HINTS_AT_A_LIMIT = re.compile(
+HINTS_AT_A_LIMIT = re.compile(
     rf"\b(?:{_PRODUCTS}\s+with\s+(?!(?:food|meals|milk|water|your|the|more|plenty|fiber|protein"
     rf"|calcium|iron|vitamins?)\b)|{_PRODUCTS}\s+(?:like|such\s+as)\s+{_THINS_THE_BLOOD}"
     rf"|{_THINS_THE_BLOOD}\s+{_PRODUCTS}|take\s+(?:\w+\s+)?care\s+(?:with|when|around)"
@@ -218,7 +218,7 @@ _HINTS_AT_A_LIMIT = re.compile(
 
 def has_only_harmless_words(heading: str) -> bool:
     plain = straight_quotes(heading).lower()
-    return _HINTS_AT_A_LIMIT.search(plain) is None and _has_only_known_words(plain)
+    return HINTS_AT_A_LIMIT.search(plain) is None and _has_only_known_words(plain)
 
 
 def _has_only_known_words(heading: str) -> bool:

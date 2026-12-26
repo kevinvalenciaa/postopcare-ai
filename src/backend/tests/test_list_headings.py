@@ -95,6 +95,7 @@ HINTS_AT_A_LIMIT = [
     "Foods high in salt:",
     "Foods that upset your stomach",
     "Medicines with aspirin:",
+    "Medicines with aspirin",
     "Aspirin products:",
     "Take care with:",
     "Best avoided",
