@@ -45,6 +45,11 @@ _IS_PAPERWORK = re.compile(
     re.IGNORECASE,
 )
 
+# "Do not go to bed with a fever without calling us" asks for a call.
+_NO_NEW_STEP = (
+    r"(?: (?!(?:and|but|or|then|without|before|until|no|call\w*|tell\w*)\b)[\w'-]+)*? "
+)
+
 # A helper that the patient doesn't have to ask.
 _DOES_IT_ANYWAY = (  # "The nurse will check your cut", "the pills your surgeon gave you"
     rf"\b(?:we|{_CARE_TEAM})(?:'ve|'ll)? (?:(?:has|have|had|already|also) )*"
@@ -62,11 +67,13 @@ _WHEN_YOU_ARE_THERE = (  # "Do not drive until you see your surgeon"
     r"\b(?:if|when|before|until|after|once|unless) you(?: \w+){0,2}?"
     r" (?:go|come|see|seen|visit|leave|talk|speak|check|are|arrive)"
     rf"(?: (?:back|to|with|at|in|from|the|your|our|a|an|emergency))* (?:us|{_CARE_TEAM})\b"
-    rf"|\b(?:bring|show|give) (?:it|this|these) [^.,;:]*(?:us|{_CARE_TEAM})\b"
+    rf"|^(?:please |always )?(?:bring|show|give) (?:it|this|these){_NO_NEW_STEP}"
+    rf"(?:us|{_CARE_TEAM})\b"
+    r"(?!.*\b(?:if|when|whenever|for|in case)\b)"
 )
 _NO_NEED = (  # "Do not come to the clinic if you have a cold"
     r"\b(?:do not|don't|never|no need to|(?:not|don't) (?:need|have) to)"
-    rf" (?:call|see|contact|go|come)\b[^.,;:]*?(?:us|{_CARE_TEAM})\b(?!.*\bunless\b)"
+    rf" (?:call|see|contact|go|come){_NO_NEW_STEP}(?:us|{_CARE_TEAM})\b(?!.*\bunless\b)"
 )
 _ASKS_FOR_NOTHING = re.compile(
     "|".join((_DOES_IT_ANYWAY, _ITS_WORDS, _WHEN_YOU_ARE_THERE, _NO_NEED)), re.IGNORECASE

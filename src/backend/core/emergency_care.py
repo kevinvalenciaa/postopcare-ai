@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from core.one_rule import mentions_a_medicine
+from core.checks.medicines import names_a_medicine
 from core.wording import sentences, straight_quotes
 
 _911 = r"(?:\b(?:911|9-1-1|9 1 1)\b|\bnine[- ]one[- ]one\b)"
@@ -26,16 +26,24 @@ _SENDS_THERE = re.compile(
     re.IGNORECASE,
 )
 
-_CARE = rf"(?:{_911}|{_CREW}\b|emergency \w+|{_ER})"
-_FEW_WORDS = r"(?: (?!(?:call|go|home|and|but|or)\b)[\w'-]+){0,4}? "
+_CREW_OR_PLACE = rf"(?:{_CREW}\b|emergency \w+|{_ER})"
+_CARE = rf"(?:{_911}|{_CREW_OR_PLACE})"
+# What sends nobody there must not reach into what does: "Take this list and go to the ER".
+_SAME_STEP = (
+    r"(?: (?!(?:call|dial|phone|go|get|seek|need|use|visit|see|head|ask|report|return|proceed"
+    r"|home|and|but|or|then)\b)[\w'-]+)"
+)
+_FEW_WORDS = rf"{_SAME_STEP}{{0,4}}? "
+_NO_REASON_FOLLOWS = r"(?!.*\b(?:if|when|whenever|for|in case)\b)"
 # "If you go to the emergency room, bring this sheet" and "Do not call 911 for refills". "Do not go
 # to the ER alone" and "Don't call 911 unless you have chest pain" do send someone.
 _IF_YOU_ARE_THERE = (
     r"\b(?:if|when|whenever|before|after|once) you(?:'re|'ve)?"
     r"(?: (?:are|were|have|had|ever|do|get|end up|need to|have to))*"
-    r" (?:go|went|gone|come|visit|leave|left|been|seen|treated|taken|sent|in|at)"
-    rf"{_FEW_WORDS}{_CARE}"
-    rf"|\b(?:bring|take|show|give) (?:it|this|these|a copy)\b[^.,;:]*?{_CARE}"
+    r" (?:go|went|gone|come|visit|visited|leave|left|been|seen|treated|taken|sent|in|at)"
+    rf"{_FEW_WORDS}{_CREW_OR_PLACE}"
+    rf"|^(?:please |always )?(?:bring|take|show|give) (?:it|this|these|a copy)"
+    rf"{_SAME_STEP}*? {_CARE}{_NO_REASON_FOLLOWS}"
 )
 _NO_NEED = (
     r"\b(?:(?:do not|don't|never) (?:call|dial|phone|go|come|use|visit)"
@@ -48,15 +56,17 @@ _SENDS_NOBODY = re.compile(
     r"|\b(?:not|isn't|aren't|no|never) (?:(?:an?|medical|considered|usually) )*emergenc(?:y|ies)\b"
     r"|\bemergency (?:\w+ )?(?:contacts?|surger(?:y|ies)|operations?|procedures?|c-?sections?"
     r"|stops?|brak\w+|release|exits?|lights?|kits?|cord|refills?)\b"
-    r"|\b(?:keep|put|write|save|post)\b[^.,;:]* emergency (?:phone )?numbers?\b"
+    rf"|\b(?:keep|put|write|save|post){_FEW_WORDS}emergency (?:phone )?numbers?\b"
     r"|\b(?:our|office's|clinic's) (?:[\w-]+ )?emergency (?:line|number|phone)\b"
     r"|(?-i:\bED) (?:medicines?|medications?|meds|pills?|drugs?)\b",
     re.IGNORECASE,
 )
-# "Metformin ER" is a slow-release pill.
-_ER_AFTER_A_WORD = re.compile(rf"\b(?P<word>[\w'-]+) {_ER}")
-_LEADS_TO_A_PLACE = frozenset(
-    "the an a to in at or and any your nearest closest local hospital hospital's visit".split()
+# "Metformin ER" is a slow-release pill. "The pediatric ER" isn't.
+_NAME_AND_ER = re.compile(
+    rf"(?P<takes>\b(?:take|taking|continue|restart|resume|start|stop|hold|skip) (?:your )?)?"
+    rf"\b(?P<name>(?!(?:the|an?|to|at|your|any)\b)[\w'-]+) {_ER}"
+    r"(?P<dose>:? (?:[\d,.]+ ?(?:mg|mcg|milligrams?)|tablets?|pills?|capsules?)\b)?",
+    re.IGNORECASE,
 )
 
 
@@ -77,8 +87,8 @@ def _sentences_about_care(text: str) -> list[str]:
 
 
 def _without_pills(sentence: str) -> str:
-    if not mentions_a_medicine(sentence):
-        return sentence
-    return _ER_AFTER_A_WORD.sub(
-        lambda match: match[0] if match["word"].lower() in _LEADS_TO_A_PLACE else "_", sentence
-    )
+    return _NAME_AND_ER.sub(lambda match: "_" if _is_a_pill(match) else match[0], sentence)
+
+
+def _is_a_pill(match: re.Match) -> bool:
+    return bool(match["takes"] or match["dose"]) or names_a_medicine(match["name"])

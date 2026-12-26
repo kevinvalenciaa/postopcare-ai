@@ -1,6 +1,7 @@
 """Lines as US clinics could word them, and the group each goes in if the model misses it.
 
-They were written before the rules, so they hold wordings that no list was made for.
+Most were written before the rules, so they hold wordings that no list was made for. The last ones
+join a call for help to something that asks for none: "Take this list and go to the ER".
 """
 
 import json
