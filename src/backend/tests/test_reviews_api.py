@@ -541,6 +541,11 @@ def test_added_line_quotes_the_whole_passage(sample: ReviewScreen):
     assert line.source.url == suggestion["passage"]["link"]
 
 
+def test_source_dated_by_its_month_has_no_day(sample: ReviewScreen):
+    booklet = sample.suggestion("Get exercise a few times a day. Walking is good.")["passage"]
+    assert booklet["lastReviewedOn"] == "2023-11"
+
+
 def test_every_suggested_line_can_be_added(sample: ReviewScreen):
     for key in [each["key"] for each in sample.shown["suggestions"]]:
         if key in [each["key"] for each in sample.shown["suggestions"]]:
@@ -621,6 +626,25 @@ def test_outdated_page_cannot_approve(settled: ReviewScreen, client: TestClient)
     assert refused.status_code == 412
     assert refused.json()["review"] == other_tab.shown
     assert stored_version(settled).state is VersionState.draft
+
+
+def on_date(monkeypatch: pytest.MonkeyPatch, today: date) -> None:
+    class FixedDate(date):
+        @classmethod
+        def today(cls) -> date:
+            return today
+
+    monkeypatch.setattr("api.reviews.date", FixedDate)
+
+
+def test_page_left_open_past_midnight_can_still_approve(
+    settled: ReviewScreen, monkeypatch: pytest.MonkeyPatch
+):
+    """The source of the bleeding line was due for review on December 20."""
+    on_date(monkeypatch, date(2026, 12, 20))
+    settled.reload()
+    on_date(monkeypatch, date(2026, 12, 21))
+    settled.settle("POST", "/approval", {})
 
 
 EVENING_IN_NEW_YORK = datetime(2026, 12, 26, 1, 30)  # UTC
