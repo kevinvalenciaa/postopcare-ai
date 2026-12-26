@@ -504,6 +504,9 @@ def test_answers_below_times_are_no_lists_of_what_to_do():
         "Week\tYour helper\n1\tMow the lawn",
         "Week\tSafety\n1\tSwimming",
         "Week\tTimeline\n1\tHot tubs",
+        "Problem medicines\tDose\nIbuprofen\t600 mg",
+        "Medicines with aspirin\tDose\nExcedrin\t2 tablets",
+        "Foods high in salt\tAmount\nCanned soup\t1 cup",
     ],
 )
 def test_a_table_of_facts_that_needs_its_columns_stays_whole(table: str):
