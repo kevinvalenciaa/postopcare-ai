@@ -13,15 +13,19 @@ from core.checks.findings import Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
 
 _DASH = r"[-‐‑–.]"
-_AREA_CODE = rf"(?:\+?1[-‐‑–. ]?)?(?:\([2-9]\d\d\)\s*|[2-9]\d\d(?:{_DASH}|[ /]))"
-# "(402) 555-0142", "402.555.0142", "4025550142" and "555-0142". Seven digits need a dash or a
-# dot, since "200 1400" can be part of an address. "500-1000 mg" is an amount.
-_NUMBER = (
-    rf"(?<![\d-])(?:{_AREA_CODE}[2-9]\d\d[-‐‑–. ]\d{{4}}|[2-9]\d{{9}}|[2-9]\d\d{_DASH}\d{{4}})"
-    r"(?![\d-]|\s*(?:mg|mcg|ml|units?|steps?|calories)\b)"
+_BETWEEN = rf" ?(?:{_DASH}|/)? ?"
+_WITH_AN_AREA_CODE = (
+    rf"(?:\+?1{_BETWEEN})?(?:\([2-9]\d\d\)|[2-9]\d\d){_BETWEEN}[2-9]\d\d{_BETWEEN}\d{{4}}"
 )
+# "500-1000 mg" is an amount.
+_ENDS = r"(?![\d-]|\s*(?:mg|mcg|ml|units?|steps?|calories)\b)"
+_NUMBER = rf"(?<![\d-])(?:{_WITH_AN_AREA_CODE}|[2-9]\d\d{_DASH}\d{{4}}){_ENDS}"
+# Without a dash, seven digits can be part of an address, unless the line says to call them.
+_TO_CALL = rf"\b(?:call|phone|dial|text)\b[^\d.;\n]*(?P<to_call>[2-9]\d\d ?\d{{4}}){_ENDS}"
 # Nobody calls a fax, so its number is matched without a name.
-_PHONE_NUMBER = re.compile(rf"\bfax\b[^\d.;\n]*{_NUMBER}|(?P<number>{_NUMBER})", re.IGNORECASE)
+_PHONE_NUMBER = re.compile(
+    rf"\bfax\b[^\d.;\n]*{_NUMBER}|(?P<number>{_NUMBER})|{_TO_CALL}", re.IGNORECASE
+)
 _EXTENSION = re.compile(r"(?:ext|x|#).*", re.IGNORECASE)
 
 _WITH_AREA_CODE = 10
@@ -65,8 +69,8 @@ def _mentions(guide: CheckedGuide) -> Iterator[_Mention]:
     for line in guide.lines:
         for sentence in line.sentences:
             for match in _PHONE_NUMBER.finditer(sentence):
-                if match["number"]:
-                    yield _Mention(line, sentence, match["number"])
+                if number := match["number"] or match["to_call"]:
+                    yield _Mention(line, sentence, number)
 
 
 def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:

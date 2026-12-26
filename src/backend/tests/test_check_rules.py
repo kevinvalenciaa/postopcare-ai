@@ -281,6 +281,11 @@ def test_blank_does_not_hide_the_wrong_action():
         "402 555 0142",
         "4025550142",
         "1-402-555-0142",
+        "+14025550142",
+        "(402) 5550142",
+        "402 - 555 - 0142",
+        "555 0142",
+        "5550142",
         "(402) 555-0142 ext. 3",
     ],
 )
@@ -326,6 +331,7 @@ def test_numbers_with_other_area_codes_are_two_problems():
         "Poison Control: (800) 222-1222",
         "Phone 555-0100, fax 555-0142",
         "Burn 500-1000 calories a day.",
+        "Come to 300 4500 Main Street.",
     ],
 )
 def test_number_patients_may_call_is_not_a_problem(text: str):
