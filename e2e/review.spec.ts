@@ -537,7 +537,8 @@ test.describe('The sheet', () => {
     const form = page.getByRole('form', { name: 'Edit line 6' });
     await expect(form.getByRole('radio', { name: 'Call 911' })).toBeChecked();
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(sheetLines(page).nth(5)).toContainText('Call 911');
+    await expect(form).toHaveCount(0);
+    await expect(sheetLines(page).nth(5)).toContainText('Food and drink · Call 911');
   });
 
   test('lets a line that only offers help be plain advice', async ({ page }) => {
@@ -619,6 +620,7 @@ test.describe('What someone is still typing', () => {
     await expect(form.getByLabel(LINE_TEXT)).toHaveValue(NEW_WORDING);
 
     await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
     await expect(sheetLines(page).nth(5)).toContainText(NEW_WORDING);
     await approveButton(page).click();
     await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
@@ -697,6 +699,22 @@ test.describe('What someone is still typing', () => {
     await deleteInAnotherTab(page, 2);
     await setLiftingLimit(page);
     await addWhatWasTyped(page, NEW_LIMIT);
+  });
+
+  test('is kept when another tab approves the guide', async ({ page, context }) => {
+    await openSample(page);
+    await settleSample(page);
+    await editLine(page, 6, NEW_WORDING);
+    const otherTab = await context.newPage();
+    await otherTab.goto(page.url());
+    await approveButton(otherTab).click();
+    await expect(otherTab.getByText('Version 1 is approved and locked')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(alert(page, 'What you typed is kept.')).toBeVisible();
+    await page.getByRole('button', { name: 'Change this guide' }).click();
+    const form = page.getByRole('form', { name: 'Add what you typed' });
+    await expect(form.getByLabel(LINE_TEXT)).toHaveValue(NEW_WORDING);
   });
 
   test('is kept while another problem is open', async ({ page }) => {
@@ -1021,6 +1039,16 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
     test('a settled draft is accessible', async ({ page }) => {
       await openSample(page);
       await settleSample(page);
+      await expectGoodPage(page);
+    });
+
+    test('a form that stops approval is accessible', async ({ page }) => {
+      await openSample(page);
+      await settleSample(page);
+      await writeLine(page, PASS_OUT_LINE);
+      await expect(page.getByRole('radio', { name: 'Plain advice' })).toBeDisabled();
+      await approveButton(page).click();
+      await expect(alert(page, 'Save or cancel the new line first')).toBeVisible();
       await expectGoodPage(page);
     });
 

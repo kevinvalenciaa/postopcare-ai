@@ -58,9 +58,13 @@ function Refusal({ reason }: { reason: string }) {
 
 function TypedTextKept() {
   const { review, typedText, moveFocus } = useReview();
-  if (review.status !== 'draft') return null;
   const unsaved = findUnsaved(typedText, review);
   if (!unsaved) return null;
+  if (review.status === 'published') {
+    return (
+      <p className="mt-1">What you typed is kept. Click “Change this guide” to use it.</p>
+    );
+  }
   return (
     <Button
       type="button"
