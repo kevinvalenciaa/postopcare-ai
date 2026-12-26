@@ -9,6 +9,7 @@ import { Problem } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
 import { ChangeButton } from './ChangeButton';
 import { EditLineForm, NewLineForm } from './LineForm';
+import { LineText } from './LineText';
 import { PhoneForm } from './PhoneForm';
 import { isAboutPhones, PhonesToRead } from './PhonesToRead';
 import { useDraft } from './ReviewContext';
@@ -107,7 +108,9 @@ function LineToRead({ line, problems, onEdit }: LineToReadProps) {
         {line.number}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="whitespace-pre-wrap wrap-anywhere">{line.text}</p>
+        <div className="wrap-anywhere">
+          <LineText text={line.text} />
+        </div>
         <p className="text-sm text-gray-700">{details.filter(Boolean).join(' · ')}</p>
         {problems.map((problem) => (
           <button

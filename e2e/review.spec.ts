@@ -457,6 +457,16 @@ test.describe('A table that lost its columns', () => {
   });
 });
 
+test('A table stays in its columns, so every answer is below its heading', async ({ page }) => {
+  await openPasted(page, 'Activity\tWeeks 1 to 2\tWeeks 3 to 6\nDriving\tNo\tYes');
+  await openProblemAbout(page, /lost its columns/);
+  for (const table of [sheetLines(page).getByRole('table'), openProblem(page).getByRole('table')]) {
+    const heading = await table.getByRole('cell', { name: 'Weeks 3 to 6' }).boundingBox();
+    const answer = await table.getByRole('cell', { name: 'Yes' }).boundingBox();
+    expect(answer?.x).toBe(heading?.x);
+  }
+});
+
 test.describe('A phone number that isn’t one of the clinic’s two', () => {
   test.beforeEach(async ({ page }) => {
     await openOtherNumber(page);
