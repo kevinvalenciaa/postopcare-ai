@@ -383,6 +383,10 @@ def test_numbered_day_is_over_before_the_next_thing_starts(text: str, first: int
     assert days_of(text) == (first, None)
 
 
+def test_numbered_day_after_surgery_is_the_day_itself():
+    assert days_of("You may shower day 2 after surgery.") == (2, None)
+
+
 @pytest.mark.parametrize(
     "text",
     ["For day 1, rest.", "For days 1 to 3, keep the dressing dry.", "Walk every hour for week 1."],

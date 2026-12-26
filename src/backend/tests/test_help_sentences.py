@@ -4,7 +4,7 @@ import pytest
 
 from core.action_words import action_level_of
 from core.guide_days import EVERY_DAY, days_in
-from db.models import ActionLevel
+from db.models import ActionLevel, Topic
 
 SENDS_FOR_HELP = [
     "Get help if you use more than one pad an hour.",
@@ -266,4 +266,4 @@ def test_only_words_that_send_there_file_a_line_under_911(text: str):
 
 @pytest.mark.parametrize("text", SENDS_FOR_HELP)
 def test_sentence_that_sends_for_help_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_in(text, Topic.other) == EVERY_DAY

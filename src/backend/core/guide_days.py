@@ -137,7 +137,7 @@ def _days_of(time: Quantity, sentence: str) -> Days:
         can_wait = rule is not None and _can_wait(rule, time)
         return Days(first=_first_day_after(time), last=None) if can_wait else EVERY_DAY
     if _can_wait_after_surgery(before, time, after):
-        return Days(first=_first_day_after(time), last=None)
+        return Days(first=_first_day_past(time), last=None)
     if mentions_a_medicine(sentence) or time.bound is Bound.at_least:
         return EVERY_DAY
     lasts = None if _NUMBERED_TIME.match(time.words) else _FOR.search(before)
@@ -194,11 +194,16 @@ def _is_clear(rule: _Rule) -> bool:
 
 
 def _first_day_after(time: Quantity) -> int:
+    """ "After day 2" is day 3, and "after 2 days" is day 2."""
+    first = _first_day_past(time)
+    return first + 1 if _NUMBERED_DAY.match(time.words) else first
+
+
+def _first_day_past(time: Quantity) -> int:
     """The first day that is past the time for everyone, even after surgery late on day 0."""
     if _HOURS.search(time.words):
         return math.ceil(time.high / HOURS_IN_DAY) + 1
-    days = math.ceil(time.low / HOURS_IN_DAY)
-    return days + 1 if _NUMBERED_DAY.match(time.words) else days
+    return math.ceil(time.low / HOURS_IN_DAY)
 
 
 def _last_day_of(time: Quantity) -> int:
