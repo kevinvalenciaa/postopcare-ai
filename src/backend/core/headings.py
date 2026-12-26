@@ -15,6 +15,12 @@ ACTIVITIES = (
     r"|pushing|pulling|gripping|housework|chores|yard\s+work|sex|intercourse|travel(?:ing)?"
     r"|flying|smoking|vaping|tobacco|nicotine|alcohol|drinking|eating|food)"
 )
+ACTIVITY_VERBS = (
+    r"(?:drive|lift|carry|bathe|swim|soak|climb|kneel|squat|bend|twist|reach|push|pull|run|jog|bike"
+    r"|bicycle|golf|smoke|vape|fly|sit|stand|cross|return|go|get|take|use|put|apply|remove|play|have"
+    r"|sleep|lie|eat|drink|shower|exercise|wash|travel|work|mow|vacuum|garden|strain|scrub|touch"
+    r"|pick|heat)"
+)
 _OTHER_TOPICS = (
     r"(?:diet|medicines?|medications?|meds|pills?|narcotics|opioids?|pain|wounds?|incisions?|cuts?"
     r"|dressings?|bandages?|stitches|staples|splint|cast|sling|brace|drain|skin|hygiene|care"

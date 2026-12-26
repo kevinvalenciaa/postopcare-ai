@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Iterator, Optional
 
-from core.answers import has_two_answers, rules_something_out
+from core.answers import has_a_yes_and_a_no_in_front, has_two_answers, rules_something_out
 from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
@@ -16,7 +16,13 @@ from core.columns import has_columns
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import unclear_heading_of
-from core.sides import has_a_tick_in_between, has_both_marks, is_a_lone_sign, is_below_both_headings
+from core.sides import (
+    has_a_tick_in_between,
+    has_both_marks,
+    is_a_lone_sign,
+    is_below_both_headings,
+    side_of_heading,
+)
 from db.models import ActionLevel
 
 _LOST_ITS_COLUMNS = (
@@ -77,6 +83,10 @@ def _lost_its_columns(text: str) -> bool:
     return has_columns(text) or has_two_answers(text) or is_below_both_headings(text)
 
 
+def _is_a_sign(row: str) -> bool:
+    return is_a_lone_sign(row) or side_of_heading(row) is not None
+
+
 def _what_is_mixed(line: Line) -> Optional[str]:
     if _lost_its_columns(line.text):
         return _LOST_ITS_COLUMNS
@@ -90,13 +100,13 @@ def _what_is_mixed(line: Line) -> Optional[str]:
         return _UNREAD_MARK
     if is_avoid_line(line.text):
         return None
-    if any(map(is_a_lone_sign, line.text.split("\n")[1:])):
+    if any(map(_is_a_sign, line.text.split("\n")[1:])):
         return _LONE_SIGN
     if read_dont_list(line.text):
         return _NO_CLEAR_END
     if heading := unclear_heading_of(line.text):
         return _UNCLEAR_HEADING.format(heading)
-    if rules_something_out(line.text):
+    if any(map(rules_something_out, line.sentences)) or has_a_yes_and_a_no_in_front(line.text):
         return _UNCLEAR_NO
     has_unclear_cross = any(map(crosses_out_something, line.sentences))
     return _UNCLEAR_CROSS if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED else None

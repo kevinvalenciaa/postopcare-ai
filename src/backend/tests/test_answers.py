@@ -22,6 +22,8 @@ def is_a_problem(text: str) -> bool:
     [
         "Driving: No",
         "Drive: No",
+        "Use a heating pad: Not OK",
+        "Climb ladders not ok",
         "Driving a car: No",
         "Lifting over 10 lb: NO",
         "Hot tub: Not yet",
@@ -50,6 +52,11 @@ def test_a_yes_ends_the_list_of_a_no():
     assert lines_of("No\nDriving\nYes\nWalking") == ["No: Driving", "Yes: Walking"]
 
 
+def test_an_answer_under_a_heading_stands_alone():
+    sheet = "What you should know:\nDriving: No\nWalking: Yes"
+    assert lines_of(sheet) == ["Driving: No", "Walking: Yes"]
+
+
 def test_a_no_to_something_unknown_is_a_problem():
     assert is_a_problem("Pets in bed: No")
 
@@ -69,6 +76,15 @@ def test_a_dash_between_numbers_does_not_end_a_dont(dash: str):
 
 
 # Signs on rows of their own
+
+
+def test_one_answer_above_more_items_counts_for_each():
+    lines = lines_of("no\nDrive\nReturn to work\nyes\nWalk")
+    assert lines == ["no: Drive", "no: Return to work", "yes: Walk"]
+
+
+def test_a_line_with_both_answers_in_front_is_a_problem():
+    assert is_a_problem("No: Drive\nYes: Walk")
 
 
 @pytest.mark.parametrize("gap", ["\n", "\n\n"], ids=["close", "with empty lines"])
@@ -100,6 +116,8 @@ def test_signs_that_come_last_belong_to_the_row_above(
         "Walk every day\n✗\nDrive\nSwim",
         "Drive\nSwim\n✗",
         "Driving\nNo\nWalking\nYes\nShowering",
+        "Drive\nNot OK\nWalk\nOK\nSwim",
+        "Shower\n✓\nUse a heating pad",
     ],
 )
 def test_signs_that_could_belong_to_either_row_are_a_problem(sheet: str):
@@ -110,6 +128,18 @@ def test_signs_that_could_belong_to_either_row_are_a_problem(sheet: str):
 def test_rows_after_an_empty_line_stay_with_unclear_signs():
     sheet = "Walk every day\n✗\nDrive\n\nSwim"
     assert lines_of(sheet) == ["Walk every day\n✗\nDrive\nSwim"]
+
+
+@pytest.mark.parametrize("gap", ["\n", "\n\n"], ids=["close", "with empty lines"])
+@pytest.mark.parametrize("text", ["Keep the bandage dry.", "Wound care"])
+def test_a_text_below_signs_does_not_make_them_unclear(text: str, gap: str):
+    lines = lines_of(gap.join(["Drive", "✗", "Walk", "✓", text]))
+    assert lines[:2] == ["Drive ✗", "Walk ✓"]
+
+
+def test_ticks_can_be_the_bullets_above_each_item():
+    sheet = "Tips from our nurses\n✓\nKeep the bandage dry\n✓\nWash your hands"
+    assert not any(map(is_a_problem, lines_of(sheet)))
 
 
 @pytest.mark.parametrize("heading", ["ACTIVITY", "First 2 weeks:", "Going Home After Surgery"])

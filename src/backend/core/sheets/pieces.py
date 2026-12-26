@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
+from core.answers import has_an_answer
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.sheets.arrows import without_arrows
 from core.sheets.blocks import Block, read_blocks
@@ -276,7 +277,8 @@ class _Reader:
             for introduction in introductions
         )
         for sentence in [block.text] if changes_its_meaning else split_sentences(block.text):
-            piece = self._add_piece(sentence, Kind.text, introductions, block.is_item)
+            is_item = block.is_item or has_an_answer(sentence)
+            piece = self._add_piece(sentence, Kind.text, introductions, is_item)
         if block.is_item:
             self._scopes.append(_Scope(piece, block, opens=False))
 
@@ -333,10 +335,13 @@ class _Reader:
         "Restrictions" adds nothing to "No driving", unless it is "Restrictions for 2 weeks".
         """
         words = [self.pieces[introduction.number - 1].text for introduction in introductions]
+        is_answered = has_an_answer(text)
         for index, introduction in enumerate(introductions):
             is_marked_too = is_only_a_cross(words[index]) and side_of_mark(text) is Side.dont
-            is_repeated = any(map(says_what_to_do, words[index + 1 :])) or (
-                is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too)
+            is_repeated = (
+                is_answered
+                or any(map(says_what_to_do, words[index + 1 :]))
+                or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
             if gives_a_time(words[index]) or not is_repeated:
                 yield introduction

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from core.headings import ACTIVITIES, TIME_WORDS
+from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 
 _NO = r"(?:no|never|avoid|not(?:\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))?)"
 _WAIT = (
@@ -12,30 +12,28 @@ _WAIT = (
 )
 _YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
 _BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
+_NO_BEHIND_A_SPACE = r"\s+(?:no|never|not\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))"
 _ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
-_VERBS = (
-    r"(?:drive|lift|carry|bathe|swim|soak|climb|kneel|squat|bend|twist|run|jog|bike|golf|smoke|vape"
-    r"|fly|shower|exercise|travel|work|garden|mow|vacuum|have\s+sex|drink\s+alcohol"
-    r"|(?:go|return)\s+(?:back\s+)?to|(?:take|have)\s+(?:an?\s+)?(?:\w+\s+)?(?:bath|shower)"
-    r"|(?:sit|soak|get|go)\s+in(?:to)?)"
-)
 _ITEM = (
-    rf"(?:(?:{_VERBS}|(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES})\b[^:;.?!=(\n]*?"
+    rf"(?:(?:{ACTIVITY_VERBS}|(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES})\b[^:;.?!=(\n]*?"
     rf"|(?:[\w'-]+\s+){{1,3}}{ACTIVITIES})"
 )
 _UNTIL = r"\s+(?:for|until|before|during|while|x|\d)\b[^:;.?!\n]*"
 _ANSWERED_NO = re.compile(
-    rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM}){_BETWEEN}"
-    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})(?=\W*$)",
+    rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
+    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
     re.IGNORECASE,
 )
 _NAMES_A_GROUP = rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|{TIME_WORDS})"
 _ANSWER_ROW = re.compile(
-    rf"(?!{_NAMES_A_GROUP}\s*:)(?P<label>[^:?=(]*\w\W*?){_BETWEEN}(?:{_NO}|{_WAIT}|{_YES})\W*",
+    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}(?:{_NO}|{_WAIT}|{_YES})\W*"
+    rf"|{_ITEM}(?:{_NO_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))",
     re.IGNORECASE,
 )
 _ENDS_WITH_A_NO = re.compile(
-    rf"(?P<label>[^:?=(\n]*\w)(?:{_BETWEEN}(?i:no|never|not\s+yet|wait)|\s+(?:No|NO))[).]?"
+    rf"(?:.*:\s)?(?P<label>[^:?=(]*\w)(?:{_BETWEEN}(?:{_NO}|{_WAIT})|{_NO_BEHIND_A_SPACE})"
+    r"[).]?",
+    re.IGNORECASE,
 )
 _LOST_ITS_COLUMNS = re.compile(r".*\w\s+(?:yes|no|ok)\s+(?:yes|no|ok)\W*", re.IGNORECASE)
 # "Drain: No" and "Allergies: No" forbid nothing.
@@ -47,6 +45,7 @@ _ASKED_ON_A_FORM = frozenset(
     tests walker weight you your
     """.split()
 )
+_ANSWER_IN_FRONT = re.compile(r"(?:^|(?<=[:.]\s))(yes|no):\s", re.IGNORECASE | re.MULTILINE)
 _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 
 
@@ -60,14 +59,30 @@ def is_an_answer(row: str) -> bool:
     return _ANSWER_ROW.fullmatch(row) is not None
 
 
+def has_an_answer(row: str) -> bool:
+    """ "Driving: No" or "No: Driving"."""
+    return is_an_answer(row) or starts_with_an_answer(row)
+
+
+def starts_with_an_answer(row: str) -> bool:
+    """ "No: Driving"."""
+    return _ANSWER_IN_FRONT.match(row) is not None
+
+
+def has_a_yes_and_a_no_in_front(text: str) -> bool:
+    """ "No: Driving" above "Yes: Walking"."""
+    answers = {answer[1].lower() for answer in _ANSWER_IN_FRONT.finditer(text)}
+    return len(answers) > 1
+
+
 def is_only_a_yes(row: str) -> bool:
     return _YES_ALONE.fullmatch(row) is not None
 
 
-def rules_something_out(text: str) -> bool:
+def rules_something_out(sentence: str) -> bool:
     """ "Pets in bed: No", unlike "Drain: No"."""
-    answers = filter(None, map(_ENDS_WITH_A_NO.fullmatch, text.split("\n")))
-    return any(not _is_asked_on_a_form(answer["label"]) for answer in answers)
+    answer = _ENDS_WITH_A_NO.fullmatch(sentence)
+    return answer is not None and not _is_asked_on_a_form(answer["label"])
 
 
 def _is_asked_on_a_form(label: str) -> bool:

@@ -11,7 +11,7 @@ import re
 from typing import Optional
 
 from core.heading_words import ASKS_FOR_HELP, GIVES_A_PURPOSE, OPENS_WHAT_IS_FINE, REASSURES
-from core.headings import ACTIVITIES, TIME_WORDS
+from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 from core.introductions import (
     has_a_null_sign,
     introduces_donts,
@@ -94,11 +94,9 @@ _STATES_SOMETHING = re.compile(
     r"[\W\d]*$|[(\d]|.*\b(?:is|are|was|were|will|you|we|they|it|ok|okay)\b", re.IGNORECASE
 )
 _COMMAND_OR_ACTIVITY = re.compile(
-    rf"(?:any\s+|heavy\s+|hot\s+|contact\s+|taking\s+|using\s+)*(?:{ACTIVITIES}|drive|lift|carry"
-    r"|bathe|swim|soak|climb|kneel|squat|bend|twist|reach|push|pull|run|jog|bike|bicycle|golf|smoke"
-    r"|vape|fly|sit|stand|cross|return|go|take|use|put|apply|remove|play|have|sleep|lie|eat|drink"
-    r"|shower|wash|travel|work|mow|vacuum|garden|strain|scrub|touch|pick|aspirin|ibuprofen|sports"
-    r"|saunas?|ladders?|lotions?|creams?|heating|heat|housework|gardening|yard|weights)\b",
+    rf"(?:any\s+|heavy\s+|hot\s+|contact\s+|taking\s+|using\s+)*(?:{ACTIVITIES}|{ACTIVITY_VERBS}"
+    r"|aspirin|ibuprofen|sports|saunas?|ladders?|lotions?|creams?|heating|housework|gardening|yard"
+    r"|weights)\b",
     re.IGNORECASE,
 )
 

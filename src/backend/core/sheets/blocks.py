@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from itertools import takewhile
 from typing import Iterator, Optional
 
+from core.answers import starts_with_an_answer
 from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
 from core.list_headings import may_head_donts, names_an_activity
 from core.sheets.lone_signs import read_lone_signs
@@ -132,16 +133,19 @@ def _rows(text: str) -> list[Block]:
 
 def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
     index = 0
+    read_for_signs = 0
     while index < len(lines):
         if table := read_table(lines[index:]) or read_other_table(lines[index:]):
             yield table
             index += table.length
             continue
         is_first = index == 0 or not lines[index - 1].strip()
-        if is_first and (block := read_lone_signs(lines[index:])):
-            yield from block.rows
-            index += block.length
-            continue
+        if is_first and index >= read_for_signs and (block := read_lone_signs(lines[index:])):
+            read_for_signs = index + block.length
+            if block.rows:
+                yield from block.rows
+                index += block.length
+                continue
         for item in split_at_marks(lines[index].expandtabs(4)):
             yield from _items_in_a_row(item)
         index += 1
@@ -207,7 +211,7 @@ def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
     if row.table or above.table:
         return False
     is_full = above.last_row_length >= full_length
-    if row.is_item or _starts_a_list(above, is_full):
+    if row.is_item or starts_with_an_answer(row.text) or _starts_a_list(above, is_full):
         return False
     if row.starts_an_item:
         return False
