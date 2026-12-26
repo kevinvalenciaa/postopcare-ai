@@ -10,7 +10,7 @@ import math
 import re
 from typing import NamedTuple, Optional
 
-from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
+from core.action_words import asks_for_help
 from core.checks.subjects import Subject, mentions
 from core.one_rule import (
     is_a_ban,
@@ -87,8 +87,7 @@ def is_timed_in_hours(text: str) -> bool:
 def _has_to_be_known_early(text: str) -> bool:
     """A warning or a visit that first shows on its own day comes too late."""
     return (
-        sends_to_emergency_care(text)
-        or says_to_call_the_clinic(text)
+        asks_for_help(text)
         or is_listed_as_a_warning(text)
         or mentions(Subject.visit, text)
     )

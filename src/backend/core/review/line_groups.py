@@ -1,21 +1,23 @@
 """The group a line goes in, such as "Call 911". Its own words set the least urgent one.
 
-A reviewer can choose a more urgent group, never a less urgent one. core.action_words allows one
-exception: "Call us with questions" names no warning sign, so it can be plain advice.
+A reviewer can choose a more urgent group, and a less urgent one only if the words don't clearly
+send the patient for help: "Chest pain is an emergency" and "Call us with questions".
 """
 
 from __future__ import annotations
 
 from typing import Optional
 
-from core.action_words import action_level_of
+from core.action_words import action_level_of, least_urgent_level
 from core.checks.warning_signs import URGENCY
 from db.models import ActionLevel
 
 
 def group_for(text: str, chosen: Optional[ActionLevel]) -> ActionLevel:
     """The chosen group, unless the words ask for more. Empty: nobody chose, so the words do."""
-    return _more_urgent(chosen or ActionLevel.none, action_level_of(text, chosen))
+    if chosen is None:
+        return action_level_of(text, None)
+    return _more_urgent(chosen, least_urgent_level(text, chosen))
 
 
 def group_after_edit(old_text: str, old_group: ActionLevel, text: str) -> ActionLevel:
