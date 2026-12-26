@@ -61,6 +61,9 @@ class Certainty(StrEnum):
     no = auto()
 
 
+_INTRODUCES = {Certainty.sure, Certainty.unclear}
+
+
 @dataclass(frozen=True)
 class Introduction:
     number: int
@@ -197,10 +200,8 @@ class _Reader:
         around = tuple(
             introduction
             for introduction in self._introductions_for(block)
-            if introduction.certainty is Certainty.sure
-            and (
-                table.is_row_by_row or only_gives_a_time(self.pieces[introduction.number - 1].text)
-            )
+            if (introduction.certainty is Certainty.sure and self._gives_a_time(introduction))
+            or (introduction.certainty in _INTRODUCES and table.is_row_by_row)
         )
         has_headings_apart = table.is_row_by_row or any(
             cell.column is not None for cell in table.cells
@@ -214,6 +215,9 @@ class _Reader:
             self._add_cell(cell.text, heading, around)
         self._scopes = [scope for scope in self._scopes if scope.only_gives_a_time]
         self._pieces_up_to_a_table = len(self.pieces)
+
+    def _gives_a_time(self, introduction: Introduction) -> bool:
+        return only_gives_a_time(self.pieces[introduction.number - 1].text)
 
     def _add_table_heading(self, heading: str, around: tuple[Introduction, ...]) -> Piece:
         introduces = side_of_heading(heading) is Side.dont or opens_a_list(heading)

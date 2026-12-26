@@ -6,6 +6,7 @@ clinician sees both and says which it is.
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from itertools import takewhile
 
@@ -26,6 +27,9 @@ from core.sheets.wording import (
 )
 
 _MAX_WORDS_OF_AN_ITEM = 6
+_NAME_OF_A_SHEET = re.compile(
+    r"\b(?:instructions|discharge|center|clinic|hospital|medical group|associates)\b", re.IGNORECASE
+)
 
 
 def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
@@ -38,6 +42,10 @@ def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
 def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
     if block.table or block.may_be_page_header or not below or not is_unclear(block.text):
         return False
+    if below[0].table:
+        return could_be_a_heading(block.text) and not (
+            block.is_item or _names_the_sheet(block.text)
+        )
     ends_open = block.text.endswith(":")
     if not (ends_open or _is_set_as_a_heading(block, below[0])):
         return False
@@ -54,8 +62,12 @@ def _is_set_as_a_heading(block: Block, first: Block) -> bool:
 def _surely_opens(block: Block, items: list[Block]) -> bool:
     """Whether the rows below it are its items, unlike those below a title or "Shower daily"."""
     has_items = any(item.is_item for item in items)
-    is_the_sheets_own = is_title(block.text) and not says_no(block.text)
-    return has_items and not (is_a_command(block.text) or is_the_sheets_own)
+    return has_items and not (is_a_command(block.text) or _names_the_sheet(block.text))
+
+
+def _names_the_sheet(text: str) -> bool:
+    """ "LEE SURGICAL CENTER", unlike "What will hurt your repair"."""
+    return is_title(text) and _NAME_OF_A_SHEET.search(text) is not None and not says_no(text)
 
 
 def _items(below: list[Block]) -> list[Block]:

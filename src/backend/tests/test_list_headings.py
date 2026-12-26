@@ -27,6 +27,8 @@ BANS = [
     "Restricted Activities (First 6 Weeks)",
     "AVOID X 6 WKS:",
     "HIP PRECAUTIONS: NEVER",
+    "Keep from doing the following",
+    "Stay out of:",
 ]
 UNCLEAR = [
     "Too soon for:",
@@ -44,6 +46,10 @@ UNCLEAR = [
     "Ask a family member to do these for you:",
     "How to undo your surgeon's hard work",
     "If you do any of these, your incision could open:",
+    "Put these off for 6 weeks",
+    "Lifting and straining restrictions after hernia repair",
+    "Can raise the pressure in your eye:",
+    "Things that may open your cut",
 ]
 HARMLESS = [
     "You may:",
@@ -60,6 +66,8 @@ HARMLESS = [
     "In your sling you can still:",
     "If you can't sleep:",
     "Once the numbness wears off",
+    "Before you leave the hospital",
+    "After your cholecystectomy",
 ]
 in_every_list_style = pytest.mark.parametrize("mark", ["", "• ", "- "], ids=["bare", "•", "-"])
 
@@ -100,6 +108,13 @@ def test_items_below_a_harmless_heading_are_no_problem(heading: str, mark: str):
 def test_what_nobody_forbids_is_clear_below_any_heading(mark: str):
     lines = lines_of(f"Pearls from our nurses:\n{mark}Drink plenty of water\n{mark}Rest often")
     assert not any(map(is_a_problem, lines))
+
+
+@pytest.mark.parametrize("gap", ["\n", "\n\n"], ids=["right above", "with a gap"])
+@pytest.mark.parametrize("heading", ["Common mistakes", "What will hurt your repair"])
+def test_a_table_below_an_unclear_heading_is_a_problem(heading: str, gap: str):
+    [whole] = lines_of(f"{heading}{gap}Exercise\tHow often\nSquats\tEvery day")
+    assert whole.startswith(heading) and is_a_problem(whole)
 
 
 def test_a_known_ban_above_rows_in_one_line_is_a_problem():

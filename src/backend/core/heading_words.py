@@ -23,7 +23,7 @@ _IS_NOT = r"(?:(?:it|that|this)\s+(?:is\s+not|isn't)|it's\s+not|not)"
 _YOU_ARE_NOT = r"you(?:\s+are\s+not|'re\s+not|\s+aren't)"
 _COMMANDS_TO_LEAVE_IT = (
     r"(?:(?:(?:should|must|need\s+to|try\s+to)\s+)?avoid|refrain\s+from|steer\s+clear\s+of"
-    r"|(?:stay|keep)\s+away\s+from|hold\s+off(?:\s+(?:on|from))?|resist(?:\s+the\s+urge\s+to)?"
+    r"|(?:stay|keep)\s+(?:(?:away|clear|out)\s+)?(?:from|of)|hold\s+off(?:\s+(?:on|from))?|resist(?:\s+the\s+urge\s+to)?"
     r"|skip|postpone|put\s+off|delay|stop|quit|give\s+up"
     r"|wait\b[^:;.?!]*?\b(?:before(?:\s+you(?:\s+can)?)?|to))"
 )

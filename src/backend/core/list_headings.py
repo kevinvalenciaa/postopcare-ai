@@ -11,7 +11,13 @@ import re
 from typing import Optional
 
 from core.harmless_words import has_only_harmless_words
-from core.heading_words import ASKS_FOR_HELP, GIVES_A_PURPOSE, OPENS_WHAT_IS_FINE, REASSURES
+from core.heading_words import (
+    ASKS_FOR_HELP,
+    GIVES_A_PURPOSE,
+    LISTED,
+    OPENS_WHAT_IS_FINE,
+    REASSURES,
+)
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 from core.introductions import (
     has_a_null_sign,
@@ -29,14 +35,27 @@ _HAS_A_PURPOSE = re.compile(GIVES_A_PURPOSE, re.IGNORECASE)
 _REASSURES = re.compile(REASSURES, re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"{TIME_WORDS}\W*", re.IGNORECASE)
 _NAMES_A_MOMENT = re.compile(
-    r"(?:when|once|after|(?:each|every)\s+time)\b[^,]*",
+    r"(?:when|once|after|(?:each|every)\s+time|before\s+you\s+(?:leave|go|come))\b[^,]*",
     re.IGNORECASE,
 )
 _NAMES_A_CONDITION = re.compile(r"(?:what\s+to\s+do\s+)?if\b[^,]*", re.IGNORECASE)
 _SENDS_FOR_HELP = re.compile(rf"(?:.*,\s*)?{ASKS_FOR_HELP}", re.IGNORECASE)
+_NAMES_RULES = re.compile(r"\b(?:restrictions?|precautions?|limits?|limitations?|rules?)\b", re.I)
 _POINTS_AT_ITEMS = re.compile(  # "If you do any of these"
     r"\b(?:do(?:ing)?|try)\s+(?:any|one|these|this|the\s+following)\b", re.IGNORECASE
 )
+# "Can raise the pressure in your eye" and "Things that may open your cut", in harmless words
+_SAYS_WHAT_IT_DOES = re.compile(
+    rf"(?:(?:what|{LISTED})\s+(?:(?:that|which)\s+)?)?(?:can|may|could|might|will|would)\s+"
+    r"(?!(?:you|i|we|help|happen)\b)",
+    re.IGNORECASE,
+)
+_NAMES_A_TASK = re.compile(  # "Rinse with salt water"
+    r"(?:rinse|brush|clean|wash|apply|massage|move|step|squeeze|tilt|roll|change|cover|mix|put\s+on"
+    r"|pull\s+down)\s+(?:your|the|an?|with|in|on)\s+\w",
+    re.IGNORECASE,
+)
+_POINTS_BELOW = re.compile(r"\b(?:these|the\s+following)\b", re.IGNORECASE)
 _HOW_OFTEN = re.compile(r"\b(?:times|twice|once)\s+(?:a|an|per)\s", re.IGNORECASE)
 _MAX_WORDS = 12  # without a colon
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
@@ -86,12 +105,18 @@ def side_of_items_below(heading: str) -> Optional[Side]:
 
 
 def could_be_a_heading(text: str) -> bool:
-    if text.endswith(":") or is_a_shouted_ban(text):
+    if text.endswith(":") or is_a_shouted_ban(text) or _names_what_is_below(text):
         return True
-    is_a_task = _HOW_OFTEN.search(text) is not None  # "Massage your scar twice a day"
+    is_a_task = (_HOW_OFTEN.search(text) or _NAMES_A_TASK.match(text)) is not None
     is_short = len(text.split()) <= _MAX_WORDS and not _ENDS_A_SENTENCE.search(text)
     is_an_item = names_an_activity(text) and not _NAMES_A_GROUP.match(text)
     return is_short and not (is_an_item or is_a_task or is_surely_good(text))
+
+
+def _names_what_is_below(text: str) -> bool:
+    """ "Lifting restrictions" and "Put these off for 6 weeks", which could be items by their verb."""
+    names_it = _NAMES_RULES.search(text) or _POINTS_BELOW.search(text)
+    return names_it is not None and not _ENDS_A_SENTENCE.search(text)
 
 
 def is_a_shouted_ban(text: str) -> bool:
@@ -116,6 +141,8 @@ def _nearest(heading: str) -> str:
 
 
 def _bans_nothing(heading: str) -> bool:
+    if _SAYS_WHAT_IT_DOES.match(heading):
+        return False
     return bool(
         has_only_harmless_words(heading)
         or _ONLY_A_TIME.fullmatch(heading)
