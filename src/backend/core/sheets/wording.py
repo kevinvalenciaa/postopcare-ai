@@ -135,7 +135,7 @@ _HEADING_THAT_COUNTS = re.compile(
     r"|(?:not )?(?:allowed|permitted|recommended|safe|ok|okay)(?: to do)?|off limits|forbidden"
     r"|(?:(?:you )?(?:do|should|may|can) not|(?:you )?(?:don't|can't|cannot|shouldn't)) do|not yet"
     rf"|{ASKS_FOR_HELP}(?!.*\b(?:if|for|when)\b)"
-    r"(?!.*\d{3}[-. ]\d{4}).+"
+    r"(?!.*\d{3}[-. ]\d{4}).*"
     r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+",
     re.IGNORECASE,
 )
@@ -389,11 +389,6 @@ def _reads_like_advice(text: str) -> bool:
     is_about_recovery = bool(subjects_in(text)) and not is_heading(text)
     says_no = rules_something_out(text)
     return _gives_advice(text) or is_about_recovery or says_no or bool(blanks(text))
-
-
-def is_a_command(text: str) -> bool:
-    """ "Keep the bandage dry", unlike "Limit these"."""
-    return _COMMAND.match(straight_quotes(text)) is not None and not is_a_ban(text)
 
 
 def is_a_command(text: str) -> bool:

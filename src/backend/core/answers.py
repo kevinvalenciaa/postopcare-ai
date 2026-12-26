@@ -24,7 +24,11 @@ _ANSWERED_NO = re.compile(
     rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
     re.IGNORECASE,
 )
-_NAMES_A_GROUP = rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|{TIME_WORDS})"
+_NAMES_A_GROUP = (
+    rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|{TIME_WORDS}"
+    r"|(?:[\w'-]+\s+){0,3}(?:precautions?|restrictions?|limits|limitations?|rules?|guidelines?"
+    r"|instructions?|warnings?|reminders?|surgery|recovery|care))"
+)
 _ANSWER_ROW = re.compile(
     rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}(?:{_NO}|{_WAIT}|{_YES})\W*"
     rf"|{_ITEM}(?:{_NO_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))",

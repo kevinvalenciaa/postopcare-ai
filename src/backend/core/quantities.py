@@ -93,7 +93,7 @@ _UNITS = rf"""
     |(?P<celsius>(?:degrees?\s*|°\s*)(?:celsius|c)\b|c\b)
     |(?P<fahrenheit>(?:degrees?|°)(?:\s*(?:fahrenheit|f)\b)?|f\b)
     |(?P<dose>mg|milligrams?|mcg|micrograms?|grams?|ml|milliliters?
-        |tablets?|tabs?|pills?|caplets?|capsules?|drops)\b
+        |tablets?|tabs?|pills?|caplets?|capsules?|drops?)\b
 """
 _AMOUNT = re.compile(
     rf"(?<![\w.]){_RANGE}(?:[\s-]*(?:more\s+)?(?:{_UNITS}))?", re.IGNORECASE | re.VERBOSE

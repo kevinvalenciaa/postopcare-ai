@@ -14,6 +14,7 @@ from typing import Iterable, Iterator, NamedTuple
 
 from core.action_words import action_level_of
 from core.guide_days import Days, days_in
+from core.list_headings import is_a_shouted_ban
 from core.sheets.pieces import Certainty, Introduction, Kind, Piece
 from core.sheets.reply import SortedLine, SortReply
 from core.sheets.wording import (
@@ -187,7 +188,8 @@ class _Sheet:
         rows = [" ".join(map(self._text, block)) for _, block in blocks]
         text = rows[0]
         for row in rows[1:]:
-            text += (" " if ends_sentence(text) else "\n") + row
+            goes_on = ends_sentence(text) and not is_a_shouted_ban(text)
+            text += (" " if goes_on else "\n") + row
         return text
 
     def _text(self, number: int) -> str:

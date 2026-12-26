@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from core.harmless_words import has_only_harmless_words
 from core.heading_words import ASKS_FOR_HELP, GIVES_A_PURPOSE, OPENS_WHAT_IS_FINE, REASSURES
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 from core.introductions import (
@@ -18,6 +19,7 @@ from core.introductions import (
     read_through_introduction,
     speaks_for_itself,
 )
+from core.quantities import Measure, quantities
 from core.sides import Side, has_a_cross, side_of_heading
 from core.warning_headings import names_warnings
 from core.wording import straight_quotes
@@ -26,54 +28,21 @@ _ALLOWS = re.compile(rf"{OPENS_WHAT_IS_FINE}\W*", re.IGNORECASE)
 _HAS_A_PURPOSE = re.compile(GIVES_A_PURPOSE, re.IGNORECASE)
 _REASSURES = re.compile(REASSURES, re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"{TIME_WORDS}\W*", re.IGNORECASE)
-_NAMES_A_MOMENT = re.compile(r"(?:when|once|if|after|(?:each|every)\s+time)\b", re.IGNORECASE)
-_LISTS_SIGNS = re.compile(rf"(?:if\b|{ASKS_FOR_HELP})", re.IGNORECASE)
+_NAMES_A_MOMENT = re.compile(
+    r"(?:when|once|after|(?:each|every)\s+time)\b[^,]*",
+    re.IGNORECASE,
+)
+_NAMES_A_CONDITION = re.compile(r"(?:what\s+to\s+do\s+)?if\b[^,]*", re.IGNORECASE)
+_SENDS_FOR_HELP = re.compile(rf"(?:.*,\s*)?{ASKS_FOR_HELP}", re.IGNORECASE)
+_POINTS_AT_ITEMS = re.compile(  # "If you do any of these"
+    r"\b(?:do(?:ing)?|try)\s+(?:any|one|these|this|the\s+following)\b", re.IGNORECASE
+)
+_HOW_OFTEN = re.compile(r"\b(?:times|twice|once)\s+(?:a|an|per)\s", re.IGNORECASE)
 _MAX_WORDS = 12  # without a colon
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
-_HARMLESS_WORDS = frozenset(
-    """
-    a about activities activity after again all allergies always am an and anesthesia any
-    appointment appointments are around arrange arrive as ask at back balance bandage bandages
-    bath bathing bathroom baths be bed bedroom bedtime before belly better bladder bleeding body
-    bones bowel bowels brace breakfast breath breathing breaths bring bruising buy by can cane
-    car care caregiver caring cast center change changes changing check checklist chest clean
-    cleaning clinic clothes clothing clots comfort comfortable coming constipation contact
-    contacts control cough coughing crutches daily dates day days deep diet dinner directions
-    discharge do doctor does doing dose doses down drain dressing dressings drink drinking
-    drinks drive driver driving during each early easy eat eating elevate elevation emptying
-    encourage energy equipment evening every everyday exercise exercises expect family feel
-    feeling feet fiber first fluid fluids follow follow-up following followup food foods for
-    form forms friends from full gauze general gentle get getting go goal goals going good great
-    have healing health healthy heart help helper helpers helpful helping helps here hernia hip
-    home hospital hourly hours house household how hydrated hydration hygiene i ice if important
-    in incision incisions information instructions into is it items job joint keep key kitchen
-    knee know later learn leave leaving leg legs life lifestyle lift lifting light list little
-    living look looking lunch lungs main make manage management managing may meal meals medical
-    medication medications medicine medicines meds mental milestones mobility month months mood
-    more morning move movement moving much muscles must-do my nausea need needs next night
-    nights normal note notes number numbers nurse nutrition of office often ok okay on once one
-    operation order other our out over overnight pack pain pair partner patient patients
-    pharmacy phase phone physical pillow pillows pills plan planning please points positions
-    post-op postop posture practice prepare preparing prescriptions prevention procedure program
-    progress protein pump pumps putting questions quick reach ready reasons recipe recipes
-    recommend recommendations recommended recover recovering recovery regular relax relief
-    remember reminder reminders removal repair replacement rest restart restarting resting
-    resume resuming return returning ride rides right routine safe safely safety schedule school
-    seat self-care set sex shopping shoulder shower showering showers showing side sign signs
-    skin sleep sleeping sling slowly smoking snack snacks someone soon sores special spirometer
-    stair stairs staples start starting stay steady step steps stitches stockings stomach stool
-    strength stretches stretching strong summary supplies support surgeon surgery surgical
-    swelling take taking tape team that the their therapy these they things this three throat
-    through time times tips to today together tomorrow tonight top topics toward transportation
-    travel treatment try two under up upcoming urinate urinating us use useful using vaccines
-    visit visits vitamins walk walker walking warm wash washing water we wear wearing week
-    weekly weeks well wellness what when where which while who why will with work working worth
-    wound wounds yogurt you your yourself
-    """.split()
-)
 _SAYS_NO = re.compile(
     r"\b(?:\w+n't|not|no|none|nothing|never|without|avoid\w*|stop\w*|quit\w*|skip\w*|wait\w*"
-    r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|ban(?:s|ned)?|refrain\w*|against|away|off|un(?!der|it)\w+)\b",
+    r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|ban(?:s|ned)?|refrain\w*|against|away|(?<!wears\s)off|un(?!der|it)\w+)\b",
     re.IGNORECASE,
 )
 # "Rest often", "Drink water", "Keep the bandage dry". Nobody tells a patient not to.
@@ -91,7 +60,8 @@ _SURELY_GOOD = re.compile(
     re.IGNORECASE,
 )
 _STATES_SOMETHING = re.compile(
-    r"[\W\d]*$|[(\d]|.*\b(?:is|are|was|were|will|you|we|they|it|ok|okay)\b", re.IGNORECASE
+    r"[\W\d]*$|[(\d]|.*\d{3}[-. ]\d{4}\b|.*\b(?:is|are|was|were|will|you|we|they|it|ok|okay)\b",
+    re.IGNORECASE,
 )
 _COMMAND_OR_ACTIVITY = re.compile(
     rf"(?:any\s+|heavy\s+|hot\s+|contact\s+|taking\s+|using\s+)*(?:{ACTIVITIES}|{ACTIVITY_VERBS}"
@@ -101,7 +71,8 @@ _COMMAND_OR_ACTIVITY = re.compile(
 )
 
 _NAMES_A_GROUP = re.compile(
-    r"(?:activit(?:y|ies)|exercises?|movements?|sports)\s+\w", re.IGNORECASE
+    r"(?:how|what|when|things|ways|tips|activit(?:y|ies)|exercises?|movements?|sports)\s+\w",
+    re.IGNORECASE,
 )
 _ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE)
 
@@ -115,11 +86,17 @@ def side_of_items_below(heading: str) -> Optional[Side]:
 
 
 def could_be_a_heading(text: str) -> bool:
-    if text.endswith(":"):
+    if text.endswith(":") or is_a_shouted_ban(text):
         return True
+    is_a_task = _HOW_OFTEN.search(text) is not None  # "Massage your scar twice a day"
     is_short = len(text.split()) <= _MAX_WORDS and not _ENDS_A_SENTENCE.search(text)
     is_an_item = names_an_activity(text) and not _NAMES_A_GROUP.match(text)
-    return is_short and not (is_an_item or is_surely_good(text))
+    return is_short and not (is_an_item or is_a_task or is_surely_good(text))
+
+
+def is_a_shouted_ban(text: str) -> bool:
+    """ "Not yet!" says no to what is below it, or to a question above it."""
+    return text.endswith("!") and side_of_items_below(text.rstrip(" !")) is Side.dont
 
 
 def may_head_donts(text: str) -> bool:
@@ -139,37 +116,55 @@ def _nearest(heading: str) -> str:
 
 
 def _bans_nothing(heading: str) -> bool:
-    words = re.findall(r"[a-z]+(?:-[a-z]+)*(?:'t)?", re.sub(r"'(?!t\b)\w+", "", heading.lower()))
     return bool(
-        _HARMLESS_WORDS.issuperset(words)
+        has_only_harmless_words(heading)
         or _ONLY_A_TIME.fullmatch(heading)
         or _HAS_A_PURPOSE.match(heading)
         or _REASSURES.match(heading)
         or (is_surely_good(heading) and not says_no(heading))
-        or (_NAMES_A_MOMENT.match(heading) and not says_no(heading))
-        or _LISTS_SIGNS.match(heading)
+        or (_is_about_a_moment(heading) and not _POINTS_AT_ITEMS.search(heading))
+        or _SENDS_FOR_HELP.match(heading)
         or names_warnings(heading)
     )
 
 
+def _is_about_a_moment(heading: str) -> bool:
+    """ "If you can't sleep", unlike "When not driving" and "If you smoke, your cut may open"."""
+    names_a_moment = _NAMES_A_MOMENT.fullmatch(heading) is not None and not says_no(heading)
+    return names_a_moment or _NAMES_A_CONDITION.fullmatch(heading) is not None
+
+
 def may_be_banned(item: str, heading: str) -> bool:
     """Whether "Drive" could be what not to do, below a heading that is unclear."""
-    if _is_clear_anyway(item, heading) or not any(map(str.isalnum, item)):
+    return not _reads_as_a_dont(item, heading) and _has_no_side(item, heading)
+
+
+def _has_no_side(item: str, heading: str) -> bool:
+    if _has_its_own_side(item) or not any(map(str.isalnum, item)):
         return False
     if says_no(heading):
         return True
-    return not (is_surely_good(item) or _STATES_SOMETHING.match(item))
+    return not (is_surely_good(item) or _STATES_SOMETHING.match(item) or _gives_a_dose(item))
+
+
+def _gives_a_dose(item: str) -> bool:
+    """ "Prednisolone, 1 drop 4 times a day"."""
+    return any(amount.measure is Measure.dose for amount in quantities(item))
 
 
 def says_no(heading: str) -> bool:
     return _SAYS_NO.search(straight_quotes(heading)) is not None
 
 
-def _is_clear_anyway(item: str, heading: str) -> bool:
-    """ "No driving", "✗ Drive" and "Activity restrictions: driving" can only be don'ts."""
-    has_its_own_side = speaks_for_itself(item) or has_a_cross(item) or has_a_null_sign(item)
-    read_together = read_through_introduction(f"{heading.rstrip(' :')}: {item}")
-    return has_its_own_side or read_together.startswith("do not ")
+def _has_its_own_side(item: str) -> bool:
+    """ "No driving" and "✗ Drive"."""
+    return speaks_for_itself(item) or has_a_cross(item) or has_a_null_sign(item)
+
+
+def _reads_as_a_dont(item: str, heading: str) -> bool:
+    """ "Activity restrictions: driving"."""
+    in_one_line = f"{heading.rstrip(' :')}: {item}"
+    return read_through_introduction(in_one_line).startswith("do not ")
 
 
 def names_an_activity(item: str) -> bool:
@@ -185,11 +180,11 @@ def unclear_heading_of(text: str) -> Optional[str]:
     """ "Common mistakes" above "Drive" and "Swim", or in "Common mistakes: drive"."""
     heading, *items = text.split("\n")
     if items and could_be_a_heading(heading) and is_unclear(heading):
-        has_one = any(may_be_banned(item, heading) for item in items)
+        has_one = any(_has_no_side(item, heading) for item in items)
         return heading.rstrip(" :") if has_one else None
     *headings, item = heading.split(": ")
     unclear = next(filter(is_unclear, headings), None)
-    if items or unclear is None or _is_clear_anyway(item, unclear):
+    if items or unclear is None or _has_its_own_side(item) or _reads_as_a_dont(item, unclear):
         return None
     could_be_a_dont = names_an_activity(item) and may_be_banned(item, unclear)
     return unclear if says_no(unclear) or could_be_a_dont else None

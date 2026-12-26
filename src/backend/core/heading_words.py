@@ -75,7 +75,7 @@ ALLOWS_ITEMS = (
 # "Today you may", "It is safe to", "Please do these". It needs the items below it.
 OPENS_WHAT_IS_FINE = (
     rf"(?:.*\b(?<!as\s)(?<!if\s)(?<!when\s)(?<!before\s)(?<!until\s)(?<!unless\s)"
-    r"you\s+(?:may|can|should|must)(?:\s+do)?"
+    r"you\s+(?:may|can|should|must)(?:\s+(?:now|still|already|also|safely|be\s+able\s+to|do))*"
     rf"|(?:.*\b(?:it\s+is|it's|you\s+are|you're|will\s+be)\s+)?(?<!not\s){FINE}\s+to(?:\s+do)?"
     rf"|(?:please\s+)?do\s+(?:this|these|the\s+following)|feel\s+free\s+to"
     r"|we\s+(?:recommend|encourage|suggest)(?:\s+(?:that\s+)?you)?)"
@@ -87,8 +87,9 @@ _A_DOCTOR = (
 )
 _A_HOSPITAL = r"(?:(?:the|your|an?)\s+)?(?:nearest|closest|local|er|ed|emergency|hospital|urgent)"
 ASKS_FOR_HELP = (
-    r"(?:call|ask|tell|notify|seek|get\s+(?:help|(?:medical|emergency|immediate|urgent)\s+\w+)"
-    rf"|(?:contact|phone|see)\s+(?:{_A_DOCTOR}|if|when|right\s+away|immediately|at\s+once)"
+    r"(?:seek|get\s+(?:help|(?:medical|emergency|immediate|urgent)\s+\w+)"
+    rf"|(?:call|ask|tell|notify|contact|phone|see)\s+(?:{_A_DOCTOR}|if|when|about|for|\(?\d{{3}}"
+    r"|right\s+away|immediately|at\s+once)"
     rf"|watch\s+(?:for|out|your)|go\s+to\s+{_A_HOSPITAL})\b"
 )
 # "Don't forget to", "Do not skip these steps", "Things you don't need to worry about".
@@ -99,11 +100,10 @@ REASSURES = (
 _GOOD_TO_DO_WITH_TROUBLE = (
     r"(?:avoid|prevent|lower|reduc|reliev|eas|treat|manag|controll?|lessen|limit|stopp?)"
 )
-# "To prevent constipation", "How to wear your sling" and "Preventing falls" say what the items
-# are good for.
+# "To prevent constipation", "How to avoid falls" and "Preventing falls" say what the items are
+# good for.
 GIVES_A_PURPOSE = (
-    r"(?:how\s+to|what\s+to\s+do\s+(?:if|when|for)|tips\s+(?:for|to)"
-    r"|(?:(?:ways?|steps?|things?\s+to\s+do)\s+)?(?:to|for)\s+(?:help\s+)?"
+    r"(?:(?:(?:how|ways?|steps?|tips|things?\s+to\s+do)\s+)?(?:to|for)\s+(?:help\s+)?"
     rf"{_GOOD_TO_DO_WITH_TROUBLE}e?(?:ing)?"
     r"|(?:preventing|lowering|reducing|relieving|easing|treating|managing|controlling))"
     r"\s+(?!the\s+following|these|this)[\w'].*"
