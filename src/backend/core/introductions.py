@@ -83,13 +83,24 @@ _HEADING = re.compile(rf"{_RESTRICTIONS}|{_START}{_TIME}{_COLON}", re.IGNORECASE
 # A crossed-out item, as in "✗ Drive". Some sheets mark a warning with one: "⛔ Call us first".
 CROSSES = "✗✘✕✖❌🚫⛔"
 TICKS = "✓✔✅☑"
-_CROSS = rf"[{CROSSES}]\ufe0f?\s*"
+# Word draws these letters as ticks and crosses, and a pasted sheet has only the letters.
+WORD_TICKS = "üþ\uf0fc\uf0fe"
+WORD_CROSSES = "ûý\uf0fb\uf0fd"
+_ANY_MARK = rf"[{TICKS}{CROSSES}]\ufe0f?"
+# "Drive. ✗" is one sentence: the mark says something about the words before it.
+NOT_A_LAST_MARK = rf"(?!{_ANY_MARK}\s*$)"
+_CROSS_BEHIND = re.compile(
+    rf"^(?P<before>(?:.*:\s+)?(?:(?:[-*•]|\d{{1,2}}[.)])\s+)?)"
+    rf"(?P<item>[^{TICKS}{CROSSES}]*\w[^{TICKS}{CROSSES}]*?)\s*(?P<cross>[{CROSSES}])\ufe0f?\W*$"
+)
+_CROSS = rf"(?:^|(?<=:\s))[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (
     r"(?:(?:please\s+)?(?:do\s+not|don't|dont|never|no|not|none|nothing|avoid|stop|quit|cannot|can't)"
     r"|you|if|when|call|phone|contact|ask|tell|see|seek|go\s+to|get\s+help|watch|warning|caution)\b"
 )
-_CROSS_ONLY = re.compile(rf"^{_CROSS}(?={_SPEAKS_FOR_ITSELF})", re.IGNORECASE)
-_CROSSED_OUT = re.compile(rf"^{_CROSS}(?=\w)")
+_RULE_OF_ITS_OWN = re.compile(_SPEAKS_FOR_ITSELF, re.IGNORECASE)
+_CROSS_ONLY = re.compile(rf"{_CROSS}(?={_SPEAKS_FOR_ITSELF})", re.IGNORECASE)
+_CROSSED_OUT = re.compile(rf"{_CROSS}(?=\w)")
 
 _BEFORE_ITEMS = re.compile(rf"(?:{_DONT.pattern})|(?:{_RESTRICTIONS})", re.IGNORECASE | re.VERBOSE)
 _ANY_ACTIVITY = re.compile(r"\b(?:activit(?:y|ies)|exercises?)\b", re.IGNORECASE)
@@ -109,10 +120,28 @@ _SIGNS = re.compile(
 
 
 def read_through_introduction(sentence: str) -> str:
-    """ "Do not: drive" and "✗ Drive" as "do not drive"."""
+    """ "Do not: drive", "✗ Drive" and "Drive ✗" as "do not drive"."""
+    sentence = _CROSS_BEHIND.sub(r"\g<before>\g<cross> \g<item>", sentence)
     sentence = _CROSSED_OUT.sub("do not ", _CROSS_ONLY.sub("", sentence))
     sentence = _DONT.sub(r"do not\g<verb> ", sentence)
     return read_without_heading(_HEADING.sub("", _RESTRICTED.sub("do not ", sentence)))
+
+
+def introduces_donts(text: str) -> bool:
+    """Whether a text is only an introduction, as "Do not:" and "Things to avoid" are."""
+    introduction = f"{text.rstrip(' :')}: "
+    match = _DONT.search(f"{introduction}x")
+    return match is not None and match.end() == len(introduction)
+
+
+def speaks_for_itself(item: str) -> bool:
+    """ "Call us first" and "No driving" mean the same under any heading. "Drive" doesn't."""
+    return _RULE_OF_ITS_OWN.match(item) is not None
+
+
+def crosses_out_something(sentence: str) -> bool:
+    """Whether it has a "✗" that isn't only a warning, as in "⛔ Call us first"."""
+    return any(mark in _CROSS_ONLY.sub("", sentence) for mark in CROSSES)
 
 
 def without_listed_signs(sentence: str) -> str:

@@ -14,10 +14,10 @@ from typing import Iterable, Iterator, NamedTuple, Optional
 
 from core.introductions import CROSSES, TICKS
 from core.sheets.wording import (
-    ends_sentence,
     is_a_sentence_of_advice,
     is_section_name,
     is_unfinished,
+    is_written_like,
     opens_a_list,
     sends_for_help,
 )
@@ -106,7 +106,7 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     rows: list[str] = []
     for index, line in enumerate(below):
         is_gap = _is_empty(line) and _next_row(rows) != ""
-        if is_gap and not _goes_on(header, rows, _next_row(below[index:])):
+        if is_gap and not _goes_on(rows, _next_row(below[index:])):
             break
         if _is_next_heading(line, header, rows):
             break
@@ -116,18 +116,15 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     return rows
 
 
-def _goes_on(header: _Header, rows: list[str], row: str) -> bool:
-    """Whether a row after an empty line has the same tabs, or all rows have such a line between."""
-    if header.tabs:
-        return row.count("\t") == header.tabs
-    is_spaced = _is_empty(rows[0]) and not any(map(_are_close, rows, rows[1:]))
-    is_like_the_first = ends_sentence(_next_row(rows))
-    is_paragraph = sends_for_help(row) or (is_a_sentence_of_advice(row) and not is_like_the_first)
-    return is_spaced and (side_of_mark(row) is not None or not is_paragraph)
-
-
-def _are_close(row: str, following: str) -> bool:
-    return not (_is_empty(row) or _is_empty(following))
+def _goes_on(rows: list[str], row: str) -> bool:
+    """Whether a row after an empty line is one more of the table, going by the rows before it."""
+    first_cell, *other_cells = row.split("\t")
+    if other_cells:
+        return not first_cell.rstrip().endswith(":")  # "Daytime phone:<tab>555-0100"
+    is_marked = side_of_mark(row) is not None
+    like_it = [r for r in rows if "\t" not in r and (side_of_mark(r) is not None) == is_marked]
+    is_one_more = any(is_written_like(row, above) for above in like_it if not _is_empty(above))
+    return is_one_more and (is_marked or not sends_for_help(row))
 
 
 def _next_row(lines: list[str]) -> str:

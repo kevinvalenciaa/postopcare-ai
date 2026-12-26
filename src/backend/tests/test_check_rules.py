@@ -301,7 +301,46 @@ def test_line_with_a_tick_and_a_cross_is_a_problem(text: str):
 @pytest.mark.parametrize(
     "text",
     [
+        "Do not:\nSmoke\nTake your pills with food",
+        "Do not:\nSmoke\nCall us with questions.",
+        "Do not: smoke. Kneel.",
+        "Do not: smoke; take a bath",
+    ],
+)
+def test_list_of_donts_without_a_clear_end_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("It isn’t clear where this list of don’ts ends")
+
+
+@pytest.mark.parametrize("text", ["Walk ✗ Smoke", "Smoke ✗ Kneel ✗", "✗ Smoke. Kneel."])
+def test_cross_that_may_belong_to_other_words_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("It isn’t clear what the ✗ in this line crosses out")
+
+
+@pytest.mark.parametrize("text", ["Smoke û", "Walk \uf0fd Smoke"])
+def test_cross_from_word_that_was_not_read_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("Word draws a mark in this line as a ✗")
+
+
+def test_crosses_can_mark_the_signs_of_an_emergency():
+    signs = line(
+        "Call 911 if you have:\n✗ Chest pain\n✗ Trouble breathing", action_level="call_911"
+    )
+    assert Kind.mixed_sides not in kinds(signs)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "DON'T: Lift a child",
+        "Smoke ✗",
+        "⛔ Call us first",
+        "✗ Stop smoking",
+        "Do not:\nSmoke\nKneel",
+        "Do not: drive for 6 weeks. We will talk about it at your visit.",
+        "Do not: lift a child, and ask a neighbor to help.",
         "DON'T DO\nLift a child",
         "✗ Lift a child",
         "OK to do:\n✓ Rest\n✓ Walk",

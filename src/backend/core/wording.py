@@ -12,6 +12,7 @@ from typing import Iterable
 from core.introductions import (
     CROSSES,
     LEAD_IN,
+    NOT_A_LAST_MARK,
     STEP,
     TICKS,
     read_through_introduction,
@@ -41,8 +42,9 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 # A question stays with its answer: "How long will I be off work? Three weeks."
 # "Dr." and "ext." end no sentence. A tick or a cross opens one: "✓ Walk ✗ Drive".
 _SENTENCE_BREAK = re.compile(
-    r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+"
-    rf"|(?<![\d:])\s+(?=[{TICKS}{CROSSES}])"
+    r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])"
+    rf"{NOT_A_LAST_MARK}|\s*\n\s*|\s+•\s+|(?<![\d:])\s+(?=[{TICKS}{CROSSES}]){NOT_A_LAST_MARK}",
+    re.MULTILINE,
 )
 _LIST_MARK = re.compile(r"^(?:[-*•]|\d{1,2}[.)])\s+")
 

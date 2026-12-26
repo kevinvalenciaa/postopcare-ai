@@ -28,6 +28,7 @@ from core.sheets.wording import (
     is_only_a_cross,
     is_section_name,
     is_title,
+    is_written_like,
     may_be_page_header,
     only_gives_a_time,
     opens_a_list,
@@ -159,7 +160,8 @@ class _Reader:
         self._blocks_read += 1
 
     def add(self, block: Block, following: Optional[Block]) -> None:
-        is_followed = following is not None and not following.follows_gap
+        ends_open = block.text.endswith(":")
+        is_followed = following is not None and (ends_open or not following.follows_gap)
         if block.table:
             self._add_table(block, block.table)
         elif refers_to_a_list(block.text) and not (opens_a_list(block.text) and is_followed):
@@ -277,9 +279,9 @@ class _Reader:
         return piece
 
     def _heading_for(self, text: str, introductions: tuple[Introduction, ...]) -> Optional[int]:
-        words = [text, *(self.pieces[each.number - 1].text for each in introductions)]
-        is_crossed_out = any(map(has_a_cross, words))
-        if not self._heading or (is_crossed_out and _is_for_what_to_do(self._heading)):
+        above = [self.pieces[introduction.number - 1].text for introduction in introductions]
+        is_a_dont = any(map(has_a_cross, [text, *above])) or any(map(is_a_ban, above))
+        if not self._heading or (is_a_dont and _is_for_what_to_do(self._heading)):
             return None
         return self._heading.number
 
@@ -318,6 +320,8 @@ class _Reader:
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
         if block.is_item:
             return False
+        if side_of_mark(block.text) is Side.do:
+            return True
         is_label_of_next = following is not None and is_label(block.text, following.text)
         if block.may_be_page_header and any(scope.opens for scope in self._scopes):
             return False
@@ -333,9 +337,8 @@ def _could_be_in(scope: _Scope, block: Block, is_label_of_next: bool) -> bool:
         return scope.piece.text.endswith(":") or not is_label_of_next
     is_new_style = block.text.isupper() and not scope.followers[-1].text.isupper()
     is_after_bullets = scope.followers[0].is_item
-    return not (
-        is_label_of_next or is_after_bullets or is_new_style or _leaves_a_new_gap(scope, block)
-    )
+    is_apart = _leaves_a_new_gap(scope, block) and not _is_one_more_dont(scope, block)
+    return not (is_label_of_next or is_after_bullets or is_new_style or is_apart)
 
 
 def _outlasts_heading(scope: _Scope, heading: Block) -> bool:
@@ -398,7 +401,8 @@ def _is_nested(block: Block, parent: Block) -> bool:
     if sides == (Side.do, Side.dont):
         return False
     is_marked_like_it = block.is_marked_like(parent) or None not in sides
-    return block.indent > parent.indent + 1 or not is_marked_like_it
+    is_deeper = block.indent > parent.indent + 1
+    return is_deeper or not (is_marked_like_it or block.follows_gap)
 
 
 def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
@@ -427,7 +431,8 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     if scope.is_in_doubt or members[0].is_item != block.is_item:
         return Certainty.likely if block.text[0].islower() else Certainty.unlikely
     if _leaves_a_new_gap(scope, block):
-        return Certainty.likely if block.is_item else Certainty.unlikely
+        is_one_more = block.is_item or _is_one_more_dont(scope, block)
+        return Certainty.likely if is_one_more else Certainty.unlikely
     if is_a_ban(scope.piece.text) and all(has_its_own_ban(each.text) for each in members):
         return Certainty.unlikely  # "Restrictions" was only a heading over "No driving"
     is_uninterrupted = len(members) == len(scope.followers)
@@ -444,6 +449,13 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
     is_set_like_the_list = not first.is_item and ends_sentence(first.text)
     is_advice = is_a_sentence_of_advice(block.text)
     return sends_for_help(block.text) or (is_advice and not is_set_like_the_list)
+
+
+def _is_one_more_dont(scope: _Scope, block: Block) -> bool:
+    """Whether "Swimming" after an empty line is still under "Do not:", as "Drive" before it is."""
+    first = scope.followers[0]
+    is_like_it = first.is_item == block.is_item and is_written_like(block.text, first.text)
+    return is_like_it and is_a_ban(scope.piece.text)
 
 
 def _leaves_a_new_gap(scope: _Scope, block: Block) -> bool:

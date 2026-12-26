@@ -81,8 +81,9 @@ def has_a_cross(text: str) -> bool:
 
 
 def without_marks(heading: str) -> str:
-    """ "OK to do" from "✓ OK to do". A heading that is only a mark stays."""
-    return heading.strip(f" {TICKS}{CROSSES}") or heading.strip()
+    """ "OK to do" from "✓ OK to do". "✓ YES" and "✓" say nothing without their mark."""
+    words = heading.strip(f" {TICKS}{CROSSES}")
+    return words if side_of_heading(words) else heading.strip()
 
 
 def both_headings_in(row: str) -> Optional[tuple[str, str]]:

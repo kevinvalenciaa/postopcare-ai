@@ -47,7 +47,7 @@ in_every_heading_style = pytest.mark.parametrize(("do", "dont"), HEADINGS)
 @in_every_heading_style
 def test_tabs_show_the_columns(do: str, dont: str):
     walk, drive, shower, swim = sort(f"{do}\t{dont}\nWalk\tDrive\nShower\tSwim").lines
-    assert [walk.text.split(": ")[-1], shower.text.split(": ")[-1]] == ["Walk", "Shower"]
+    assert walk.text.endswith("Walk") and shower.text.endswith("Shower")
     assert drive.text.endswith("Drive") and swim.text.endswith("Swim")
     assert [is_avoid_line(line.text) for line in (walk, drive, shower, swim)] == [
         False,

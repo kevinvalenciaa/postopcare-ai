@@ -270,7 +270,7 @@ def test_a_dont_after_an_empty_line_stays_in_its_list():
     lines = lines_from(
         sheet, ["Do not:", "Drive."], ["Do not:", "Swim."], ["Do not:", "Take a tub bath."]
     )
-    assert lines == ["Do not:\nDrive. Swim. Take a tub bath."]
+    assert lines == ["Do not: Drive.", "Do not: Swim.", "Do not: Take a tub bath."]
 
 
 def test_any_of_these_after_an_empty_line_keeps_its_list():

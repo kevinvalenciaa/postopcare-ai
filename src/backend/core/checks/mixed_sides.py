@@ -5,11 +5,16 @@ The patient page would file the whole line under one of the two.
 
 from __future__ import annotations
 
+import re
 from typing import Iterator, Optional
 
+from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
-from core.checks.guide import CheckedGuide
+from core.checks.guide import CheckedGuide, Line
+from core.dont_lists import read_dont_list
+from core.introductions import WORD_CROSSES, crosses_out_something
 from core.sides import has_both_marks, is_below_both_headings
+from db.models import ActionLevel
 
 _LOST_ITS_COLUMNS = (
     "This table lost its columns when it was pasted. Write out what is OK and what isn’t, "
@@ -18,11 +23,25 @@ _LOST_ITS_COLUMNS = (
 _BOTH_MARKS = (
     "This line has both a ✓ and a ✗. Write out what is OK and what isn’t in lines of their own."
 )
+_NO_CLEAR_END = (
+    "It isn’t clear where this list of don’ts ends. Write out what is OK and what isn’t "
+    "in lines of their own."
+)
+_UNCLEAR_CROSS = (
+    "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
+    "in lines of their own."
+)
+_UNREAD_CROSS = (
+    "Word draws a mark in this line as a ✗, and it isn’t clear what it crosses out. Write out "
+    "what is OK and what isn’t in lines of their own."
+)
+_LONE_WORD_CROSS = re.compile(rf"(?<!\S)[{WORD_CROSSES}](?!\S)")
+_SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for line in guide.lines:
-        message = _what_is_mixed(line.text)
+        message = _what_is_mixed(line)
         if message:
             yield Problem(
                 key=key_for(Kind.mixed_sides, words_key(line.text)),
@@ -34,7 +53,16 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
             )
 
 
-def _what_is_mixed(text: str) -> Optional[str]:
-    if is_below_both_headings(text):
+def _what_is_mixed(line: Line) -> Optional[str]:
+    if is_below_both_headings(line.text):
         return _LOST_ITS_COLUMNS
-    return _BOTH_MARKS if has_both_marks(text) else None
+    if has_both_marks(line.text):
+        return _BOTH_MARKS
+    if is_avoid_line(line.text):
+        return None
+    if read_dont_list(line.text):
+        return _NO_CLEAR_END
+    if _LONE_WORD_CROSS.search(line.text):
+        return _UNREAD_CROSS
+    has_unclear_cross = any(map(crosses_out_something, line.sentences))
+    return _UNCLEAR_CROSS if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED else None

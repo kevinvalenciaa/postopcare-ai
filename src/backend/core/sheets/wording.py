@@ -13,7 +13,7 @@ from typing import Optional
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
-from core.introductions import CROSSES, read_through_introduction
+from core.introductions import CROSSES, TICKS, read_through_introduction
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
@@ -317,6 +317,13 @@ def is_title(text: str) -> bool:
     )
 
 
+def is_written_like(text: str, item: str) -> bool:
+    """Whether a text can be one more item of a list: "Swimming" after "Drive", not "Wound care"."""
+    has_same_style = (text.isupper(), ends_sentence(text)) == (item.isupper(), ends_sentence(item))
+    is_new_heading = _is_set_like_a_heading(text) and not _is_set_like_a_heading(item)
+    return has_same_style and not (is_new_heading or is_section_name(text) or is_title(text))
+
+
 def _is_set_like_a_heading(text: str) -> bool:
     long_words = [word for word in re.findall(r"[^\W\d_][\w'’-]*", text) if len(word) > 3]
     is_title_case = len(long_words) > 1 and all(word[0].isupper() for word in long_words)
@@ -420,7 +427,7 @@ def stands_alone(heading: str) -> bool:
 
 def joined(introduction: str, text: str) -> str:
     """The checks and the patient page look for a colon after an introduction."""
-    has_a_mark = introduction[-1] in f":;,–—-.?!{CROSSES}"
+    has_a_mark = introduction[-1] in f":;,–—-.?!{TICKS}{CROSSES}"
     return f"{introduction}{'' if has_a_mark else ':'} {text}"
 
 
