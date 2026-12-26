@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { startsInFirstWeek } from '@/lib/guideDays';
+import { howToOpen } from '@/lib/howToOpen';
 import { GuideLine, LineGroup, OpenGuide } from '@/types/patientGuide';
 import { DemoBanner } from './DemoBanner';
 import { LineList } from './LineList';
@@ -124,9 +125,7 @@ function PrintedWhoMadeThis({ guide }: { guide: OpenGuide }) {
       />
       <h2 className="text-[14pt] font-bold">Who made this</h2>
       <WhoMadeThis guide={guide} />
-      <p className="mt-2 wrap-anywhere">
-        Scan the code to open this guide on your phone, or go to {guide.patientUrl}
-      </p>
+      <p className="mt-2 wrap-anywhere">{howToOpen(guide.patientUrl)}</p>
     </div>
   );
 }

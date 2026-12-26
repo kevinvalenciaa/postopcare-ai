@@ -109,6 +109,14 @@ _RED_LEG = (
     r"(?=[^.;:,\n]*\bred(?:ness)?\b)[^.;:,\n]*\b(?:calf|calves|legs?)\b[^.;:,\n]*"
 )
 
+_GOES_BACK = r"(?:return|(?:go|get|come) back)"
+# "Return to your office" is about the patient's work.
+_CARE = (
+    r"(?:(?!work\b|school\b)[\w'-]+ ){0,3}"
+    r"(?:clinic|(?<!your )office(?! (?:work|jobs?)\b)|hospital|surgeon|doctor|physician|nurse"
+    r"|(?:medical|health|surgery|surgical|spine) center|\w+ology|orthop\w+)"
+)
+
 # Uses of a word that say nothing about the subject. "Have someone drive you home" doesn't say
 # when the patient may drive.
 _OTHER_MEANINGS: dict[Subject, str] = {
@@ -156,6 +164,8 @@ _OTHER_MEANINGS: dict[Subject, str] = {
         r"\bvisit (?:the|an|your nearest) (?:emergency|er)\b"
         r"|\btherapy (?:visit|appointment)s?\b|\bvisit (?:our|the) (?:website|portal)\b"
         r"|\b(?!you )\w+ (?:may|might|can|could|will) come back\b"
+        r"|\b(?:you (?:may|can)|(?:may|can) I|people|patients|(?:ok(?:ay)?|fine|safe|able) to)"
+        rf" {_GOES_BACK} to (?:the|an) office\b"
     ),
     Subject.getting_wet: (
         r"\bwash(?:ing)? (?:your |the )?(?:hands?|clothes|sheets)\b"
@@ -211,6 +221,7 @@ _PATTERNS: dict[Subject, str] = {
         r"\bfollow[- ]?up\b|\bappointments?\b|\bvisits?\b|\bcheck-?ups?\b"
         r"|\bpost-?op (?:visit|check)"
         r"|\bsee (?:us|you|dr|(?:your|the) (?:surgeon|doctor))\b|\bcome back\b"
+        rf"|\b{_GOES_BACK} to (?:see|(?:have|get) (?:your|the)|be seen|{_CARE})\b"
     ),
     Subject.stitches: r"\bstitch(?:es)?\b|\bstaples?\b|\bsutures?\b",
     Subject.sling: r"\bslings?\b|\bbraces?\b|\bsplints?\b",

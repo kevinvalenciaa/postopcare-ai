@@ -1,8 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import { FileText } from 'lucide-react';
-import { appliesOn, daysLabel, whenLabel } from '@/lib/guideDays';
+import { Clock, FileText, LucideIcon } from 'lucide-react';
+import { appliesOn, daysLabel, startsAfter, whenLabel } from '@/lib/guideDays';
 import { dateAfter, daysBetween, useSurgeryDate, useToday } from '@/lib/surgeryDate';
 import { GuideLine } from '@/types/patientGuide';
 import { FullGuideLink } from './FullGuideLink';
@@ -12,14 +12,7 @@ import { LineList } from './LineList';
 import { PatientCard } from './PatientCard';
 import { PrintButton } from './PrintButton';
 import { Screen, screenTitleId } from './Screen';
-import { GROUPS, linesInGroup } from './groups';
-
-const GROUPS_ON_TODAY = [
-  { group: 'do', iconClass: 'bg-green-50 text-green-600' },
-  { group: 'avoid', iconClass: 'bg-orange-50 text-orange-600' },
-  { group: 'medicines', iconClass: 'bg-purple-50 text-purple-600' },
-  { group: 'normal', iconClass: 'bg-blue-50 text-blue-600' },
-] as const;
+import { ADVICE_GROUPS, GROUPS, linesInGroup } from './groups';
 
 interface TodayScreenProps {
   slug: string;
@@ -34,11 +27,6 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
   const isBeforeSurgery = daysSinceSurgery !== null && daysSinceSurgery < 0;
   const knownDay = isBeforeSurgery ? null : daysSinceSurgery;
 
-  function endLabel(line: GuideLine): string | null {
-    if (line.lastDay === null || line.isTimedInHours) return null;
-    return knownDay === null ? whenLabel(line) : `Until ${dateAfter(surgeryDate, line.lastDay)}`;
-  }
-
   return (
     <Screen id="today">
       <TodayHeader operationName={operationName} />
@@ -51,8 +39,10 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
       />
       <DayAdvice
         title={knownDay === null ? 'First 24 hours' : daysLabel(knownDay)}
-        lines={lines.filter((line) => appliesOn(knownDay ?? 0, line))}
-        endLabel={endLabel}
+        groups={groupsOn(knownDay ?? 0, lines)}
+        daysOf={(line) =>
+          knownDay === null ? whenLabel(line) : datesAhead(line, knownDay, surgeryDate)
+        }
       />
       <div className="flex gap-3">
         <FullGuideLink />
@@ -112,19 +102,66 @@ function SurgeryDateField({ value, latest, isAfterToday, onChange }: SurgeryDate
   );
 }
 
-interface DayAdviceProps {
+interface TodayGroup {
   title: string;
+  icon: LucideIcon;
+  iconClass: string;
   lines: GuideLine[];
-  endLabel: (line: GuideLine) => string | null;
 }
 
-function DayAdvice({ title, lines, endLabel }: DayAdviceProps) {
-  const groups = GROUPS_ON_TODAY.map(({ group, iconClass }) => ({
-    ...GROUPS[group],
-    iconClass,
-    lines: linesInGroup(group, lines),
-  })).filter((group) => group.lines.length > 0);
+/** The advice for a day, then what the patient still has to wait for. */
+function groupsOn(day: number, lines: GuideLine[]): TodayGroup[] {
+  const current = lines.filter((line) => appliesOn(day, line));
+  const later = lines.filter(
+    (line) => startsAfter(day, line) && ADVICE_GROUPS.includes(line.group)
+  );
+  const groups = [
+    {
+      ...GROUPS.do,
+      iconClass: 'bg-green-50 text-green-600',
+      lines: linesInGroup('do', current),
+    },
+    {
+      ...GROUPS.avoid,
+      iconClass: 'bg-orange-50 text-orange-600',
+      lines: linesInGroup('avoid', current),
+    },
+    {
+      ...GROUPS.medicines,
+      iconClass: 'bg-purple-50 text-purple-600',
+      lines: linesInGroup('medicines', current),
+    },
+    { title: 'Not yet', icon: Clock, iconClass: 'bg-gray-100 text-gray-700', lines: later },
+    {
+      ...GROUPS.normal,
+      iconClass: 'bg-blue-50 text-blue-600',
+      lines: linesInGroup('normal', current),
+    },
+  ];
+  return groups.filter((group) => group.lines.length > 0);
+}
 
+/** The dates still ahead on a day: when a line starts, ends or both. Null if there are none. */
+function datesAhead(
+  { firstDay, lastDay, isTimedInHours }: GuideLine,
+  day: number,
+  surgeryDate: string
+): string | null {
+  if (isTimedInHours) return null;
+  const start = firstDay !== null && firstDay > day ? dateAfter(surgeryDate, firstDay) : null;
+  const end = lastDay === null ? null : dateAfter(surgeryDate, lastDay);
+  if (start && end) return `${start} to ${end}`;
+  if (start) return `From ${start}`;
+  return end && `Until ${end}`;
+}
+
+interface DayAdviceProps {
+  title: string;
+  groups: TodayGroup[];
+  daysOf: (line: GuideLine) => string | null;
+}
+
+function DayAdvice({ title, groups, daysOf }: DayAdviceProps) {
   return (
     <div className="space-y-3">
       <h2 className="text-lg font-bold text-gray-900">{title}</h2>
@@ -139,7 +176,7 @@ function DayAdvice({ title, lines, endLabel }: DayAdviceProps) {
             <IconHeading as="h3" icon={group.icon} iconClass={group.iconClass}>
               {group.title}
             </IconHeading>
-            <LineList lines={group.lines} daysOf={endLabel} />
+            <LineList lines={group.lines} daysOf={daysOf} />
           </PatientCard>
         ))}
       </div>

@@ -628,6 +628,20 @@ def test_one_line_covers_every_topic_in_its_words():
 
 
 @pytest.mark.parametrize(
+    "text",
+    [
+        "Return to the clinic in 2 weeks.",
+        "Return to our office in 10 days.",
+        "Return to see your surgeon in 2 weeks.",
+        "Go back to your surgeon after 2 weeks.",
+        "Return to have your stitches out in 10 days.",
+    ],
+)
+def test_going_back_to_the_clinic_is_a_follow_up_visit(text: str):
+    assert "missing:follow_up" not in missing(line(text))
+
+
+@pytest.mark.parametrize(
     ("text", "topic"),
     [
         ("Have someone drive you home.", "driving"),
@@ -636,6 +650,8 @@ def test_one_line_covers_every_topic_in_its_words():
         ("Clear fluid may drain from the cut.", "food"),
         ("The pills work best with food.", "work"),
         ("Pain may come back when the numbing wears off.", "follow_up"),
+        ("You may return to the office after 1 week.", "follow_up"),
+        ("Return to office work after 1 week.", "follow_up"),
     ],
 )
 def test_word_with_another_meaning_covers_no_topic(text: str, topic: str):
