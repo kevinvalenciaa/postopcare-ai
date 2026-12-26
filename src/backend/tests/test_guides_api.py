@@ -128,6 +128,16 @@ def test_line_says_whether_its_time_is_in_hours(client: TestClient, fake_model: 
     assert [line["isTimedInHours"] for line in guide["lines"]] == [True, False]
 
 
+def test_sentence_that_sends_for_help_is_filed_under_call_us(
+    client: TestClient, fake_model: FakeModel
+):
+    guide = review(client, paste(client, "Get help if you feel faint.\nCome back in 2 weeks."))
+    assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
+        ("Get help if you feel faint.", "call_clinic"),
+        ("Come back in 2 weeks.", "none"),
+    ]
+
+
 def test_warning_signs_are_filed_under_call_us(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Warning signs:\n• Yellow skin or eyes"))
     assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [

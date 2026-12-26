@@ -37,6 +37,6 @@ Choose the topic a patient would look under:
 
 Choose the action level from what the words of the line say, not from what you think is right:
 - call_911: they tell the patient to call 911 or go to the emergency room
-- call_clinic: they tell the patient to call the clinic or a doctor about a symptom, or list a symptom under words such as "Warning signs" or "When to get help"
+- call_clinic: they tell the patient to call the clinic, see a doctor or get help about a symptom, or list a symptom under words such as "Warning signs" or "When to get help"
 - normal: they say that a symptom is normal or expected
 - none: anything else, such as an instruction, or a number to call with questions
