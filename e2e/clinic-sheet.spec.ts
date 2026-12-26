@@ -149,11 +149,19 @@ test.describe('A pasted sheet', () => {
     await expect(page.getByText(KNEE_SOURCES)).toBeVisible();
     await page.getByRole('radio', { name: 'Another surgery' }).check();
     await expect(page.getByText(KNEE_SOURCES)).toBeHidden();
-    await page.getByLabel('Name of the surgery').fill('Tonsil removal');
-    await expect(page.getByText('We have no published source under this name')).toBeVisible();
+    for (const name of ['Tonsil removal', 'Right', 'Total knee replacement (revision)']) {
+      await page.getByLabel('Name of the surgery').fill(name);
+      await expect(page.getByText('We have no published source under this name')).toBeVisible();
+    }
   });
 
-  for (const name of ['Total knee replacement', ' tkr ']) {
+  for (const name of [
+    'Total knee replacement',
+    ' tkr ',
+    'Right total knee replacement',
+    'Total knee replacement (TKR)',
+    'Both knee replacements',
+  ]) {
     test(`finds the published sources for “${name}”`, async ({ page }) => {
       await fillIn(page, { otherSurgery: name });
       await expect(page.getByText(KNEE_SOURCES)).toBeVisible();

@@ -7,6 +7,7 @@ refused whole, so a bad page, passage or line never reaches a guide.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -166,7 +167,11 @@ class Packet(_Part):
         return list(dict.fromkeys(source.publisher for source in self.sources))
 
     def is_for(self, operation_name: str) -> bool:
-        return any(is_same_name(name, operation_name) for name in (self.name, *self.other_names))
+        """Whether each part of a name, such as "Total knee replacement (TKR)", is one of ours."""
+        ours = {_plain(name) for name in (self.name, *self.other_names)}
+        ours |= {f"{name}s" for name in ours}  # "Both knee replacements"
+        parts = _parts_without_side(operation_name)
+        return bool(parts) and ours.issuperset(parts)
 
     def passages_on(self, topic: Topic) -> list[Passage]:
         """What the sources say on a topic, such as beside a limit the surgeon has to set."""
@@ -204,12 +209,23 @@ def packet_for(operation_name: str) -> Optional[Packet]:
 
 
 def is_same_name(one: str, other: str) -> bool:
-    """Whatever the capitals, spaces and hyphens. surgeryNames.ts compares them the same way."""
     return _plain(one) == _plain(other)
 
 
+# surgeryNames.ts reads a name in the same way.
+_IN_BRACKETS = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
+_SIDE = re.compile(r"\b(?:left|right|both|bilateral)(?: sided?)?\b")
+
+
+def _parts_without_side(name: str) -> list[str]:
+    """ "Right total knee replacement (TKR)" as "total knee replacement" and "tkr"."""
+    parts = [_IN_BRACKETS.sub(" ", name), *_IN_BRACKETS.findall(name)]
+    return [part for part in (_plain(_SIDE.sub(" ", _plain(each))) for each in parts) if part]
+
+
 def _plain(name: str) -> str:
-    return " ".join(name.replace("-", " ").split()).casefold()
+    """Without capitals, commas, hyphens and extra spaces."""
+    return " ".join(re.sub(r"[\s,-]+", " ", name).split()).casefold()
 
 
 def read_packet(path: Path) -> Packet:

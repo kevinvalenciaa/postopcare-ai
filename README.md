@@ -18,7 +18,7 @@ To check your own sheet, add an OpenAI key and paste the text. The key is only n
 
 - **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
 - **Results page** at `/guides/{id}/review`: the sheet line by line, and its problems with the riskiest first. Each problem shows what the clinic has to supply and what published sources say. The page is read-only.
-- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Other names that surely mean one of them work too, such as "TKR" or "lap chole". Both pages say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with.
+- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Other names that surely mean one of them work too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". Both pages say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with.
 - **Patient page** at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. It opens published guides only.
 
 Not built yet: no screen settles the problems, approves a guide or publishes it.
@@ -49,7 +49,7 @@ Find the problems (code, no AI)
 
 - **The model never writes text.** It gets numbered pieces of the sheet and answers with numbers and labels, so every line on the results page is in the clinic's own words. If its answer would split a list from the words that introduce it, such as "Do not:", the code keeps them together.
 - **Only the sheet's own words can make a line urgent or give it days.** The code reads "call 911" and "for 2 weeks" from the line. The model can't set either.
-- **Warning signs go under "Call us".** That is where a line goes when its heading is "Warning signs" or "When to get help", even if no word says "call". Only words such as "call 911" file a line under 911.
+- **Whatever sends the patient for help goes under "Call us".** "Get help if you feel faint" and "See a doctor right away if your cut opens" do, even if no word says "call". So does what is under "Warning signs" or "When to get help". Only words such as "call 911" file a line under 911.
 - **A line ends only when it is surely one rule with one time.** "Do not drive for 1 week" ends after a week. "Do not drive for 1 week or while taking narcotics" shows every day, and so does any line about a medicine. Too long is a nuisance, and too short can hurt someone.
 - **Hours are shown in the line's own words.** A line for "24 hours" shows on the day of surgery and the next day. One for "after 24 hours" starts the day after that, when the time is over for everyone. Neither gets a label with days, because its words are more exact.
 - **Nothing disappears.** Any part of the sheet that is in no line is listed under "Left out of the guide".
