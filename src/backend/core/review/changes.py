@@ -119,7 +119,7 @@ def _group_after(line: Statement, written: WrittenLine) -> ActionLevel:
 def _write(line: Statement, written: WrittenLine) -> None:
     line.text = written.text
     line.topic = written.topic
-    line.first_day, line.last_day = days_in(written.text)
+    line.first_day, line.last_day = days_in(written.text, written.topic)
 
 
 def _credit(line: Statement, fields: Fields) -> None:

@@ -5,10 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from core.guide_days import EVERY_DAY, days_in, is_timed_in_hours
+from core.guide_days import EVERY_DAY, Days, days_in, is_timed_in_hours
+from db.models import Topic
 from ingestion.source_importer import load_packets
 
 SAMPLE_SHEET = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
+# Lines as US clinics could word them. They were written apart from the list of known activities.
+LAST_DAYS = json.loads((Path(__file__).parent / "fixtures" / "last_days.json").read_text("utf-8"))
+
+
+def days_of(text: str) -> Days:
+    """The days that the words give a line, whatever it is filed under."""
+    return days_in(text, Topic.other)
 
 
 @pytest.mark.parametrize(
@@ -39,7 +47,7 @@ SAMPLE_SHEET = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
     ],
 )
 def test_words_with_one_time_give_days(text: str, days: tuple[int | None, int | None]):
-    assert days_in(text) == days
+    assert days_of(text) == days
 
 
 @pytest.mark.parametrize(
@@ -60,7 +68,7 @@ def test_words_with_one_time_give_days(text: str, days: tuple[int | None, int | 
     ],
 )
 def test_item_of_a_list_waits_for_its_time(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -76,7 +84,7 @@ def test_item_of_a_list_waits_for_its_time(text: str, first: int):
     ],
 )
 def test_item_with_more_to_say_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -90,7 +98,7 @@ def test_item_with_more_to_say_shows_every_day(text: str):
     ],
 )
 def test_taking_something_off_is_about_no_medicine(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -107,7 +115,7 @@ def test_taking_something_off_is_about_no_medicine(text: str, first: int):
     ],
 )
 def test_medicine_to_start_or_go_back_to_waits_for_its_day(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -125,7 +133,7 @@ def test_medicine_to_start_or_go_back_to_waits_for_its_day(text: str, first: int
     ],
 )
 def test_permission_counted_from_surgery_waits(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -140,7 +148,7 @@ def test_permission_counted_from_surgery_waits(text: str, first: int):
     ],
 )
 def test_start_counted_from_surgery_waits(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -154,7 +162,7 @@ def test_start_counted_from_surgery_waits(text: str, first: int):
     ],
 )
 def test_removal_counted_from_surgery_waits(text: str):
-    assert days_in(text) == (2, None)
+    assert days_of(text) == (2, None)
 
 
 @pytest.mark.parametrize(
@@ -168,7 +176,7 @@ def test_removal_counted_from_surgery_waits(text: str):
     ],
 )
 def test_hours_counted_from_surgery_wait_as_long_as_after_those_hours(text: str):
-    assert days_in(text) == days_in("You may shower after 48 hours.") == (3, None)
+    assert days_of(text) == days_of("You may shower after 48 hours.") == (3, None)
 
 
 @pytest.mark.parametrize(
@@ -180,7 +188,7 @@ def test_hours_counted_from_surgery_wait_as_long_as_after_those_hours(text: str)
     ],
 )
 def test_answer_to_when_can_i_waits(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -194,7 +202,7 @@ def test_answer_to_when_can_i_waits(text: str, first: int):
     ],
 )
 def test_time_from_surgery_can_come_first(text: str):
-    assert days_in(text) == (14, None)
+    assert days_of(text) == (14, None)
 
 
 @pytest.mark.parametrize(
@@ -223,7 +231,7 @@ def test_time_from_surgery_can_come_first(text: str):
     ],
 )
 def test_time_from_surgery_that_may_leave_out_for_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -250,7 +258,7 @@ def test_time_from_surgery_that_may_leave_out_for_shows_every_day(text: str):
     ],
 )
 def test_time_from_surgery_with_doubt_a_ban_or_a_visit_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize("time", ["after 2 weeks", "2 weeks after surgery"])
@@ -276,7 +284,7 @@ def test_time_from_surgery_with_doubt_a_ban_or_a_visit_shows_every_day(text: str
     ],
 )
 def test_what_to_expect_never_waits(words: str, time: str):
-    assert days_in(f"{words} {time}.") == EVERY_DAY
+    assert days_of(f"{words} {time}.") == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -291,7 +299,7 @@ def test_what_to_expect_never_waits(words: str, time: str):
     ],
 )
 def test_permission_that_only_sounds_like_what_to_expect_waits(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -307,7 +315,7 @@ def test_permission_that_only_sounds_like_what_to_expect_waits(text: str, first:
     ],
 )
 def test_permission_with_or_waits(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -327,7 +335,7 @@ def test_permission_with_or_waits(text: str, first: int):
     ],
 )
 def test_two_things_that_may_differ_show_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -339,7 +347,7 @@ def test_two_things_that_may_differ_show_every_day(text: str):
     ],
 )
 def test_at_least_gives_a_first_day(text: str, first: int):
-    assert days_in(text) == (first, None)
+    assert days_of(text) == (first, None)
 
 
 @pytest.mark.parametrize(
@@ -354,18 +362,61 @@ def test_at_least_gives_a_first_day(text: str, first: int):
     ],
 )
 def test_at_least_gives_no_last_day_and_about_gives_no_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(("number", "first"), [("one week", 7), ("two weeks", 14), ("a week", 7)])
 def test_number_in_words_is_read_like_a_figure(number: str, first: int):
-    assert days_in(f"You may drive after {number}.") == (first, None)
+    assert days_of(f"You may drive after {number}.") == (first, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may shower after day 2.", 3),
+        ("After day 1, you may shower.", 2),
+        ("You may drive after day ten.", 11),
+        ("You may drive after week 2.", 14),
+    ],
+)
+def test_numbered_day_is_over_before_the_next_thing_starts(text: str, first: int):
+    assert days_of(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["For day 1, rest.", "For days 1 to 3, keep the dressing dry.", "Walk every hour for week 1."],
+)
+def test_numbered_day_gives_no_last_day(text: str):
+    assert days_of(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not lift more than 10 pounds for 4 more weeks.",
+        "Do not drive for one more week.",
+        "Do not drive for another 2 weeks.",
+        "Do not drive for an additional 2 weeks.",
+        "Do not drive for 2 additional weeks.",
+        "Do not drive for 2 extra days.",
+        "For 2 more weeks, do not drive.",
+        "You may drive after 2 more weeks.",
+        "After 2 weeks more, you may drive.",
+    ],
+)
+def test_time_on_top_of_another_shows_every_day(text: str):
+    assert days_of(text) == EVERY_DAY
+
+
+def test_more_in_front_of_a_time_can_be_about_a_weight():
+    assert days_of("You may lift 10 pounds or more 2 weeks after surgery.") == (14, None)
 
 
 @pytest.mark.parametrize("hours", [12, 24, 36, 48, 72])
 def test_limit_in_hours_ends_before_what_comes_after_it_starts(hours: int):
-    limit = days_in(f"Keep the cuts dry for {hours} hours.")
-    permission = days_in(f"You may shower after {hours} hours.")
+    limit = days_of(f"Keep the cuts dry for {hours} hours.")
+    permission = days_of(f"You may shower after {hours} hours.")
     assert limit.last + 1 == permission.first
 
 
@@ -441,20 +492,20 @@ MORE_BEFORE_THE_RULE = [
 
 @pytest.mark.parametrize("rule", ONE_RULE)
 def test_one_rule_ends_when_its_words_say(rule: str):
-    first, last = days_in(f"{rule}.")
+    first, last = days_of(f"{rule}.")
     assert first == 0 and last is not None
 
 
 @pytest.mark.parametrize("more", MORE_AFTER_THE_TIME)
 @pytest.mark.parametrize("rule", ONE_RULE)
 def test_anything_more_after_the_time_keeps_the_line_every_day(rule: str, more: str):
-    assert days_in(f"{rule}{more}.") == EVERY_DAY
+    assert days_of(f"{rule}{more}.") == EVERY_DAY
 
 
 @pytest.mark.parametrize("more", MORE_BEFORE_THE_RULE)
 @pytest.mark.parametrize("rule", ONE_RULE)
 def test_anything_more_before_the_rule_keeps_the_line_every_day(rule: str, more: str):
-    assert days_in(f"{more}{rule}.") == EVERY_DAY
+    assert days_of(f"{more}{rule}.") == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -481,7 +532,7 @@ def test_anything_more_before_the_rule_keeps_the_line_every_day(rule: str, more:
     ],
 )
 def test_rule_that_may_hold_longer_than_its_time_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -508,7 +559,30 @@ def test_rule_that_may_hold_longer_than_its_time_shows_every_day(text: str):
     ],
 )
 def test_medicine_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
+
+
+# What a last day can be about
+
+
+@pytest.mark.parametrize("text", LAST_DAYS["known_activity"])
+def test_line_about_a_known_activity_ends(text: str):
+    assert days_of(text).last is not None
+
+
+@pytest.mark.parametrize("text", LAST_DAYS["something_else"])
+def test_line_about_anything_else_never_ends(text: str):
+    assert days_of(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize("text", ["Rest for 2 days.", "No alcohol until 2 days after surgery."])
+def test_line_filed_under_medicines_never_ends(text: str):
+    assert days_in(text, Topic.medicines) == EVERY_DAY
+
+
+def test_line_filed_under_medicines_can_wait_for_its_day():
+    text = "You may restart your blood thinner after 5 days."
+    assert days_in(text, Topic.medicines) == (5, None)
 
 
 @pytest.mark.parametrize(
@@ -523,7 +597,7 @@ def test_medicine_shows_every_day(text: str):
     ids=["at first", "no number", "no rule", "two times", "two times in a sentence"],
 )
 def test_no_time_or_two_times_give_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -535,7 +609,7 @@ def test_no_time_or_two_times_give_every_day(text: str):
     ],
 )
 def test_a_rule_without_a_time_never_ends_with_the_one_beside_it(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -554,7 +628,7 @@ def test_a_rule_without_a_time_never_ends_with_the_one_beside_it(text: str):
     ],
 )
 def test_a_rule_without_a_time_never_starts_with_the_one_beside_it(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -570,7 +644,7 @@ def test_a_rule_without_a_time_never_starts_with_the_one_beside_it(text: str):
     ],
 )
 def test_a_time_that_leaves_doubt_gives_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -587,7 +661,7 @@ def test_a_time_that_leaves_doubt_gives_every_day(text: str):
     ],
 )
 def test_warnings_and_visits_show_from_the_start(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_of(text) == EVERY_DAY
 
 
 @pytest.mark.parametrize(
@@ -601,7 +675,7 @@ def test_warnings_and_visits_show_from_the_start(text: str):
     ],
 )
 def test_going_back_to_work_or_sports_is_no_visit(text: str):
-    assert days_in(text) == (14, None)
+    assert days_of(text) == (14, None)
 
 
 @pytest.mark.parametrize(
@@ -612,7 +686,7 @@ def test_going_back_to_work_or_sports_is_no_visit(text: str):
     ],
 )
 def test_agrees_with_the_sample_sheet(text: str, days: tuple[int | None, int | None]):
-    assert days_in(text) == days
+    assert days_of(text) == days
 
 
 @pytest.mark.parametrize(
@@ -624,4 +698,4 @@ def test_agrees_with_the_sample_sheet(text: str, days: tuple[int | None, int | N
     ],
 )
 def test_agrees_with_the_source_packets(text: str, days: tuple[int | None, int | None]):
-    assert days_in(text) == days
+    assert days_of(text) == days

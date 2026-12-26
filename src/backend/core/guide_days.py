@@ -1,7 +1,8 @@
 """The days a line applies to, read from its own words. The day of surgery is day 0.
 
-A line gets days only when it is surely one rule with one time. Any doubt gives none, and the line
-then shows every day: too long is a nuisance, and too short can hurt someone.
+A line gets days only when it is surely one rule with one time, and a last day only when the rule is
+surely about an activity we know. Any doubt gives none, and the line then shows every day: too long
+is a nuisance, and too short can hurt someone.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import NamedTuple, Optional
 
 from core.action_words import asks_for_help
 from core.checks.subjects import Subject, mentions
+from core.known_activities import is_about_a_known_activity
 from core.one_rule import (
     is_a_ban,
     is_one_rule,
@@ -28,9 +30,10 @@ from core.permissions import (
     says_what_to_expect,
     without_alternatives,
 )
-from core.quantities import HOURS_IN_DAY, Bound, Quantity, quantities, vague_lengths
+from core.quantities import HOURS_IN_DAY, NUMBER, Bound, Quantity, quantities, vague_lengths
 from core.warning_headings import is_listed_as_a_warning
 from core.wording import sentences, straight_quotes
+from db.models import Topic
 
 
 class Days(NamedTuple):
@@ -42,6 +45,11 @@ EVERY_DAY = Days(None, None)
 
 _HOURS = re.compile(r"\b(?:hours?|hrs?)\b", re.IGNORECASE)
 _DAYS_OR_WEEKS = re.compile(r"\b(?:days?|weeks?|wks?)\b", re.IGNORECASE)
+_NUMBERED_DAY = re.compile(rf"days?\s+{NUMBER}", re.IGNORECASE)
+_NUMBERED_TIME = re.compile(rf"(?:day|week)s?\s+{NUMBER}", re.IGNORECASE)
+# "4 more weeks" run from the day that the patient gets the sheet.
+_ON_TOP = {"another", "additional", "extra", "further"}
+_ON_TOP_AFTER = _ON_TOP | {"more", "longer"}
 
 # What comes before the time.
 _AFTER = re.compile(r"\bafter (?:the first |at least )?$", re.IGNORECASE)
@@ -70,12 +78,15 @@ class _Rule(NamedTuple):
     is_under_its_time: bool = False  # "First 24 hours: rest and drink fluids"
 
 
-def days_in(text: str) -> Days:
+def days_in(text: str, topic: Topic) -> Days:
     """The one range of days that every sentence of a line gives, or else every day."""
     if _has_to_be_known_early(text):
         return EVERY_DAY
     ranges = {_days_in_sentence(sentence) for sentence in sentences(text)}
-    return ranges.pop() if len(ranges) == 1 else EVERY_DAY
+    days = ranges.pop() if len(ranges) == 1 else EVERY_DAY
+    if topic is Topic.medicines and days.last is not None:
+        return EVERY_DAY
+    return days
 
 
 def is_timed_in_hours(text: str) -> bool:
@@ -98,12 +109,23 @@ def _days_in_sentence(sentence: str) -> Days:
     times = [amount for amount in quantities(sentence) if amount.is_time_limit]
     if len(times) != 1 or not _is_counted_in_days(times[0]):
         return EVERY_DAY
-    return EVERY_DAY if vague_lengths(sentence) else _days_of(times[0], sentence)
+    is_vague = vague_lengths(sentence) or _comes_on_top(times[0], sentence)
+    return EVERY_DAY if is_vague else _days_of(times[0], sentence)
 
 
 def _is_counted_in_days(time: Quantity) -> bool:
     """Months differ in length."""
     return bool(_HOURS.search(time.words) or _DAYS_OR_WEEKS.search(time.words))
+
+
+def _comes_on_top(time: Quantity, sentence: str) -> bool:
+    before = _words_in(sentence[: time.start])[-1:]
+    within_or_after = _words_in(time.words) + _words_in(sentence[time.end :])[:1]
+    return bool(_ON_TOP.intersection(before) or _ON_TOP_AFTER.intersection(within_or_after))
+
+
+def _words_in(text: str) -> list[str]:
+    return [word.strip(".,:;!()").lower() for word in text.split()]
 
 
 def _days_of(time: Quantity, sentence: str) -> Days:
@@ -118,10 +140,11 @@ def _days_of(time: Quantity, sentence: str) -> Days:
         return Days(first=_first_day_after(time), last=None)
     if mentions_a_medicine(sentence) or time.bound is Bound.at_least:
         return EVERY_DAY
-    ends = _FOR.search(before) or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
+    lasts = None if _NUMBERED_TIME.match(time.words) else _FOR.search(before)
+    ends = lasts or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
     rule = _rule_around(before[: ends.start()], after) if ends else None
-    is_clear = rule is not None and _is_clear(rule)
-    return Days(first=0, last=_last_day_of(time)) if is_clear else EVERY_DAY
+    can_end = rule is not None and _is_clear(rule) and is_about_a_known_activity(rule.words)
+    return Days(first=0, last=_last_day_of(time)) if can_end else EVERY_DAY
 
 
 def _rule_around(before: str, after: str) -> Optional[_Rule]:
@@ -174,7 +197,8 @@ def _first_day_after(time: Quantity) -> int:
     """The first day that is past the time for everyone, even after surgery late on day 0."""
     if _HOURS.search(time.words):
         return math.ceil(time.high / HOURS_IN_DAY) + 1
-    return math.ceil(time.low / HOURS_IN_DAY)
+    days = math.ceil(time.low / HOURS_IN_DAY)
+    return days + 1 if _NUMBERED_DAY.match(time.words) else days
 
 
 def _last_day_of(time: Quantity) -> int:

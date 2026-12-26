@@ -10,7 +10,7 @@ import pytest
 
 from core.action_words import action_level_of
 from core.guide_days import EVERY_DAY, days_in
-from db.models import ActionLevel
+from db.models import ActionLevel, Topic
 
 LINES = json.loads((Path(__file__).parent / "fixtures" / "help_lines.json").read_text("utf-8"))
 
@@ -38,4 +38,4 @@ def test_line_that_only_sounds_like_help_is_plain_advice(text: str):
     ],
 )
 def test_line_on_get_help_shows_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_in(text, Topic.other) == EVERY_DAY
