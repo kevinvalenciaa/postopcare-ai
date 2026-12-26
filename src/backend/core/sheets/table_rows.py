@@ -83,7 +83,8 @@ _ASKS_HOW_MANY = re.compile(
     r"\b(?:how (?:many|much)|number|amount|repetitions?|reps|sets|times|minutes)\b", re.IGNORECASE
 )
 _ACTIVITY = re.compile(
-    rf"\b{ACTIVITIES}\b|^(?:\w+\s+)?{ACTIVITY_VERBS}\b|\b{ACTIVITY_VERBS}$", re.IGNORECASE
+    rf"\b{ACTIVITIES}\b|\b(?:walk|rest)|^(?:\w+\s+)?{ACTIVITY_VERBS}\b|\b{ACTIVITY_VERBS}$",
+    re.IGNORECASE,
 )
 
 
@@ -123,9 +124,9 @@ def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
         return False
     if _says_when(label) or _is_a_number_of(label, headings):
         return not any(map(_only_names_an_activity, rest))
-    if len(row) == 2 and (_SAYS_WHEN.match(rest[0]) or _says_what_to_do(label, rest[0])):
+    if len(row) == 2 and (_SAYS_WHEN.match(rest[0]) or is_a_sentence_of_advice(rest[0])):
         return True
-    return _gives_a_fact(row, headings)
+    return _gives_a_fact(row, headings) or (headings is not None and _says_what_to_do(row))
 
 
 def line_of(row: list[str], headings: Optional[list[str]] = None) -> str:
@@ -184,11 +185,11 @@ def _only_names_an_activity(cell: str) -> bool:
     return is_short and _ACTIVITY.search(cell) is not None and not _SAYS_WHEN.match(cell)
 
 
-def _says_what_to_do(label: str, cell: str) -> bool:
-    is_about_an_activity = _ACTIVITY.search(label) is not None
-    return is_a_sentence_of_advice(cell) or (
-        not is_about_an_activity and (is_a_command(cell) or sends_for_help(cell))
-    )
+def _says_what_to_do(row: list[str]) -> bool:
+    """ "Mild swelling<tab>Raise your leg". Two things to do may be a "do" and a "don't"."""
+    label, *rest = row
+    is_a_thing_to_do = _ACTIVITY.search(label) is not None or is_a_command(label)
+    return not is_a_thing_to_do and all(is_a_command(cell) or sends_for_help(cell) for cell in rest)
 
 
 def _gives_a_fact(row: list[str], headings: Optional[list[str]]) -> bool:

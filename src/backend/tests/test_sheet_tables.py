@@ -285,6 +285,8 @@ def test_every_word_of_a_table_is_in_a_line_or_was_left_out(layout: str, marks: 
         "YES\tNO\nWalk\tDrive",
         "What helps\tWhat hurts\nWalking\tDriving",
         "Drive\t2 weeks\nLift\t6 weeks",
+        "Walk every day\tLift your child\nRest often\tClimb a ladder",
+        "One list\tThe other list\nRest often\tClimb a ladder",
         "Activity\tWhen to stop\nIbuprofen\tAfter 3 days",
         "Activity\tWhen you can start\nShower\tAfter 2 days\nDrive\t2 weeks",
         "Activity\tWhen you can start\nNo driving\tAfter 2 weeks",
@@ -399,6 +401,10 @@ def test_a_table_of_facts_goes_row_by_row(table: str, first: str):
 def test_an_empty_cell_is_left_out_if_the_others_keep_their_headings():
     table = "Medicine\tMorning\tNoon\tNight\nSenna\t\t\t2 tablets\nDocusate\t1 capsule\t\t"
     assert lines_of(table) == ["Senna: 2 tablets (Night)", "Docusate: 1 capsule (Morning)"]
+
+
+def test_an_empty_corner_of_a_table_is_not_left_out_as_a_heading():
+    assert sort("\tMorning\tNight\nIbuprofen\t600 mg\t").left_out == ("Morning", "Night")
 
 
 def test_answers_below_times_are_no_lists_of_what_to_do():
