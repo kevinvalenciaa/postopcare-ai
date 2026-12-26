@@ -482,6 +482,17 @@ def test_withdrawn_link_shows_no_content(session: Session, published: GuideVersi
     )
 
 
+def test_closed_link_ignores_the_numbers_of_a_draft(session: Session, published: GuideVersion):
+    copy_to_draft(session, published).daytime_phone = "555-0142"
+    withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
+    assert open_patient_link(session, published.patient_slug).daytime_phone == "555-0100"
+
+
+def test_version_signed_before_its_day_was_kept_shows_the_utc_day():
+    version = GuideVersion(signed_at=datetime(2026, 12, 26, 1, 30))
+    assert version.signing_date == date(2026, 12, 26)
+
+
 def test_withdrawal_keeps_the_signature(session: Session, published: GuideVersion):
     signature = (published.signed_by_name, published.signed_by_role, published.signed_at)
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")

@@ -1,0 +1,45 @@
+"""Show which group a line will go in, before it is saved.
+
+POST /api/guides/line-group
+
+It saves nothing. The text goes in the body, because an address ends up in logs.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from fastapi import APIRouter
+
+from api.shared import CamelModel
+from api.typed_text import TypedText
+from core.review.line_groups import group_after_edit, group_for, groups_to_choose_from
+from db.models import ActionLevel
+
+router = APIRouter()
+
+
+class LineBefore(CamelModel):
+    text: str
+    action_level: ActionLevel
+
+
+class TypedLineIn(CamelModel):
+    text: TypedText
+    before: Optional[LineBefore] = None  # empty: a new line
+
+
+class LineGroupOut(CamelModel):
+    group: ActionLevel  # if the reviewer leaves it alone
+    choices: list[ActionLevel]
+
+
+@router.post("/api/guides/line-group", response_model=LineGroupOut)
+def show_line_group(line: TypedLineIn) -> LineGroupOut:
+    return LineGroupOut(group=_untouched_group(line), choices=groups_to_choose_from(line.text))
+
+
+def _untouched_group(line: TypedLineIn) -> ActionLevel:
+    if line.before is None:
+        return group_for(line.text, chosen=None)
+    return group_after_edit(line.before.text, line.before.action_level, line.text)

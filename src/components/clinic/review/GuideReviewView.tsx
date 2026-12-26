@@ -2,10 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import { GuideReview } from '@/types/clinicGuide';
+import { Button } from '@/components/ui/button';
 import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
 import { GUIDE_HEADING } from './anchors';
+import { findUnsaved } from './useTypedText';
 
 export function GuideReviewView({ id, initial }: { id: string; initial: GuideReview }) {
   return (
@@ -27,6 +29,9 @@ function Guide() {
       >
         {review.operationName}
       </h1>
+      <p className="mt-2 text-gray-700">
+        Save this page’s address. It is the only way back to this guide.
+      </p>
       {review.status === 'draft' ? <DraftView /> : <PublishedView review={review} />}
     </>
   );
@@ -46,6 +51,24 @@ function Refusal({ reason }: { reason: string }) {
     >
       <p className="font-semibold">{reason}</p>
       <p className="mt-1">Your last change wasn’t saved. Below is the guide as it is now.</p>
+      <TypedTextKept />
     </div>
+  );
+}
+
+function TypedTextKept() {
+  const { review, typedText, moveFocus } = useReview();
+  if (review.status !== 'draft') return null;
+  const unsaved = findUnsaved(typedText, review);
+  if (!unsaved) return null;
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="mt-3 h-11 text-gray-900"
+      onClick={() => moveFocus(unsaved.id)}
+    >
+      Go to what you typed
+    </Button>
   );
 }

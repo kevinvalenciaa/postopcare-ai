@@ -1,6 +1,13 @@
 import { API_URL } from '@/lib/apiUrl';
 import { GuideChange } from '@/lib/guideChanges';
-import { GuideReview, PastedSheet, PasteOptions, PatientDetail } from '@/types/clinicGuide';
+import {
+  GuideReview,
+  LineGroup,
+  PastedSheet,
+  PasteOptions,
+  PatientDetail,
+  SheetLine,
+} from '@/types/clinicGuide';
 
 const OPTIONS_TIMEOUT_MS = 10_000;
 // The API gives the model a minute. This only ends a request that will never be answered.
@@ -53,6 +60,22 @@ export async function changeGuide(
     headers: { 'Content-Type': 'application/json', 'If-Match': revision },
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(CHANGE_TIMEOUT_MS),
+  });
+  return response.json();
+}
+
+/** Where a line with this text would go. `before` is the line it changes, if any. */
+export async function loadLineGroup(
+  text: string,
+  before: SheetLine | null,
+  signal: AbortSignal
+): Promise<LineGroup> {
+  const lineBefore = before && { text: before.text, actionLevel: before.actionLevel };
+  const response = await request('/line-group', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, before: lineBefore }),
+    signal,
   });
   return response.json();
 }

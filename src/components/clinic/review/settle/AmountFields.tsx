@@ -3,15 +3,20 @@
 import { useState } from 'react';
 import { Amount } from '@/types/clinicGuide';
 import { inputClass, labelClass } from '../../fieldStyles';
+import { isPlainNumber, NumberBox, NumberLimits } from './NumberBox';
 
-const TIME_UNITS = ['hours', 'days', 'weeks', 'months'];
+/** The longest time that a recovery sheet could mean. */
+const TIME_LIMITS: Record<string, NumberLimits> = {
+  hours: { min: 1, max: 168 },
+  days: { min: 1, max: 365 },
+  weeks: { min: 1, max: 104 },
+  months: { min: 1, max: 24 },
+};
 
 interface NumberFieldSettings {
   label: string;
   suffix: string;
-  min: number;
-  max: number;
-  step?: string;
+  limits: NumberLimits;
   /** What goes into the line. */
   inWords: (number: string) => string;
 }
@@ -20,30 +25,26 @@ const NUMBER_FIELDS: Record<Exclude<Amount, 'time'>, NumberFieldSettings> = {
   pounds: {
     label: 'The most they may lift',
     suffix: 'lb',
-    min: 1,
-    max: 500,
+    limits: { min: 1, max: 500 },
     inWords: (number) => `${number} lb`,
   },
   temperature: {
     label: 'Temperature',
     suffix: '°F',
-    min: 97, // keeps out °C
-    max: 106,
-    step: '0.1',
+    limits: { min: 97, max: 106, hasTenths: true }, // keeps out °C
     inWords: (number) => `${number}°F`,
   },
   times_a_day: {
     label: 'How often',
     suffix: 'times a day',
-    min: 1,
-    max: 24,
+    limits: { min: 1, max: 24 },
     inWords: (number) => (number === '1' ? 'once a day' : `${number} times a day`),
   },
 };
 
 interface AmountFieldProps {
   asksFor: Amount;
-  /** Gets the words for the line, or '' while a box is empty. */
+  /** Gets the words for the line, or '' while a box is empty or has a mistake in it. */
   onChange: (words: string) => void;
 }
 
@@ -55,19 +56,19 @@ export function AmountField({ asksFor, onChange }: AmountFieldProps) {
 
 type NumberFieldProps = NumberFieldSettings & Pick<AmountFieldProps, 'onChange'>;
 
-function NumberField({ label, suffix, inWords, onChange, ...limits }: NumberFieldProps) {
+function NumberField({ label, suffix, limits, inWords, onChange }: NumberFieldProps) {
+  const [number, setNumber] = useState('');
+
+  function change(typed: string) {
+    setNumber(typed);
+    onChange(isPlainNumber(typed, limits) ? inWords(typed) : '');
+  }
+
   return (
     <label className={labelClass}>
       {label}
       <span className="flex items-center gap-2 font-normal">
-        <input
-          type="number"
-          inputMode="decimal"
-          required
-          className={`${inputClass} max-w-24`}
-          {...limits}
-          onChange={({ target }) => onChange(target.value && inWords(target.value))}
-        />
+        <NumberBox value={number} limits={limits} onChange={change} />
         {suffix}
       </span>
     </label>
@@ -76,28 +77,26 @@ function NumberField({ label, suffix, inWords, onChange, ...limits }: NumberFiel
 
 function TimeField({ onChange }: Pick<AmountFieldProps, 'onChange'>) {
   const [time, setTime] = useState({ number: '', unit: '' });
+  const limitsOf = (unit: string) => TIME_LIMITS[unit] ?? TIME_LIMITS.days;
 
   function change(changes: Partial<typeof time>) {
     const { number, unit } = { ...time, ...changes };
     setTime({ number, unit });
+    const isFilledIn = unit !== '' && isPlainNumber(number, limitsOf(unit));
     // "1 week", but "2 weeks"
-    onChange(number && unit && `${number} ${number === '1' ? unit.slice(0, -1) : unit}`);
+    onChange(isFilledIn ? `${number} ${number === '1' ? unit.slice(0, -1) : unit}` : '');
   }
 
   return (
     <fieldset>
       <legend className={labelClass}>How long after surgery</legend>
       <div className="flex gap-2">
-        <input
-          type="number"
-          inputMode="numeric"
-          required
-          min={1}
-          max={365}
+        <NumberBox
           aria-label="Number"
-          className={`${inputClass} max-w-24`}
           value={time.number}
-          onChange={(event) => change({ number: event.target.value })}
+          limits={limitsOf(time.unit)}
+          unit={time.unit}
+          onChange={(number) => change({ number })}
         />
         <select
           required
@@ -109,7 +108,7 @@ function TimeField({ onChange }: Pick<AmountFieldProps, 'onChange'>) {
           <option value="" disabled>
             Unit
           </option>
-          {TIME_UNITS.map((unit) => (
+          {Object.keys(TIME_LIMITS).map((unit) => (
             <option key={unit}>{unit}</option>
           ))}
         </select>

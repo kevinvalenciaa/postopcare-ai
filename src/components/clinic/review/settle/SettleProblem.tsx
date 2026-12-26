@@ -21,14 +21,14 @@ function LinesToSettle({ problem }: { problem: Problem }) {
 
   return (
     <div className="space-y-4">
-      {problem.fillIn && <FillInForm fillIn={problem.fillIn} />}
+      {problem.fillIn && <FillInForm fillIn={problem.fillIn} problemKey={problem.key} />}
       {!isSelfExplanatory && (
         <p className="text-sm text-gray-700">
           What it needs: {problem.needs.map((need) => need.text).join(', and ')}.
         </p>
       )}
       {linesOf(problem, review).map((line) => (
-        <LineToSettle key={line.id} line={line} />
+        <LineToSettle key={line.id} line={line} problemKey={problem.key} />
       ))}
       {problem.kind === 'other_number' && (
         <div>

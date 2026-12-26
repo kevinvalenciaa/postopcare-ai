@@ -1,6 +1,6 @@
 'use client';
 
-import { addSuggestion, deleteLine, skipSuggestion, undoDecision } from '@/lib/guideChanges';
+import { addSuggestion, skipSuggestion, takeOutSuggestion, undoDecision } from '@/lib/guideChanges';
 import { Suggestion } from '@/types/clinicGuide';
 import { ChangeButton } from './ChangeButton';
 import { PassageCard } from './Passages';
@@ -84,7 +84,7 @@ function AnswerButtons({ line: { key, lineId, decisionId } }: { line: Suggestion
 
   if (lineId !== null) {
     return (
-      <ChangeButton {...shared} change={deleteLine(lineId)}>
+      <ChangeButton {...shared} change={takeOutSuggestion(lineId)}>
         Take it out
       </ChangeButton>
     );

@@ -1,23 +1,31 @@
 'use client';
 
-import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { addLine, deleteLine } from '@/lib/guideChanges';
+import { deleteLine } from '@/lib/guideChanges';
 import { whenLabel } from '@/lib/guideDays';
 import { cn } from '@/lib/utils';
 import { Problem } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
 import { ChangeButton } from './ChangeButton';
-import { EditLineForm, LineForm } from './LineForm';
+import { EditLineForm, NewLineForm } from './LineForm';
 import { PhoneForm } from './PhoneForm';
 import { useDraft } from './ReviewContext';
-import { lastLineAnchor, lineAnchor, numbered, NumberedLine, SHEET_HEADING } from './anchors';
+import {
+  lastLineAnchor,
+  lineAnchor,
+  numbered,
+  NumberedLine,
+  PHONE_FORM,
+  SHEET_HEADING,
+} from './anchors';
 import { filedUnder, OPTION_LABELS, PROBLEM_KINDS } from './labels';
+import { asNewLine, editOf, isInSheet, newLine, TypedLine } from './useTypedText';
 
 /** Every line of the guide. Each can be edited or deleted, with or without a problem. */
 export function SheetPanel() {
-  const { review } = useDraft();
+  const { review, typedText, openProblem } = useDraft();
+  const forms = typedText.lines.filter((form) => isInSheet(form, openProblem));
 
   return (
     <Panel aria-labelledby={SHEET_HEADING}>
@@ -30,23 +38,26 @@ export function SheetPanel() {
           <SheetLineItem
             key={line.id}
             line={line}
+            form={forms.find((form) => form.line?.id === line.id)}
             problems={review.problems.filter((problem) => problem.lineIds.includes(line.id))}
           />
         ))}
       </ol>
-      <NewLine />
+      <DeletedLines forms={forms} />
+      <NewLines forms={forms} />
     </Panel>
   );
 }
 
 function PhoneNumbers() {
-  const { daytimePhone, afterHoursPhone } = useDraft().review;
-  const [isEditing, setIsEditing] = useState(false);
+  const { review, typedText, openProblem, moveFocus } = useDraft();
+  const { daytimePhone, afterHoursPhone } = review;
+  const areAskedForInAProblem = openProblem?.missing === 'phone_numbers';
 
-  if (isEditing) {
+  if (typedText.phones && !areAskedForInAProblem) {
     return (
       <div className="mt-3">
-        <PhoneForm focusAfter={() => SHEET_HEADING} onSaved={() => setIsEditing(false)} />
+        <PhoneForm focusAfter={() => SHEET_HEADING} onCancel={typedText.closePhones} />
       </div>
     );
   }
@@ -60,7 +71,10 @@ function PhoneNumbers() {
         type="button"
         variant="outline"
         className="h-11"
-        onClick={() => setIsEditing(true)}
+        onClick={() => {
+          typedText.typePhones({ daytimePhone, afterHoursPhone }, {});
+          moveFocus(PHONE_FORM);
+        }}
       >
         Change the numbers
       </Button>
@@ -77,8 +91,14 @@ function Phone({ label, number }: { label: string; number: string }) {
   );
 }
 
-function SheetLineItem({ line, problems }: { line: NumberedLine; problems: Problem[] }) {
-  const [isEditing, setIsEditing] = useState(false);
+interface SheetLineItemProps {
+  line: NumberedLine;
+  form: TypedLine | undefined;
+  problems: Problem[];
+}
+
+function SheetLineItem({ line, form, problems }: SheetLineItemProps) {
+  const { openLineForm } = useDraft();
 
   return (
     <li
@@ -89,14 +109,14 @@ function SheetLineItem({ line, problems }: { line: NumberedLine; problems: Probl
         problems.length > 0 && 'border-amber-300 bg-amber-50'
       )}
     >
-      {isEditing ? (
-        <EditLineForm
-          line={line}
-          focusAfter={() => lineAnchor(line.id)}
-          onClose={() => setIsEditing(false)}
-        />
+      {form ? (
+        <EditLineForm form={form} line={line} focusAfter={() => lineAnchor(line.id)} />
       ) : (
-        <LineToRead line={line} problems={problems} onEdit={() => setIsEditing(true)} />
+        <LineToRead
+          line={line}
+          problems={problems}
+          onEdit={() => openLineForm(editOf(line, null))}
+        />
       )}
     </li>
   );
@@ -156,29 +176,45 @@ function LineToRead({ line, problems, onEdit }: LineToReadProps) {
   );
 }
 
-function NewLine() {
-  const [isWriting, setIsWriting] = useState(false);
-  if (isWriting) {
-    return (
-      <div className="mt-4">
-        <LineForm
-          label="Add a line"
-          initial={{ text: '', topic: 'other', actionLevel: 'none' }}
-          changeFor={addLine}
-          focusAfter={lastLineAnchor}
-          onClose={() => setIsWriting(false)}
-        />
-      </div>
-    );
-  }
+/** What was typed for a line that has been deleted since, such as in another tab. */
+function DeletedLines({ forms }: { forms: TypedLine[] }) {
+  const { lines } = useDraft().review;
+  const lost = forms.filter(({ line }) => line && !lines.some(({ id }) => id === line.id));
+
+  return lost.map((form) => (
+    <div key={form.id} className="mt-4">
+      <p className="mb-2">
+        This line is no longer in the sheet. You can add what you typed as a new line.
+      </p>
+      <NewLineForm
+        form={asNewLine(form)}
+        label="Add what you typed"
+        saveLabel="Add as a new line"
+        focusAfter={lastLineAnchor}
+      />
+    </div>
+  ));
+}
+
+function NewLines({ forms }: { forms: TypedLine[] }) {
+  const { openLineForm } = useDraft();
+  const newLines = forms.filter(({ line }) => line === null);
+
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="mt-4 h-11"
-      onClick={() => setIsWriting(true)}
-    >
-      Add a line
-    </Button>
+    <>
+      {newLines.map((form) => (
+        <div key={form.id} className="mt-4">
+          <NewLineForm form={form} label="Add a line" focusAfter={lastLineAnchor} />
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        className="mt-4 h-11"
+        onClick={() => openLineForm(newLine({ text: '', topic: 'other', actionLevel: null }, null))}
+      >
+        Add a line
+      </Button>
+    </>
   );
 }

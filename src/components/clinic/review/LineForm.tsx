@@ -1,38 +1,45 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
-import { changeLines, GuideChange } from '@/lib/guideChanges';
-import { ActionLevel, Topic, WrittenLine } from '@/types/clinicGuide';
+import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
+import { ActionLevel, LineGroup, Topic, WrittenLine } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../buttonStyles';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
-import { FocusAfter } from './ReviewContext';
+import { ApprovalStopped } from './ApprovalStopped';
+import { FocusAfter, useDraft } from './ReviewContext';
 import { NumberedLine } from './anchors';
 import { GROUP_LABELS, TOPIC_LABELS } from './labels';
+import { useLineGroup } from './useLineGroup';
 import { useSave } from './useSave';
+import { TypedLine } from './useTypedText';
 
 const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
 
 interface LineFormProps {
+  form: TypedLine;
   label: string;
-  initial: WrittenLine;
+  saveLabel?: string;
   changeFor: (line: WrittenLine) => GuideChange;
   focusAfter: FocusAfter;
-  onClose: () => void;
 }
 
-/** Writes or rewrites one line. It takes the focus, since a button has just opened it. */
-export function LineForm({ label, initial, changeFor, focusAfter, onClose }: LineFormProps) {
-  const [line, setLine] = useState(initial);
+/** Writes or rewrites one line. */
+function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: LineFormProps) {
+  const { typedText } = useDraft();
+  const { text, topic, actionLevel } = form.typed;
+  const lineGroup = useLineGroup(text, form.line);
+  // A group that the words have since ruled out no longer counts as chosen.
+  const chosen = actionLevel && lineGroup.choices.includes(actionLevel) ? actionLevel : null;
   const { submit, isSaving, problem } = useSave({
-    change: changeFor(line),
+    change: changeFor({ text, topic, actionLevel: chosen }),
     focusAfter,
-    onSaved: onClose,
+    onSaved: () => typedText.closeLine(form.id),
   });
   const hintId = useId();
 
   function change(changes: Partial<WrittenLine>) {
-    setLine((before) => ({ ...before, ...changes }));
+    typedText.typeLine(form.id, changes);
   }
 
   return (
@@ -44,15 +51,16 @@ export function LineForm({ label, initial, changeFor, focusAfter, onClose }: Lin
         submit();
       }}
     >
+      <ApprovalStopped formId={form.id} />
       <label className={labelClass}>
         What patients will read
         <textarea
-          autoFocus
+          id={form.id}
           required
           rows={3}
           maxLength={MAX_LINE_LENGTH}
           className={inputClass}
-          value={line.text}
+          value={text}
           aria-describedby={hintId}
           onChange={(event) => change({ text: event.target.value })}
         />
@@ -64,26 +72,32 @@ export function LineForm({ label, initial, changeFor, focusAfter, onClose }: Lin
         Topic
         <select
           className={inputClass}
-          value={line.topic}
+          value={topic}
           onChange={(event) => change({ topic: event.target.value as Topic })}
         >
-          {Object.entries(TOPIC_LABELS).map(([topic, name]) => (
-            <option key={topic} value={topic}>
+          {Object.entries(TOPIC_LABELS).map(([value, name]) => (
+            <option key={value} value={value}>
               {name}
             </option>
           ))}
         </select>
       </label>
       <GroupField
-        value={line.actionLevel}
-        onChange={(actionLevel) => change({ actionLevel })}
+        value={chosen ?? lineGroup.group}
+        choices={lineGroup.choices}
+        onChange={(level) => change({ actionLevel: level })}
       />
       {problem}
       <div className="mt-4 flex gap-3">
         <Button type="submit" className={`h-11 ${primaryButtonClass}`} disabled={isSaving}>
-          Save
+          {saveLabel}
         </Button>
-        <Button type="button" variant="outline" className="h-11" onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          onClick={() => typedText.closeLine(form.id)}
+        >
           Cancel
         </Button>
       </div>
@@ -91,7 +105,7 @@ export function LineForm({ label, initial, changeFor, focusAfter, onClose }: Lin
   );
 }
 
-interface EditLineFormProps extends Pick<LineFormProps, 'focusAfter' | 'onClose'> {
+interface EditLineFormProps extends Pick<LineFormProps, 'form' | 'focusAfter'> {
   line: NumberedLine;
 }
 
@@ -99,19 +113,22 @@ export function EditLineForm({ line, ...props }: EditLineFormProps) {
   return (
     <LineForm
       label={`Edit line ${line.number}`}
-      initial={{ text: line.text, topic: line.topic, actionLevel: line.actionLevel }}
       changeFor={(written) => changeLines([{ id: line.id, ...written }])}
       {...props}
     />
   );
 }
 
-interface GroupFieldProps {
+export function NewLineForm(props: Omit<LineFormProps, 'changeFor'>) {
+  return <LineForm changeFor={addLine} {...props} />;
+}
+
+interface GroupFieldProps extends Pick<LineGroup, 'choices'> {
   value: ActionLevel;
   onChange: (actionLevel: ActionLevel) => void;
 }
 
-function GroupField({ value, onChange }: GroupFieldProps) {
+function GroupField({ value, choices, onChange }: GroupFieldProps) {
   const name = useId();
   return (
     <fieldset className="mt-4">
@@ -120,19 +137,29 @@ function GroupField({ value, onChange }: GroupFieldProps) {
         {(Object.keys(GROUP_LABELS) as ActionLevel[]).map((actionLevel) => (
           <label
             key={actionLevel}
-            className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 px-3 has-checked:border-blue-700 has-checked:bg-blue-50"
+            className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 px-3 has-checked:border-blue-700 has-checked:bg-blue-50 has-disabled:bg-gray-100 has-disabled:text-gray-600"
           >
             <input
               type="radio"
               name={name}
               className="h-5 w-5 accent-blue-700"
               checked={value === actionLevel}
+              disabled={!choices.includes(actionLevel)}
               onChange={() => onChange(actionLevel)}
             />
             {GROUP_LABELS[actionLevel]}
           </label>
         ))}
       </div>
+      <p aria-live="polite" className={`${hintClass} empty:hidden`}>
+        {whyNotLower(choices)}
+      </p>
     </fieldset>
   );
+}
+
+function whyNotLower(choices: ActionLevel[]): string | null {
+  if (!choices.includes('call_clinic')) return 'These words send patients to 911.';
+  if (!choices.includes('none')) return 'These words tell patients to call you.';
+  return null;
 }

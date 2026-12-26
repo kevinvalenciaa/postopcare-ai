@@ -10,7 +10,7 @@ sqlalchemy.exc.IntegrityError; the rules are in db/migrations/versions/0002_guid
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy import func, inspect, select, text
@@ -84,9 +84,16 @@ def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
     return draft
 
 
-def publish_demo(session: Session, version: GuideVersion) -> None:
-    """Freeze a draft and give it a patient link, marked as not reviewed by a clinician."""
-    _publish(session, version, VersionState.demo, signed_by_name=DEMO_REVIEWER)
+def publish_demo(
+    session: Session, version: GuideVersion, utc_offset: timedelta = timedelta()
+) -> None:
+    """Freeze a draft and give it a patient link, marked as not reviewed by a clinician.
+
+    The offset is the reviewer's, so that the date is the one on their own calendar.
+    """
+    _publish(
+        session, version, VersionState.demo, signed_by_name=DEMO_REVIEWER, utc_offset=utc_offset
+    )
 
 
 def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
@@ -115,8 +122,16 @@ def latest_version(session: Session, public_id: str) -> Optional[GuideVersion]:
 
 def newest_open_version(guide: Guide) -> Optional[GuideVersion]:
     """The newest version that patients can open."""
-    is_open = [version for version in guide.versions if version.state in OPEN_STATES]
-    return max(is_open, key=lambda version: version.number, default=None)
+    return max(open_versions(guide), key=_number, default=None)
+
+
+def open_versions(guide: Guide) -> list[GuideVersion]:
+    return [version for version in guide.versions if version.state in OPEN_STATES]
+
+
+def open_links_have_other_phones(draft: GuideVersion) -> bool:
+    """Whether a link that stays open sends patients to a number the draft has changed."""
+    return any(_phones(version) != _phones(draft) for version in open_versions(draft.guide))
 
 
 def wording_is_allowed(statement: Statement) -> bool:
@@ -151,7 +166,10 @@ def withdraw_guide(session: Session, guide: Guide, withdrawn_by: str) -> None:
 
 
 def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGuide | None:
-    """Find what a patient link shows. None means no such link."""
+    """Find what a patient link shows. None means no such link.
+
+    A closed link gives the phone numbers of the newest version, since its own may be out of use.
+    """
     # Drafts are left out by state too: their slug is NULL, so an empty slug would match one.
     version = session.scalar(
         select(GuideVersion).where(
@@ -160,9 +178,11 @@ def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGu
     )
     if version is None or version.state in OPEN_STATES:
         return version
+    published = [each for each in version.guide.versions if each.state is not VersionState.draft]
+    daytime_phone, after_hours_phone = _phones(max(published, key=_number))
     return WithdrawnGuide(
-        daytime_phone=version.daytime_phone,
-        after_hours_phone=version.after_hours_phone,
+        daytime_phone=daytime_phone,
+        after_hours_phone=after_hours_phone,
         withdrawn_at=version.withdrawn_at,
         was_demo=version.approver_id is None,
     )
@@ -175,6 +195,7 @@ def _publish(
     signed_by_name: str,
     signed_by_role: Optional[str] = None,
     approver_id: Optional[int] = None,
+    utc_offset: timedelta = timedelta(),
 ) -> None:
     for statement in version.statements:
         require_allowed_wording(statement)
@@ -186,7 +207,16 @@ def _publish(
     version.signed_by_name = signed_by_name
     version.signed_by_role = signed_by_role
     version.signed_at = utc_now()
+    version.signed_on = (version.signed_at + utc_offset).date()
     session.flush()
+
+
+def _number(version: GuideVersion) -> int:
+    return version.number
+
+
+def _phones(version: GuideVersion) -> tuple[Optional[str], Optional[str]]:
+    return version.daytime_phone, version.after_hours_phone
 
 
 def _copy(row: Any, **links: Any) -> Any:

@@ -26,7 +26,7 @@ from core.checks.subjects import subjects_of_topic
 from core.licences import credit_for_quote, is_overdue_for_review
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
-from db.guides import newest_open_version
+from db.guides import newest_open_version, open_links_have_other_phones
 from db.models import (
     ActionLevel,
     Choice,
@@ -66,7 +66,7 @@ class PassageOut(CamelModel):
     link: Optional[str]
     licence_notice: Optional[str]
     licence_link: Optional[str]
-    last_reviewed_on: Optional[date]
+    last_reviewed_on: Optional[str]  # "2023-11" when the page gives only a month
     fetched_on: date
     is_overdue: bool  # past the date its publisher set for checking it again
 
@@ -141,8 +141,9 @@ class _VersionOut(CamelModel):
 
 class DraftOut(_VersionOut):
     status: Literal["draft"] = "draft"
-    revision: str = ""  # changes with anything else here. A change has to send it back.
+    revision: str = ""  # changes when the guide does. A change has to send it back.
     open_version: Optional[int]  # what patients see until this one is approved
+    open_links_have_other_phones: bool
     daytime_phone: str
     after_hours_phone: str
     lines: list[ReviewLineOut]
@@ -169,7 +170,7 @@ def version_shown(version: GuideVersion, today: date) -> VersionShown:
     return PublishedOut(
         **_shared_fields(version, version.decisions),
         signed_by_name=version.signed_by_name,
-        signed_on=version.signed_at.date(),
+        signed_on=version.signing_date,
         patient_path=f"/h/{version.patient_slug}",
     )
 
@@ -180,6 +181,7 @@ def draft_shown(review: Review, today: date) -> DraftOut:
     shown = DraftOut(
         **_shared_fields(draft, review.decisions),
         open_version=open_version.number if open_version else None,
+        open_links_have_other_phones=open_links_have_other_phones(draft),
         daytime_phone=draft.daytime_phone or "",
         after_hours_phone=draft.after_hours_phone or "",
         lines=[
@@ -194,7 +196,9 @@ def draft_shown(review: Review, today: date) -> DraftOut:
 
 
 def _hash(shown: DraftOut) -> str:
-    return hashlib.sha256(shown.model_dump_json().encode()).hexdigest()
+    """Without what the checks add. It follows from the rest, and some of it changes at midnight."""
+    guide = shown.model_dump_json(exclude={"problems", "suggestions", "notes"})
+    return hashlib.sha256(guide.encode()).hexdigest()
 
 
 def _shared_fields(version: GuideVersion, decisions: Iterable[ReviewDecision]) -> dict[str, Any]:
@@ -247,10 +251,17 @@ def _passage(passage: SourcePassage, today: date) -> PassageOut:
         link=credit.link,
         licence_notice=credit.licence_notice,
         licence_link=credit.licence_link,
-        last_reviewed_on=source.last_reviewed_on,
+        last_reviewed_on=_day_or_month(source.last_reviewed_on),
         fetched_on=source.fetched_on,
         is_overdue=is_overdue_for_review(source, today),
     )
+
+
+def _day_or_month(reviewed_on: Optional[date]) -> Optional[str]:
+    """A source packet has the first of the month when the page gives only a month."""
+    if reviewed_on is None:
+        return None
+    return f"{reviewed_on:%Y-%m}" if reviewed_on.day == 1 else reviewed_on.isoformat()
 
 
 def _fill_in(fill_in: FillIn) -> FillInOut:

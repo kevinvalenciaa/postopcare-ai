@@ -1,27 +1,21 @@
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { deleteLine } from '@/lib/guideChanges';
 import { ChangeButton } from '../ChangeButton';
 import { EditLineForm } from '../LineForm';
 import { useDraft } from '../ReviewContext';
 import { lineAnchor, NumberedLine } from '../anchors';
+import { editOf } from '../useTypedText';
 
 /** A line the problem is about. It can always be edited by hand, or deleted. */
-export function LineToSettle({ line }: { line: NumberedLine }) {
-  const { focusOnNextProblem } = useDraft();
-  const [isEditing, setIsEditing] = useState(false);
+export function LineToSettle({ line, problemKey }: { line: NumberedLine; problemKey: string }) {
+  const { focusOnNextProblem, typedText, openLineForm } = useDraft();
+  const form = typedText.lines.find(
+    (each) => each.line?.id === line.id && each.problemKey === problemKey
+  );
 
-  if (isEditing) {
-    return (
-      <EditLineForm
-        line={line}
-        focusAfter={focusOnNextProblem}
-        onClose={() => setIsEditing(false)}
-      />
-    );
-  }
+  if (form) return <EditLineForm form={form} line={line} focusAfter={focusOnNextProblem} />;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <p className="min-w-48 flex-1 wrap-anywhere">
@@ -36,7 +30,7 @@ export function LineToSettle({ line }: { line: NumberedLine }) {
           variant="outline"
           className="h-11"
           aria-label={`Edit line ${line.number}`}
-          onClick={() => setIsEditing(true)}
+          onClick={() => openLineForm(editOf(line, problemKey))}
         >
           Edit
         </Button>
