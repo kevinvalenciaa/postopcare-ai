@@ -3,22 +3,19 @@ import { GuideChange } from '@/lib/guideChanges';
 import { FailureNotice } from '../FailureNotice';
 import { PatientDetailsWarning } from '../PatientDetailsWarning';
 import { useConfirmedSend } from '../useConfirmedSend';
-import { FocusAfter, useReview } from './ReviewContext';
+import { SaveOptions, useReview } from './ReviewContext';
 
-interface SaveOptions {
+interface UseSaveOptions extends Omit<SaveOptions, 'confirmed'> {
   /** What the form would save as it is filled in now. */
   change: GuideChange;
-  focusAfter: FocusAfter;
-  onSaved?: () => void;
 }
 
 /** Saves one form or button. `problem` says beside it what stopped the change. */
-export function useSave({ change, focusAfter, onSaved }: SaveOptions) {
+export function useSave({ change, ...options }: UseSaveOptions) {
   const { save } = useReview();
-  const { outcome, submit, confirm } = useConfirmedSend<GuideChange>(async (sent, confirmed) => {
-    await save(sent, confirmed, focusAfter);
-    onSaved?.();
-  });
+  const { outcome, submit, confirm } = useConfirmedSend<GuideChange>((sent, confirmed) =>
+    save(sent, { ...options, confirmed })
+  );
   return {
     isSaving: outcome.status === 'sending',
     submit: () => submit(change),

@@ -64,10 +64,21 @@ export type Option = 'drain' | 'stitches' | 'blood_thinner' | 'opioid' | 'acetam
 export interface WrittenLine {
   text: string;
   topic: Topic;
-  actionLevel: ActionLevel;
+  /** Null when the clinician left the group alone. The words then decide. */
+  actionLevel: ActionLevel | null;
 }
 
-interface GuideLine extends WrittenLine {
+/** Where a line goes. Its words can rule out the less urgent groups. */
+export interface LineGroup {
+  /** The one it gets if the clinician leaves it alone. */
+  group: ActionLevel;
+  choices: ActionLevel[];
+}
+
+interface GuideLine {
+  text: string;
+  topic: Topic;
+  actionLevel: ActionLevel;
   /** Set when the line is for some patients only. */
   option: Option | null;
 }
@@ -89,6 +100,7 @@ export interface Passage {
   link: string | null;
   licenceNotice: string | null;
   licenceLink: string | null;
+  /** "2023-11" when the page gives only a month. */
   lastReviewedOn: string | null;
   fetchedOn: string;
   /** Past the date its publisher set for checking it again. */
@@ -174,10 +186,11 @@ export interface Phones {
 
 export interface DraftReview extends GuideVersion, Phones {
   status: 'draft';
-  /** Changes with anything else here. A change has to send it back. */
+  /** Changes when the guide does. A change has to send it back. */
   revision: string;
   /** The version patients see until this one is approved. */
   openVersion: number | null;
+  openLinksHaveOtherPhones: boolean;
   lines: SheetLine[];
   /** Parts of the sheet that are in no line, such as titles and page numbers. */
   leftOut: string[];

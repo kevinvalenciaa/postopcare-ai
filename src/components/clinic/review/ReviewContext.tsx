@@ -6,21 +6,36 @@ import { changeGuide, GuideHasChanged } from '@/lib/clinicApi';
 import { GuideChange, withConfirmed } from '@/lib/guideChanges';
 import { DraftReview, GuideReview, PatientDetail, Problem } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
+import { TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
 
 /** Picks the id of the element that takes the focus once a change is on the screen. */
 export type FocusAfter = (review: GuideReview) => string;
+
+export interface SaveOptions {
+  confirmed: PatientDetail[];
+  focusAfter: FocusAfter;
+  onSaved?: () => void;
+  /** Gets the guide as it is now, when that isn't what this page showed. */
+  onRefused?: (review: GuideReview) => void;
+}
 
 interface ReviewState {
   review: GuideReview;
   /** The problems that the last change brought up. */
   raised: Problem[];
+  /** Whether that change was an undo, so that they aren't new. */
+  wasUndone: boolean;
   /** Why the last change was refused, when the guide wasn't what this page showed. */
   refusal: string | null;
-  save: (change: GuideChange, confirmed: PatientDetail[], focusAfter: FocusAfter) => Promise<void>;
+  save: (change: GuideChange, options: SaveOptions) => Promise<void>;
   openProblem: Problem | undefined;
   chooseProblem: (key: string) => void;
   /** For a change that may settle the open problem. */
   focusOnNextProblem: FocusAfter;
+  typedText: TypedText;
+  openLineForm: (form: TypedLine) => void;
+  stopApprovalAt: (unsaved: Unsaved) => void;
+  moveFocus: (id: string) => void;
 }
 
 const ReviewContext = createContext<ReviewState | null>(null);
@@ -34,10 +49,15 @@ interface ReviewProviderProps {
 /** Holds the guide as the server last returned it. Every change goes through `save`. */
 export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   const router = useRouter();
-  const [shown, setShown] = useState({ review: initial, raised: [] as Problem[] });
+  const [shown, setShown] = useState({
+    review: initial,
+    raised: [] as Problem[],
+    wasUndone: false,
+  });
   const [refusal, setRefusal] = useState<string | null>(null);
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
+  const typedText = useTypedText();
   const latest = useRef(initial);
   const lastSave = useRef(Promise.resolve());
 
@@ -45,22 +65,29 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     if (focus) moveFocusTo(focus.id);
   }, [focus]);
 
-  function show(review: GuideReview) {
+  function show(review: GuideReview, { isUndo = false }: Pick<GuideChange, 'isUndo'>) {
     const raised = raisedBetween(latest.current, review);
     latest.current = review;
-    setShown({ review, raised });
+    setShown({ review, raised, wasUndone: isUndo });
     router.refresh(); // so that the browser's Back button returns to the guide as it is now
   }
 
-  async function send(change: GuideChange, focusAfter: FocusAfter) {
+  async function send(
+    change: GuideChange,
+    { confirmed, focusAfter, onSaved, onRefused }: SaveOptions
+  ) {
     try {
-      const review = await changeGuide(id, revisionOf(latest.current), change);
-      show(review);
+      const sent = withConfirmed(change, confirmed);
+      const review = await changeGuide(id, revisionOf(latest.current), sent);
+      onSaved?.();
+      show(review, change);
       setRefusal(null);
-      setFocus({ id: focusAfter(review) });
+      moveFocus(focusAfter(review));
     } catch (error) {
       if (error instanceof GuideHasChanged) {
-        show(error.review);
+        typedText.closeUnchanged();
+        onRefused?.(error.review);
+        show(error.review, {});
         setRefusal(error.message);
       }
       throw error;
@@ -68,15 +95,29 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   }
 
   /** One at a time, since each change is made on what the one before it returned. */
-  function save(change: GuideChange, confirmed: PatientDetail[], focusAfter: FocusAfter) {
-    const saved = lastSave.current.then(() => send(withConfirmed(change, confirmed), focusAfter));
+  function save(change: GuideChange, options: SaveOptions) {
+    const saved = lastSave.current.then(() => send(change, options));
     lastSave.current = saved.catch(() => {});
     return saved;
   }
 
+  function moveFocus(elementId: string) {
+    setFocus({ id: elementId });
+  }
+
   function chooseProblem(key: string) {
     setChosenKey(key);
-    setFocus({ id: problemAnchor(key) });
+    moveFocus(problemAnchor(key));
+  }
+
+  function openLineForm(form: TypedLine) {
+    typedText.openLine(form);
+    moveFocus(form.id);
+  }
+
+  function stopApprovalAt(unsaved: Unsaved) {
+    typedText.setStoppedAt(unsaved.id);
+    moveFocus(unsaved.id);
   }
 
   function focusOnNextProblem(review: GuideReview): string {
@@ -87,7 +128,18 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   const openProblem = openProblemOf(shown.review, chosenKey);
   return (
     <ReviewContext
-      value={{ ...shown, refusal, save, openProblem, chooseProblem, focusOnNextProblem }}
+      value={{
+        ...shown,
+        refusal,
+        save,
+        openProblem,
+        chooseProblem,
+        focusOnNextProblem,
+        typedText,
+        openLineForm,
+        stopApprovalAt,
+        moveFocus,
+      }}
     >
       {children}
     </ReviewContext>

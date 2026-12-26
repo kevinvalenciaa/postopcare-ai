@@ -17,6 +17,9 @@ const COMPANY_LINE = 'Have someone stay with you for the first 24 hours after su
 const WALKING_LINE = 'Get exercise a few times a day. Walking is good.';
 const NEW_LIMIT = 'Don’t lift more than 10 lb for 2 weeks.';
 const DATED_LINE = 'Come back on March 3, 2027.';
+const PASS_OUT_LINE = 'Call 911 if you pass out or can’t wake up fully.';
+
+const LINE_TEXT = 'What patients will read';
 
 /** The problem that is open. */
 const openProblem = (page: Page) => page.getByRole('article');
@@ -34,6 +37,11 @@ async function openProblemAbout(page: Page, message: string | RegExp) {
     await problems(page).getByRole('button', { name: message }).click();
   }
   await expect(openProblem(page)).toBeFocused();
+}
+
+async function openProblemAboutStairs(page: Page) {
+  await openSample(page);
+  await openProblemAbout(page, /Avoid stairs/);
 }
 
 async function openVagueLimit(page: Page) {
@@ -68,6 +76,16 @@ async function approveSample(page: Page) {
   await settleSample(page);
   await approveButton(page).click();
   await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
+}
+
+async function writeLine(page: Page, text: string) {
+  await page.getByRole('button', { name: 'Add a line' }).click();
+  await page.getByRole('form', { name: 'Add a line' }).getByLabel(LINE_TEXT).fill(text);
+}
+
+async function editLine(page: Page, number: number, text: string) {
+  await page.getByRole('button', { name: `Edit line ${number}` }).click();
+  await page.getByRole('form', { name: `Edit line ${number}` }).getByLabel(LINE_TEXT).fill(text);
 }
 
 /** Every line of the sheet gets its own line in the guide, under "Other". */
@@ -162,7 +180,7 @@ test.describe('The problems', () => {
     await openSample(page);
     const card = openProblem(page);
     await expect(card).toContainText('bleeding or pus or redness around your wounds');
-    await expect(card.getByText('Out of date')).toBeVisible();
+    await expect(card.getByText('Past its review date')).toBeVisible();
     const whole = card.locator('details blockquote').first();
     await expect(whole).toBeHidden();
     await card.getByText('Show the whole passage').first().click();
@@ -268,6 +286,34 @@ test.describe('A vague limit', () => {
     await expect(openProblem(page).getByLabel('The most they may lift')).toBeFocused();
     await expect(problems(page)).toHaveCount(4);
   });
+
+  for (const typed of ['1e1', '010', '0', '-5', '501', '10.5']) {
+    test(`takes plain numbers only, not ${typed}`, async ({ page }) => {
+      await openVagueLimit(page);
+      const box = openProblem(page).getByLabel('The most they may lift');
+      await box.pressSequentially(typed);
+      await giveTime(page, '2', 'weeks');
+      await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+      await expect(box).toBeFocused();
+      await expect(openProblem(page)).toContainText('Don’t lift more than ___ for 2 weeks.');
+      await expect(sheetLines(page).nth(1)).toContainText('No heavy lifting.');
+    });
+  }
+
+  for (const [number, unit] of [
+    ['365', 'months'],
+    ['105', 'weeks'],
+    ['1e1', 'days'],
+  ]) {
+    test(`takes no time that nobody can mean, such as ${number} ${unit}`, async ({ page }) => {
+      await openVagueLimit(page);
+      await openProblem(page).getByLabel('The most they may lift').fill('10');
+      await giveTime(page, number, unit);
+      await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+      await expect(openProblem(page).getByLabel('Number', { exact: true })).toBeFocused();
+      await expect(openProblem(page)).toContainText('Don’t lift more than 10 lb for ___.');
+    });
+  }
 
   test('of time takes a length', async ({ page }) => {
     await openPasted(page, 'Don’t drive for a while.');
@@ -413,6 +459,60 @@ test.describe('The sheet', () => {
     await expect(sheetLines(page).last()).toBeFocused();
   });
 
+  test('shows the group that the words give, before a line is saved', async ({ page }) => {
+    await openSample(page);
+    await writeLine(page, PASS_OUT_LINE);
+    const form = page.getByRole('form', { name: 'Add a line' });
+    await expect(form.getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    await expect(form.getByRole('radio', { name: 'Plain advice' })).toBeDisabled();
+    await expect(form).toContainText('These words send patients to 911');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(sheetLines(page).last()).toContainText('Other · Call 911');
+  });
+
+  test('puts a typed “Call 911” line on Get help', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await writeLine(page, PASS_OUT_LINE);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(sheetLines(page).last()).toContainText(PASS_OUT_LINE);
+    await approveButton(page).click();
+    await page.getByRole('link', { name: 'Open the patient page' }).click();
+    await page.getByRole('link', { name: 'Get help' }).click();
+    await expect(page.getByRole('main')).toContainText(PASS_OUT_LINE);
+  });
+
+  test('moves an edited line up when its new words ask for it', async ({ page }) => {
+    await openSample(page);
+    await editLine(page, 6, PASS_OUT_LINE);
+    const form = page.getByRole('form', { name: 'Edit line 6' });
+    await expect(form.getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(sheetLines(page).nth(5)).toContainText('Call 911');
+  });
+
+  test('lets a line that only offers help be plain advice', async ({ page }) => {
+    await openSample(page);
+    await writeLine(page, 'Call us with questions.');
+    const form = page.getByRole('form', { name: 'Add a line' });
+    await expect(form.getByRole('radio', { name: 'Call us' })).toBeChecked();
+    await form.getByRole('radio', { name: 'Plain advice' }).check();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(sheetLines(page).last()).toContainText('Call us with questions.');
+    await expect(sheetLines(page).last()).not.toContainText('·');
+  });
+
+  test('shows the group of a limit whose new wording asks for another', async ({ page }) => {
+    await openVagueLimit(page);
+    await openProblem(page).getByLabel('The most they may lift').fill('10');
+    await giveTime(page, '2', 'weeks');
+    await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+    await openProblem(page).getByLabel('Patients will read').fill(PASS_OUT_LINE);
+    await expect(openProblem(page)).toContainText('It will go under “Call 911”');
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).nth(1)).toContainText('Lifting · Call 911');
+  });
+
   test('lets a line move to another topic and group', async ({ page }) => {
     await openSample(page);
     await page.getByRole('button', { name: 'Edit line 6' }).click();
@@ -456,6 +556,110 @@ test.describe('The sheet', () => {
   });
 });
 
+test.describe('What someone is still typing', () => {
+  const NEW_WORDING = 'Eat small meals for 2 days.';
+
+  test('stops approval, and takes the person to the line', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await editLine(page, 6, NEW_WORDING);
+    await approveButton(page).click();
+    const form = page.getByRole('form', { name: 'Edit line 6' });
+    await expect(form.getByLabel(LINE_TEXT)).toBeFocused();
+    await expect(form.getByRole('alert')).toContainText('Save or cancel line 6 first');
+    await expect(form.getByLabel(LINE_TEXT)).toHaveValue(NEW_WORDING);
+
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(sheetLines(page).nth(5)).toContainText(NEW_WORDING);
+    await approveButton(page).click();
+    await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
+  });
+
+  test('stops approval in a new line', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await writeLine(page, 'Rest.');
+    await approveButton(page).click();
+    const form = page.getByRole('form', { name: 'Add a line' });
+    await expect(form.getByRole('alert')).toContainText('Save or cancel the new line first');
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await approveButton(page).click();
+    await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
+  });
+
+  test('stops approval in the phone numbers', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await page.getByRole('button', { name: 'Change the numbers' }).click();
+    await page.getByLabel('Daytime phone').fill('402-555-0136');
+    await approveButton(page).click();
+    const form = page.getByRole('form', { name: 'Phone numbers' });
+    await expect(form.getByRole('alert')).toContainText('Save or cancel the phone numbers first');
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('Daytime phone:555-0100')).toBeVisible();
+    await approveButton(page).click();
+    await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
+  });
+
+  test('doesn’t stop approval in a form that is open but unchanged', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await page.getByRole('button', { name: 'Edit line 6' }).click();
+    await approveButton(page).click();
+    await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
+  });
+
+  async function deleteInAnotherTab(page: Page, number: number) {
+    const otherTab = await page.context().newPage();
+    await otherTab.goto(page.url());
+    await otherTab.getByRole('button', { name: `Delete line ${number}` }).first().click();
+    await expect(sheetLines(otherTab)).toHaveCount(9);
+    await otherTab.close();
+  }
+
+  async function addWhatWasTyped(page: Page, text: string) {
+    await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    const form = page.getByRole('form', { name: 'Add what you typed' });
+    await expect(form.getByLabel(LINE_TEXT)).toHaveValue(text);
+    await form.getByRole('button', { name: 'Add as a new line' }).click();
+    await expect(sheetLines(page).last()).toContainText(text);
+    await expect(form).toHaveCount(0);
+  }
+
+  test('is kept when another tab deletes the line', async ({ page }) => {
+    await openSample(page);
+    await editLine(page, 6, NEW_WORDING);
+    await deleteInAnotherTab(page, 6);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await addWhatWasTyped(page, NEW_WORDING);
+  });
+
+  test('is kept when another tab deletes the line of a problem', async ({ page }) => {
+    await openVagueLimit(page);
+    await openProblem(page).getByRole('button', { name: 'Edit line 2' }).click();
+    await openProblem(page).getByLabel(LINE_TEXT).fill('Don’t lift your child for 2 weeks.');
+    await deleteInAnotherTab(page, 2);
+    await openProblem(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await addWhatWasTyped(page, 'Don’t lift your child for 2 weeks.');
+  });
+
+  test('is kept when another tab deletes the line of a filled-in limit', async ({ page }) => {
+    await openVagueLimit(page);
+    await deleteInAnotherTab(page, 2);
+    await setLiftingLimit(page);
+    await addWhatWasTyped(page, NEW_LIMIT);
+  });
+
+  test('is kept while another problem is open', async ({ page }) => {
+    await openSample(page);
+    await openProblem(page).getByRole('button', { name: 'Write your own line' }).click();
+    await openProblem(page).getByLabel(LINE_TEXT).fill('Call us if your cuts bleed.');
+    await openProblemAbout(page, /No heavy lifting/);
+    await openProblemAbout(page, /bleeding/);
+    await expect(openProblem(page).getByLabel(LINE_TEXT)).toHaveValue('Call us if your cuts bleed.');
+  });
+});
+
 test.describe('Your changes', () => {
   test('keep the old wording, survive a reload and can be undone', async ({ page }) => {
     await openVagueLimit(page);
@@ -468,6 +672,14 @@ test.describe('Your changes', () => {
     await expect(sheetLines(page).nth(1)).toContainText('No heavy lifting.');
     await expect(changes(page)).toContainText('You haven’t changed anything.');
     await expect(problemsLeft(page)).toContainText('4 problems left');
+  });
+
+  test('don’t call a problem new when an answer to it is undone', async ({ page }) => {
+    await openProblemAboutStairs(page);
+    await openProblem(page).getByRole('button', { name: 'Keep as our own rule' }).click();
+    await changes(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(problemsLeft(page)).toContainText('Undone. To settle: No source we loaded');
+    await expect(problemsLeft(page)).not.toContainText('New problem');
   });
 
   test('bring back a deleted line', async ({ page }) => {
@@ -496,6 +708,11 @@ test.describe('Suggested lines', () => {
     await expect(stitches).toContainText('be told if you need a follow-up appointment to have your stitches removed');
     await expect(stitches).toContainText('Information from the NHS website');
     await expect(stitches).toContainText('Reviewed July 3, 2025.');
+  });
+
+  test('give only the month of a source that has no day', async ({ page }) => {
+    await openSample(page);
+    await expect(suggestion(page, WALKING_LINE)).toContainText('Reviewed November 2023.');
   });
 
   test('can’t be added all at once', async ({ page }) => {
@@ -547,6 +764,40 @@ test.describe('Approval', () => {
     await expect(page.getByRole('button', { name: /edit|delete/i })).toHaveCount(0);
   });
 
+  // At any hour, at least one of them has another date than UTC.
+  for (const timezoneId of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
+    test.describe(`In ${timezoneId}`, () => {
+      test.use({ timezoneId });
+
+      test('is signed with the date there, on every page and on paper', async ({ page }) => {
+        const today = new Date().toLocaleDateString('en-US', {
+          dateStyle: 'long',
+          timeZone: timezoneId,
+        });
+        await approveSample(page);
+        await expect(page.getByText(`Signed by Demo reviewer on ${today}`)).toBeVisible();
+        await page.getByRole('link', { name: 'Open the patient page' }).click();
+        await expect(page.getByRole('heading', { name: 'After your surgery' })).toBeVisible();
+        expect(joined(await printedPages(page))).toContain(withoutSpaces(today));
+        await page.goto(`${new URL(page.url()).pathname}#guide`);
+        await expect(page.getByRole('main')).toContainText(today);
+      });
+    });
+  }
+
+  test('stays in view, unless the window is too low for it', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(approveButton(page)).toBeInViewport();
+    await page.setViewportSize({ width: 640, height: 400 }); // 1280 by 800 at 200% zoom
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(approveButton(page)).not.toBeInViewport();
+    await approveButton(page).scrollIntoViewIfNeeded();
+    await expect(approveButton(page)).toBeInViewport();
+  });
+
   test('is refused if the guide changed in another tab', async ({ page, context }) => {
     await openSample(page);
     await settleSample(page);
@@ -580,11 +831,16 @@ test.describe('Approval', () => {
 });
 
 test.describe('A new version', () => {
-  async function approveSecondVersion(page: Page, { closeOlder }: { closeOlder: boolean }) {
+  async function startSecondVersion(page: Page) {
     await approveSample(page);
-    const firstLink = await page.getByRole('link', { name: 'Open the patient page' });
+    const firstLink = page.getByRole('link', { name: 'Open the patient page' });
     const path = (await firstLink.getAttribute('href'))!;
     await page.getByRole('button', { name: 'Change this guide' }).click();
+    return path;
+  }
+
+  async function approveSecondVersion(page: Page, { closeOlder }: { closeOlder: boolean }) {
+    const path = await startSecondVersion(page);
     await expect(page.getByText('Patients see version 1 until you approve this one.')).toBeVisible();
     await expect(problemsLeft(page)).toHaveText('No problems left');
     const choice = page.getByRole('checkbox', { name: /close the links to older versions/ });
@@ -605,6 +861,24 @@ test.describe('A new version', () => {
     await expect(page.getByText(NEW_LIMIT)).toHaveCount(0);
     await expect(page.getByText('Your clinic has changed this guide. Call 555-0100.')).toBeVisible();
   });
+
+  test('gives its new phone numbers on a closed link', async ({ page }) => {
+    const path = await startSecondVersion(page);
+    const bar = page.getByRole('region', { name: 'Approve' });
+    await expect(bar).not.toContainText('phone numbers');
+    await page.getByRole('button', { name: 'Change the numbers' }).click();
+    await page.getByLabel('Daytime phone').fill('402-555-0136');
+    await page.getByLabel('After-hours phone').fill('402-555-0137');
+    await page.getByRole('button', { name: 'Save the numbers' }).click();
+    await expect(bar).toContainText('You changed the phone numbers. Older links that stay open');
+
+    await page.getByRole('checkbox', { name: /close the links to older versions/ }).check();
+    await approveButton(page).click();
+    await expect(page.getByText('Version 2 is approved and locked')).toBeVisible();
+    await page.goto(path);
+    await expect(page.getByText('Call 402-555-0136.')).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText('555-0100');
+  });
 });
 
 test.describe('A draft', () => {
@@ -613,6 +887,11 @@ test.describe('A draft', () => {
     await expect(page.getByText('This is a draft. No patient can open it.')).toBeVisible();
     await expect(page.getByRole('button', { name: /share|copy|print/i })).toHaveCount(0);
     await expect(page.locator('main a[href*="/h/"], main img')).toHaveCount(0);
+  });
+
+  test('says that its address is the only way back', async ({ page }) => {
+    await openSample(page);
+    await expect(page.getByText(/Save this page’s address/)).toBeVisible();
   });
 
   test('is still there after the Back button', async ({ page }) => {

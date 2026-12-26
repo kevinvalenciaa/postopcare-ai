@@ -68,7 +68,7 @@ function Credit({ passage }: { passage: Passage }) {
     <p className="mt-2 text-gray-700 wrap-anywhere">
       {passage.isOverdue && (
         <>
-          <Tag tone="amber">Out of date</Tag>{' '}
+          <Tag tone="amber">Past its review date</Tag>{' '}
         </>
       )}
       {credit}{' '}

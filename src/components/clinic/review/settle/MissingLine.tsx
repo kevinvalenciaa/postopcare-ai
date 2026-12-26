@@ -1,19 +1,22 @@
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { addLine, addSuggestion } from '@/lib/guideChanges';
+import { addSuggestion } from '@/lib/guideChanges';
 import { Problem, Topic } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
 import { ChangeButton } from '../ChangeButton';
-import { LineForm } from '../LineForm';
+import { NewLineForm } from '../LineForm';
 import { useDraft } from '../ReviewContext';
+import { newLine, urgentOnly } from '../useTypedText';
 import { KeepButton } from './KeepButton';
 
 /** Offers the suggested lines that would close the gap, or a form to write one. */
 export function MissingLine({ problem, topic }: { problem: Problem; topic: Topic }) {
-  const { review, focusOnNextProblem } = useDraft();
-  const [isWriting, setIsWriting] = useState(false);
+  const { review, focusOnNextProblem, typedText, openLineForm } = useDraft();
+  const form = typedText.lines.find(
+    ({ line, problemKey }) => line === null && problemKey === problem.key
+  );
+  const start = { text: '', topic, actionLevel: urgentOnly(problem.missingLevel) };
   const suggested = review.suggestions.filter(({ key }) => problem.suggestionKeys.includes(key));
 
   return (
@@ -32,21 +35,15 @@ export function MissingLine({ problem, topic }: { problem: Problem; topic: Topic
           </ChangeButton>
         </div>
       ))}
-      {isWriting ? (
-        <LineForm
-          label="Write a line"
-          initial={{ text: '', topic, actionLevel: problem.missingLevel }}
-          changeFor={addLine}
-          focusAfter={focusOnNextProblem}
-          onClose={() => setIsWriting(false)}
-        />
+      {form ? (
+        <NewLineForm form={form} label="Write a line" focusAfter={focusOnNextProblem} />
       ) : (
         <div className="flex flex-wrap gap-3">
           <Button
             type="button"
             variant="outline"
             className="h-11"
-            onClick={() => setIsWriting(true)}
+            onClick={() => openLineForm(newLine(start, problem.key))}
           >
             {suggested.length > 0 ? 'Write your own line' : 'Write a line'}
           </Button>

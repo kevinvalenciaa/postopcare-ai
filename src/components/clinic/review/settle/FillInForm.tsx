@@ -3,17 +3,20 @@
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
-import { Amount, FillIn } from '@/types/clinicGuide';
+import { Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
+import { GROUP_LABELS } from '../labels';
+import { useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
+import { editOf } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { amountsIn, Answers, finishedLine } from './finishedLine';
 
 /** Asks for numbers, puts them into the lines' own words, and shows the lines before saving. */
-export function FillInForm({ fillIn }: { fillIn: FillIn }) {
-  const { review, focusOnNextProblem } = useDraft();
+export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey: string }) {
+  const { review, focusOnNextProblem, typedText } = useDraft();
   const [answers, setAnswers] = useState<Answers>({});
   /** The lines as the clinician reworded them, by line id. Null while the boxes decide. */
   const [wording, setWording] = useState<Record<number, string> | null>(null);
@@ -22,17 +25,25 @@ export function FillInForm({ fillIn }: { fillIn: FillIn }) {
   const finished = fillIn.lines.map((line) => ({
     id: line.lineId,
     text: wording?.[line.lineId] ?? finishedLine(line, answers),
+    line: review.lines.find(({ id }) => id === line.lineId)!,
   }));
 
   const { submit, isSaving, problem } = useSave({
     change: changeLines(
-      finished.map(({ id, text }) => {
-        const { topic, actionLevel } = review.lines.find((line) => line.id === id)!;
-        return { id, text, topic, actionLevel };
-      })
+      finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, actionLevel: null }))
     ),
     focusAfter: focusOnNextProblem,
+    onRefused: keepFinishedLines,
   });
+
+  /** This form goes away with its problem, such as when another tab has deleted the line. */
+  function keepFinishedLines(now: GuideReview) {
+    if (now.status === 'draft' && now.problems.some(({ key }) => key === problemKey)) return;
+    for (const { line, text } of finished) {
+      const form = editOf(line, problemKey);
+      typedText.openLine({ ...form, typed: { ...form.typed, text } });
+    }
+  }
 
   function answer(amount: Amount, words: string) {
     setAnswers((before) => ({ ...before, [amount]: words }));
@@ -90,6 +101,8 @@ export function FillInForm({ fillIn }: { fillIn: FillIn }) {
             ))}
           </>
         )}
+        {isAnswered &&
+          finished.map(({ id, text, line }) => <NewGroup key={id} text={text} line={line} />)}
       </div>
       {problem}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -108,6 +121,17 @@ export function FillInForm({ fillIn }: { fillIn: FillIn }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** Says so if the finished line leaves the group it is in. */
+function NewGroup({ text, line }: { text: string; line: SheetLine }) {
+  const { group } = useLineGroup(text, line);
+  if (group === line.actionLevel) return null;
+  return (
+    <p aria-live="polite" className="mt-2 text-sm font-medium">
+      It will go under “{GROUP_LABELS[group]}”.
+    </p>
   );
 }
 
