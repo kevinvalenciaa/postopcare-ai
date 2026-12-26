@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
+from core.action_words import asks_for_help
 from core.answers import is_an_answer, is_only_a_yes, rules_something_out
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
@@ -271,7 +271,7 @@ def starts_a_new_rule(text: str, opener: str) -> bool:
 
 
 def sends_for_help(text: str) -> bool:
-    return sends_to_emergency_care(text) or says_to_call_the_clinic(text)
+    return asks_for_help(text)
 
 
 # Headings
