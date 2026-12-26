@@ -36,7 +36,7 @@ class SheetLine:
 
     @property
     def days(self) -> Days:
-        return days_in(self.text)
+        return days_in(self.text, self.topic)
 
 
 @dataclass(frozen=True)

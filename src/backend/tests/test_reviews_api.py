@@ -394,6 +394,13 @@ def test_days_come_from_the_new_words(sample: ReviewScreen):
     assert (line["firstDay"], line["lastDay"]) == (0, 13)
 
 
+def test_line_moved_to_medicines_never_ends(sample: ReviewScreen):
+    text = "Keep the cuts dry for 2 days."
+    sample.reword(text, text, topic="medicines")
+    line = sample.line(text)
+    assert (line["firstDay"], line["lastDay"]) == (None, None)
+
+
 def test_new_line_goes_last(sample: ReviewScreen):
     sample.write("Walk a little every day.", "activity")
     assert sample.texts[-1] == "Walk a little every day."
