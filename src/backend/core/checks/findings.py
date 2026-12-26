@@ -17,6 +17,7 @@ from ingestion.source_importer import SuggestedLine
 class Kind(StrEnum):
     missing = auto()
     blank = auto()  # "See Dr. ____ on ____"
+    other_number = auto()  # a phone number that isn't one of the clinic's two
     warning_level = auto()  # a warning sign with the wrong action, or none
     contradiction = auto()
     changed_number = auto()
@@ -36,6 +37,7 @@ class Need(StrEnum):
 
     line = "a line about it, or a note that it isn't needed"
     phone = "the phone number"
+    number_to_call = "the number patients should call"
     blank = "what goes in the blank"  # or the line can be deleted
     pounds = "the most the patient may lift, in pounds"
     end = "when the limit ends, counted from surgery"

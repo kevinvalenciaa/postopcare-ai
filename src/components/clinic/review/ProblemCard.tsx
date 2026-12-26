@@ -1,5 +1,6 @@
 import { Problem } from '@/types/clinicGuide';
 import { Passages } from './Passages';
+import { isAboutPhones } from './PhonesToRead';
 import { Tag } from './Tag';
 import { problemAnchor } from './anchors';
 import { PROBLEM_KINDS } from './labels';
@@ -29,8 +30,9 @@ export function ProblemCard({ problem }: { problem: Problem }) {
   );
 }
 
-function Sources({ problem: { missing, passages, disagreement } }: { problem: Problem }) {
-  if (missing === 'phone_numbers') return null;
+function Sources({ problem }: { problem: Problem }) {
+  const { passages, disagreement } = problem;
+  if (isAboutPhones(problem)) return null;
   if (passages.length === 0) {
     return <p className="mt-5 text-sm text-gray-700">No published source we have covers this.</p>;
   }
