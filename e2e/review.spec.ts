@@ -1016,6 +1016,17 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       await expectGoodPage(page);
     });
 
+    test('a form that stops approval shows why', async ({ page }) => {
+      await openSample(page);
+      await settleSample(page);
+      await editLine(page, 6, 'Eat small meals for 2 days.');
+      await approveButton(page).click();
+      const form = page.getByRole('form', { name: 'Edit line 6' });
+      await expect(form.getByLabel(LINE_TEXT)).toBeFocused();
+      await expect(form.getByRole('alert')).toBeInViewport({ ratio: 1 });
+      await expect(form.getByLabel(LINE_TEXT)).toBeInViewport({ ratio: 1 });
+    });
+
     test('a form that stops approval is accessible', async ({ page }) => {
       await openSample(page);
       await settleSample(page);

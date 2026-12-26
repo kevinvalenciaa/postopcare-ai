@@ -159,12 +159,17 @@ export function useDraft(): ReviewState & { review: DraftReview } {
   return { ...state, review };
 }
 
-/** Shows the top of an element that is taller than half the window, such as an open problem. */
+/** Shows a field with its whole form, which can say why the focus moved there. */
 function moveFocusTo(id: string) {
   const element = document.getElementById(id);
   if (!element) return;
-  const isTall = element.offsetHeight > window.innerHeight / 2;
   element.focus({ preventScroll: true });
+  bringIntoView(element.closest('form') ?? element);
+}
+
+/** Shows the top of an element that is taller than half the window, such as an open problem. */
+function bringIntoView(element: HTMLElement) {
+  const isTall = element.offsetHeight > window.innerHeight / 2;
   element.scrollIntoView({ block: isTall ? 'start' : 'nearest' });
 }
 

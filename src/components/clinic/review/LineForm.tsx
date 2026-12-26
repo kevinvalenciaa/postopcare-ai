@@ -45,7 +45,7 @@ function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: Li
   return (
     <form
       aria-label={label}
-      className="w-full rounded-lg border border-gray-300 bg-white p-4"
+      className="scroll-mt-4 w-full rounded-lg border border-gray-300 bg-white p-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
