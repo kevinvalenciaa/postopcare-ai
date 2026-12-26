@@ -6,6 +6,7 @@ export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> =
   missing: { label: 'Missing', tone: 'red' },
   other_number: { label: 'Phone number', tone: 'red' },
   warning_level: { label: 'Warning sign', tone: 'red' },
+  mixed_sides: { label: 'Do and don’t mixed', tone: 'red' },
   contradiction: { label: 'Contradiction', tone: 'red' },
   dropped_dont: { label: 'Lost “don’t”', tone: 'red' },
   changed_number: { label: 'Changed number', tone: 'red' },

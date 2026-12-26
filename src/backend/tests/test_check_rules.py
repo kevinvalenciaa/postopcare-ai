@@ -268,6 +268,66 @@ def test_blank_does_not_hide_the_wrong_action():
     assert set(kinds(weak)) == {Kind.blank, Kind.warning_level}
 
 
+# What is OK and what isn't, in one line
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "DO DON'T\nRest Lift a child",
+        "DO\nDON'T\nRest\nLift a child",
+        "First 2 weeks: DO DON'T\nFirst 2 weeks: Rest Lift a child",
+        "Not allowed / Allowed\nLift a child / Rest",
+        "✓ ✗\nRest Lift a child",
+        "✓ YES\nRest\n✗ NO\nLift a child",
+        "DO DON’T Rest Lift a child",
+        "First 2 weeks: OK / Not OK Rest / Lift a child",
+        "What to do What to avoid Rest Lift a child",
+    ],
+)
+def test_table_without_its_columns_is_a_problem(table: str):
+    [problem] = problems(line(table, origin="clinic"))
+    assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
+    assert problem.message.startswith("This table lost its columns")
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "Activity\tYes\tNo\nLift a child\t\t✓",
+        "Activity\tWeeks 1 to 2\tWeeks 3 to 6\nLift a child\tNo\tYes",
+    ],
+)
+def test_table_that_kept_its_columns_asks_for_a_line_for_each_row(table: str):
+    [problem] = problems(line(table, origin="clinic"))
+    assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
+    assert problem.message.startswith("Patients can’t read this table as it is. Write a line")
+
+
+@pytest.mark.parametrize("text", ["✓ Walk ✗ Smoke", "✅ Walk\n❌ Smoke"])
+def test_line_with_a_tick_and_a_cross_is_a_problem(text: str):
+    [problem] = problems(line(text, origin="clinic"))
+    assert problem.kind is Kind.mixed_sides
+    assert problem.message.startswith("This line has both a ✓ and a ✗")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "DON'T: Lift a child",
+        "DON'T DO\nLift a child",
+        "✗ Lift a child",
+        "OK to do:\n✓ Rest\n✓ Walk",
+        "OK to do: rest. Not OK: lift a child.",
+        "You can walk, but do not lift a child.",
+        "You can avoid a clot by walking.",
+        "Do's and don'ts: walk, but do not lift a child.",
+    ],
+)
+def test_line_that_says_which_side_it_is_on_is_not_mixed(text: str):
+    assert Kind.mixed_sides not in kinds(line(text))
+
+
 # Phone numbers
 
 

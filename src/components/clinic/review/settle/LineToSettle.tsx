@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { deleteLine } from '@/lib/guideChanges';
 import { ChangeButton } from '../ChangeButton';
 import { EditLineForm } from '../LineForm';
+import { LineText } from '../LineText';
 import { useDraft } from '../ReviewContext';
 import { lineAnchor, NumberedLine } from '../anchors';
 import { editOf } from '../useTypedText';
@@ -18,12 +19,12 @@ export function LineToSettle({ line, problemKey }: { line: NumberedLine; problem
   if (form) return <EditLineForm form={form} line={line} focusAfter={focusOnNextProblem} />;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p className="min-w-48 flex-1 wrap-anywhere">
+      <div className="min-w-48 flex-1 wrap-anywhere">
         <a href={`#${lineAnchor(line.id)}`} className="text-blue-800 underline">
           Line {line.number}
         </a>
-        : <span className="whitespace-pre-line">{line.text}</span>
-      </p>
+        : <LineText text={line.text} />
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

@@ -208,6 +208,22 @@ def test_blank_is_settled_by_deleting_the_line(client: TestClient):
     assert Kind.blank not in screen.kinds()
 
 
+TABLE = {"topic": "other", "text": "DO DON'T\nRest Lift a child"}
+
+
+def test_table_without_its_columns_is_settled_by_editing_the_line(client: TestClient):
+    screen = open_draft(client, TABLE)
+    assert Kind.mixed_sides in screen.kinds()
+    screen.reword(TABLE["text"], "Do not lift a child.")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_table_without_its_columns_is_settled_by_deleting_the_line(client: TestClient):
+    screen = open_draft(client, TABLE)
+    screen.delete(TABLE["text"])
+    assert Kind.mixed_sides not in screen.kinds()
+
+
 OTHER_NUMBER = {"topic": "other", "text": "Call our office at 555-0142."}
 
 
@@ -291,11 +307,18 @@ REWORDED = {
     ("line", "fields", "kind"),
     [
         ({"topic": "other", "text": "Ask Dr. ____ about it."}, {}, Kind.blank),
+        (TABLE, {}, Kind.mixed_sides),
         ({"topic": "other", "text": "Rest."}, {"daytime_phone": None}, Kind.missing),
         (REWORDED, QUOTED_ONLY, Kind.source_rights),
         (REWORDED | {"quote": "Lift less than 10 pounds."}, QUOTED_ONLY, Kind.quote),
     ],
-    ids=["blank", "phone number", "wording the terms forbid", "quote not on the page"],
+    ids=[
+        "blank",
+        "table without its columns",
+        "phone number",
+        "wording the terms forbid",
+        "quote not on the page",
+    ],
 )
 def test_problem_only_a_change_can_settle(
     client: TestClient, line: dict[str, Any], fields: dict[str, Any], kind: Kind
@@ -666,6 +689,13 @@ def test_open_problem_refuses_approval(settled: ReviewScreen):
     assert refused.status_code == 409
     assert [problem["kind"] for problem in refused.json()["review"]["problems"]] == [Kind.blank]
     assert stored_version(settled).state is VersionState.draft
+
+
+def test_table_without_its_columns_refuses_approval(settled: ReviewScreen):
+    settled.write(TABLE["text"], "other")
+    assert settled.approve().status_code == 409
+    settled.delete(TABLE["text"])
+    assert settled.approve().status_code == 200
 
 
 def test_missing_phone_number_refuses_approval(settled: ReviewScreen):

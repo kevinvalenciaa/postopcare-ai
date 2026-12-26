@@ -9,8 +9,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from typing import Iterator, Optional
 
+from core.introductions import CROSSES
+from core.sheets.other_tables import read_other_table
+from core.sheets.tables import Table, read_table, split_at_marks
 from core.sheets.wording import is_heading, is_unfinished, opens_a_list
+from core.sides import side_of_heading, without_marks
 
 
 @dataclass(frozen=True)
@@ -21,6 +26,7 @@ class Block:
     follows_gap: bool = False  # an empty line comes before it
     may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
     last_row_length: int = 0
+    table: Optional[Table] = None  # a whole table is one block
 
     @property
     def is_item(self) -> bool:
@@ -34,14 +40,14 @@ class Block:
         return re.sub(r"[a-z]", "a", re.sub(r"\d+", "1", self.mark.lower()))
 
 
-_BULLET = r"[•●○◦▪■▸►▶➢➤·∙⁃*✓✔\uf0a7\uf0b7\uf0d8]"
+_BULLET = r"[•●○◦▪■▸►▶➢➤·∙⁃*✓✔✅\uf0a7\uf0b7\uf0d8]"
 _MARK = re.compile(
     rf"(?P<mark>{_BULLET}+|(?:[-–—+o]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
 )
 _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
 # A box or a cross says something, so it stays in the text: "☐ No lifting", "✗ Driving".
-_KEPT_MARK = re.compile(r"(?P<mark>[☐☑☒□❏❑❒✗✘✕✖❌🚫⛔]|\[[ xX]?\])\s*(?=\S)")
-_NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"))
+_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒{CROSSES}]|\[[ xX]?\])\s*(?=\S)")
+_NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
 
 
@@ -61,7 +67,11 @@ def _rows(text: str) -> list[Block]:
     rows: list[Block] = []
     follows_gap = False
     lone_mark = ""
-    for line in _clean(text).split("\n"):
+    for line in _lines_and_tables(_clean(text).split("\n")):
+        if isinstance(line, Table):
+            rows.append(_table_block(line, follows_gap))
+            follows_gap, lone_mark = False, ""
+            continue
         if not line.strip():
             follows_gap = True
             continue
@@ -74,28 +84,52 @@ def _rows(text: str) -> list[Block]:
     return rows
 
 
+def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
+    index = 0
+    while index < len(lines):
+        if table := read_table(lines[index:]) or read_other_table(lines[index:]):
+            yield table
+            index += table.length
+            continue
+        for item in split_at_marks(lines[index].expandtabs(4)):
+            yield from _BULLET_IN_A_ROW.split(item)
+        index += 1
+
+
+def _table_block(table: Table, follows_gap: bool) -> Block:
+    cells = tuple(
+        cell if cell.column is None else cell._replace(text=_row(cell.text, False).text)
+        for cell in table.cells
+    )
+    words = "\n".join([*table.headings, *(cell.text for cell in cells)])
+    return Block(words, follows_gap=follows_gap, table=table._replace(cells=cells))
+
+
 def _clean(text: str) -> str:
     text = re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
-    text = text.translate(_NOT_SHOWN).replace("\u00a0", " ").expandtabs(4)
-    return _BULLET_IN_A_ROW.sub("\n", text)
+    return text.translate(_NOT_SHOWN).replace("\u00a0", " ")
 
 
 def _row(line: str, follows_gap: bool) -> Block:
     content = line.strip()
     mark = _MARK.match(content + " ")
     kept_mark = _KEPT_MARK.match(content)
-    return Block(
+    row = Block(
         text=" ".join(content[mark.end() :].split()) if mark else " ".join(content.split()),
         mark=(mark or kept_mark)["mark"] if mark or kept_mark else "",
         indent=len(line) - len(line.lstrip()),
         follows_gap=follows_gap,
         last_row_length=len(line.rstrip()),
     )
+    is_marked_heading = row.text and side_of_heading(content)  # "✓ OK to do" is no item
+    return replace(row, text=without_marks(content), mark="") if is_marked_heading else row
 
 
 def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
     """Whether a row carries on the block above it."""
     above = blocks[-1]
+    if row.table or above.table:
+        return False
     is_full = above.last_row_length >= full_length
     if row.is_item or _starts_a_list(above, is_full):
         return False
@@ -117,7 +151,7 @@ def _starts_a_list(block: Block, is_full: bool) -> bool:
 def _is_in_a_list_without_marks(blocks: list[Block]) -> bool:
     """Whether the rows above, up to the last gap, follow words such as "Do not:"."""
     for index in range(len(blocks) - 1, 0, -1):
-        if blocks[index].is_item:
+        if blocks[index].is_item or blocks[index - 1].table:
             return False
         if opens_a_list(blocks[index - 1].text):
             return True
