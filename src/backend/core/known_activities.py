@@ -127,6 +127,10 @@ _HAS_ONLY_KNOWN_WORDS = re.compile(
     rf"[^\w']*(?>{_LEADS_TO_AN_ACTIVITY}|(?:{_ACTIVITY}|{_OTHER_WORD})(?![\w'])[^\w']*)*+",
     re.IGNORECASE,
 )
+_EVERY_NEW_ONE = re.compile(rf"\b(?:each|every|new) (?:{_DESCRIBES} )*{_THINGS}\b", re.IGNORECASE)
+_HOW_OFTEN = re.compile(
+    r"\b(?:(?:each|every) (?:other )?(?:day|night|\d+)|daily|once|twice|times)\b", re.IGNORECASE
+)
 # "One at every meal" and "Twice daily in the shower" may be about a medicine named elsewhere.
 _OPENS_LIKE_A_DOSE = re.compile(
     rf"(?!{_WEIGHT_LIMIT})(?:{NUMBER} |once\b|twice\b|daily\b|every\b|each\b)", re.IGNORECASE
@@ -139,3 +143,8 @@ def is_about_a_known_activity(rule: str) -> bool:
         return False
     names_one = _NAMES_AN_ACTIVITY.search(rule) is not None
     return names_one and _HAS_ONLY_KNOWN_WORDS.fullmatch(rule) is not None
+
+
+def starts_again_with_a_new_one(rule: str) -> bool:
+    """ "Leave each bandage on", unlike "Put on a new bandage every day"."""
+    return _EVERY_NEW_ONE.search(rule) is not None and _HOW_OFTEN.search(rule) is None

@@ -13,7 +13,7 @@ from typing import NamedTuple, Optional
 
 from core.action_words import asks_for_help
 from core.checks.subjects import Subject, mentions
-from core.known_activities import is_about_a_known_activity
+from core.known_activities import is_about_a_known_activity, starts_again_with_a_new_one
 from core.one_rule import (
     is_a_ban,
     is_one_rule,
@@ -143,8 +143,13 @@ def _days_of(time: Quantity, sentence: str) -> Days:
     lasts = None if _NUMBERED_TIME.match(time.words) else _FOR.search(before)
     ends = lasts or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
     rule = _rule_around(before[: ends.start()], after) if ends else None
-    can_end = rule is not None and _is_clear(rule) and is_about_a_known_activity(rule.words)
+    can_end = rule is not None and _is_clear(rule) and _ends_for_good(rule.words)
     return Days(first=0, last=_last_day_of(time)) if can_end else EVERY_DAY
+
+
+def _ends_for_good(rule: str) -> bool:
+    """ "Keep every new dressing on for 2 days" holds again after the next change."""
+    return is_about_a_known_activity(rule) and not starts_again_with_a_new_one(rule)
 
 
 def _rule_around(before: str, after: str) -> Optional[_Rule]:

@@ -579,6 +579,26 @@ def test_line_about_anything_else_never_ends(text: str):
     assert days_of(text) == EVERY_DAY
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Leave each bandage on for 3 days.",
+        "Keep every new dressing on for 2 days.",
+        "Do not get a new cast wet for 2 days.",
+        "For 2 days, keep each new bandage dry.",
+    ],
+)
+def test_line_about_every_new_dressing_never_ends(text: str):
+    assert days_of(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text", ["Walk every day for 2 weeks.", "Put on a new bandage every day for 2 weeks."]
+)
+def test_line_about_what_to_do_every_day_ends(text: str):
+    assert days_of(text) == (0, 13)
+
+
 @pytest.mark.parametrize("text", ["Rest for 2 days.", "No alcohol until 2 days after surgery."])
 def test_line_filed_under_medicines_never_ends(text: str):
     assert days_in(text, Topic.medicines) == EVERY_DAY
