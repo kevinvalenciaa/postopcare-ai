@@ -160,6 +160,32 @@ def test_removal_counted_from_surgery_waits(text: str):
 @pytest.mark.parametrize(
     "text",
     [
+        "You may shower 48 hours after surgery.",
+        "You may: Shower 48 hours after surgery",
+        "48 hours after surgery, you may shower.",
+        "Start walking 48 hours after surgery.",
+        "Take off the outer bandage 48 hours after surgery.",
+    ],
+)
+def test_hours_counted_from_surgery_wait_as_long_as_after_those_hours(text: str):
+    assert days_in(text) == days_in("You may shower after 48 hours.") == (3, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("When can I drive? 1 week after surgery.", 7),
+        ("When can I go back to work? 2 weeks after surgery.", 14),
+        ("How soon can I shower? 2 days after surgery.", 2),
+    ],
+)
+def test_answer_to_when_can_i_waits(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "2 weeks after surgery, you may swim.",
         "2 weeks after surgery you may swim.",
         "2 weeks after surgery: you may swim",
@@ -175,6 +201,8 @@ def test_time_from_surgery_can_come_first(text: str):
     "text",
     [
         "Rest 2 days after surgery.",
+        "Rest 24 hours after surgery.",
+        "How long should I rest? 2 days after surgery.",
         "Ice 2 days after surgery.",
         "Shower 2 days after surgery.",
         "Light meals: 2 days after surgery",
@@ -345,6 +373,7 @@ def test_limit_in_hours_ends_before_what_comes_after_it_starts(hours: int):
     "text",
     [
         "You may shower after 24 hours.",
+        "You may shower 48 hours after surgery.",
         "Don’t drive for 48 hrs.",
         "Have someone stay with you for the first 24 hours after surgery.",
     ],
@@ -550,10 +579,29 @@ def test_a_time_that_leaves_doubt_gives_every_day(text: str):
         "Call us if you still throw up after 24 hours.",
         "Call 911 if you faint after 2 days.",
         "Come back to see us after 2 weeks.",
+        "Come back to the clinic after 2 weeks.",
+        "Return to the clinic after 2 weeks.",
+        "Return to the office after 2 weeks.",
+        "Return to see your surgeon after 2 weeks.",
+        "Go back to your surgeon after 2 weeks.",
     ],
 )
 def test_warnings_and_visits_show_from_the_start(text: str):
     assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Return to work after 2 weeks.",
+        "Return to sports after 2 weeks.",
+        "Return to office work after 2 weeks.",
+        "Go back to your office after 2 weeks.",
+        "You may return to the office after 2 weeks.",
+    ],
+)
+def test_going_back_to_work_or_sports_is_no_visit(text: str):
+    assert days_in(text) == (14, None)
 
 
 @pytest.mark.parametrize(

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import re
 
-from core.checks.subjects import Subject, mentions
 from core.one_rule import START, SYMPTOM, without_labels
 
 _PERMITS = (
@@ -41,6 +40,9 @@ _ALLOWS_AN_ACTIVITY = re.compile(rf"{_PERMITS}(?:{_STARTS}|{_REMOVES}|{_ACTIVITY
 _STARTS_OR_REMOVES = re.compile(
     rf"(?:{_PERMITS}|you (?:should|must) |please )?(?:{_STARTS}|{_REMOVES})", re.IGNORECASE
 )
+_ASKS_WHEN = re.compile(
+    rf"(?:when|how soon) (?:can|may) I (?:{_STARTS}|{_REMOVES}|{_ACTIVITY})", re.IGNORECASE
+)
 
 # "You may lift only light things 2 weeks after surgery" and "Remove the stockings at night 2 weeks
 # after surgery" may leave out "for".
@@ -48,12 +50,6 @@ _MAY_LAST_UNTIL_ITS_TIME = re.compile(
     r"\b(?:only|just|no more than|up to|at most|less than|or less|under|at night|daily|every|each"
     r"|twice|times|a day"
     r"|(?:in|on) (?:(?:a|the|your) )?(?:sling|brace|splint|cast|boot|crutches|walker))\b",
-    re.IGNORECASE,
-)
-_GOES_TO_THE_CLINIC = re.compile(
-    r"\bto (?:see|have|get|be)\b"
-    r"|\b(?:us|clinic|office(?! (?:work|job))|center|department|unit|\w+ology|orthop\w+|hospital"
-    r"|surgeon|doctor|physician|nurse|provider)\b",
     re.IGNORECASE,
 )
 
@@ -102,10 +98,10 @@ def says_what_to_expect(text: str) -> bool:
 
 def is_surely_for_later(text: str) -> bool:
     """Whether "2 weeks after surgery" beside this can't mean "for 2 weeks after surgery"."""
-    begins_then = _STARTS_OR_REMOVES.match(without_labels(text)) or allows_an_activity(text)
-    is_for_later = bool(begins_then) and not _MAY_LAST_UNTIL_ITS_TIME.search(text)
-    is_a_visit = mentions(Subject.visit, text) or _GOES_TO_THE_CLINIC.search(text)
-    return is_for_later and not is_a_visit and not says_what_to_expect(text)
+    begins_then = _STARTS_OR_REMOVES.match(without_labels(text)) or _ASKS_WHEN.match(text)
+    if not (begins_then or allows_an_activity(text)):
+        return False
+    return not (_MAY_LAST_UNTIL_ITS_TIME.search(text) or says_what_to_expect(text))
 
 
 def without_alternatives(permission: str) -> str:

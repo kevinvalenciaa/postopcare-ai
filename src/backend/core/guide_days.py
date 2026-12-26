@@ -159,8 +159,7 @@ def _can_wait(rule: _Rule, time: Quantity) -> bool:
 
 def _can_wait_after_surgery(before: str, time: Quantity, after: str) -> bool:
     """ "You may drive 1 week after surgery". "Rest 2 days after surgery" leaves out "for"."""
-    is_from_surgery = _AFTER_SURGERY.match(after) and _DAYS_OR_WEEKS.search(time.words)
-    if not is_from_surgery or time.bound or _CHANGES_THE_TIME.search(before):
+    if not _AFTER_SURGERY.match(after) or time.bound or _CHANGES_THE_TIME.search(before):
         return False
     rule = _rule_around(before, after)
     if rule is None or not is_surely_for_later(rule.words):
