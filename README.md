@@ -59,13 +59,13 @@ Find the problems (code, no AI)
 ## How a guide is reviewed and approved
 
 1. **Settle the problems.** One is open at a time, the riskiest first, with what published sources say below it. A vague limit has empty number boxes: the app puts the number into the line's own words and shows the finished line before saving. It never proposes a number. The checks are wrong now and then, so most problems can also be kept as they are. A missing phone number, a blank, and a line that its source's terms don't allow need a change.
-2. **Change the sheet.** Any line can be edited, deleted or added. A line with new words becomes the clinician's own and no longer credits its old source. The days a line shows on come from its words, such as "for 2 weeks".
+2. **Change the sheet.** Any line can be edited, deleted or added. A line with new words becomes the clinician's own and no longer credits its old source. The days a line shows on come from its words, such as "for 2 weeks". So does the least urgent group it can go in: a line that says to call 911 is always under "Call 911".
 3. **Answer the suggested lines.** These come from published sources, for what the sheet doesn't cover. Each needs its own yes. One that nobody answers stays out, and doesn't block approval.
-4. **Approve.** The button stays locked while a problem is open. The API runs the checks again and refuses if one is, or if the guide has changed since the page loaded, such as in another tab.
+4. **Approve.** The button stays locked while a problem is open. The API runs the checks again and refuses if one is, or if the guide has changed since the page loaded, such as in another tab. The page also stops if a form still has text that isn't saved.
 
 Every change is listed with the old wording, and can be undone until the guide is approved.
 
-An approved version is locked for good: the database refuses any change to it. **Change this guide** starts a new draft from it. Patients keep seeing the old version until the new one is approved. The clinician can then also close the older links, which tell patients to call the clinic.
+An approved version is locked for good: the database refuses any change to it. **Change this guide** starts a new draft from it. Patients keep seeing the old version until the new one is approved. The clinician can then also close the older links. A closed link tells patients to call the clinic, at the numbers of the newest approved version.
 
 The older API endpoints that draft a handout with AI are still there, but no screen uses them. They write from general knowledge, and nothing in this repository fills the index they search.
 
@@ -205,6 +205,7 @@ All endpoints are JSON unless noted.
 | `DELETE` | `/api/guides/{id}/decisions/{decision}` | Undo a problem kept or a line skipped. |
 | `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
+| `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
 | `GET` | `/api/procedures` | Older. List procedures grouped by specialty. |
 | `POST` | `/api/generate-section` | Older. Generate a single handout section for a procedure. |
@@ -246,7 +247,7 @@ postopcare-ai/
 
 ## Design choices worth noting
 
-- **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. There is no login, so anyone with the address can open the page.
+- **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. There is no login, so anyone with the address can open the page, and nobody can get back to a review page without it.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
 
 ## Roadmap

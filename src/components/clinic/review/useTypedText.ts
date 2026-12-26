@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ActionLevel,
-  DraftReview,
+  GuideReview,
   Phones,
   Problem,
   SheetLine,
@@ -123,7 +123,7 @@ export interface Unsaved {
 /** The first form with something in it that isn't saved. */
 export function findUnsaved(
   { lines, phones }: Pick<TypedText, 'lines' | 'phones'>,
-  review: DraftReview
+  review: GuideReview
 ): Unsaved | undefined {
   const form = lines.find(hasChanged);
   if (form) return { id: form.id, name: nameOf(form, review) };
@@ -131,8 +131,9 @@ export function findUnsaved(
   return undefined;
 }
 
-function nameOf({ line }: TypedLine, { lines }: DraftReview): string {
+function nameOf({ line }: TypedLine, review: GuideReview): string {
   if (line === null) return 'the new line';
+  const lines = review.status === 'draft' ? review.lines : [];
   const edited = numbered(lines).find(({ id }) => id === line.id);
   return edited ? `line ${edited.number}` : 'the line that was deleted';
 }
