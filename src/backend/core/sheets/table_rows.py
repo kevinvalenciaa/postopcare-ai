@@ -37,12 +37,14 @@ _NEEDLESS_WORDS = frozenset(
     date day days details directions do doctor dose drink drop drops drug each eat equipment
     exercise exercises expect eye feel food for go have how i if instructions is
     it item location many may meal medication medications medicine medicines much name notes notice
-    number often ok okay operation phase phone place plan problem problems purpose reach
+    number often ok okay operation phase phone place plan purpose reach
     reason restart resume return s safe safely start starting step supplies supply surgery
     symptom symptoms take task temperature test the then this time timing to topic treatment used
     visit week weeks what when why with wound you your
     """.split()
 )
+# "Problem<tab>What to do", unlike "Problem foods".
+_NAMES_A_PROBLEM = re.compile(r"problems?(?!\s+\w)", re.IGNORECASE)
 _SAYS_WHEN = re.compile(
     r"(?:after|once|when|as soon as|starting|not (?:until|before))\s+\S"
     r"|(?:not yet|any ?time|right away)\b",
@@ -223,7 +225,8 @@ def _with_headings(row: list[str], headings: list[str]) -> Iterator[str]:
 
 
 def _is_needless(heading: str) -> bool:
-    return _NEEDLESS_WORDS.issuperset(re.findall(r"[a-z]+|\d", heading.lower()))
+    words = _NAMES_A_PROBLEM.sub("", heading).lower()
+    return _NEEDLESS_WORDS.issuperset(re.findall(r"[a-z]+|\d", words))
 
 
 def _drops_an_empty_cell(row: list[str], headings: Optional[list[str]]) -> bool:
