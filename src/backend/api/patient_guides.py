@@ -17,7 +17,7 @@ import qrcode
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
-from api.shared import CamelModel, DatabaseSession
+from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.avoid_rule import is_avoid_line
 from core.licences import credit_for_line
 from db.guides import WithdrawnGuide, open_patient_link
@@ -79,13 +79,10 @@ CONDITION_OF_OPTION = {
 }
 
 
-class LineOut(CamelModel):
-    text: str  # exactly as stored
+class LineOut(DatedLine):
     condition: Optional[str]  # set when the line is for some patients only
     group: LineGroup
     section: GuideSection
-    first_day: Optional[int]
-    last_day: Optional[int]
 
 
 class OpenGuideOut(CamelModel):

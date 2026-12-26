@@ -68,6 +68,8 @@ export interface SheetLine {
   /** Days after surgery. 0 is the day of surgery, and null means no limit. */
   firstDay: number | null;
   lastDay: number | null;
+  /** Its own words are more exact than any day, so no day is shown beside it. */
+  isTimedInHours: boolean;
 }
 
 /** A source's exact words, with the credit its terms ask for. */

@@ -229,6 +229,13 @@ test.describe('The results page', () => {
     await expect(lifting).toContainText('Agency for Healthcare Research and Quality (AHRQ)');
   });
 
+  test('adds no days to a line that gives its time in hours', async ({ page }) => {
+    await openSample(page);
+    const shower = sheetLines(page).filter({ hasText: 'You may shower after 24 hours.' });
+    await expect(shower).toBeVisible();
+    await expect(shower).not.toContainText('after surgery');
+  });
+
   test('links a problem to its line, and back', async ({ page }) => {
     await openSample(page);
     await page.getByRole('link', { name: 'Line 2', exact: true }).focus();

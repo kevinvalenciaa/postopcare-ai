@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import ConfigDict, StringConstraints
 
-from api.shared import CamelModel, DatabaseSession
+from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.checks import Kind, Need, Note, NoteKind, Problem, SourcePassage, check_guide
 from core.licences import credit_for_quote, is_overdue_for_review
 from core.llm_client import RefusedError, UnusableReplyError, has_api_key
@@ -74,13 +74,10 @@ class PatientDetailsOut(CamelModel):
     patient_details: tuple[PatientDetail, ...]
 
 
-class ReviewLineOut(CamelModel):
+class ReviewLineOut(DatedLine):
     id: int
-    text: str
     topic: Topic
     action_level: ActionLevel
-    first_day: Optional[int]
-    last_day: Optional[int]
 
 
 class NeedOut(CamelModel):
