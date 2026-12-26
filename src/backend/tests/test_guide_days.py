@@ -110,6 +110,227 @@ def test_medicine_to_start_or_go_back_to_waits_for_its_day(text: str, first: int
     assert days_in(text) == (first, None)
 
 
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may drive 1 week after surgery.", 7),
+        ("You can go back to work 2 weeks after your operation.", 14),
+        ("It’s OK to shower 2 days after the procedure.", 2),
+        ("OK to fly 10 days after surgery.", 10),
+        ("It is fine to swim 3 weeks after surgery.", 21),
+        ("It is safe to climb stairs 3 days after surgery.", 3),
+        ("You may: Drive 1 week after surgery", 7),
+        ("You may take a bath 2 to 3 weeks after surgery.", 14),
+        ("You may drive or go back to work 1 week after surgery.", 7),
+    ],
+)
+def test_permission_counted_from_surgery_waits(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("Start physical therapy 1 week after surgery.", 7),
+        ("You should begin walking 1 day after surgery.", 1),
+        ("Resume your normal diet 1 day after surgery.", 1),
+        ("Return to work 2 weeks after surgery.", 14),
+        ("Go back to desk work 1 week after surgery.", 7),
+        ("Restart your blood thinner 5 days after surgery.", 5),
+    ],
+)
+def test_start_counted_from_surgery_waits(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Remove the bandage 2 days after surgery.",
+        "Take off your bandage 2 days after surgery.",
+        "Take the bandage off 2 days after surgery.",
+        "You should remove the bandage 2 days after surgery.",
+        "Remove the bandage 2 days after surgery to help it heal.",
+    ],
+)
+def test_removal_counted_from_surgery_waits(text: str):
+    assert days_in(text) == (2, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2 weeks after surgery, you may swim.",
+        "2 weeks after surgery you may swim.",
+        "2 weeks after surgery: you may swim",
+        "2 weeks after surgery, you may: swim",
+        "2 weeks after surgery, start swimming.",
+    ],
+)
+def test_time_from_surgery_can_come_first(text: str):
+    assert days_in(text) == (14, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Rest 2 days after surgery.",
+        "Ice 2 days after surgery.",
+        "Shower 2 days after surgery.",
+        "Light meals: 2 days after surgery",
+        "2 days after surgery: rest",
+        "You should keep your arm raised 2 days after surgery.",
+        "You must wear the sling 2 weeks after surgery.",
+        "You will wear a sling 2 weeks after surgery.",
+        "You may use ice 2 days after surgery.",
+        "You may walk in the boot 2 weeks after surgery.",
+        "You may lift only light things 2 weeks after surgery.",
+        "You may lift 10 pounds or less 2 weeks after surgery.",
+        "Go back to bed 2 days after surgery.",
+        "Take off work 2 weeks after surgery.",
+        "Take the day off 2 days after surgery.",
+        "Take the weight off your leg 2 weeks after surgery.",
+        "Remove the sling for showers 2 weeks after surgery.",
+        "Remove the stockings at night 2 weeks after surgery.",
+    ],
+)
+def test_time_from_surgery_that_may_leave_out_for_shows_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may drive about 1 week after surgery.",
+        "You may drive as early as 1 week after surgery.",
+        "You may drive within 2 weeks after surgery.",
+        "You may drive 1 month after surgery.",
+        "You may drive 1 week after surgery if you are off pain pills.",
+        "You may shower 2 days after surgery, but do not scrub the cut.",
+        "You may walk and drive 1 week after surgery.",
+        "You may not drive 1 week after surgery.",
+        "Do not drive 1 week after surgery.",
+        "Take the next dose 1 day after surgery.",
+        "You may take ibuprofen 2 days after surgery.",
+        "Stop the antibiotic 7 days after surgery.",
+        "Restart aspirin 48 hours after surgery.",
+        "Return to the clinic 2 weeks after surgery.",
+        "Go back to your surgeon 2 weeks after surgery.",
+        "Return to have your stitches out 10 days after surgery.",
+        "Come back 2 weeks after surgery.",
+        "Call us 2 days after surgery.",
+    ],
+)
+def test_time_from_surgery_with_doubt_a_ban_or_a_visit_shows_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize("time", ["after 2 weeks", "2 weeks after surgery"])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "You may still have swelling",
+        "You may feel tired",
+        "You can expect bruising",
+        "You may have less energy",
+        "You may be sore",
+        "You may need help",
+        "You may limp",
+        "You may start to feel better",
+        "You will feel better",
+        "It’s OK to feel tired",
+        "It is normal to have pain",
+        "The swelling should go down",
+        "Your knee may feel stiff",
+        "You may: feel tired",
+    ],
+)
+def test_what_to_expect_never_waits(words: str, time: str):
+    assert days_in(f"{words} {time}.") == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may have sex after 4 weeks.", 28),
+        ("You may have a bath after 2 weeks.", 14),
+        ("You may get the cut wet after 2 days.", 2),
+        ("You may be more active after 2 weeks.", 14),
+        ("Start cutting back on pain pills after 3 days.", 3),
+    ],
+)
+def test_permission_that_only_sounds_like_what_to_expect_waits(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may go back to work or school after 1 week.", 7),
+        ("You may: Go back to work or school after 1 week", 7),
+        ("You may swim or take a bath after 2 weeks.", 14),
+        ("You may swim, bathe, or use a hot tub after 2 weeks.", 14),
+        ("It’s OK to shower or bathe after 2 days.", 2),
+        ("After 2 weeks, you may swim or take a bath.", 14),
+        ("You may restart aspirin or ibuprofen after 5 days.", 5),
+    ],
+)
+def test_permission_with_or_waits(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may walk and drive after 1 week.",
+        "You may walk now or drive after 1 week.",
+        "You may take a bath today, or drive after 1 week.",
+        "You may shower, or bathe after 2 weeks.",
+        "You may shower or sponge bathe after 2 days.",
+        "You may drive after 1 week or when you feel ready.",
+        "You may take ibuprofen or Tylenol after 2 days.",
+        "You may have pain or swelling after 2 days.",
+        "You may not drive or swim after 2 weeks.",
+        "You should drive or walk after 1 week.",
+        "Return to work or school after 1 week.",
+    ],
+)
+def test_two_things_that_may_differ_show_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may drive after at least 1 week.", 7),
+        ("Remove the bandage after at least 48 hours.", 3),
+        ("Restart your blood thinner after at least 5 days.", 5),
+    ],
+)
+def test_at_least_gives_a_first_day(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Don’t drive for at least 2 weeks.",
+        "Don’t lift until at least 2 weeks after surgery.",
+        "Wear your sling for 2 weeks or longer.",
+        "Take the next dose after at least 6 hours.",
+        "You may drive after about 1 week.",
+        "You may drive after 1 week or more.",
+    ],
+)
+def test_at_least_gives_no_last_day_and_about_gives_no_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(("number", "first"), [("one week", 7), ("two weeks", 14), ("a week", 7)])
+def test_number_in_words_is_read_like_a_figure(number: str, first: int):
+    assert days_in(f"You may drive after {number}.") == (first, None)
+
+
 @pytest.mark.parametrize("hours", [12, 24, 36, 48, 72])
 def test_limit_in_hours_ends_before_what_comes_after_it_starts(hours: int):
     limit = days_in(f"Keep the cuts dry for {hours} hours.")
@@ -313,7 +534,6 @@ def test_a_rule_without_a_time_never_starts_with_the_one_beside_it(text: str):
         "Keep it dry for 2 days after the drain comes out.",
         "Don’t drive for 24 hours after taking opioids.",
         "If you have a drain, empty it for 2 days.",
-        "Remove the bandage 2 days after surgery.",
         "Walk for 10 minutes 3 times a day.",
     ],
 )

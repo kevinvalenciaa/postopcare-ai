@@ -54,14 +54,17 @@ _IN_A_SLING = re.compile(
     re.IGNORECASE,
 )
 
+SYMPTOM = (
+    r"(?:fevers?|chills|pain|soreness|aches?|cramps?|headaches?|nausea|vomiting|throwing up"
+    r"|diarrhea|constipation|bowel movements?|passing|gas|urin\w+|peeing|bleeding|blood|drainage"
+    r"|pus|redness|swelling|bruis\w+|numbness|tingling|weakness|dizziness|trouble|coughs?"
+    r"|coughing|rash|itching|hoarse\w*|hiccups)"
+)
 # "No bowel movement for 3 days" and "Can't keep fluids down for 24 hours" are no rules.
 _NAMES_A_SYMPTOM = re.compile(
     r"(?:(?:no|not|any|new|severe|bad|constant|heavy|light|mild|some|more|less|your|worse"
     r"|worsening|increased|increasing|sudden|unusual|spreading) )*"
-    r"(?:fevers?|chills|pain|soreness|aches?|cramps?|headaches?|nausea|vomiting|throwing up"
-    r"|diarrhea|constipation|bowel movements?|passing|gas|urin\w+|peeing|bleeding|blood|drainage"
-    r"|pus|redness|swelling|bruis\w+|numbness|tingling|weakness|dizziness|trouble|coughs?"
-    r"|coughing|rash|itching|hoarse\w*|hiccups)\b"
+    rf"{SYMPTOM}\b"
     r"|(?:(?:you )?(?:can't|cannot|can not)|unable to|not able to) (?:\w+ )?"
     r"(?:pee|urinate|pass|poop|keep|swallow|breathe|move|feel|sleep|stop)\b",
     re.IGNORECASE,
