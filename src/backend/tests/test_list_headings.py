@@ -26,6 +26,7 @@ BANS = [
     "Things to stay away from",
     "Restricted Activities (First 6 Weeks)",
     "AVOID X 6 WKS:",
+    "HIP PRECAUTIONS: NEVER",
 ]
 UNCLEAR = [
     "Too soon for:",
@@ -39,6 +40,10 @@ UNCLEAR = [
     "Too soon for",
     "Leave these to someone else for now",
     "What Will Hurt Your Repair",
+    "Not yet!",
+    "Ask a family member to do these for you:",
+    "How to undo your surgeon's hard work",
+    "If you do any of these, your incision could open:",
 ]
 HARMLESS = [
     "You may:",
@@ -52,6 +57,9 @@ HARMLESS = [
     "Things you don't need to worry about",
     "No restrictions on",
     "Allowed from day 3 on:",
+    "In your sling you can still:",
+    "If you can't sleep:",
+    "Once the numbness wears off",
 ]
 in_every_list_style = pytest.mark.parametrize("mark", ["", "• ", "- "], ids=["bare", "•", "-"])
 
@@ -92,6 +100,27 @@ def test_items_below_a_harmless_heading_are_no_problem(heading: str, mark: str):
 def test_what_nobody_forbids_is_clear_below_any_heading(mark: str):
     lines = lines_of(f"Pearls from our nurses:\n{mark}Drink plenty of water\n{mark}Rest often")
     assert not any(map(is_a_problem, lines))
+
+
+def test_a_known_ban_above_rows_in_one_line_is_a_problem():
+    assert is_a_problem("Activity restrictions\nDriving\nLifting")
+
+
+@pytest.mark.parametrize("item", ["Prednisolone, 1 drop 4 times a day", "Billing, 555-0142"])
+def test_a_dose_or_a_phone_number_is_clear_below_any_heading(item: str):
+    assert not any(map(is_a_problem, lines_of(f"Pearls from our nurses:\n• {item}")))
+
+
+def test_a_task_is_no_heading_of_the_rows_below_it():
+    lines = lines_of("Massage the scar twice a day\nUse silicone sheets at night")
+    assert not any(map(is_a_problem, lines))
+
+
+def test_not_yet_as_an_answer_stays_with_its_question():
+    assert lines_of("Can I drive?\nNot yet!\nRest often.") == [
+        "Can I drive? Not yet!",
+        "Rest often.",
+    ]
 
 
 @pytest.mark.parametrize("item", ["No driving", "Never drive", "Call us first"])
