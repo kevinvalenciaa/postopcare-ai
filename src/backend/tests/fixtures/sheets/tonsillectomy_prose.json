@@ -1,0 +1,73 @@
+{
+  "surgery": "Tonsil removal",
+  "lines": [
+    {
+      "text": "Your child's throat will be sore for about 10 days. The pain is often worst around day 5.",
+      "topic": "pain",
+      "action_level": "none"
+    },
+    {
+      "text": "Give acetaminophen every 6 hours for the first 3 days, even if your child seems well.",
+      "topic": "medicines",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not give aspirin.",
+      "topic": "medicines",
+      "action_level": "none"
+    },
+    {
+      "text": "Drinking is the most important thing your child can do. Offer sips of water, juice or ice pops every hour while your child is awake.",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "Soft foods such as pasta and yogurt are fine.",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "Avoid chips, toast and anything with sharp edges for 2 weeks.",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "Keep your child home from school for 1 week.",
+      "topic": "work",
+      "action_level": "none"
+    },
+    {
+      "text": "No gym class, swimming or contact sports for 2 weeks. After that, your child can go back to normal play.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "White patches in the throat are normal.",
+      "topic": "wound_care",
+      "action_level": "normal"
+    },
+    {
+      "text": "Bad breath is normal too.",
+      "topic": "other",
+      "action_level": "normal"
+    },
+    {
+      "text": "A little blood in the saliva on the first day is expected.",
+      "topic": "bleeding",
+      "action_level": "normal"
+    },
+    {
+      "text": "If you see bright red blood after that, go to the emergency room right away. Do not wait to see if it stops.",
+      "topic": "bleeding",
+      "action_level": "call_911"
+    },
+    {
+      "text": "Call our office at 402-555-0125 if your child has a fever over 102, won't drink, or has not urinated in 8 hours.",
+      "topic": "other",
+      "action_level": "call_clinic"
+    }
+  ],
+  "left_out": [
+    "Caring for Your Child After Tonsil Surgery"
+  ]
+}

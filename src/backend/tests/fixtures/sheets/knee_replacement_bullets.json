@@ -1,0 +1,98 @@
+{
+  "surgery": "Knee replacement",
+  "lines": [
+    {
+      "text": "Walk with your walker or cane every 1 to 2 hours while you are awake.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Do your exercises 3 times a day.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: lift more than 10 lb",
+      "topic": "lifting",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: kneel on your new knee",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: drive until your surgeon says it is safe",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: drive while you take opioid pain pills",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "Keep the bandage clean and dry for 7 days.",
+      "topic": "wound_care",
+      "action_level": "none"
+    },
+    {
+      "text": "You may shower after 48 hours. Cover the bandage first.",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "No baths, pools or hot tubs until your surgeon says the cut has healed.",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "Ice your knee for 20 minutes at a time, several times a day.",
+      "topic": "pain",
+      "action_level": "none"
+    },
+    {
+      "text": "Swelling and bruising down the leg are normal for a few weeks.",
+      "topic": "pain",
+      "action_level": "normal"
+    },
+    {
+      "text": "CALL THE OFFICE IF YOU HAVE: a fever over 101°F",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "CALL THE OFFICE IF YOU HAVE: redness that spreads, or pus from the cut",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "CALL THE OFFICE IF YOU HAVE: pain in your calf, or a leg that swells and stays swollen",
+      "topic": "clot_signs",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "CALL 911 IF: you have chest pain",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "CALL 911 IF: you have trouble breathing",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "Questions? Call 402-555-0136, 8 a.m. to 5 p.m.",
+      "topic": "other",
+      "action_level": "none"
+    }
+  ],
+  "left_out": [
+    "LAKESHORE ORTHOPEDICS",
+    "Going Home After Your Knee Replacement",
+    "ACTIVITY",
+    "WOUND CARE",
+    "PAIN",
+    "Page 1 of 1"
+  ]
+}

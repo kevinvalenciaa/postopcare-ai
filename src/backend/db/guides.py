@@ -9,21 +9,18 @@ sqlalchemy.exc.IntegrityError; the rules are in db/migrations/versions/0002_guid
 
 from __future__ import annotations
 
-import string
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Optional
 
-from nanoid import generate as generate_nanoid
 from sqlalchemy import func, inspect, select
 from sqlalchemy.orm import Session
 
 from db.models import Approver, Guide, GuideVersion, VersionState, utc_now
+from db.random_ids import random_id
 
 DEMO_REVIEWER = "Demo reviewer"
 OPEN_STATES = (VersionState.demo, VersionState.approved)
-SLUG_ALPHABET = string.digits + string.ascii_letters
-SLUG_SIZE = 12
 
 
 @dataclass(frozen=True)
@@ -92,6 +89,17 @@ def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
     )
 
 
+def latest_draft(session: Session, public_id: str) -> Optional[GuideVersion]:
+    """The draft behind a guide's address. None if there is no such guide, or no draft of it."""
+    return session.scalar(
+        select(GuideVersion)
+        .join(Guide)
+        .where(Guide.public_id == public_id, GuideVersion.state == VersionState.draft)
+        .order_by(GuideVersion.number.desc())
+        .limit(1)
+    )
+
+
 def withdraw_guide(session: Session, guide: Guide, withdrawn_by: str) -> None:
     """Close every patient link the guide has, older versions included. Drafts stay."""
     open_versions = session.scalars(
@@ -137,7 +145,7 @@ def _publish(
     # Unsaved statements and sources have to go in while the version is still a draft.
     session.flush()
     version.state = state
-    version.patient_slug = generate_nanoid(SLUG_ALPHABET, SLUG_SIZE)
+    version.patient_slug = random_id()
     version.approver_id = approver_id
     version.signed_by_name = signed_by_name
     version.signed_by_role = signed_by_role

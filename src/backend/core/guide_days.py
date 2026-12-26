@@ -1,0 +1,143 @@
+"""The days a line applies to, read from its own words. The day of surgery is day 0.
+
+A line gets days only when it is surely one rule with one time. Any doubt gives none, and the line
+then shows every day: too long is a nuisance, and too short can hurt someone.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import NamedTuple, Optional
+
+from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
+from core.checks.subjects import Subject, mentions
+from core.one_rule import (
+    is_a_ban,
+    is_one_rule,
+    is_plain_list,
+    mentions_a_medicine,
+    without_labels,
+)
+from core.quantities import HOURS_IN_DAY, Bound, Quantity, quantities, vague_lengths
+from core.warning_headings import is_listed_as_a_warning
+from core.wording import sentences, straight_quotes
+
+
+class Days(NamedTuple):
+    first: Optional[int]
+    last: Optional[int]  # None: no end
+
+
+EVERY_DAY = Days(None, None)
+
+_HOURS = re.compile(r"\b(?:hours?|hrs?)\b", re.IGNORECASE)
+_DAYS_OR_WEEKS = re.compile(r"\b(?:days?|weeks?|wks?)\b", re.IGNORECASE)
+
+# What comes before the time.
+_AFTER = re.compile(r"\bafter (?:the first )?$", re.IGNORECASE)
+_FOR = re.compile(
+    r"\b(?:for|x) (?:up to )?$|(?:^|(?<=: )|\b(?:for|in|during) )(?:the |your )?first $",
+    re.IGNORECASE,
+)
+_UNTIL = re.compile(r"\buntil $", re.IGNORECASE)
+
+# What can come after it. "2 days after the drain comes out" doesn't count from the surgery.
+_AFTER_SURGERY = re.compile(
+    r" (?:after|following|from|of) (?:your |the )?(?:surgery|operation|procedure)\b", re.IGNORECASE
+)
+_PURPOSE = re.compile(r"to (?:help|prevent|avoid|allow|let|protect|reduce)\b", re.IGNORECASE)
+_LEADS_TO_THE_RULE = re.compile(r"\s*[:,]\s*|\s+")
+
+
+class _Rule(NamedTuple):
+    words: str  # without the time
+    is_under_its_time: bool = False  # "First 24 hours: rest and drink fluids"
+
+
+def days_in(text: str) -> Days:
+    """The one range of days that every sentence of a line gives, or else every day."""
+    if _has_to_be_known_early(text):
+        return EVERY_DAY
+    ranges = {_days_in_sentence(sentence) for sentence in sentences(text)}
+    return ranges.pop() if len(ranges) == 1 else EVERY_DAY
+
+
+def is_timed_in_hours(text: str) -> bool:
+    """ "After 24 hours" is more exact than any day we could put beside it."""
+    times = (amount for amount in quantities(text) if amount.is_time_limit)
+    return any(_HOURS.search(time.words) for time in times)
+
+
+def _has_to_be_known_early(text: str) -> bool:
+    """A warning or a visit that first shows on its own day comes too late."""
+    return (
+        sends_to_emergency_care(text)
+        or says_to_call_the_clinic(text)
+        or is_listed_as_a_warning(text)
+        or mentions(Subject.visit, text)
+    )
+
+
+def _days_in_sentence(sentence: str) -> Days:
+    sentence = straight_quotes(sentence)
+    times = [amount for amount in quantities(sentence) if amount.is_time_limit]
+    if len(times) != 1 or not _is_exact(times[0]):
+        return EVERY_DAY
+    if vague_lengths(sentence) or mentions_a_medicine(sentence):
+        return EVERY_DAY
+    return _days_of(times[0], sentence)
+
+
+def _is_exact(time: Quantity) -> bool:
+    """Months differ in length, and "at least 2 weeks" gives no last day."""
+    is_counted_in_days = _HOURS.search(time.words) or _DAYS_OR_WEEKS.search(time.words)
+    return bool(is_counted_in_days) and time.bound is not Bound.at_least
+
+
+def _days_of(time: Quantity, sentence: str) -> Days:
+    before, after = sentence[: time.start], sentence[time.end :]
+    if time.words.lower().startswith("first "):
+        before += "first "
+    if starts := _AFTER.search(before):
+        rule = _rule_around(before[: starts.start()], after)
+        is_clear = rule is not None and _is_clear(rule) and not is_a_ban(rule.words)
+        return Days(first=_first_day_after(time), last=None) if is_clear else EVERY_DAY
+    ends = _FOR.search(before) or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
+    rule = _rule_around(before[: ends.start()], after) if ends else None
+    is_clear = rule is not None and _is_clear(rule)
+    return Days(first=0, last=_last_day_of(time)) if is_clear else EVERY_DAY
+
+
+def _rule_around(before: str, after: str) -> Optional[_Rule]:
+    """The rule that a time belongs to. None if the time has more beside it than one rule."""
+    counted_from = _AFTER_SURGERY.match(after)
+    rest = after[counted_from.end() :] if counted_from else after
+    if _adds_nothing(rest):
+        return _Rule(before)
+    leads = _LEADS_TO_THE_RULE.match(rest)
+    if leads and not without_labels(before):
+        return _Rule(rest[leads.end() :].rstrip(" .!"), is_under_its_time=":" in leads[0])
+    return None
+
+
+def _adds_nothing(rest: str) -> bool:
+    rest = rest.strip(" .!)\"'")
+    return not rest or (_PURPOSE.match(rest) is not None and is_one_rule(rest))
+
+
+def _is_clear(rule: _Rule) -> bool:
+    return is_one_rule(rule.words) or (rule.is_under_its_time and is_plain_list(rule.words))
+
+
+def _first_day_after(time: Quantity) -> int:
+    """The first day that is past the time for everyone, even after surgery late on day 0."""
+    if _HOURS.search(time.words):
+        return math.ceil(time.high / HOURS_IN_DAY) + 1
+    return math.ceil(time.low / HOURS_IN_DAY)
+
+
+def _last_day_of(time: Quantity) -> int:
+    """24 hours run into the next day. 2 days are the day of surgery and the day after."""
+    days = math.ceil(time.high / HOURS_IN_DAY)
+    return days if _HOURS.search(time.words) else days - 1
