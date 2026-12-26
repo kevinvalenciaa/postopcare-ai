@@ -24,7 +24,7 @@ from core.introductions import (
 )
 from core.list_headings import side_of_items_below
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
-from core.sides import Side
+from core.sides import Side, side_of_heading
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
 
@@ -308,11 +308,21 @@ def is_section_name(text: str) -> bool:
 
 
 def is_heading(text: str) -> bool:
-    if ends_sentence(text) or is_unfinished(text) or len(text.split()) > _MAX_HEADING_WORDS:
+    if (
+        _has_a_sign_behind_it(text)
+        or ends_sentence(text)
+        or is_unfinished(text)
+        or len(text.split()) > _MAX_HEADING_WORDS
+    ):
         return False
     if _is_made_of(text, _SECTION_WORDS | _CAN_BE_BANNED) or is_title(text):
         return True
     return is_set_like_a_heading(text) and not _gives_advice(text)
+
+
+def _has_a_sign_behind_it(text: str) -> bool:
+    """ "Driving ✗" says no to driving, and "DON'T ✗" is a heading."""
+    return text[-1:] in tuple(TICKS + CROSSES) and side_of_heading(text) is None
 
 
 def may_be_page_header(repeated: str) -> bool:

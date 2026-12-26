@@ -125,6 +125,10 @@ def test_signs_that_could_belong_to_either_row_are_a_problem(sheet: str):
     assert is_a_problem(sheet)
 
 
+def test_a_subject_with_a_sign_behind_it_is_a_line_and_no_heading():
+    assert lines_of("Driving ✗\nWalking ✓") == ["Driving ✗", "Walking ✓"]
+
+
 def test_rows_after_an_empty_line_stay_with_unclear_signs():
     sheet = "Walk every day\n✗\nDrive\n\nSwim"
     assert lines_of(sheet) == ["Walk every day\n✗\nDrive\nSwim"]
