@@ -79,7 +79,8 @@ OPENS_WHAT_IS_FINE = (
     rf"(?:.*\b(?<!as\s)(?<!if\s)(?<!when\s)(?<!before\s)(?<!until\s)(?<!unless\s)"
     r"you\s+(?:may|can|should|must)(?:\s+(?:now|still|already|also|safely|be\s+able\s+to|do))*"
     rf"|(?:.*\b(?:it\s+is|it's|you\s+are|you're|will\s+be)\s+)?(?<!not\s){FINE}\s+to(?:\s+do)?"
-    rf"|(?:please\s+)?do\s+(?:this|these|the\s+following)|feel\s+free\s+to"
+    rf"|(?:please\s+)?(?:do|try)\s+(?:this|these|the\s+following)(?:\s+{LISTED})?"
+    r"|feel\s+free\s+to"
     r"|we\s+(?:recommend|encourage|suggest)(?:\s+(?:that\s+)?you)?)"
 )
 # "Call us", "See your surgeon", "Go to the ER", unlike "Contact sports" and "Go to the gym".

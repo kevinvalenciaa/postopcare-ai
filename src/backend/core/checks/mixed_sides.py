@@ -8,7 +8,12 @@ from __future__ import annotations
 import re
 from typing import Iterator, Optional
 
-from core.answers import has_a_yes_and_a_no_in_front, has_two_answers, rules_something_out
+from core.answers import (
+    has_a_yes_and_a_no_in_front,
+    has_two_answers,
+    points_back,
+    rules_something_out,
+)
 from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
@@ -23,6 +28,7 @@ from core.sides import (
     is_below_both_headings,
     side_of_heading,
 )
+from core.unclear_times import leaves_the_time_open
 from db.models import ActionLevel
 
 _NEEDS_ITS_COLUMNS = (
@@ -56,6 +62,10 @@ _LONE_SIGN = (
 _UNCLEAR_NO = (
     "It isn’t clear what the “No” in this line rules out. Write out what is OK and what isn’t "
     "in lines of their own."
+)
+_UNCLEAR_TIME = (
+    "This line gives an activity and a time, but not whether it is OK until then or from then on. "
+    "Write that out."
 )
 _UNCLEAR_CROSS = (
     "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
@@ -91,6 +101,14 @@ def _is_a_sign(row: str) -> bool:
     return is_a_lone_sign(row) or side_of_heading(row) is not None
 
 
+def _has_an_unclear_no(line: Line) -> bool:
+    """ "Pets in bed: No", unlike the reason in "Do not drink alcohol. It’s not safe."."""
+    return any(
+        rules_something_out(sentence) and not (is_avoid_line(before) and points_back(sentence))
+        for before, sentence in zip(["", *line.sentences], line.sentences)
+    )
+
+
 def _what_is_mixed(line: Line) -> Optional[str]:
     if has_columns(line.text):
         return _NEEDS_ITS_COLUMNS
@@ -112,7 +130,9 @@ def _what_is_mixed(line: Line) -> Optional[str]:
         return _NO_CLEAR_END
     if heading := unclear_heading_of(line.text):
         return _UNCLEAR_HEADING.format(heading)
-    if any(map(rules_something_out, line.sentences)) or has_a_yes_and_a_no_in_front(line.text):
+    if _has_an_unclear_no(line) or has_a_yes_and_a_no_in_front(line.text):
         return _UNCLEAR_NO
+    if any(map(leaves_the_time_open, line.sentences)):
+        return _UNCLEAR_TIME
     has_unclear_cross = any(map(crosses_out_something, line.sentences))
     return _UNCLEAR_CROSS if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED else None
