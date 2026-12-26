@@ -382,6 +382,15 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "Ibuprofen: 600 mg (Morning), 600 mg (Night)",
         ),
         ("\tMorning\tNight\nIbuprofen\t600 mg\t", "Ibuprofen: 600 mg (Morning)"),
+        ("Medicine\tMorning\tNight\nSenna\t1\t2", "Senna: 1 (Morning), 2 (Night)"),
+        (
+            "Supply\tAmount\tWhere to get it\nGauze\t1 box\tPharmacy",
+            "Gauze: 1 box, Pharmacy (Where to get it)",
+        ),
+        (
+            "Visit\tWhen\tWhere\nWound check\t2 weeks\tSuite 200",
+            "Wound check: 2 weeks, Suite 200 (Where)",
+        ),
         ("Day\tWhat to eat\n1\tClear liquids\n2\tSoft foods", "Day 1: Clear liquids"),
         (
             "Week\tKnee bend\tWalking\n2\t90 degrees\tInside with a walker",
@@ -424,6 +433,10 @@ def test_answers_below_times_are_no_lists_of_what_to_do():
         "Activity\tHow many minutes\nDriving\t0",
         "Exercise\tHow many\nTrampoline\t0",
         "Food\tWhen\nGrapefruit\tToo soon",
+        "When\tActivity\n6 weeks\tLift a child",
+        "When\tActivity\nUntil week 6\tLift a child",
+        "Medicine\tNotes\nAspirin\tRaises the risk of bleeding",
+        "Medicine\tWhen to restart\nWarfarin\t2 weeks",
         "Skip these\tWhen\nAspirin\t81 mg every day",
         "Medicine\tTake it?\nAspirin\t81 mg every day",
         "Week\tWhat to do\nWeek 1\tDriving",
