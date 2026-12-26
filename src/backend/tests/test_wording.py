@@ -59,6 +59,12 @@ def test_part_of_a_word_is_not_a_mention():
         ("Rest.\n- Do not smoke\n- Do not drink", ["smoke", "drink"]),
         ("You should not drive.", ["drive."]),
         ("If you have a drain, please don't bathe.", ["bathe."]),
+        ("You can't drive for 1 week.", ["drive for 1 week."]),
+        ("Cannot drive for 1 week.", ["drive for 1 week."]),
+        ("For 24 hours do not drive or sign papers.", ["drive or sign papers."]),
+        ("Nothing over 10 lb.", ["over 10 lb."]),
+        ("✗ Drive", ["Drive"]),
+        ("✓ Walk ✗ Drive", ["Drive"]),
     ],
 )
 def test_dont_is_found_however_it_is_worded(text: str, banned: list[str]):
@@ -77,6 +83,9 @@ def test_dont_is_found_however_it_is_worded(text: str, banned: list[str]):
         "No stitches are used.",
         "Wash your hands to avoid infection.",
         "Walk every day.",
+        "Call us if you can't drink.",
+        "Nothing is wrong if you feel tired.",
+        "⛔ Call us before you take ibuprofen",
     ],
 )
 def test_reassurance_symptom_or_reason_is_not_a_dont(text: str):
@@ -104,6 +113,10 @@ def test_reassurance_symptom_or_reason_is_not_a_dont(text: str):
         ("Activity restrictions: no driving", ["driving"]),
         ("Activity restrictions: driving for 1 week", ["driving for 1 week"]),
         ("Activity: Do not: drive", ["drive"]),
+        ("DAYS 2 TO 10: AVOID: gripping hard", ["gripping hard"]),
+        ("LIFTING: Nothing over 10 lb", ["over 10 lb"]),
+        ("Driving: not for 2 weeks", ["Driving for 2 weeks"]),
+        ("SMOKING: Don't.", ["SMOKING."]),
     ],
 )
 def test_introduction_is_read_with_its_item(text: str, banned: list[str]):
@@ -135,6 +148,14 @@ def test_other_colon_keeps_its_halves_apart(text: str, banned: list[str]):
 )
 def test_sign_or_permission_after_an_introduction_is_not_a_dont(text: str):
     assert not donts(text)
+
+
+def test_extension_does_not_end_a_sentence():
+    assert sentences("Call 555-0142 ext. 3.") == ["Call 555-0142 ext. 3."]
+
+
+def test_ticks_and_crosses_open_a_sentence():
+    assert sentences("✓ Walk ✗ Drive") == ["✓ Walk", "✗ Drive"]
 
 
 def test_doctors_title_does_not_end_a_sentence():

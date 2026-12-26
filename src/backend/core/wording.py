@@ -9,7 +9,12 @@ import re
 from functools import lru_cache
 from typing import Iterable
 
-from core.introductions import LEAD_IN, read_through_introduction, without_listed_signs
+from core.introductions import (
+    LEAD_IN,
+    STEP,
+    read_through_introduction,
+    without_listed_signs,
+)
 
 
 def same_words(one: str, other: str) -> bool:
@@ -32,8 +37,12 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
-# "Dr." ends no sentence.
-_SENTENCE_BREAK = re.compile(r"(?<=[.!])(?<!\b[Dd][Rr]\.)[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+")
+# "Dr." and "ext." end no sentence.
+# A tick or a cross opens an item, as in "✓ Walk ✗ Drive".
+_SENTENCE_BREAK = re.compile(
+    r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+"
+    r"|(?<![\d:])\s+(?=[✓✔✅☑✗✘✕✖❌🚫⛔])"
+)
 _LIST_MARK = re.compile(r"^(?:[-*•]|\d{1,2}[.)])\s+")
 
 
@@ -45,7 +54,11 @@ def sentences(text: str) -> list[str]:
 
 
 # Where one instruction ends and another can start: "Avoid baths, but showers are fine."
-_INSTRUCTION_BREAK = re.compile(r"[;:?]|\s[-–—]\s|,?\s+(?:but|instead)\b", re.IGNORECASE)
+_INSTRUCTION_BREAK = re.compile(
+    r"[;:?]|\s[-–—]\s|,?\s+(?:but|instead)\b"
+    r"|,\s+(?:(?:and|then|so)\s+)?(?=you\s+(?:can|may|should|must)\b(?!'t|\s+not))",
+    re.IGNORECASE,
+)
 
 # "Don't worry" and "you don't need to" do not ask the patient to avoid anything.
 _REASSURANCE = (
@@ -64,8 +77,28 @@ _NO_WITHOUT_A_BAN = (
     rf"|{_STATES_A_FACT}"
 )
 
+_ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
+# "You can't drive" forbids it. "You can't feel your arm" and "you can't lift your arm" describe.
+_CAN_BE_FORBIDDEN = (
+    r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel|climb"
+    r"|travel|operate|sign|return\s+to|play|lift(?!\s+(?:your|the)\b)|run(?!\s+(?:as|out)\b)"
+    r"|drink(?!\s+(?:enough|much)\b)|eat(?!\s+(?:much|enough|as|well)\b)"
+    r"|have\s+(?:sex|alcohol|intercourse)|take\s+(?:an?\s+)?(?:\w+\s+)?(?:baths?|showers?)"
+    r"|go\s+(?:back\s+to|swimming|in(?:to)?|to\s+(?:work|school|the\s+gym))"
+    r"|get\s+(?:[\w']+\s+){1,3}wet|work(?=\s+(?:for|until)\b|\W*$))\b)"
+)
+_FORBIDDEN = rf"(?:you\s+)?(?:{_ABILITY}|may\s+not)\s+(?={_CAN_BE_FORBIDDEN})"
+# "Nothing over 10 lb". "Nothing is wrong" states a fact.
+_NOTHING = (
+    r"nothing\s+(?=(?:over|above|heavier|bigger|larger|heavy|strenuous|by\s+mouth"
+    r"|to\s+(?:eat|drink)|(?:more|greater)\s+than\s+\d+"
+    r"|(?:inside|into|in)\s+(?:the|your)\s+(?:vagina|mouth|ears?|nose|rectum))\b)"
+)
 # What tells the patient not to do something, wherever a command can start.
-_COMMAND = rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
+_COMMAND = (
+    rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
+    rf"|{_FORBIDDEN}|{_NOTHING}"
+)
 # "You should not feel pain" describes.
 _HOW_IT_FEELS = (
     r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
@@ -75,12 +108,11 @@ _ADVICE = (
     r"(?:\byou\s+(?:should|must)\s+|(?<!\bto\s)\b)avoid(?:ing)?\s+"
     r"|\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
     r"|\b(?:try|best|important|sure)\s+not\s+to\s+"
-    rf"|(?:\byou\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
+    rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that
 # says "Avoid", "Skip a dose" or "Stay off your feet" could be read as the opposite.
 _COMMAND_TO_SKIP = r"skip\s+|none\s+(?=until|for|before)"
-_ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
 _LESS_CLEAR = (
     rf"\byou\s+{_ABILITY}\s+"
     r"|\byou\s+may\s+not\s+(?!be|feel|have|need|notice|want)"
@@ -89,11 +121,28 @@ _LESS_CLEAR = (
     r"|^(?=.*\b(?:not\s+(?:recommended|allowed|permitted|safe)|off\s+limits)\b)"
 )
 # What can come before a command, as in "For 2 days, don't drive" and "Rest and don't drive".
-_COMMAND_START = r"(?:^|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
+_COMMAND_START = (
+    rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
+)
 _DONT = re.compile(
     rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
 )
-_OPENS_WITH_A_DONT = re.compile(rf"{LEAD_IN}(?:{_COMMAND}|{_ADVICE})", re.IGNORECASE)
+# "Driving is not allowed for 2 days"
+_IS_NOT_ALLOWED = (
+    r"(?:(?!(?:and|or|but|is|are|if|when|whether|that|until)\b)[\w'/]+\s+){1,4}(?:is|are)\s+"
+    r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
+)
+_OPENS_WITH_A_DONT = re.compile(
+    rf"{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
+)
+# "Do not soak the cut, pat it dry" and "No baths (showers are OK)". In "Do not drive, take a
+# bath or swim", the last "or" shows that every step is part of the "do not".
+_GOES_ON_TO_A_STEP = re.compile(
+    rf"(?:,|\band|\bthen)\s+(?:(?:and|then|just|please)\s+)*{STEP}(?!.*\bor\b)"
+    r"|[,(]\s*(?:(?!(?:or|unless|until|if)\b)\w+\s+){1,3}(?:is|are)\s+"
+    r"(?:ok|okay|fine|allowed|permitted|good)\b",
+    re.IGNORECASE,
+)
 # "Call us if you can't stop vomiting" describes a symptom.
 _SYMPTOM_LEAD_IN = re.compile(r".*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
 
@@ -107,9 +156,10 @@ def donts(text: str) -> tuple[str, ...]:
     return tuple(dont for part in instructions(text) if (dont := _dont_in(part)) is not None)
 
 
-def opens_with_a_dont(instruction: str) -> bool:
-    """Whether an instruction is a clear "don't" from its first words on."""
-    return _OPENS_WITH_A_DONT.match(instruction) is not None
+def is_only_a_dont(instruction: str) -> bool:
+    """Whether an instruction is a clear "don't" from its first words to its last."""
+    opens_with_a_dont = _OPENS_WITH_A_DONT.match(instruction) is not None
+    return opens_with_a_dont and not _GOES_ON_TO_A_STEP.search(instruction)
 
 
 def instructions(text: str) -> list[str]:

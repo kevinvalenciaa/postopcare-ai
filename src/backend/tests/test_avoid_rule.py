@@ -22,6 +22,50 @@ AVOID_LINES = [
     "Don't put the cuts under water, such as in a bath or pool, until they heal or we say it's safe.",
 ]
 
+DONTS_WITHOUT_A_COMMAND = [
+    "You can't drive for 1 week.",
+    "You cannot take a bath for 2 weeks.",
+    "Can't swim for 4 weeks.",
+    "You may not drive for 24 hours.",
+    "You won't be able to drive for 2 weeks.",
+    "Nothing over 10 lb for 2 weeks.",
+    "Nothing heavier than a gallon of milk.",
+    "Driving is not allowed for 24 hours.",
+    "✗ Drive",
+    "❌ Smoking",
+    "⛔️ Take a bath",
+    "✗ No swimming",
+    "✗ Drive ✗ Lift over 10 lb",
+]
+
+DONTS_AFTER_A_TIME = [
+    "For 24 hours do not drive, drink alcohol or sign papers.",
+    "For the first 6 weeks do not twist on your new knee.",
+    "Until your 6-week visit you may not golf, run or jump.",
+    "After surgery never smoke.",
+    "While taking narcotics do not drive.",
+    "If you are on oxycodone do not drink alcohol.",
+    "Do not eat, drink or smoke after midnight.",
+]
+
+DONTS_UNDER_A_HEADING = [
+    "LIFTING: Nothing over 10 lb",
+    "LIFTING - Nothing over 10 lb",
+    "LIFTING. Nothing over 10 lb.",
+    "3. DRIVING. Do not drive for 2 weeks.",
+    "Wound care: Do not use peroxide.",
+    "Driving and pain pills: never drive after taking oxycodone.",
+    "Driving: not for 2 weeks",
+    "BATHS, POOLS, HOT TUBS: None until 2 weeks after surgery.",
+    "SEXUAL ACTIVITY: None x 2 weeks.",
+    "SMOKING: Don't.",
+    "Activity restrictions: LIFTING: Nothing over 20 lb",
+    "DAYS 2 TO 10: AVOID: gripping hard",
+    "Days 2-10: No gripping.",
+    "First 24 hours: Do not drive.",
+    "Week 1: DRIVING: Do not drive.",
+]
+
 OTHER_LINES = [
     "Eat small meals at first.",
     "Take your pain medicine as prescribed. Don't drive while taking opioids.",
@@ -80,11 +124,63 @@ OTHERS_AFTER_AN_INTRODUCTION = [
 ]
 
 
-@pytest.mark.parametrize("text", [*AVOID_LINES, *DONTS_AFTER_AN_INTRODUCTION])
+WHAT_THE_PATIENT_CANT_DO_YET = [
+    "You can't feel your arm yet",
+    "You can't lift your arm yet.",
+    "You can't take a deep breath without pain.",
+    "You can't eat much at first.",
+    "You may not feel hungry.",
+    "You may not need pain medicine.",
+    "If you can't drive, ask a friend for a ride.",
+    "If your cuts do not hurt, you can shower.",
+    "If there is no bleeding take the bandage off.",
+    "Nothing is wrong if you feel tired.",
+]
+
+LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
+    "For pain take acetaminophen, do not take ibuprofen.",
+    "After 2 days you may shower, do not soak.",
+    "For 2 days rest and do not drive.",
+    "Do not soak the cut, pat it dry.",
+    "Do not drive and take your pills with food.",
+    "No baths, showers are fine.",
+    "No baths (showers are OK).",
+    "Do not take baths, you may shower.",
+    "LIFTING: Nothing over 10 lb. Walk every day.",
+    "Showers only: no baths.",
+    "Clear liquids only: no solid food.",
+    "Week 1: Rest. No driving.",
+    "SHOWER: OK after 48 hours.",
+    "Diet: no restrictions.",
+    "✗ Drive ✓ Walk",
+    "✗ Baths, but showers are fine",
+    "⛔ Call us before you take ibuprofen",
+    "☒ Walk every day",
+]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *AVOID_LINES,
+        *DONTS_AFTER_AN_INTRODUCTION,
+        *DONTS_WITHOUT_A_COMMAND,
+        *DONTS_AFTER_A_TIME,
+        *DONTS_UNDER_A_HEADING,
+    ],
+)
 def test_line_of_only_donts_is_an_avoid_line(text: str):
     assert is_avoid_line(text)
 
 
-@pytest.mark.parametrize("text", [*OTHER_LINES, *OTHERS_AFTER_AN_INTRODUCTION])
+@pytest.mark.parametrize(
+    "text",
+    [
+        *OTHER_LINES,
+        *OTHERS_AFTER_AN_INTRODUCTION,
+        *WHAT_THE_PATIENT_CANT_DO_YET,
+        *LINES_THAT_ALSO_SAY_WHAT_TO_DO,
+    ],
+)
 def test_any_other_line_is_not_an_avoid_line(text: str):
     assert not is_avoid_line(text)
