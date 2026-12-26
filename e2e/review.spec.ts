@@ -438,6 +438,10 @@ test.describe('A table that lost its columns', () => {
     await expect(openProblem(page).getByRole('button')).toHaveText(['Edit', 'Delete']);
   });
 
+  test('says nothing about published sources', async ({ page }) => {
+    await expect(openProblem(page)).not.toContainText('published source');
+  });
+
   test('is written out as what isn’t OK', async ({ page }) => {
     await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
     await openProblem(page).getByLabel(LINE_TEXT).fill('Do not lift a child.');
