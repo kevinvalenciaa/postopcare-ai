@@ -11,6 +11,7 @@ from typing import Iterator, Optional
 from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
+from core.columns import has_columns
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, crosses_out_something, has_a_null_sign
 from core.sides import has_both_marks, is_below_both_headings
@@ -55,7 +56,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 
 def _what_is_mixed(line: Line) -> Optional[str]:
-    if is_below_both_headings(line.text):
+    if has_columns(line.text) or is_below_both_headings(line.text):
         return _LOST_ITS_COLUMNS
     if has_both_marks(line.text):
         return _BOTH_MARKS

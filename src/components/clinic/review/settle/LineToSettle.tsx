@@ -22,7 +22,7 @@ export function LineToSettle({ line, problemKey }: { line: NumberedLine; problem
         <a href={`#${lineAnchor(line.id)}`} className="text-blue-800 underline">
           Line {line.number}
         </a>
-        : <span className="whitespace-pre-line">{line.text}</span>
+        : <span className="whitespace-pre-wrap">{line.text}</span>
       </p>
       <div className="flex flex-wrap gap-2">
         <Button

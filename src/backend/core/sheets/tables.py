@@ -18,7 +18,9 @@ from core.sheets.wording import (
     is_section_name,
     is_unfinished,
     is_written_like,
+    only_gives_a_time,
     opens_a_list,
+    says_what_to_do,
     sends_for_help,
 )
 from core.sides import Side, both_headings_in, side_of_heading, side_of_mark, without_marks
@@ -34,9 +36,11 @@ class Table(NamedTuple):
     headings: tuple[str, ...]
     cells: tuple[Cell, ...]
     length: int  # in lines of the sheet
+    is_row_by_row: bool = False  # every cell is a whole row that says it all
 
 
 _CAPITAL_INSIDE = re.compile(r"[a-z] (?=[A-Z][a-z])")  # "Use a walker Climb ladders"
+_NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell)$", re.IGNORECASE)  # "until you see / Dr. Lee"
 _BEFORE_A_MARK = re.compile(rf"(?<=\S)\s*(?=[{TICKS}{CROSSES}])")
 
 
@@ -77,15 +81,21 @@ class _Header(NamedTuple):
 
 
 def _tabbed_header(lines: list[str]) -> Optional[_Header]:
-    """ "DO<tab>DON'T", or two others that open a list: "Call us if:<tab>Call 911 if:"."""
+    """ "DO<tab>DON'T", or two others that surely open a list: "Call us if:<tab>Call 911 if:"."""
     cells = tuple(lines[0].split("\t"))
     tabs = len(cells) - 1
-    if tabs and all(side_of_heading(cell) or opens_a_list(cell) for cell in cells):
-        header = _Header(cells, length=1, tabs=tabs)
-        goes_on_like_this = len(lines) > 1 and lines[1].count("\t") == tabs
-        return header if header.has_both_sides or goes_on_like_this else None
-    header = _Header(cells, length=1)  # "Activity<tab>OK<tab>Not OK"
-    return header if set(Side) <= set(header.sides) else None
+    if not (tabs and all(map(_says_what_is_below, cells))):
+        return None
+    header = _Header(cells, length=1, tabs=tabs)
+    goes_on_like_this = len(lines) > 1 and lines[1].count("\t") == tabs
+    return header if header.has_both_sides or goes_on_like_this else None
+
+
+def _says_what_is_below(heading: str) -> bool:
+    opens_a_known_list = opens_a_list(heading) and (
+        only_gives_a_time(heading) or says_what_to_do(heading) or names_warnings(heading)
+    )
+    return side_of_heading(heading) is not None or opens_a_known_list
 
 
 def _header_on_one_line(line: str) -> Optional[_Header]:
@@ -181,7 +191,8 @@ def _with_wrapped_rows_joined(rows: list[str]) -> list[str]:
 
 def _cells_by_tabs(header: _Header, rows: list[str]) -> list[Cell]:
     cells: list[Cell] = []
-    for shows_columns, group in groupby(_with_columns_checked(header, rows), itemgetter(0)):
+    whole_rows = _with_split_cells_joined(header, rows)
+    for shows_columns, group in groupby(_with_columns_checked(header, whole_rows), itemgetter(0)):
         some_rows = [row for _, row in group]
         if shows_columns:
             cells += [
@@ -195,6 +206,36 @@ def _cells_by_tabs(header: _Header, rows: list[str]) -> list[Cell]:
     return cells
 
 
+def _with_split_cells_joined(header: _Header, rows: list[str]) -> list[str]:
+    """ "<tab>see your surgeon" joins the cell above it, "Drive until you"."""
+    joined: list[str] = []
+    for above, row in zip(["", *rows], rows):
+        can_go_on = not _is_empty(above) and _has_all_tabs(header, joined[-1], row)
+        if can_go_on and all(_cells_that_go_on(joined[-1], row)):
+            pairs = zip(joined[-1].split("\t"), row.split("\t"))
+            joined[-1] = "\t".join(f"{cell} {rest.strip()}".strip() for cell, rest in pairs)
+        else:
+            joined.append(row)
+    return joined
+
+
+def _has_all_tabs(header: _Header, *rows: str) -> bool:
+    return header.tabs > 0 and all(row.count("\t") == header.tabs for row in rows)
+
+
+def _cells_that_go_on(above: str, row: str) -> list[Optional[bool]]:
+    """Whether each cell goes on with the one above it. None if that can't be told."""
+    pairs = zip(above.split("\t"), row.split("\t"))
+    return [_goes_on_with(cell.strip(), rest.strip()) for cell, rest in pairs if rest.strip()]
+
+
+def _goes_on_with(cell: str, rest: str) -> Optional[bool]:
+    is_cut_off = bool(cell) and (is_unfinished(cell) or _NEEDS_A_NAME.search(cell) is not None)
+    if is_cut_off or (_starts_small(rest) and cell[:1].isupper()):
+        return True
+    return None if _starts_midway(rest) else False
+
+
 def _with_columns_checked(header: _Header, rows: list[str]) -> Iterator[tuple[bool, str]]:
     """Each row, and whether its tabs show the columns. A row broken in two doesn't."""
     rows = [row for row in rows if row.strip()]
@@ -206,13 +247,14 @@ def _with_columns_checked(header: _Header, rows: list[str]) -> Iterator[tuple[bo
 
 def _is_one_row(header: _Header, above: str, row: str) -> bool:
     """Whether "14 days" may go on with a cell above it, "Take aspirin for"."""
-    has_all_tabs = row.count("\t") == header.tabs
-    if has_all_tabs and above.count("\t") == header.tabs:
-        return False
+    if _has_all_tabs(header, above, row):
+        is_full = all(map(str.strip, row.split("\t")))
+        go_on = _cells_that_go_on(above, row)
+        return True in go_on or (None in go_on and not is_full)
     is_item = not row.strip()[:1].isalnum()
     is_paragraph = sends_for_help(row) or is_a_sentence_of_advice(row)
-    starts_midway = _starts_small(row) or row.strip()[:1].isdigit()
-    return starts_midway or not (has_all_tabs or is_item or is_paragraph)
+    has_all_tabs = row.count("\t") == header.tabs
+    return _starts_midway(row) or not (has_all_tabs or is_item or is_paragraph)
 
 
 def _fits(header: _Header, row: str) -> bool:
@@ -241,6 +283,10 @@ def _is_empty(line: str) -> bool:
 
 def _starts_small(row: str) -> bool:
     return row.strip()[:1].islower()
+
+
+def _starts_midway(row: str) -> bool:
+    return _starts_small(row) or row.strip()[:1].isdigit()
 
 
 def _has_words(item: str) -> bool:

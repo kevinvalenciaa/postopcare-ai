@@ -107,7 +107,7 @@ function LineToRead({ line, problems, onEdit }: LineToReadProps) {
         {line.number}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="whitespace-pre-line wrap-anywhere">{line.text}</p>
+        <p className="whitespace-pre-wrap wrap-anywhere">{line.text}</p>
         <p className="text-sm text-gray-700">{details.filter(Boolean).join(' · ')}</p>
         {problems.map((problem) => (
           <button

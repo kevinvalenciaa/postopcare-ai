@@ -270,3 +270,125 @@ def test_every_word_of_a_table_is_in_a_line_or_was_left_out(layout: str, marks: 
     sorted_sheet = sort(sheet)
     shown = " ".join([*(line.text for line in sorted_sheet.lines), *sorted_sheet.left_out])
     assert set(re.findall(r"[\w']+", sheet)) == set(re.findall(r"[\w']+", shown))
+
+
+# Tables whose headings don't say what is OK and what isn't
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "Activity\tYes\tNo\nTyping at a desk\t✓\nLifting a cup of coffee\t\t✓",
+        "Activity\tWeeks 1 to 2\tWeeks 3 to 6\nDriving\tNo\tYes",
+        "Activity\tOK?\nDriving\tNo\nWalking\tYes",
+        "Movement\tGreen\tRed\nBending\t\tX",
+        "YES\tNO\nWalk\tDrive",
+        "What helps\tWhat hurts\nWalking\tDriving",
+        "Drive\t2 weeks\nLift\t6 weeks",
+        "Activity\tWhen to stop\nIbuprofen\tAfter 3 days",
+        "Activity\tWhen you can start\nShower\tAfter 2 days\nDrive\t2 weeks",
+        "Activity\tWhen you can start\nNo driving\tAfter 2 weeks",
+        "Activity\tOK?\nDriving\tNot until you\nsee your surgeon",
+        "Activity\tOK?\nDriving\nWalking\tYes",
+    ],
+)
+def test_a_table_with_other_headings_stays_whole_with_its_tabs(table: str):
+    assert lines_of(f"{table}\n\nKeep your incision dry.") == [table, "Keep your incision dry."]
+
+
+def test_a_table_with_wide_gaps_for_columns_stays_whole():
+    sheet = "Activity     Yes     No\nDriving              ✓\nWalking      ✓"
+    assert lines_of(sheet) == ["Activity\tYes\tNo\nDriving\t✓\nWalking\t✓"]
+
+
+@pytest.mark.parametrize("header", ["", "Activity\tWhen you can start\n"])
+def test_a_table_goes_row_by_row_if_every_row_says_it_all(header: str):
+    sheet = f"{header}Shower\tAfter 2 days\nDriving\tNot until your visit"
+    assert lines_of(sheet) == ["Shower: After 2 days", "Driving: Not until your visit"]
+
+
+def test_the_headings_of_a_table_that_goes_row_by_row_are_left_out():
+    sheet = "Activity\tWhen you can start\nShower\tAfter 2 days"
+    assert sort(sheet).left_out == ("Activity", "When you can start")
+
+
+def test_a_table_below_do_not_stays_below_it():
+    sheet = "Do not:\nSwim\tWhen you are tired\nDrive\tAfter pain medicine"
+    assert all(line.startswith("Do not: ") for line in lines_of(sheet))
+
+
+@pytest.mark.parametrize(
+    ("sheet", "lines"),
+    [
+        ("Phone:\t555-0100\nFax:\t555-0101", ["Phone: 555-0100", "Fax: 555-0101"]),
+        ("•\tWalk daily\n•\tRest often", ["Walk daily", "Rest often"]),
+        ("1.\tWalk daily\n2.\tRest often", ["Walk daily", "Rest often"]),
+        ("Oakwood Surgical Center\tPage 1\nRest often.", ["Rest often."]),
+    ],
+)
+def test_a_tab_behind_a_mark_or_a_label_makes_no_table(sheet: str, lines: list[str]):
+    assert lines_of(sheet) == lines
+
+
+# Cells that go on in the next row
+
+
+@pytest.mark.parametrize(
+    ("drive", "rest"),
+    [
+        ("Drive until you", "see your surgeon"),
+        ("Drive until", "2 weeks after surgery"),
+        ("Drive until you see", "Dr. Lee"),
+    ],
+)
+def test_a_cell_that_goes_on_in_the_next_row_is_one_cell(drive: str, rest: str):
+    sheet = f"DO\tDON'T\nWalk every hour\t{drive}\n\t{rest}\nShower\tSwim"
+    assert lines_of(sheet)[1] == f"DON'T: {drive} {rest}"
+
+
+def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
+    sheet = "DO\tDON'T\nTake aspirin\tDrive\n\t14 days"
+    assert lines_of(sheet) == ["DO\nDON'T\nTake aspirin Drive\n14 days"]
+
+
+# Tables that only give facts
+
+
+@pytest.mark.parametrize(
+    ("table", "first"),
+    [
+        (
+            "Medicine\tDose\tHow often\nIbuprofen\t600 mg\tEvery 6 hours\nDocusate\t100 mg\tDaily",
+            "Ibuprofen: 600 mg, Every 6 hours",
+        ),
+        (
+            "Exercise\tHow many\tHow often\nAnkle pumps\t10\tEvery hour",
+            "Ankle pumps: 10, Every hour",
+        ),
+        (
+            "Appointment\tDate\tTime\nDr. Lee\t3/14/2026\t9:30 am",
+            "Dr. Lee: 3/14/2026, 9:30 am",
+        ),
+        ("Clinic\t(402) 555-0136\nNights\t(402) 555-0142", "Clinic: (402) 555-0136"),
+        (
+            "Diet\tStart with clear liquids.\nWound care\tKeep it dry.",
+            "Diet: Start with clear liquids.",
+        ),
+    ],
+)
+def test_a_table_of_facts_goes_row_by_row(table: str, first: str):
+    assert lines_of(table)[0] == first
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "Medicine\tMorning\tNight\nIbuprofen\t600 mg\t600 mg",
+        "Medicine\tDose\tStop on\nIbuprofen\t600 mg\t3/14",
+        "Medicine\tDose\tOK?\nIbuprofen\t600 mg\tNo",
+        "Medicine\tDose\tHow often\nIbuprofen\t600 mg\t",
+        "Activity\tDate\nDrive\t3/14",
+    ],
+)
+def test_a_table_of_facts_that_needs_its_columns_stays_whole(table: str):
+    assert lines_of(table) == [table.rstrip()]
