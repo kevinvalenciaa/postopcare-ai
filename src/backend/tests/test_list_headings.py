@@ -67,6 +67,7 @@ UNCLEAR = [
     "In good time:",
     "First 2 weeks",
     "Questions for your surgeon",
+    "Take It Easy: First 2 Weeks",
 ]
 HARMLESS = [
     "You may:",

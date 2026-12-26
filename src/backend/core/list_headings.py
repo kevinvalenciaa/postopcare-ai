@@ -105,7 +105,7 @@ _SURELY_GOOD = re.compile(
     r"|keep\s+.*\b(?:dry|clean|covered|raised|elevated|up|handy|moving|visits?|appointments?)"
     r"|eat\s+(?:soft|healthy|small|high-fiber|fiber|light|bland|slowly|fruits?|vegetables)"
     r"|use\s+(?:your|a|the)\s+(?:walker|cane|crutches|sling|brace|ice\s+pack|pillows?)"
-    r"|take\s+(?:your|all|the|it|them|deep|slow|short|small|breaks)|deep\s+breaths?"
+    r"|take\s+(?:your|all|the|it(?!\s+easy)|them|deep|slow|short|small|breaks)|deep\s+breaths?"
     r"|sleep\s+(?:on\s+your\s+back|with|propped)|have\s+(?:someone|a\s+(?:friend|family))"
     r"|follow|change\s+your|pat|check|bring|(?:soft|healthy|high-fiber|bland)\s+foods?"
     r"|clear\s+liquids|water|fruits?|vegetables)\b",
@@ -139,7 +139,7 @@ def side_of_items_below(heading: str) -> Optional[Side]:
 
 def could_be_an_item(text: str) -> bool:
     """ "Swimming" above "Drive" may be one more item, unlike "Jobs for your helper"."""
-    is_set_apart = text.endswith(":") or text.isupper() or _names_what_is_below(text)
+    is_set_apart = ":" in text or text.isupper() or _names_what_is_below(text)
     return names_an_activity(text) and not (is_set_apart or _NAMES_A_GROUP.match(text))
 
 
