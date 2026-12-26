@@ -14,12 +14,23 @@ from typing import Iterator, Optional
 
 from core.answers import starts_with_an_answer
 from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
-from core.list_headings import may_head_donts, names_an_activity
+from core.list_headings import (
+    may_head_donts,
+    names_an_activity,
+    says_what_follows,
+    side_of_items_below,
+)
 from core.sheets.lone_signs import read_lone_signs
 from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
-from core.sheets.wording import is_heading, is_unfinished, opens_a_list, says_what_to_do
-from core.sides import side_of_heading, side_of_mark, without_marks
+from core.sheets.wording import (
+    ends_sentence,
+    is_heading,
+    is_unfinished,
+    opens_a_list,
+    says_what_to_do,
+)
+from core.sides import Side, side_of_heading, side_of_mark, without_marks
 
 
 @dataclass(frozen=True)
@@ -79,7 +90,30 @@ def read_blocks(text: str) -> list[Block]:
             blocks[-1] = _joined(blocks[-1], row)
         else:
             blocks.append(row)
-    return blocks
+    return _with_openings_marked(blocks)
+
+
+def _with_openings_marked(blocks: list[Block]) -> list[Block]:
+    """ "Avoid the following." opens the list right below it, as "Avoid the following:" does."""
+    marked = list(blocks)
+    for index, (block, first) in enumerate(zip(blocks, blocks[1:])):
+        follows_a_list = index > 0 and blocks[index - 1].is_item and not block.follows_gap
+        can_open = not (block.table or block.is_item or follows_a_list)
+        if can_open and says_what_follows(block.text) and _is_opened_by(block, first):
+            marked[index] = replace(block, text=_opening(block))
+    return marked
+
+
+def _opening(sentence: Block) -> str:
+    return sentence.text.rstrip(" .!") + ":"
+
+
+def _is_opened_by(sentence: Block, first: Block) -> bool:
+    if first.table or first.is_item:
+        return True
+    is_bare = len(first.text.split()) <= _MAX_WORDS_OF_AN_ITEM and not ends_sentence(first.text)
+    is_a_ban = side_of_items_below(_opening(sentence)) is Side.dont
+    return is_bare and (is_a_ban or not first.follows_gap)
 
 
 def _with_bare_items_marked(rows: list[Block]) -> list[Block]:

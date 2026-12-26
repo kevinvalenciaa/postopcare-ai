@@ -49,7 +49,7 @@ def lines_without_help(sheet: str) -> list[str]:
         ("AVOID THE FOLLOWING:\n* Driving", ["AVOID THE FOLLOWING: Driving"]),
         ("Things to avoid\n• Driving", ["Things to avoid: Driving"]),
         ("Activity restrictions\n• Driving", ["Activity restrictions: Driving"]),
-        ("You should not do any of these.\n• Drive", ["You should not do any of these. Drive"]),
+        ("You should not do any of these.\n• Drive", ["You should not do any of these: Drive"]),
         ("Call 911 if\n• you can't breathe", ["Call 911 if: you can't breathe"]),
         ("Call 911 if you have:\n• chest pain", ["Call 911 if you have: chest pain"]),
         ("When to call us\n• Fever over 101", ["When to call us: Fever over 101"]),

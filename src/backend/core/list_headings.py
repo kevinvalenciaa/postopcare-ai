@@ -25,6 +25,7 @@ from core.introductions import (
     read_through_introduction,
     speaks_for_itself,
 )
+from core.often_banned import is_often_banned, sets_a_goal
 from core.quantities import Measure, quantities
 from core.sides import Side, has_a_cross, side_of_heading
 from core.warning_headings import names_warnings
@@ -34,12 +35,26 @@ _ALLOWS = re.compile(rf"{OPENS_WHAT_IS_FINE}\W*", re.IGNORECASE)
 _HAS_A_PURPOSE = re.compile(GIVES_A_PURPOSE, re.IGNORECASE)
 _REASSURES = re.compile(REASSURES, re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"{TIME_WORDS}\W*", re.IGNORECASE)
+# "Driving" can be OK from "Week 6" on. In "First 2 weeks" it can just as well be what to avoid.
+_STARTS_NOW = re.compile(
+    r"\W*(?:(?:for|during|in)\s+)?(?:the\s+)?(?:first|next|until|through|today|tonight|at\s+home|home"
+    r"|days?\s*[01]\b|weeks?\s*1\b|months?\s*1\b|\d+\s*(?:hours|days|weeks|months)\W*$)",
+    re.IGNORECASE,
+)
 _NAMES_A_MOMENT = re.compile(
     r"(?:when|once|after|(?:each|every)\s+time|before\s+you\s+(?:leave|go|come))\b[^,]*",
     re.IGNORECASE,
 )
+# "After your surgeon's okay" and "Rest at home in place of" put off what is below them.
+_PUTS_IT_OFF = re.compile(
+    r"\b(?:ok|okay|clear(?:s|ed|ance)?|agree[sd]?|approv\w+|says?|check-?ups?|visits?|appointments?"
+    r"|heal(?:s|ed|ing)?|before|first|from|until|instead|in\s+place)\b",
+    re.IGNORECASE,
+)
 _NAMES_A_CONDITION = re.compile(r"(?:what\s+to\s+do\s+)?if\b[^,]*", re.IGNORECASE)
-_SENDS_FOR_HELP = re.compile(rf"(?:.*,\s*)?{ASKS_FOR_HELP}", re.IGNORECASE)
+_SENDS_FOR_HELP = re.compile(  # unlike "Call our office before"
+    rf"(?!.*\bbefore\b)(?:.*,\s*)?{ASKS_FOR_HELP}", re.IGNORECASE
+)
 _NAMES_RULES = re.compile(r"\b(?:restrictions?|precautions?|limits?|limitations?|rules?)\b", re.I)
 _POINTS_AT_ITEMS = re.compile(  # "If you do any of these"
     r"\b(?:do(?:ing)?|try)\s+(?:any|one|these|this|the\s+following)\b", re.IGNORECASE
@@ -55,7 +70,10 @@ _NAMES_A_TASK = re.compile(  # "Rinse with salt water"
     r"|pull\s+down)\s+(?:your|the|an?|with|in|on)\s+\w",
     re.IGNORECASE,
 )
-_POINTS_BELOW = re.compile(r"\b(?:these|the\s+following)\b", re.IGNORECASE)
+_POINTS_BELOW = re.compile(
+    r"\b(?:these|the\s+following(?!\s+(?:day|morning|week|month)))\b", re.IGNORECASE
+)
+_POINTS_BACK = re.compile(r"\b(?:if|when|above)\b", re.IGNORECASE)  # "If these get worse, call us."
 # "Take these with you", unlike "Keep these out of your routine", in harmless words
 _TELLS_TO_DO_THEM = re.compile(
     r"(?:(?:please|always|how\s+to|when\s+to)\s+)*(?:(?:do\s+not|don['’]t)\s+(?:skip|miss|forget)|do|try|take|eat|use|bring|follow|practice"
@@ -67,6 +85,13 @@ _TELLS_TO_DO_THEM = re.compile(
 _HOW_OFTEN = re.compile(r"\b(?:times|twice|once)\s+(?:a|an|per)\s", re.IGNORECASE)
 _MAX_WORDS = 12  # without a colon
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+_IS_A_SHOUT = re.compile(r"(?:\S+\s+){0,3}\S+!$")  # "Hands off!"
+_GIVES_LEAVE = re.compile(  # "It's fine to go back to your usual activities."
+    r"\b(?:(?:ok|okay|fine|safe|allowed)\s+to|you\s+(?:may|can)\s+(?:do|start|resume|go\s+back\s+to))\b"
+    r"(?!.*\b(?:only|unless|if)\b)",
+    re.IGNORECASE,
+)
 _SAYS_NO = re.compile(
     r"\b(?:\w+n't|not|no|none|nothing|never|without|avoid\w*|stop\w*|quit\w*|skip\w*|wait\w*"
     r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|ban(?:s|ned)?|refrain\w*|against|away|(?<!wears\s)off|un(?!der|it)\w+)\b",
@@ -119,7 +144,7 @@ def could_be_an_item(text: str) -> bool:
 
 
 def could_be_a_heading(text: str) -> bool:
-    if text.endswith(":") or is_a_shouted_ban(text) or _names_what_is_below(text):
+    if text.endswith(":") or _IS_A_SHOUT.match(text) or _names_what_is_below(text):
         return True
     is_a_task = (_HOW_OFTEN.search(text) or _NAMES_A_TASK.match(text)) is not None
     is_short = len(text.split()) <= _MAX_WORDS and not _ENDS_A_SENTENCE.search(text)
@@ -127,9 +152,21 @@ def could_be_a_heading(text: str) -> bool:
 
 
 def _names_what_is_below(text: str) -> bool:
-    """ "Lifting restrictions" and "Put these off for 6 weeks", which could be items by their verb."""
-    names_it = _NAMES_RULES.search(text) or _POINTS_BELOW.search(text)
-    return names_it is not None and not _ENDS_A_SENTENCE.search(text)
+    """ "Lifting restrictions" and "Put these off for 6 weeks", which look like items."""
+    names_it = points_below(text) or _NAMES_RULES.search(text) is not None
+    return names_it and not _ENDS_A_SENTENCE.search(text)
+
+
+def points_below(text: str) -> bool:
+    """ "Hold these medicines until your doctor restarts them"."""
+    return _POINTS_BELOW.search(text) is not None
+
+
+def says_what_follows(text: str) -> bool:
+    """ "Avoid the following." and "Skip these for now!", which could end with a colon."""
+    last_sentence = _SENTENCE_BREAK.split(text)[-1]
+    points_ahead = points_below(last_sentence) and not _POINTS_BACK.search(last_sentence)
+    return points_ahead and _ENDS_A_SENTENCE.search(last_sentence) is not None
 
 
 def is_a_shouted_ban(text: str) -> bool:
@@ -154,15 +191,15 @@ def _nearest(heading: str) -> str:
 
 
 def _bans_nothing(heading: str) -> bool:
-    points_below = _POINTS_BELOW.search(heading) and not _TELLS_TO_DO_THEM.match(heading)
-    if _SAYS_WHAT_IT_DOES.match(heading) or (points_below and not _is_about_a_moment(heading)):
+    names_them = points_below(heading) and not _TELLS_TO_DO_THEM.match(heading)
+    if _SAYS_WHAT_IT_DOES.match(heading) or (names_them and not _is_about_a_moment(heading)):
         return _SENDS_FOR_HELP.match(heading) is not None or names_warnings(heading)
     return bool(
         has_only_harmless_words(heading)
         or _ONLY_A_TIME.fullmatch(heading)
         or _HAS_A_PURPOSE.match(heading)
         or _REASSURES.match(heading)
-        or (is_surely_good(heading) and not says_no(heading))
+        or (is_surely_good(heading) and not (says_no(heading) or _PUTS_IT_OFF.search(heading)))
         or (_is_about_a_moment(heading) and not _POINTS_AT_ITEMS.search(heading))
         or _SENDS_FOR_HELP.match(heading)
         or names_warnings(heading)
@@ -171,8 +208,22 @@ def _bans_nothing(heading: str) -> bool:
 
 def _is_about_a_moment(heading: str) -> bool:
     """ "If you can't sleep", unlike "When not driving" and "If you smoke, your cut may open"."""
-    names_a_moment = _NAMES_A_MOMENT.fullmatch(heading) is not None and not says_no(heading)
-    return names_a_moment or _NAMES_A_CONDITION.fullmatch(heading) is not None
+    names_a_moment = _NAMES_A_MOMENT.fullmatch(heading) is not None
+    is_now = not (says_no(heading) or _PUTS_IT_OFF.search(heading.partition(" ")[2]))
+    return (names_a_moment and is_now) or _NAMES_A_CONDITION.fullmatch(heading) is not None
+
+
+def needs_a_clear_yes(item: str, heading: str) -> bool:
+    """Whether "Drive" stands below a heading that doesn't allow it, such as "For your safety"."""
+    return is_often_banned(item) and not (_has_its_own_side(item) or _is_clear_about_it(heading))
+
+
+def _is_clear_about_it(heading: str) -> bool:
+    nearest = _nearest(heading)
+    is_a_later_time = _ONLY_A_TIME.fullmatch(nearest) and not _STARTS_NOW.match(nearest)
+    allows = is_a_later_time or _REASSURES.match(nearest) or sets_a_goal(nearest)
+    gives_leave = _GIVES_LEAVE.search(nearest) and not says_no(nearest)
+    return bool(allows or gives_leave) or side_of_items_below(nearest) is not None
 
 
 def may_be_banned(item: str, heading: str) -> bool:
@@ -220,8 +271,10 @@ def is_surely_good(item: str) -> bool:
 def unclear_heading_of(text: str) -> Optional[str]:
     """ "Common mistakes" above "Drive" and "Swim", or in "Common mistakes: drive"."""
     heading, *items = text.split("\n")
-    if items and could_be_a_heading(heading) and is_unclear(heading):
-        has_one = any(_has_no_side(item, heading) for item in items)
+    if items:
+        may_be_unclear = could_be_a_heading(heading) and is_unclear(heading)
+        leaves_it_open = _has_no_side if may_be_unclear else needs_a_clear_yes
+        has_one = any(leaves_it_open(item, heading) for item in items)
         return heading.rstrip(" :") if has_one else None
     *headings, item = heading.split(": ")
     unclear = next(filter(is_unclear, headings), None)

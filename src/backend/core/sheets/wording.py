@@ -136,12 +136,14 @@ _HEADING_THAT_COUNTS = re.compile(
     r"|(?:(?:you )?(?:do|should|may|can) not|(?:you )?(?:don't|can't|cannot|shouldn't)) do|not yet"
     rf"|{ASKS_FOR_HELP}(?!.*\b(?:if|for|when)\b)"
     r"(?!.*\d{3}[-. ]\d{4}).*"
-    r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+",
+    r"|(?:if|once|while|before|until|for (?:patients|people|those)|patients) .+"
+    r"|(?:activities|goals?|exercises?|milestones) (?:for|from|by|after|in) (?:weeks?|months?|days?) \d.*",
     re.IGNORECASE,
 )
 _WORDS_ABOUT_TIME = re.compile(
     r"\b(?:the|your|first|next|last|days?|weeks?|months?|hours?|hrs?|after|before|until|of|at|home"
-    r"|to|and|for|in|during|from|surgery|operation|procedure|same|through|week|post-?op)\b|[\W\d]",
+    r"|to|and|for|in|during|from|surgery|operation|procedure|same|through|week|post-?op|on"
+    r"|onwards?|forward|later)\b|[\W\d]",
     re.IGNORECASE,
 )
 

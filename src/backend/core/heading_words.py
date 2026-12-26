@@ -53,7 +53,9 @@ BANS_ITEMS = (
 )
 # "Do not do any of the following things for 2 weeks"
 AFTER_A_BAN = (
-    r"(?:\s+do(?:ing)?)?(?:\s+any\s+of)?"
+    r"(?:\s+do(?:ing)?"
+    r"|\s+(?:eat|drink|use|take|try|have)(?=\s+(?:any\s+of\s+)?(?:the\s+following|these)))?"
+    r"(?:\s+any\s+of)?"
     rf"(?:\s+(?:the\s+following|these|this)(?:\s+{LISTED})?)?"
     rf"(?:\s+{LISTED}\s+(?:such\s+as|like))?"
     rf"(?:\s+(?:yet|for\s+now|right\s+now|at\s+first|this\s+\w+))?"

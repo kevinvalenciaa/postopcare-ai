@@ -54,6 +54,19 @@ UNCLEAR = [
     "Lifting and straining restrictions after hernia repair",
     "Can raise the pressure in your eye:",
     "Things that may open your cut",
+    "Take a rest from:",
+    "First heal, then:",
+    "Your family's tasks for 4 weeks",
+    "Needs your surgeon's okay",
+    "After your surgeon's okay:",
+    "Call our office before:",
+    "On ice for now",
+    "Protect your new hip from:",
+    "For your safety:",
+    "While taking opioids:",
+    "In good time:",
+    "First 2 weeks",
+    "Questions for your surgeon",
 ]
 HARMLESS = [
     "You may:",
@@ -119,6 +132,60 @@ def test_what_nobody_forbids_is_clear_below_any_heading(mark: str):
 def test_a_table_below_an_unclear_heading_is_a_problem(heading: str, gap: str):
     [whole] = lines_of(f"{heading}{gap}Exercise\tHow often\nSquats\tEvery day")
     assert whole.startswith(heading) and is_a_problem(whole)
+
+
+@pytest.mark.parametrize("heading", ["From week 7 on", "Goals for week 6"])
+def test_a_later_time_stays_with_every_item(heading: str):
+    lines = lines_of(f"{heading}\n• Drive\n• Swim in a pool")
+    assert lines == [f"{heading}: Drive", f"{heading}: Swim in a pool"]
+
+
+@pytest.mark.parametrize("heading", ["Week 6", "Goals", "From day 10 on:"])
+def test_a_goal_or_a_later_time_allows_what_is_below_it(heading: str):
+    assert not any(map(is_a_problem, lines_of(f"{heading}\n• Drive\n• Swim in a pool")))
+
+
+@pytest.mark.parametrize(
+    "ban", ["Avoid the following.", "Skip these for now.", "Do not eat these foods!"]
+)
+def test_a_ban_that_ends_a_sentence_opens_the_list_below_it(ban: str):
+    lines = lines_of(f"{ban}\n• Hard pretzels\n• Hot soup")
+    assert lines == [f"{ban[:-1]}: Hard pretzels", f"{ban[:-1]}: Hot soup"]
+    assert all(map(is_avoid_line, lines))
+
+
+def test_a_ban_that_ends_a_sentence_opens_bare_rows_too():
+    lines = lines_of("Avoid these foods.\n\nHard pretzels\nHot soup")
+    assert all(map(is_avoid_line, lines))
+
+
+def test_a_ban_that_ends_a_sentence_counts_for_the_table_below_it():
+    lines = lines_of("Do not do these for 6 weeks.\nExercise\tHow often\nSquats\tEvery day")
+    assert lines == ["Do not do these for 6 weeks: Squats: Every day"]
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "Some things have to wait.",
+        "Hands off!",
+        "Hold these until your doctor restarts them",
+        "You should not drive or do these things for 2 weeks.",
+    ],
+)
+def test_any_other_sentence_above_a_list_is_a_problem(opening: str):
+    [whole] = lines_of(f"{opening}\n• Driving\n• Swimming")
+    assert is_a_problem(whole)
+
+
+def test_a_sentence_that_allows_what_is_below_it_is_no_problem():
+    lines = lines_of("It is fine to go back to your usual activities.\n• Driving\n• Swimming")
+    assert not any(map(is_a_problem, lines))
+
+
+def test_a_sentence_about_the_list_above_it_opens_nothing():
+    lines = lines_of("• Fever\n• Chills\nThese are not normal.\n• Drink water")
+    assert "These are not normal." in "\n".join(lines)
 
 
 def test_a_known_ban_above_rows_in_one_line_is_a_problem():

@@ -16,10 +16,13 @@ from core.list_headings import (
     is_unclear,
     may_be_banned,
     names_an_activity,
+    needs_a_clear_yes,
+    points_below,
     says_no,
 )
 from core.sheets.blocks import Block
 from core.sheets.wording import (
+    ends_sentence,
     is_a_command,
     is_heading,
     is_label,
@@ -41,16 +44,17 @@ def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
 
 
 def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
-    if block.table or block.may_be_page_header or not below or not is_unclear(block.text):
+    if block.table or block.may_be_page_header or not below:
         return False
     if below[0].table:
-        return could_be_a_heading(block.text) and not (
-            block.is_item or _names_the_sheet(block.text)
-        )
-    ends_open = block.text.endswith(":")
-    if not (ends_open or _is_set_as_a_heading(block, below[0])):
-        return False
+        is_above_it = not (block.is_item or _names_the_sheet(block.text))
+        return is_unclear(block.text) and is_above_it and could_be_a_heading(block.text)
     items = _items(below)
+    ends_open = block.text.endswith(":")
+    is_a_heading = ends_open or _is_set_as_a_heading(block, below[0])
+    if not (is_a_heading and is_unclear(block.text)):
+        is_above_a_list = is_a_heading or _is_a_sentence_above_a_list(block, below[0])
+        return is_above_a_list and any(needs_a_clear_yes(item.text, block.text) for item in items)
     is_banned = may_be_banned if ends_open or _surely_opens(block, items) else _is_an_activity
     return any(is_banned(item.text, block.text) for item in items)
 
@@ -61,10 +65,17 @@ def _is_set_as_a_heading(block: Block, first: Block) -> bool:
     return is_right_above and not is_an_item and could_be_a_heading(block.text)
 
 
+def _is_a_sentence_above_a_list(block: Block, first: Block) -> bool:
+    """ "Some things have to wait." above "• Driving"."""
+    is_right_above = first.is_item and not first.follows_gap
+    return is_right_above and not block.is_item and ends_sentence(block.text)
+
+
 def _surely_opens(block: Block, items: list[Block]) -> bool:
     """Whether the rows below it are its items, unlike those below a title or "Shower daily"."""
     has_items = any(item.is_item for item in items)
-    return has_items and not (is_a_command(block.text) or _names_the_sheet(block.text))
+    is_a_step = is_a_command(block.text) and not points_below(block.text)
+    return points_below(block.text) or has_items and not (is_a_step or _names_the_sheet(block.text))
 
 
 def _names_the_sheet(text: str) -> bool:
