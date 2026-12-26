@@ -17,8 +17,9 @@ _ACTIVITIES = (
 )
 _OTHER_TOPICS = (
     r"(?:diet|medicines?|medications?|meds|pills?|narcotics|opioids?|pain|wounds?|incisions?|cuts?"
-    r"|dressings?|bandages?|stitches|staples|splint|cast|sling|brace|drain|skin|hygiene|care|control|relief|safety"
-    r"|sleep(?:ing)?|positions?|ice|important|note|warning|caution|remember|reminder)"
+    r"|dressings?|bandages?|stitches|staples|splint|cast|sling|brace|drain|skin|hygiene|care"
+    r"|control|relief|safety|sleep(?:ing)?|positions?|ice|important|note|warning|caution"
+    r"|remember|reminder)"
 )
 _QUALIFIERS = r"(?:heavy|hard|strenuous|sexual|physical|home|your|the|to|of|returning|return)"
 _BETWEEN_NAMES = r"(?:\s*[/&,+]\s*|\s+)(?:(?:and|or)\s+)?"
