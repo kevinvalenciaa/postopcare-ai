@@ -181,6 +181,22 @@ def test_a_crossed_out_item_does_not_carry_the_heading_of_what_is_allowed():
     ]
 
 
+@pytest.mark.parametrize("heading", ["OK to do:", "DO"])
+@pytest.mark.parametrize(
+    "below",
+    [
+        "Walk    ✗ Drive",
+        "✗ Drive\n   • a car",
+        "• Walk\n✗\nDrive",
+        "• Walk\n✗ But do not drive",
+        "• Walk\n✗ Drive\nIf you have any of these, call us.",
+    ],
+)
+def test_no_line_puts_a_cross_after_the_heading_of_what_is_allowed(heading: str, below: str):
+    crossed = [line for line in lines_of(f"{heading}\n{below}") if "✗" in line]
+    assert crossed and not any(line.startswith(heading) for line in crossed)
+
+
 def test_a_ticked_item_is_not_banned_with_the_crossed_out_ones():
     assert lines_of("Do not:\n✗ Drive\n✓ Walk") == ["Do not: ✗ Drive", "Walk"]
 

@@ -14,7 +14,7 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.sheets.blocks import Block, read_blocks
-from core.sheets.tables import Side, Table, side_of_heading, side_of_mark
+from core.sheets.tables import Side, Table, has_a_cross, side_of_heading, side_of_mark
 from core.sheets.wording import (
     allows_a_list,
     ends_sentence,
@@ -225,12 +225,15 @@ class _Reader:
         self._scopes = []
 
     def _start_of_the_last_list(self) -> Optional[int]:
-        start = None
-        for piece in reversed(self.pieces[self._pieces_up_to_a_table :]):
-            if piece.kind is not Kind.text or not (piece.is_item or start is None):
+        rest = reversed(self.pieces[self._pieces_up_to_a_table :])
+        start = next(rest, None)
+        if start is None or start.kind is not Kind.text:
+            return None
+        for piece in rest:
+            if not piece.is_item or piece.introductions != start.introductions:
                 break
-            start = piece.number
-        return start
+            start = piece
+        return start.number
 
     def _add_heading(self, block: Block) -> None:
         self._scopes = [scope for scope in self._scopes if _outlasts_heading(scope, block)]
@@ -265,15 +268,16 @@ class _Reader:
             kind=kind,
             block=self._blocks_read,
             introductions=tuple(self._needed(introductions, text)),
-            heading=self._heading_for(text),
+            heading=self._heading_for(text, introductions),
             is_item=is_item,
-            is_next_step=is_next_step(text),
+            is_next_step=is_next_step(text) and not has_a_cross(text),
         )
         self.pieces.append(piece)
         return piece
 
-    def _heading_for(self, text: str) -> Optional[int]:
-        is_crossed_out = side_of_mark(text) is Side.dont
+    def _heading_for(self, text: str, introductions: tuple[Introduction, ...]) -> Optional[int]:
+        words = [text, *(self.pieces[each.number - 1].text for each in introductions)]
+        is_crossed_out = any(map(has_a_cross, words))
         if not self._heading or (is_crossed_out and _is_for_what_to_do(self._heading)):
             return None
         return self._heading.number
@@ -360,12 +364,12 @@ def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
 
 def _is_marked_otherwise(scope: _Scope, block: Block) -> bool:
     """Whether "✗ Drive" comes below "OK to do", or "✓ Walk" in a list of crossed-out items."""
-    match side_of_mark(block.mark):
-        case Side.dont:
-            return _is_for_what_to_do(scope.piece)
-        case Side.do if scope.opens and is_a_ban(scope.piece.text):  # ticks can also be bullets
-            words_before = [scope.piece.text, *(follower.text for follower in scope.followers)]
-            return any(side_of_mark(words) is Side.dont for words in words_before)
+    if has_a_cross(block.text):
+        return _is_for_what_to_do(scope.piece)
+    if side_of_mark(block.mark) is Side.do and scope.opens and is_a_ban(scope.piece.text):
+        # Ticks alone can also be the bullets of "Do not:".
+        words_before = [scope.piece.text, *(follower.text for follower in scope.followers)]
+        return any(map(has_a_cross, words_before))
     return False
 
 

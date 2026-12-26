@@ -85,6 +85,10 @@ def side_of_mark(text: str) -> Optional[Side]:
     return Side.do if mark in TICKS else Side.dont
 
 
+def has_a_cross(text: str) -> bool:
+    return any(mark in text for mark in CROSSES)
+
+
 def without_marks(heading: str) -> str:
     """ "OK to do" from "✓ OK to do". A heading that is only a mark stays."""
     return heading.strip(f" {TICKS}{CROSSES}") or heading.strip()
