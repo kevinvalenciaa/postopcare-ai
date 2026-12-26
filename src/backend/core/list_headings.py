@@ -27,38 +27,42 @@ _HAS_A_PURPOSE = re.compile(GIVES_A_PURPOSE, re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"{TIME_WORDS}\W*", re.IGNORECASE)
 _NAMES_A_MOMENT = re.compile(r"(?:when|once|if|after|(?:each|every)\s+time)\b", re.IGNORECASE)
 _LISTS_SIGNS = re.compile(rf"(?:if\b|{ASKS_FOR_HELP})", re.IGNORECASE)
+_MAX_WORDS = 12  # without a colon
+_ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
 _HARMLESS_WORDS = frozenset(
     """
-    a about activities activity after again all allergies always am an and anesthesia any appointment appointments are
-    around arrange arrive as ask at back balance bandage bandages bath bathing bathroom baths be bed
-    bedtime before belly better bladder bleeding body bones bowel bowels brace breakfast breathing
-    bring bruising by can care caregiver caring cast change changes changing check chest clean
-    cleaning clothes clothing clots comfort comfortable coming constipation contact contacts control
-    cough coughing crutches daily dates day days diet dinner directions discharge down do doctor does
-    doing dose doses drain dressing dressings drink drinking drinks drive driving during each early
-    eat eating energy equipment evening every everyday exercise exercises expect family feel feeling
-    feet first fluid fluids follow follow-up followup following food foods for friends from full
-    general get getting go goal goals going good great have healing health healthy heart help helper
-    helpers helpful helping helps here hernia hip home hospital hours house household how hygiene i
-    ice if important in incision incisions information instructions into is it items job joint key
-    keep knee know later learn leave leaving leg legs life lifestyle lift lifting list living look
-    looking lunch lungs main make manage management managing may meals medical medication medications
-    medicine medicines meds mental milestones mobility month months mood more morning move movement
-    moving much muscles my nausea need needs next night nights normal note notes nurse nutrition of
-    often ok okay on once one operation order other our out over overnight pack pain partner patient
-    patients phase phone physical pills plan planning please points positions post-op postop posture
-    practice prepare preparing prescriptions prevention procedure program progress questions quick
-    ready reach reasons recommend recommendations recommended recover recovering recovery regular removal repair replacement
-    relax relief remember reminder reminders rest resting resume resuming return returning right
-    routine safe safely safety schedule school self-care set sex shoulder shower showering showers
-    showing side skin sleep sleeping slowly smoking someone soon sores special staples start
-    starting stairs stay step steps stitches stomach stool stockings strength stretches stretching strong
-    summary supplies support surgeon surgery surgical swelling take taking team that the their
-    therapy these they things this three through throat time times tips to today together tomorrow
-    tonight top topics toward transportation travel treatment try two under up upcoming urinating
-    us use useful using vaccines visit visits vitamins walk walker walking warm wash washing
-    we wear wearing week weekly weeks well wellness what when where which while who why will with
-    work working worth wound wounds you your yourself
+    a about activities activity after again all allergies always am an and anesthesia any
+    appointment appointments are around arrange arrive as ask at back balance bandage bandages
+    bath bathing bathroom baths be bed bedtime before belly better bladder bleeding body bones
+    bowel bowels brace breakfast breathing bring bruising by can care caregiver caring cast
+    change changes changing check chest clean cleaning clothes clothing clots comfort
+    comfortable coming constipation contact contacts control cough coughing crutches daily dates
+    day days diet dinner directions discharge do doctor does doing dose doses down drain
+    dressing dressings drink drinking drinks drive driving during each early eat eating energy
+    equipment evening every everyday exercise exercises expect family feel feeling feet first
+    fluid fluids follow follow-up following followup food foods for friends from full general
+    get getting go goal goals going good great have healing health healthy heart help helper
+    helpers helpful helping helps here hernia hip home hospital hours house household how
+    hygiene i ice if important in incision incisions information instructions into is it items
+    job joint keep key knee know later learn leave leaving leg legs life lifestyle lift lifting
+    list living look looking lunch lungs main make manage management managing may meals medical
+    medication medications medicine medicines meds mental milestones mobility month months mood
+    more morning move movement moving much muscles my nausea need needs next night nights normal
+    note notes nurse nutrition of often ok okay on once one operation order other our out over
+    overnight pack pain partner patient patients phase phone physical pills plan planning please
+    points positions post-op postop posture practice prepare preparing prescriptions prevention
+    procedure program progress questions quick reach ready reasons recommend recommendations
+    recommended recover recovering recovery regular relax relief remember reminder reminders
+    removal repair replacement rest resting resume resuming return returning right routine safe
+    safely safety schedule school self-care set sex shoulder shower showering showers showing
+    side skin sleep sleeping slowly smoking someone soon sores special stairs staples start
+    starting stay step steps stitches stockings stomach stool strength stretches stretching
+    strong summary supplies support surgeon surgery surgical swelling take taking team that the
+    their therapy these they things this three throat through time times tips to today together
+    tomorrow tonight top topics toward transportation travel treatment try two under up upcoming
+    urinating us use useful using vaccines visit visits vitamins walk walker walking warm wash
+    washing we wear wearing week weekly weeks well wellness what when where which while who why
+    will with work working worth wound wounds you your yourself
     """.split()
 )
 _SAYS_NO = re.compile(
@@ -101,6 +105,11 @@ def side_of_items_below(heading: str) -> Optional[Side]:
     if introduces_donts(nearest):
         return Side.dont
     return side_of_heading(nearest) or (Side.do if _ALLOWS.fullmatch(nearest) else None)
+
+
+def could_be_a_heading(text: str) -> bool:
+    is_short = len(text.split()) <= _MAX_WORDS and not _ENDS_A_SENTENCE.search(text)
+    return text.endswith(":") or is_short
 
 
 def is_unclear(heading: str) -> bool:
@@ -157,7 +166,7 @@ def is_surely_good(item: str) -> bool:
 def unclear_heading_of(text: str) -> Optional[str]:
     """ "Common mistakes" above "Drive" and "Swim", or in "Common mistakes: drive"."""
     heading, *items = text.split("\n")
-    if items and is_unclear(heading):
+    if items and could_be_a_heading(heading) and is_unclear(heading):
         has_one = any(may_be_banned(item, heading) for item in items)
         return heading.rstrip(" :") if has_one else None
     *headings, item = heading.split(": ")
