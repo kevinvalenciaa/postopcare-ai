@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import re
 
+from core.introductions import CROSSES, TICKS
+
 _BULLET = r"(?:[•●○◦▪■▸►▶➢➤·∙⁃*–—\uf0a7\uf0b7\uf0d8-]|[o§Ø]|\(?(?:\d{1,2}|[a-zA-Z])[.)])"
 _MARK_IN_FRONT = r"(?:[^\w\s\"'“‘(\[]{1,3}|[Oüþûý]|\d{1,2})"  # in the first column, also "✓" or "1"
+_SIGN = rf"(?:[{TICKS}{CROSSES}]\ufe0f?[ ]+)"  # "o<tab>✗ Drive"
 _TAB_BEHIND_A_MARK = re.compile(
-    rf"(?P<mark>^[ ]*{_MARK_IN_FRONT}|(?:^|\t)[ ]*{_BULLET})[ ]*\t(?=[ ]*[^\W_])"
+    rf"(?P<mark>^[ ]*{_MARK_IN_FRONT}|(?:^|\t)[ ]*{_BULLET})[ ]*\t(?=[ ]*{_SIGN}?[^\W_])"
 )
 _TAB_BEHIND_A_LABEL = re.compile(r"(?<=\w:)[ ]*\t(?=[ ]*\S)")
 _BLANK_LINE = re.compile(r"_{3,}")
