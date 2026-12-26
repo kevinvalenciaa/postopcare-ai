@@ -20,6 +20,7 @@ from pydantic import Field
 from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.avoid_rule import is_avoid_line
 from core.licences import credit_for_line
+from core.sheets.wording import introduction_of
 from db.guides import WithdrawnGuide, open_patient_link
 from db.models import ActionLevel, GuideVersion, Option, Statement, Topic, VersionState
 
@@ -80,6 +81,7 @@ CONDITION_OF_OPTION = {
 
 
 class LineOut(DatedLine):
+    introduction: Optional[str]  # the start of the text, if it introduces one item of a list
     condition: Optional[str]  # set when the line is for some patients only
     group: LineGroup
     section: GuideSection
@@ -150,6 +152,7 @@ def _open_guide(version: GuideVersion) -> OpenGuideOut:
 def _line(statement: Statement) -> LineOut:
     return LineOut(
         text=statement.text,
+        introduction=introduction_of(statement.text),
         condition=CONDITION_OF_OPTION[statement.option] if statement.option else None,
         group=_group(statement),
         section=_section(statement),

@@ -1,0 +1,54 @@
+import { APIRequestContext, expect, Page } from '@playwright/test';
+import gallbladderSheet from '../src/backend/tests/fixtures/gallbladder_sheet.json';
+import type { OpenGuide } from '../src/types/patientGuide';
+
+// Added by src/backend/tests/offline_app.py.
+const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
+const API_URL = 'http://127.0.0.1:8000/api/patient-guides';
+
+/** The clinic's lines, then every line its source packet suggests. */
+export const gallbladderGuide = { ...gallbladderSheet, packet: 'keyhole_gallbladder_removal' };
+
+export const TODAY = new Date('2026-03-10T09:00:00');
+
+export interface Line {
+  topic: string;
+  text: string;
+  [field: string]: unknown;
+}
+
+type State = { approved?: boolean; withdrawn?: boolean };
+
+/** Publishes a guide and returns the path of its patient page. */
+export async function publish(
+  request: APIRequestContext,
+  content: object = gallbladderGuide,
+  state: State = {}
+) {
+  const response = await request.post(PUBLISH_URL, { data: content, params: { ...state } });
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as string;
+}
+
+/** What the API says a published page has to show. */
+export async function openGuide(request: APIRequestContext, path: string) {
+  const response = await request.get(path.replace('/h', API_URL));
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as OpenGuide;
+}
+
+export function guideWith(...lines: Line[]) {
+  return { ...gallbladderSheet, lines };
+}
+
+export function group(page: Page, title: string) {
+  return page.getByRole('heading', { name: title, exact: true }).locator('..');
+}
+
+export function lineWith(page: Page, text: string | RegExp) {
+  return page.getByRole('listitem').filter({ hasText: text });
+}
+
+export async function pickSurgeryDate(page: Page, date: string) {
+  await page.getByLabel('When was your surgery?').fill(date);
+}
