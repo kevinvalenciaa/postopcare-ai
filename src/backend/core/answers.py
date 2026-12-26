@@ -50,6 +50,7 @@ _ASKED_ON_A_FORM = frozenset(
     """.split()
 )
 _ANSWER_IN_FRONT = re.compile(r"(?:^|(?<=[:.]\s))(yes|no):\s", re.IGNORECASE | re.MULTILINE)
+_POINTS_BACK = re.compile(r"(?:it|this|that)(?:['’]s|\s+is)\b", re.IGNORECASE)
 _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 
 
@@ -87,6 +88,11 @@ def rules_something_out(sentence: str) -> bool:
     """ "Pets in bed: No", unlike "Drain: No"."""
     answer = _ENDS_WITH_A_NO.fullmatch(sentence)
     return answer is not None and not _is_asked_on_a_form(answer["label"])
+
+
+def points_back(sentence: str) -> bool:
+    """ "It's not safe." is about the sentence before it."""
+    return _POINTS_BACK.match(sentence) is not None
 
 
 def _is_asked_on_a_form(label: str) -> bool:

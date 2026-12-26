@@ -87,6 +87,29 @@ HARMLESS = [
     "Before you leave the hospital",
     "After your cholecystectomy",
 ]
+HINTS_AT_A_LIMIT = [
+    "Problem positions",
+    "Trouble spots",
+    "Hip safety",
+    "Problem foods",
+    "Foods high in salt:",
+    "Foods that upset your stomach",
+    "Medicines with aspirin:",
+    "Aspirin products:",
+    "Take care with:",
+    "Best avoided",
+    "Best left for later",
+]
+NAMES_SOMETHING_GOOD = [
+    "Good foods to try",
+    "Best foods",
+    "Healthy snacks to have at home:",
+    "Try these foods:",
+    "Try some of these",
+    "Clear liquids include:",
+    "Foods high in fiber",
+    "Handy things to own",
+]
 in_every_list_style = pytest.mark.parametrize("mark", ["", "• ", "- "], ids=["bare", "•", "-"])
 
 
@@ -113,6 +136,24 @@ def test_items_below_an_unclear_heading_are_a_problem(heading: str, mark: str):
 def test_the_problem_names_the_heading():
     [problem] = problems(line("Red light\nDrive\nSwim"))
     assert "whether “Red light” says what to do or what not to do" in problem.message
+
+
+@pytest.mark.parametrize("heading", HINTS_AT_A_LIMIT)
+@in_every_list_style
+def test_a_heading_that_hints_at_a_limit_is_unclear(heading: str, mark: str):
+    [text] = lines_of(f"{heading}\n{mark}Crossing your legs\n{mark}Canned soup")
+    assert is_a_problem(text)
+
+
+@pytest.mark.parametrize("heading", NAMES_SOMETHING_GOOD)
+@in_every_list_style
+def test_a_heading_that_names_something_good_is_clear(heading: str, mark: str):
+    lines = lines_of(f"{heading}\n{mark}Apple juice\n{mark}A shower chair")
+    assert not any(map(is_a_problem, lines))
+
+
+def test_a_good_word_allows_what_is_often_banned():
+    assert not any(map(is_a_problem, lines_of("Good exercises:\n- Swimming\n- Cycling")))
 
 
 @pytest.mark.parametrize("heading", HARMLESS)

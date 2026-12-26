@@ -37,14 +37,17 @@ _NEEDLESS_WORDS = frozenset(
     date day days details directions do doctor dose drink drop drops drug each eat equipment
     exercise exercises expect eye feel food for go have how i if instructions is
     it item location many may meal medication medications medicine medicines much name notes notice
-    number often ok okay operation phase phone place plan problem problems purpose reach
+    number often ok okay operation phase phone place plan purpose reach
     reason restart resume return s safe safely start starting step supplies supply surgery
     symptom symptoms take task temperature test the then this time timing to topic treatment used
     visit week weeks what when why with wound you your
     """.split()
 )
+# "Problem<tab>What to do", unlike "Problem foods".
+_NAMES_A_PROBLEM = re.compile(r"problems?(?!\s+\w)", re.IGNORECASE)
 _SAYS_WHEN = re.compile(
-    r"(?:after|once|when|as soon as|starting|not (?:until|before|yet)|any ?time|right away)\b",
+    r"(?:after|once|when|as soon as|starting|not (?:until|before))\s+\S"
+    r"|(?:not yet|any ?time|right away)\b",
     re.IGNORECASE,
 )
 _NOT = re.compile(r"not\b", re.IGNORECASE)
@@ -54,6 +57,7 @@ _ANSWER = re.compile(
     re.IGNORECASE,
 )
 _SIGN = re.compile(rf"[{TICKS}{CROSSES}Ø∅]")
+_TICK = re.compile(rf"[{TICKS}]\ufe0f?")
 _HOW_OFTEN = re.compile(
     r"\b(?:every|hourly|daily|nightly|twice|once (?:a|an|per)|as needed|with (?:food|meals)"
     r"|at bedtime)\b",
@@ -66,6 +70,10 @@ _SERVING = re.compile(
 _PHONE_NUMBER = re.compile(r"\d{3}[-. ]\d{4}\b")
 _DATE = re.compile(
     r"\b\d{1,2}/\d{1,2}\b|\b(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d",
+    re.IGNORECASE,
+)
+_AFTER_SURGERY = re.compile(
+    r"\d+\s+(?:day|week|month)s?\s+after\s+(?:(?:your|the)\s+)?(?:surgery|operation|procedure)$",
     re.IGNORECASE,
 )
 _CLOCK_TIME = re.compile(r"\b\d{1,2}(?::\d\d)?\s*[ap]\.?m\b|\b\d{1,2}:\d\d\b", re.IGNORECASE)
@@ -98,7 +106,9 @@ _STARTS_LIKE_A_TIME = re.compile(
 _STARTS_WITH_A_MARK = re.compile(r"[^\w(]")
 # What the first column of a table can list, if nobody would ask whether it is allowed.
 _MEDICINE = re.compile(r"(?:.*\s)?(?:medicines?|medications?|drugs?|pills?)$", re.IGNORECASE)
-_HAS_A_DATE = re.compile(r"(?:.*\s)?(?:appointments?|visits?|tests?|exams?)$", re.IGNORECASE)
+_HAS_A_DATE = re.compile(
+    r"(?:.*\s)?(?:appointments?|visits?|follow-?ups?|doctors?|tests?|exams?)$", re.IGNORECASE
+)
 _THING = re.compile(
     rf"{_MEDICINE.pattern}|(?:.*\s)?(?:drops|suppl(?:y|ies)|equipment|meals?|food group|zone"
     r"|problems?|symptoms?|signs?|scores?|providers?|office|locations?|services?|incisions?"
@@ -164,6 +174,16 @@ def is_surely_a_row(cells: list[str]) -> bool:
     )
 
 
+def with_times_for_ticks(row: list[str], headings: list[str]) -> list[str]:
+    """ "Ibuprofen<tab>Morning<tab><tab>Night" for a medicine with ticks below these times."""
+    if not _MEDICINE.match(headings[0]):
+        return row
+    return [
+        heading if _TICK.fullmatch(cell) and _NAME_OF_A_TIME.match(heading) else cell
+        for cell, heading in zip(row, headings)
+    ]
+
+
 def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
     """Whether a row reads right as one line, with those of its headings that it needs."""
     label, *others = row
@@ -201,11 +221,12 @@ def _with_headings(row: list[str], headings: list[str]) -> Iterator[str]:
         yield label if _is_needless(first_heading) else f"{label} ({first_heading})"
     for cell, heading in zip(row[1:], headings[1:]):
         if cell:
-            yield cell if _is_needless(heading) else f"{cell} ({heading})"
+            yield cell if cell == heading or _is_needless(heading) else f"{cell} ({heading})"
 
 
 def _is_needless(heading: str) -> bool:
-    return _NEEDLESS_WORDS.issuperset(re.findall(r"[a-z]+|\d", heading.lower()))
+    words = _NAMES_A_PROBLEM.sub("", heading).lower()
+    return _NEEDLESS_WORDS.issuperset(re.findall(r"[a-z]+|\d", words))
 
 
 def _drops_an_empty_cell(row: list[str], headings: Optional[list[str]]) -> bool:
@@ -275,11 +296,14 @@ def _gives_a_fact(row: list[str], headings: Optional[list[str]]) -> bool:
 
 
 def _counts_pills(row: list[str], headings: Optional[list[str]]) -> bool:
-    """ "Aspirin 81 mg<tab>1<tab><tab>1" below "Medicine<tab>Morning<tab>Noon<tab>Night"."""
+    """ "Aspirin 81 mg<tab>1<tab><tab>1" below "Medicine<tab>Morning<tab>Noon<tab>Night".
+
+    A tick is the name of its time by now.
+    """
     if headings is None or not _MEDICINE.match(headings[0]):
         return False
     return all(
-        _NAME_OF_A_TIME.match(heading) and (not cell or _ONLY_NUMBERS.fullmatch(cell))
+        _NAME_OF_A_TIME.match(heading) and (cell in ("", heading) or _ONLY_NUMBERS.fullmatch(cell))
         for cell, heading in zip(row[1:], headings[1:])
     )
 
@@ -321,6 +345,7 @@ def _gives_an_appointment(row: list[str]) -> bool:
     """ "Dr. Lee<tab>3/14", or a phone number. "Drive<tab>3/14" can mean from or until then."""
     label, *rest = row
     text = " ".join(rest)
-    has_a_time = _CLOCK_TIME.search(text) or (_DATE.search(text) and _VISIT.search(label))
+    has_a_day = _DATE.search(text) or _AFTER_SURGERY.search(text)
+    has_a_time = _CLOCK_TIME.search(text) or (has_a_day and _VISIT.search(label))
     is_for_a_visit = has_a_time and _ACTIVITY.search(label) is None
     return _PHONE_NUMBER.search(text) is not None or bool(is_for_a_visit)

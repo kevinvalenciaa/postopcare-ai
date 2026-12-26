@@ -106,7 +106,14 @@
     "Closest ER if pain medicine makes you hard to wake.",
     "Children's ER if your child can't keep any medicine down and is limp.",
     "Give this to the ambulance crew if you collapse.",
-    "Do not go to sleep with chest pain, get emergency help."
+    "Do not go to sleep with chest pain, get emergency help.",
+    "Do not drive yourself to the emergency room if you have chest pain.",
+    "Do not drive yourself to the emergency room if you feel faint.",
+    "Do not drive yourself to the ER after taking pain medicine.",
+    "Do not go to the ER by car if you have chest pain.",
+    "Never go to the emergency room in your own car if you can't breathe.",
+    "Bleeding that soaks a pad in an hour: hospital.",
+    "Trouble breathing – nearest hospital right away"
   ],
   "call_clinic": [
     "Reach out to our office if you have a fever over 101.",
@@ -205,7 +212,8 @@
     "If you get a rash, bring these pills to your doctor.",
     "If you have a fever, bring this sheet to the clinic.",
     "Do not go to bed with a fever without calling us.",
-    "Do not go swimming and tell us if the cut opens."
+    "Do not go swimming and tell us if the cut opens.",
+    "Go in right away if your toes turn blue."
   ],
   "none": [
     "Do not call 911 for refills.",
@@ -387,6 +395,10 @@
     "Do not go to the ER for stitch removal.",
     "If you visited the ER, tell your pharmacist which medicine you got.",
     "Save our emergency number in your phone.",
-    "You do not need an ambulance to get home."
+    "You do not need an ambulance to get home.",
+    "Do not go to the ER for refills.",
+    "Stitches out: hospital",
+    "Go in the shower once your bandage is off.",
+    "Do not go in the pool if your cut is open."
   ]
 }

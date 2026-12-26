@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from core.harmless_words import has_only_harmless_words
+from core.harmless_words import SOMETHING_GOOD, has_only_harmless_words
 from core.heading_words import (
     ASKS_FOR_HELP,
     GIVES_A_PURPOSE,
@@ -32,6 +32,9 @@ from core.warning_headings import names_warnings
 from core.wording import straight_quotes
 
 _ALLOWS = re.compile(rf"{OPENS_WHAT_IS_FINE}\W*", re.IGNORECASE)
+_STARTS_WITH_SOMETHING_GOOD = re.compile(
+    rf"(?:(?:some|a\s+few|the|our|more|other)\s+)*{SOMETHING_GOOD}", re.IGNORECASE
+)
 _HAS_A_PURPOSE = re.compile(GIVES_A_PURPOSE, re.IGNORECASE)
 _REASSURES = re.compile(REASSURES, re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"{TIME_WORDS}\W*", re.IGNORECASE)
@@ -78,7 +81,7 @@ _POINTS_BACK = re.compile(r"\b(?:if|when|above)\b", re.IGNORECASE)  # "If these 
 _TELLS_TO_DO_THEM = re.compile(
     r"(?:(?:please|always|how\s+to|when\s+to)\s+)*(?:(?:do\s+not|don['’]t)\s+(?:skip|miss|forget)|do|try|take|eat|use|bring|follow|practice"
     r"|perform|repeat|wear|drink|choose|expect|pack|start|continue|have|get|buy|you\s+(?:may|can|will))"
-    r"\s+(?:all\s+of\s+|one\s+of\s+|any\s+of\s+)?(?:these|the\s+following)\b"
+    r"\s+(?:(?:all|one|any|some)\s+of\s+)?(?:these|the\s+following)\b"
     r"(?!.*\b(?:out|up|away|aside|to|from|by|your\s+helper)\b)",
     re.IGNORECASE,
 )
@@ -94,7 +97,13 @@ _GIVES_LEAVE = re.compile(  # "It's fine to go back to your usual activities."
 )
 _SAYS_NO = re.compile(
     r"\b(?:\w+n't|not|no|none|nothing|never|without|avoid\w*|stop\w*|quit\w*|skip\w*|wait\w*"
-    r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|ban(?:s|ned)?|refrain\w*|against|away|(?<!wears\s)off|un(?!der|it)\w+)\b",
+    r"|delay\w*|postpon\w*|prohibit\w*|forbid\w*|ban(?:s|ned)?|refrain\w*|against|away"
+    r"|(?<!wears\s)off(?!\s+work\b)|un(?!der|it)\w+)\b",
+    re.IGNORECASE,
+)
+_HINTS_AT_A_RISK = re.compile(
+    r"\b(?:problem|trouble|safety|risk\w*|danger\w*|high|(?<!of\s)allerg\w+|mistakes?|bad|worst|harm\w*"
+    r"|hurt\w*|upset\w*|careful|caution|later)\b",
     re.IGNORECASE,
 )
 # "Rest often", "Drink water", "Keep the bandage dry". Nobody tells a patient not to.
@@ -134,7 +143,14 @@ def side_of_items_below(heading: str) -> Optional[Side]:
     nearest = _nearest(heading)
     if introduces_donts(nearest):
         return Side.dont
-    return side_of_heading(nearest) or (Side.do if _ALLOWS.fullmatch(nearest) else None)
+    allows = _ALLOWS.fullmatch(nearest) or _names_something_good(nearest)
+    return side_of_heading(nearest) or (Side.do if allows else None)
+
+
+def _names_something_good(heading: str) -> bool:
+    """ "Good foods to try" and "Best drinks for your throat", unlike "Best avoided"."""
+    starts_well = _STARTS_WITH_SOMETHING_GOOD.match(heading) is not None
+    return starts_well and has_only_harmless_words(heading)
 
 
 def could_be_an_item(text: str) -> bool:
@@ -215,10 +231,10 @@ def _is_about_a_moment(heading: str) -> bool:
 
 def needs_a_clear_yes(item: str, heading: str) -> bool:
     """Whether "Drive" stands below a heading that doesn't allow it, such as "For your safety"."""
-    return is_often_banned(item) and not (_has_its_own_side(item) or _is_clear_about_it(heading))
+    return is_often_banned(item) and not (_has_its_own_side(item) or is_clear_about_it(heading))
 
 
-def _is_clear_about_it(heading: str) -> bool:
+def is_clear_about_it(heading: str) -> bool:
     nearest = _nearest(heading)
     is_a_later_time = _ONLY_A_TIME.fullmatch(nearest) and not _STARTS_NOW.match(nearest)
     allows = is_a_later_time or _REASSURES.match(nearest) or sets_a_goal(nearest)
@@ -246,6 +262,11 @@ def _gives_a_dose(item: str) -> bool:
 
 def says_no(heading: str) -> bool:
     return _SAYS_NO.search(straight_quotes(heading)) is not None
+
+
+def hints_at_a_limit(heading: str) -> bool:
+    """ "Problem positions", "Hip safety" and "Best avoided"."""
+    return says_no(heading) or _HINTS_AT_A_RISK.search(heading) is not None
 
 
 def _has_its_own_side(item: str) -> bool:

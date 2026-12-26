@@ -435,6 +435,20 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "Location\tAddress\tHours\nNorth Clinic\t100 Oak St\t8-5",
             "North Clinic: 100 Oak St (Address), 8-5 (Hours)",
         ),
+        (
+            "Medicine\tMorning\tNoon\tNight\nIbuprofen\t✓\t\t✓\nSenna\t\t\t✔️",
+            "Ibuprofen: Morning, Night",
+        ),
+        (
+            "Medicine\tDose\tMorning\tNight\nIbuprofen\t600 mg\t✓\t✓",
+            "Ibuprofen: 600 mg, Morning, Night",
+        ),
+        (
+            "Dr. Lee\t2 weeks after surgery\nWound check\t10 days after your operation",
+            "Dr. Lee: 2 weeks after surgery",
+        ),
+        ("Appointment\tWhen\nSurgeon\t2 weeks after surgery", "Surgeon: 2 weeks after surgery"),
+        ("Doctor\tWhen\nDr. Lee\t2 weeks", "Dr. Lee: 2 weeks"),
     ],
 )
 def test_a_table_of_facts_goes_row_by_row(table: str, first: str):
@@ -477,6 +491,11 @@ def test_answers_below_times_are_no_lists_of_what_to_do():
         "Week\tWhat to do\nWeek 1\tLift a child ✗",
         "Medicine\tMorning\tNight\n\t600 mg\t600 mg",
         "Medicine\tHold\nIbuprofen\tUntil day 5",
+        "Medicine\tMorning\tNight\nIbuprofen\t✓\t✗",
+        "Medicine\tStop\tNight\nIbuprofen\t✓\t",
+        "Stop taking\tMorning\tNight\nIbuprofen\t✓\t✓",
+        "Activity\tMorning\tNight\nDriving\t✓\t✓",
+        "Driving\t2 weeks after surgery\nLifting\t6 weeks after surgery",
         "Medicine\tHold\tPurpose\nIbuprofen\t5 days\tPain",
         "Medicine\tWhy\nIbuprofen\tBleeding",
         "Equipment\tHow long\nSling\t4 weeks",
@@ -485,6 +504,9 @@ def test_answers_below_times_are_no_lists_of_what_to_do():
         "Week\tYour helper\n1\tMow the lawn",
         "Week\tSafety\n1\tSwimming",
         "Week\tTimeline\n1\tHot tubs",
+        "Problem medicines\tDose\nIbuprofen\t600 mg",
+        "Medicines with aspirin\tDose\nExcedrin\t2 tablets",
+        "Foods high in salt\tAmount\nCanned soup\t1 cup",
     ],
 )
 def test_a_table_of_facts_that_needs_its_columns_stays_whole(table: str):
