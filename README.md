@@ -150,7 +150,7 @@ Open `http://localhost:3000` and click **Try the sample sheet**.
 
 By default, the QR code on a printed guide holds `http://localhost:3000/h/...`. On a phone, `localhost` is the phone itself, so the code opens nothing. To try it, the phone has to be on the same Wi-Fi as your computer.
 
-1. Find your computer's address on that network: `ipconfig getifaddr en0` on a Mac, `hostname -I` on Linux, or `ipconfig` on Windows. The next step uses `192.168.1.20` as an example.
+1. Find your computer's address on that network: `ipconfig getifaddr en0` on a Mac, or `hostname -I` on Linux. The next step uses `192.168.1.20` as an example.
 2. Start the backend with that address, from `src/backend` with the venv active:
 
    ```bash

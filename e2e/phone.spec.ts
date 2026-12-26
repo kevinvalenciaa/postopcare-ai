@@ -1,11 +1,12 @@
+import { ChildProcess, spawn } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
-import { devices, expect, test } from '@playwright/test';
+import { devices, expect, Page, test } from '@playwright/test';
 import { howToOpen } from '../src/lib/howToOpen';
 import { group, pickSurgeryDate, publish, TODAY } from './patient';
 import { joined, printedPages, withoutSpaces } from './printout';
 
-// Both are started by playwright.config.ts.
-const PORTS = { production: 3000, development: 3100 };
+const API_URL = 'http://127.0.0.1:8000';
+const DEV_PORT = 3100;
 const networkAddress = Object.values(networkInterfaces())
   .flat()
   .find((address) => address?.family === 'IPv4' && !address.internal)?.address;
@@ -13,28 +14,52 @@ const networkAddress = Object.values(networkInterfaces())
 const { viewport, userAgent, isMobile, hasTouch } = devices['Pixel 7'];
 test.use({ viewport, userAgent, isMobile, hasTouch });
 
-for (const [mode, port] of Object.entries(PORTS)) {
-  test(`the patient page works through the network address in ${mode} mode`, async ({
-    page,
-    context,
-    request,
-  }) => {
-    test.skip(!networkAddress, 'This computer is on no network');
-    await page.clock.setFixedTime(TODAY);
-    await page.goto(`http://${networkAddress}:${port}${await publish(request)}`);
-
-    // In development mode the page can be there before its scripts are.
-    await expect(async () => {
-      await pickSurgeryDate(page, '2026-03-08');
-      await expect(page.getByRole('heading', { name: '2 days after surgery' })).toBeVisible({
-        timeout: 500,
-      });
-    }).toPass();
-    await context.setOffline(true);
-    await page.getByRole('link', { name: 'Get help' }).click();
-    await expect(group(page, 'Call 911')).toBeVisible();
-  });
+/** Picks a date, then opens Get help without a network. */
+async function expectWorkingPage(page: Page, address: string) {
+  await page.clock.setFixedTime(TODAY);
+  await page.goto(address);
+  // In development, the page can be there before its scripts are.
+  await expect(async () => {
+    await pickSurgeryDate(page, '2026-03-08');
+    await expect(page.getByRole('heading', { name: '2 days after surgery' })).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
+  await page.context().setOffline(true);
+  await page.getByRole('link', { name: 'Get help' }).click();
+  await expect(group(page, 'Call 911')).toBeVisible();
 }
+
+test.describe('Through the network address', () => {
+  test.skip(!networkAddress, 'This computer is on no network');
+
+  test('the patient page works', async ({ page, request }) => {
+    await expectWorkingPage(page, `http://${networkAddress}:3000${await publish(request)}`);
+  });
+
+  test.describe('in development', () => {
+    let server: ChildProcess;
+
+    test.beforeAll(async () => {
+      server = spawn('node_modules/.bin/next', ['dev', '--port', String(DEV_PORT)], {
+        env: { ...process.env, NEXT_PUBLIC_API_URL: API_URL },
+        detached: true, // so that afterAll can stop the processes it starts too
+        stdio: 'ignore',
+      });
+      await expect(async () => {
+        expect((await fetch(`http://localhost:${DEV_PORT}`)).ok).toBe(true);
+      }).toPass();
+    });
+
+    test.afterAll(() => {
+      if (server.pid) process.kill(-server.pid);
+    });
+
+    test('the patient page works', async ({ page, request }) => {
+      await expectWorkingPage(page, `http://${networkAddress}:${DEV_PORT}${await publish(request)}`);
+    });
+  });
+});
 
 test('the printout says that a code with a localhost address won’t open on a phone', async ({
   page,

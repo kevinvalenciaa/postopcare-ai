@@ -20,10 +20,5 @@ export default defineConfig({
       url: APP_URL,
       timeout: 180_000,
     },
-    {
-      command: 'npm run dev -- --port 3100',
-      env: { NEXT_PUBLIC_API_URL: API_URL },
-      url: 'http://localhost:3100',
-    },
   ],
 });
