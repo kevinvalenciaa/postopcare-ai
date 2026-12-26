@@ -13,7 +13,7 @@ from core.sides import Side, side_of_heading
 from core.wording import straight_quotes
 
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
-_ITEM_BREAK = re.compile(rf"(?<=[.!?])\s+|;\s+|\s+(?=[{TICKS}]\s*\w|[-–•·]\s)")
+_ITEM_BREAK = re.compile(rf"(?<=[.!?])\s+|[;:]\s+|\s+(?=[{TICKS}]\s*\w|[-–•·]\s)")
 _STEP = re.compile(STEP, re.IGNORECASE)  # "Avoid: baths; take showers"
 # "Do not: drive for 6 weeks. We'll talk about it." and "... Check with your insurance."
 _EXPLAINS = re.compile(
@@ -49,7 +49,7 @@ def read_dont_list(text: str) -> Optional[DontList]:
 
 
 def _list_in_a_row(row: str) -> Optional[DontList]:
-    """ "Do not: Drive. Swim." or "Do not: drive; swim.", but not a don't with its reason."""
+    """ "Do not: drive; swim." or "Do not: Lift: children", but not a don't with its reason."""
     words = row.split(": ")
     headings = (": ".join(words[:end]) for end in range(1, len(words)))
     heading = next(filter(_is_a_heading, headings), None)

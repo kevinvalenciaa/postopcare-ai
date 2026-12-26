@@ -40,6 +40,20 @@ def test_a_list_with_an_empty_line_stays_whole_when_the_model_forgets_it():
     assert is_avoid_line(line)
 
 
+@pytest.mark.parametrize("indent", ["", "    "])
+def test_nested_items_after_an_empty_line_stay_under_do_not(indent: str):
+    sheet = f"• Do not:\n{indent}- Drive\n\n{indent}- Swim\n{indent}- Kneel"
+    lines = lines_of(sheet)
+    assert all(map(is_avoid_line, lines)) and "Swim" in "\n".join(lines)
+
+
+@pytest.mark.parametrize("bullet", ["    - ", "- "])
+def test_parts_of_a_dont_are_donts_too(bullet: str):
+    lines = lines_of(f"Do not:\n• Lift\n{bullet}Children\n{bullet}Groceries")
+    assert lines == ["Do not: Lift: Children", "Do not: Lift: Groceries"]
+    assert all(map(is_avoid_line, lines))
+
+
 @pytest.mark.parametrize(
     "after", ["Wound care\nKeep it dry", "WALKING\nTwice a day", "Oakwood Surgical Center"]
 )

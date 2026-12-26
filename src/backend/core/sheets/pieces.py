@@ -385,7 +385,8 @@ def _is_for_what_to_do(heading: Piece) -> bool:
 
 
 def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
-    if block.is_item and _is_nested(block, scope.block):
+    is_apart = block.follows_gap and not scope.opens and block.indent <= scope.block.indent + 1
+    if _is_nested(block, scope.block) and not is_apart:
         stands_alone = scope.piece.text.endswith(".") and reads_like_a_sentence(block.text)
         return Certainty.sure if scope.opens or not stands_alone else Certainty.no
     has_nested_items = any(_is_nested(other, scope.block) for other in scope.followers)
@@ -401,8 +402,7 @@ def _is_nested(block: Block, parent: Block) -> bool:
     if sides == (Side.do, Side.dont):
         return False
     is_marked_like_it = block.is_marked_like(parent) or None not in sides
-    is_deeper = block.indent > parent.indent + 1
-    return is_deeper or not (is_marked_like_it or block.follows_gap)
+    return block.indent > parent.indent + 1 or not is_marked_like_it
 
 
 def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
