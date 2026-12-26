@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from core.harmless_words import SOMETHING_GOOD, has_only_harmless_words
+from core.harmless_words import HINTS_AT_A_LIMIT, SOMETHING_GOOD, has_only_harmless_words
 from core.heading_words import (
     ASKS_FOR_HELP,
     GIVES_A_PURPOSE,
@@ -265,8 +265,9 @@ def says_no(heading: str) -> bool:
 
 
 def hints_at_a_limit(heading: str) -> bool:
-    """ "Problem positions", "Hip safety" and "Best avoided"."""
-    return says_no(heading) or _HINTS_AT_A_RISK.search(heading) is not None
+    """ "Problem positions", "Medicines with aspirin" and "Best avoided"."""
+    names_a_risk = _HINTS_AT_A_RISK.search(heading) or HINTS_AT_A_LIMIT.search(heading.lower())
+    return says_no(heading) or names_a_risk is not None
 
 
 def _has_its_own_side(item: str) -> bool:
