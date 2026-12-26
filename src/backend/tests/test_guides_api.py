@@ -187,6 +187,26 @@ def test_phone_numbers_are_kept(client: TestClient, fake_model: FakeModel):
     assert {name: guide[name] for name in phones} == phones
 
 
+@pytest.mark.parametrize("phone", ["555-0100", "+1 402 555 0136", "(402) 555-0136 x12", " "])
+def test_phone_number_with_enough_digits_is_taken(
+    client: TestClient, fake_model: FakeModel, phone: str
+):
+    assert paste(client, daytimePhone=phone).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "phone", ["-", "0", "()", "+", "ext 5", "x 12345678", "555-010", "555-010 ext. 1234"]
+)
+@pytest.mark.parametrize("field", ["daytimePhone", "afterHoursPhone"])
+def test_phone_number_without_7_digits_is_refused_in_plain_words(
+    client: TestClient, nothing_is_stored: None, field: str, phone: str
+):
+    refused = paste(client, **{field: phone})
+    assert refused.status_code == 422
+    [error] = refused.json()["detail"]
+    assert error["msg"] == ("A phone number needs at least 7 digits, not counting an extension.")
+
+
 def test_passage_comes_with_its_credit(client: TestClient):
     guide = review(client, client.post("/api/guides/sample"))
     passages = [passage for problem in guide["problems"] for passage in problem["passages"]]

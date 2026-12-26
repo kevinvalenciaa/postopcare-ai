@@ -11,13 +11,15 @@ The pasted text may be about a patient by mistake. It must never be written to a
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date
 from typing import Annotated, Iterable, Optional
 
 import openai
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import ConfigDict, StringConstraints
+from pydantic import AfterValidator, ConfigDict, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.checks import Kind, Need, Note, NoteKind, Problem, SourcePassage, check_guide
@@ -34,6 +36,21 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/guides")
 
 MAX_SHEET_LENGTH = 12_000  # characters, about four full pages
+MIN_PHONE_DIGITS = 7
+
+_EXTENSION = r"(?:[Ee]xt\.?|[Xx]|#)\s*\d+"
+
+
+def _with_enough_digits(phone: str) -> str:
+    number = re.sub(_EXTENSION, "", phone)
+    if phone and sum(map(str.isdigit, number)) < MIN_PHONE_DIGITS:
+        raise PydanticCustomError(
+            "phone_too_short",
+            "A phone number needs at least {digits} digits, not counting an extension.",
+            {"digits": MIN_PHONE_DIGITS},
+        )
+    return phone
+
 
 SurgeryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 PhoneNumber = Annotated[
@@ -41,8 +58,9 @@ PhoneNumber = Annotated[
     StringConstraints(
         strip_whitespace=True,
         max_length=40,
-        pattern=r"^[\d\s().+-]*(?:(?:[Ee]xt\.?|[Xx]|#)\s*\d+)?$",
+        pattern=rf"^[\d\s().+-]*(?:{_EXTENSION})?$",
     ),
+    AfterValidator(_with_enough_digits),
 ]
 SheetText = Annotated[
     str, StringConstraints(max_length=MAX_SHEET_LENGTH, pattern=r"[A-Za-z]")  # not only symbols

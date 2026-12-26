@@ -2,7 +2,7 @@ import { PastedSheet } from '@/types/clinicGuide';
 import { hintClass, inputClass, labelClass } from './fieldStyles';
 
 // The API takes the same ones. See PhoneNumber in src/backend/api/guides.py.
-const PHONE_PATTERN = String.raw`[\d\s\(\)+.\-]*((ext\.?|Ext\.?|x|X|#)\s*\d+)?\s*`;
+const PHONE_PATTERN = String.raw`([\s\(\)+.\-]*\d){7,}[\s\(\)+.\-]*((ext\.?|Ext\.?|x|X|#)\s*\d+)?\s*`;
 const MAX_PHONE_LENGTH = 40;
 
 type Phones = Pick<PastedSheet, 'daytimePhone' | 'afterHoursPhone'>;
@@ -27,7 +27,8 @@ export function PhoneFields({ daytimePhone, afterHoursPhone, onChange }: PhoneFi
         />
       </div>
       <p id="phones-hint" className={hintClass}>
-        Your clinic’s numbers, for patients to call. You can leave them empty for now.
+        Your clinic’s numbers, for patients to call. Each needs at least 7 digits, not counting an
+        extension. You can leave them empty for now.
       </p>
     </div>
   );
@@ -49,7 +50,7 @@ function PhoneField({ label, value, onChange }: PhoneFieldProps) {
         value={value}
         maxLength={MAX_PHONE_LENGTH}
         pattern={PHONE_PATTERN}
-        title="A phone number, such as 402-555-0136 or 402-555-0136 ext. 12"
+        title="A phone number needs at least 7 digits, not counting an extension, such as 402-555-0136 ext. 12."
         aria-describedby="phones-hint"
         onChange={(event) => onChange(event.target.value)}
       />
