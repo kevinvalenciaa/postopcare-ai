@@ -8,6 +8,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from core.guide_days import days_in
+from core.review.line_groups import group_after_edit, group_for
 from core.wording import same_words
 from db.guides import require_allowed_wording
 from db.models import (
@@ -32,11 +33,12 @@ class WrittenLine:
 
     text: str
     topic: Topic
-    action_level: ActionLevel
+    action_level: Optional[ActionLevel]  # empty: nobody chose a group
 
 
 def add_line(session: Session, draft: GuideVersion, written: WrittenLine) -> Statement:
-    line = Statement(origin=Origin.clinician)
+    group = group_for(written.text, written.action_level)
+    line = Statement(origin=Origin.clinician, action_level=group)
     _write(line, written)
     return _add(session, draft, line)
 
@@ -64,6 +66,7 @@ def change_line(session: Session, line: Statement, written: WrittenLine) -> None
     first = (record.before or record.added_as) if record else before
     same = next((each for each in (first, before) if same_words(each["text"], written.text)), None)
     _credit(line, same or {"origin": Origin.clinician, "source_id": None, "quote": None})
+    line.action_level = _group_after(line, written)
     _write(line, written)
     require_allowed_wording(line)
     _keep_record(line, before)
@@ -107,10 +110,15 @@ def _add(session: Session, draft: GuideVersion, line: Statement) -> Statement:
     return line
 
 
+def _group_after(line: Statement, written: WrittenLine) -> ActionLevel:
+    if written.action_level is None:
+        return group_after_edit(line.text, line.action_level, written.text)
+    return group_for(written.text, written.action_level)
+
+
 def _write(line: Statement, written: WrittenLine) -> None:
     line.text = written.text
     line.topic = written.topic
-    line.action_level = written.action_level
     line.first_day, line.last_day = days_in(written.text)
 
 
@@ -127,7 +135,7 @@ def _restore(line: Statement, fields: Fields) -> None:
     line.position = fields["position"]
     line.topic = Topic(fields["topic"])
     line.text = fields["text"]
-    line.action_level = ActionLevel(fields["action_level"])
+    line.action_level = group_for(fields["text"], ActionLevel(fields["action_level"]))
     line.first_day = fields["first_day"]
     line.last_day = fields["last_day"]
     line.option = Option(fields["option"]) if fields["option"] else None

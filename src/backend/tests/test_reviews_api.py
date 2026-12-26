@@ -12,6 +12,7 @@ from sqlalchemy import select
 from core.checks import Kind
 from core.licences import Licence, RewordingNotAllowed, credit_for_line
 from core.review.decisions import suggestion_key
+from core.review.line_groups import group_for
 from db.guides import publish_demo
 from db.models import (
     Choice,
@@ -76,7 +77,9 @@ class ReviewScreen:
         changed = {key: line[key] for key in ("id", "topic", "actionLevel")} | {"text": new}
         return self.send("PUT", "/lines", {"lines": [changed | fields]})
 
-    def write(self, text: str, topic: str = "other", action_level: str = "none") -> Response:
+    def write(
+        self, text: str, topic: str = "other", action_level: Optional[str] = None
+    ) -> Response:
         return self.send("POST", "/lines", written(text, topic, action_level))
 
     def delete(self, text: str) -> None:
@@ -89,7 +92,9 @@ class ReviewScreen:
         return self.send("POST", "/approval", choices)
 
 
-def written(text: str, topic: str = "other", action_level: str = "none") -> dict[str, str]:
+def written(
+    text: str, topic: str = "other", action_level: Optional[str] = None
+) -> dict[str, Optional[str]]:
     return {"text": text, "topic": topic, "actionLevel": action_level}
 
 
@@ -102,6 +107,11 @@ def stored_version(screen: ReviewScreen) -> GuideVersion:
 
 def stored_line(screen: ReviewScreen, text: str) -> Statement:
     return next(line for line in stored_version(screen).statements if line.text == text)
+
+
+def patient_guide(client: TestClient, screen: ReviewScreen) -> dict[str, Any]:
+    slug = screen.shown["patientPath"].removeprefix("/h/")
+    return client.get(f"/api/patient-guides/{slug}").json()
 
 
 @pytest.fixture
@@ -370,6 +380,114 @@ def test_undoing_a_decision_opens_the_problem_again(sample: ReviewScreen):
     assert Kind.vague in sample.kinds()
 
 
+# The group a line goes in
+
+PASS_OUT = "Call 911 if you pass out or can’t wake up fully."
+DRESSING = "Call us right away if the dressing falls off."
+QUESTIONS = "Call us with questions."
+
+
+@pytest.mark.parametrize(
+    ("text", "chosen", "group"),
+    [
+        (PASS_OUT, None, "call_911"),
+        (PASS_OUT, "none", "call_911"),
+        (PASS_OUT, "normal", "call_911"),
+        (PASS_OUT, "call_clinic", "call_911"),
+        (DRESSING, None, "call_clinic"),
+        ("Call us for a fever.", "none", "call_clinic"),
+        (QUESTIONS, None, "call_clinic"),
+        (QUESTIONS, "none", "none"),
+        ("Rest.", None, "none"),
+        ("Some soreness is fine.", "normal", "normal"),
+        ("Your lips look blue.", "call_911", "call_911"),
+    ],
+)
+def test_typed_line_is_never_less_urgent_than_its_words(
+    sample: ReviewScreen, text: str, chosen: Optional[str], group: str
+):
+    sample.write(text, "other", chosen)
+    assert sample.line(text)["actionLevel"] == group
+
+
+@pytest.mark.parametrize("chosen", [None, "none"])
+def test_edited_line_moves_up_with_its_words(sample: ReviewScreen, chosen: Optional[str]):
+    sample.reword("Eat small meals at first.", PASS_OUT, actionLevel=chosen)
+    assert sample.line(PASS_OUT)["actionLevel"] == "call_911"
+
+
+def test_edit_that_leaves_the_group_alone_follows_the_new_words(sample: ReviewScreen):
+    sample.reword("Eat small meals at first.", DRESSING, actionLevel=None)
+    assert sample.line(DRESSING)["actionLevel"] == "call_clinic"
+
+
+def test_edit_that_leaves_the_group_alone_never_lowers_it(sample: ReviewScreen):
+    sample.write(PASS_OUT)
+    sample.reword(PASS_OUT, "Get help at once if you pass out.", actionLevel=None)
+    assert sample.line("Get help at once if you pass out.")["actionLevel"] == "call_911"
+
+
+def test_edit_that_leaves_the_group_alone_keeps_a_call_that_is_no_warning(sample: ReviewScreen):
+    sample.write(QUESTIONS, "other", "none")
+    sample.reword(QUESTIONS, "Call us with any questions.", actionLevel=None)
+    assert sample.line("Call us with any questions.")["actionLevel"] == "none"
+
+
+def test_line_cannot_move_to_a_group_below_its_words(sample: ReviewScreen):
+    sample.write(PASS_OUT)
+    sample.reword(PASS_OUT, PASS_OUT, actionLevel="none")
+    assert sample.line(PASS_OUT)["actionLevel"] == "call_911"
+
+
+def test_undo_cannot_put_a_line_in_a_group_below_its_words(client: TestClient):
+    screen = open_draft(client, {"topic": "other", "text": PASS_OUT, "action_level": "none"})
+    screen.delete(PASS_OUT)
+    screen.settle("DELETE", f"/edits/{screen.shown['edits'][0]['id']}")
+    assert screen.line(PASS_OUT)["actionLevel"] == "call_911"
+
+
+def test_typed_911_line_is_on_get_help(settled: ReviewScreen, client: TestClient):
+    settled.write(PASS_OUT)
+    settled.settle("POST", "/approval", {})
+    [line] = [each for each in patient_guide(client, settled)["lines"] if each["text"] == PASS_OUT]
+    assert line["group"] == "call_911"
+
+
+@pytest.mark.parametrize("packet", load_packets().values(), ids=lambda packet: packet.name)
+def test_no_suggested_line_is_less_urgent_than_its_words(packet):
+    for line in packet.suggested_lines:
+        assert group_for(line.text, line.action_level) is line.action_level
+
+
+def group_preview(client: TestClient, text: str, before: Optional[dict] = None) -> dict:
+    response = client.post("/api/guides/line-group", json={"text": text, "before": before})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_group_is_shown_before_saving(client: TestClient):
+    assert group_preview(client, PASS_OUT) == {"group": "call_911", "choices": ["call_911"]}
+
+
+def test_line_that_only_offers_help_can_be_plain_advice(client: TestClient):
+    assert group_preview(client, QUESTIONS) == {
+        "group": "call_clinic",
+        "choices": ["call_911", "call_clinic", "none"],
+    }
+
+
+def test_group_shown_for_an_edit_is_the_one_that_is_saved(sample: ReviewScreen):
+    before = sample.line("Eat small meals at first.")
+    shown = group_preview(
+        sample.client, DRESSING, {"text": before["text"], "actionLevel": before["actionLevel"]}
+    )
+    sample.reword(before["text"], DRESSING, actionLevel=None)
+    assert shown["group"] == sample.line(DRESSING)["actionLevel"]
+
+
+# Words that make no line
+
+
 @pytest.mark.parametrize("text", ["", "   ", "10 – 14"])
 def test_line_without_words_is_refused(sample: ReviewScreen, text: str):
     assert sample.write(text).status_code == 422
@@ -472,9 +590,7 @@ def test_settled_guide_opens_its_patient_page(settled: ReviewScreen, client: Tes
     texts = settled.texts
     settled.settle("POST", "/approval", {})
     assert settled.shown["status"] == "published"
-    slug = settled.shown["patientPath"].removeprefix("/h/")
-    patient_guide = client.get(f"/api/patient-guides/{slug}").json()
-    assert [line["text"] for line in patient_guide["lines"]] == texts
+    assert [line["text"] for line in patient_guide(client, settled)["lines"]] == texts
 
 
 def test_approval_is_signed_as_a_demo(approved: ReviewScreen):
@@ -599,8 +715,7 @@ def test_line_a_source_forbids_is_not_saved(client: TestClient):
 
 
 def credits(client: TestClient, screen: ReviewScreen) -> list[str]:
-    slug = screen.shown["patientPath"].removeprefix("/h/")
-    return client.get(f"/api/patient-guides/{slug}").json()["credits"]
+    return patient_guide(client, screen)["credits"]
 
 
 def test_added_line_is_credited_to_patients(approved: ReviewScreen, client: TestClient):

@@ -8,6 +8,7 @@ Endpoints:
   GET  /api/patient-guides/{slug}         — what a patient link shows (api/patient_guides.py)
   /api/guides                             — draft guides from a clinic's sheet (api/guides.py)
   /api/guides/{id}                        — review, change and approve one (api/reviews.py)
+  POST /api/guides/line-group             — where a typed line will go (api/line_groups.py)
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field
 
 from api.guides import router as guides_router
+from api.line_groups import router as line_groups_router
 from api.patient_guides import router as patient_guides_router
 from api.reviews import ChangeRefused, report_refusal, report_wording_not_allowed
 from api.reviews import router as reviews_router
@@ -60,6 +62,7 @@ app.add_middleware(
 
 app.include_router(guides_router)
 app.include_router(reviews_router)
+app.include_router(line_groups_router)
 app.include_router(patient_guides_router)
 app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)

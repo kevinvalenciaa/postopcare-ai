@@ -57,7 +57,7 @@ class _In(CamelModel):
 class LineIn(_In):
     text: LineText
     topic: Topic
-    action_level: ActionLevel
+    action_level: Optional[ActionLevel] = None  # empty: the reviewer left the group alone
 
     def written(self) -> changes.WrittenLine:
         return changes.WrittenLine(self.text, self.topic, self.action_level)
