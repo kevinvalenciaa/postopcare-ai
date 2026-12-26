@@ -268,6 +268,86 @@ def test_blank_does_not_hide_the_wrong_action():
     assert set(kinds(weak)) == {Kind.blank, Kind.warning_level}
 
 
+# Phone numbers
+
+
+@pytest.mark.parametrize(
+    "number",
+    [
+        "555-0142",
+        "555.0142",
+        "402-555-0142",
+        "(402) 555-0142",
+        "402 555 0142",
+        "4025550142",
+        "1-402-555-0142",
+        "(402) 555-0142 ext. 3",
+    ],
+)
+def test_number_that_is_not_the_clinics_is_a_problem(number: str):
+    [problem] = problems(line(f"Call our office at {number}"))
+    assert (problem.kind, problem.needs) == (Kind.other_number, (Need.number_to_call,))
+
+
+def test_other_number_is_named_with_its_line():
+    [problem] = problems(line("Walk."), line("Rest a lot. Call our office at 555-0142."))
+    assert problem.message == (
+        "“Call our office at 555-0142.” gives 555-0142, "
+        "which isn’t the daytime or the after-hours number."
+    )
+    assert [each.text for each in problem.lines] == ["Rest a lot. Call our office at 555-0142."]
+
+
+def test_other_number_in_two_lines_is_one_problem():
+    [problem] = problems(line("Call 555-0142."), line("Questions? Call (402) 555-0142."))
+    assert len(problem.lines) == 2
+
+
+def test_two_other_numbers_are_two_problems():
+    both = line("Pharmacy: 555-0142. Nurse line: 555-0143.")
+    assert kinds(both) == [Kind.other_number, Kind.other_number]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Call us at 555-0100 or, at night, 555-0199.",
+        "Call (402) 555-0100.",
+        "Call 402.555.0199.",
+        "Call 1-402-555-0100 ext. 12.",
+        "Call 911.",
+        "Call or text 988.",
+        "Call Poison Control at 1-800-222-1222.",
+        "Poison Control: (800) 222-1222",
+        "Phone 555-0100, fax 555-0142",
+        "Burn 500-1000 calories a day.",
+    ],
+)
+def test_number_patients_may_call_is_not_a_problem(text: str):
+    assert kinds(line(text)) == []
+
+
+@pytest.mark.parametrize(
+    ("number", "is_a_problem"),
+    [("402.555.0142", False), ("555-0142", False), ("(712) 555-0142", True)],
+)
+def test_area_codes_are_compared_when_both_numbers_have_one(number: str, is_a_problem: bool):
+    guide = {
+        "packet": None,
+        "daytime_phone": "(402) 555-0142 ext. 12",
+        "after_hours_phone": "402-555-0199",
+        "lines": [line(f"Call {number}.")],
+    }
+    found = [problem.kind for problem in find_problems(guide)]
+    assert (Kind.other_number in found) is is_a_problem
+
+
+def test_other_number_waits_until_the_clinic_has_given_both_of_its_own():
+    assert not any(
+        "other_number" in key for key in missing(line("Call 555-0142."), after_hours_phone="")
+    )
+
+
 # Contradictions
 
 

@@ -26,6 +26,7 @@ export interface PastedSheet extends Phones {
 export type ProblemKind =
   | 'missing'
   | 'blank'
+  | 'other_number'
   | 'warning_level'
   | 'contradiction'
   | 'changed_number'

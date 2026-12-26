@@ -29,8 +29,9 @@ export function ProblemCard({ problem }: { problem: Problem }) {
   );
 }
 
-function Sources({ problem: { missing, passages, disagreement } }: { problem: Problem }) {
-  if (missing === 'phone_numbers') return null;
+function Sources({ problem }: { problem: Problem }) {
+  const { kind, missing, passages, disagreement } = problem;
+  if (kind === 'other_number' || missing === 'phone_numbers') return null;
   if (passages.length === 0) {
     return <p className="mt-5 text-sm text-gray-700">No published source we have covers this.</p>;
   }

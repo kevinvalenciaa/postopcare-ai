@@ -175,6 +175,7 @@ def test_every_problem_has_its_own_key(sheet: dict[str, Any]):
 def test_riskiest_problems_come_first(settled_sheet: dict[str, Any]):
     settled_sheet["lines"] = [
         {"topic": "other", "text": "Call your GP about results."},
+        {"topic": "other", "text": "Questions? Call 555-0142."},
         {"topic": "lifting", "text": "No heavy lifting."},
         {"topic": "medicines", "text": "Take your medicine for a few days."},
         *(line for line in settled_sheet["lines"] if line["topic"] not in ("lifting", "bleeding")),
@@ -182,6 +183,7 @@ def test_riskiest_problems_come_first(settled_sheet: dict[str, Any]):
     problems = check(settled_sheet).problems
     assert [problem.kind for problem in problems] == [
         Kind.missing,  # bleeding
+        Kind.other_number,
         Kind.vague,  # the medicine
         Kind.vague,  # lifting
         Kind.wrong_country,
