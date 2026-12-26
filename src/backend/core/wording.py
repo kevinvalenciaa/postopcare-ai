@@ -58,7 +58,7 @@ def sentences(text: str) -> list[str]:
 
 # Where one instruction ends and another can start: "Avoid baths, but showers are fine."
 _INSTRUCTION_BREAK = re.compile(
-    r"[;:?]|\s[-–—]\s|,?\s+(?:but|instead)\b"
+    r"[;:?]|(?<!\d)\s[-–—]\s|\s[-–—]\s(?!\d)|,?\s+(?:but|instead)\b"
     r"|,\s+(?:(?:and|then|so)\s+)?(?=you\s+(?:can|may|should|must)\b(?!'t|\s+not))",
     re.IGNORECASE,
 )

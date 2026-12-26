@@ -455,6 +455,8 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
         return Certainty.likely
     if scope.is_in_doubt or members[0].is_item != block.is_item:
         return Certainty.likely if block.text[0].islower() else Certainty.unlikely
+    if is_a_ban(scope.piece.text) and _is_a_sentence_after_items(scope, block):
+        return Certainty.unclear
     if _leaves_a_new_gap(scope, block):
         is_one_more = block.is_item or _is_one_more_dont(scope, block)
         return Certainty.likely if is_one_more else Certainty.unlikely
@@ -474,6 +476,12 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
     is_set_like_the_list = not first.is_item and ends_sentence(first.text)
     is_advice = is_a_sentence_of_advice(block.text)
     return sends_for_help(block.text) or (is_advice and not is_set_like_the_list)
+
+
+def _is_a_sentence_after_items(scope: _Scope, block: Block) -> bool:
+    """ "Walk every day." after "Drive" and "Swim", if the whole list has empty lines."""
+    is_like_the_list = block.is_item or not ends_sentence(block.text)
+    return block.follows_gap and not (is_like_the_list or ends_sentence(scope.followers[0].text))
 
 
 def _is_one_more_dont(scope: _Scope, block: Block) -> bool:

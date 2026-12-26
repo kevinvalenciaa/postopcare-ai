@@ -98,7 +98,8 @@ class _Sheet:
             and not only_gives_a_time(self._text(introduction.number))
             for introduction in piece.introductions
         )
-        is_advice = is_in_a_list or reads_like_advice(piece.text)
+        is_kept_whole = "\n" in piece.text  # rows that lost their meaning, for the clinician
+        is_advice = is_in_a_list or is_kept_whole or reads_like_advice(piece.text)
         return piece.number in self._not_wanted and not is_advice
 
     def _go_together(self, before: Piece, piece: Piece) -> bool:

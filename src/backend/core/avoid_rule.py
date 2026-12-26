@@ -17,7 +17,7 @@ from core.wording import instructions, is_only_a_dont
 
 # Even before a small letter, as in "No driving. take your medicine". "3." numbers a line.
 _SENTENCE_END = re.compile(
-    rf"(?<=[.!?])(?<!\bDr\.)(?<!^\d\.)(?<!^\d\d\.)\s+{NOT_A_LAST_MARK}",
+    rf"(?<=[.!])(?<!\bDr\.)(?<!^\d\.)(?<!^\d\d\.)\s+{NOT_A_LAST_MARK}",
     re.IGNORECASE | re.MULTILINE,
 )
 

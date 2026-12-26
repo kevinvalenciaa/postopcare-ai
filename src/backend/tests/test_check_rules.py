@@ -323,7 +323,7 @@ def test_cross_that_may_belong_to_other_words_is_a_problem(text: str):
 @pytest.mark.parametrize("text", ["Smoke û", "Walk \uf0fd Smoke"])
 def test_cross_from_word_that_was_not_read_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
-    assert problem.message.startswith("Word draws a mark in this line as a ✗")
+    assert problem.message.startswith("Word draws a letter in this line as a ✓ or a ✗")
 
 
 @pytest.mark.parametrize(

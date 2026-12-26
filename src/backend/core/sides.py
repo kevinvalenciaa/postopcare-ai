@@ -7,7 +7,7 @@ from enum import StrEnum, auto
 from typing import Optional
 
 from core.heading_words import ALLOWS_ITEMS, BANS_ITEMS
-from core.introductions import CROSSES, TICKS
+from core.introductions import CROSSES, NULL_SIGNS, TICKS
 from core.wording import straight_quotes
 
 
@@ -40,6 +40,8 @@ _BOTH_HEADINGS = [
     for one, other in ((_DO_HEADING, _DONT_HEADING), (_DONT_HEADING, _DO_HEADING))
 ]
 
+_TICK_IN_BETWEEN = re.compile(rf"(?:.*:\s)?[^{TICKS}:]*\w[^{TICKS}:]*[{TICKS}].*\w[^{TICKS}\w]*")
+_LONE_SIGN = re.compile(rf"\s*(?:[{TICKS}{CROSSES}{NULL_SIGNS}]|yes|no)\s*", re.IGNORECASE)
 _ALLOWED = r"ok(?:ay)?|allowed|permitted|safe|recommended"
 # A table in one row: "DO DON'T Rest Lift". Only a heading and its opposite, so that
 # "You can avoid this by resting" is not a table.
@@ -64,6 +66,11 @@ def side_of_mark(text: str) -> Optional[Side]:
     if not mark or mark not in TICKS + CROSSES:
         return None
     return Side.do if mark in TICKS else Side.dont
+
+
+def is_a_lone_sign(row: str) -> bool:
+    """A "✗", "Ø" or "No" on a row of its own, which may belong to the row above or below it."""
+    return _LONE_SIGN.fullmatch(row) is not None
 
 
 def has_a_cross(text: str) -> bool:
@@ -98,3 +105,8 @@ def is_below_both_headings(text: str) -> bool:
 
 def has_both_marks(text: str) -> bool:
     return has_a_cross(text) and any(mark in text for mark in TICKS)
+
+
+def has_a_tick_in_between(text: str) -> bool:
+    """ "Drive ✓ Walk", unlike "✓ Drive ✓ Walk" and "Drive ✓ Walk ✓"."""
+    return any(map(_TICK_IN_BETWEEN.fullmatch, text.split("\n")))

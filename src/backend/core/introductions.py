@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from core.answers import read_answer
 from core.heading_words import AFTER_A_BAN, ASKS_FOR_HELP, BANS_ITEMS, TIME_TAIL
 from core.headings import ACTIVITIES, TIME_WORDS, read_without_heading
 
@@ -113,6 +114,7 @@ def read_through_introduction(sentence: str) -> str:
     sentence = _CROSS_BEHIND.sub(r"\g<before>\g<cross> \g<item>", sentence)
     sentence = _CROSSED_OUT.sub("do not ", _CROSS_ONLY.sub("", sentence))
     sentence = _DONT.sub(r"do not\g<verb> ", sentence)
+    sentence = read_answer(sentence)
     return read_without_heading(_HEADING.sub("", _RESTRICTED.sub("do not ", sentence)))
 
 

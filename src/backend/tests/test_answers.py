@@ -1,0 +1,138 @@
+"""Rows that say "yes" or "no" with a word or a sign, and never the opposite."""
+
+from __future__ import annotations
+
+import pytest
+
+from core.avoid_rule import is_avoid_line
+from core.checks.findings import Kind
+from tests.test_check_rules import kinds, line
+from tests.test_sheet_tables import lines_of
+
+
+def is_a_problem(text: str) -> bool:
+    return Kind.mixed_sides in kinds(line(text))
+
+
+# Answers behind their question
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Driving: No",
+        "Drive: No",
+        "Driving a car: No",
+        "Lifting over 10 lb: NO",
+        "Hot tub: Not yet",
+        "Driving - No",
+        "Driving (no)",
+        "Driving? No",
+        "Driving: No, not until your visit.",
+        "Can I drive? No.",
+        "Can I drive? Not until you stop taking opioid pills.",
+    ],
+)
+def test_a_no_and_the_yes_below_it_are_two_lines(row: str):
+    banned, allowed = lines_of(f"{row}\nWalking: Yes")
+    assert (banned, allowed) == (row, "Walking: Yes")
+    assert is_avoid_line(banned) and not is_avoid_line(allowed)
+
+
+def test_a_no_still_opens_the_list_below_it():
+    assert lines_of("Activity: No\n• driving\n• lifting") == [
+        "Activity: No: driving",
+        "Activity: No: lifting",
+    ]
+
+
+def test_a_yes_ends_the_list_of_a_no():
+    assert lines_of("No\nDriving\nYes\nWalking") == ["No: Driving", "Yes: Walking"]
+
+
+def test_a_no_to_something_unknown_is_a_problem():
+    assert is_a_problem("Pets in bed: No")
+
+
+@pytest.mark.parametrize("row", ["Drain: No", "Allergies: No", "Walking: Yes", "Shower: OK"])
+def test_an_answer_that_forbids_nothing_is_no_problem(row: str):
+    assert not is_a_problem(row)
+
+
+def test_two_answers_in_one_row_are_a_table_that_lost_its_columns():
+    assert is_a_problem("Driving No Yes")
+
+
+@pytest.mark.parametrize("dash", ["-", "–", "—"])
+def test_a_dash_between_numbers_does_not_end_a_dont(dash: str):
+    assert is_avoid_line(f"Do not take a bath for 10 {dash} 14 days.")
+
+
+# Signs on rows of their own
+
+
+@pytest.mark.parametrize("gap", ["\n", "\n\n"], ids=["close", "with empty lines"])
+def test_signs_that_come_first_belong_to_the_row_below(gap: str):
+    assert lines_of(gap.join(["✗", "Drive", "✓", "Walk"])) == ["✗ Drive", "Walk"]
+
+
+@pytest.mark.parametrize("gap", ["\n", "\n\n"], ids=["close", "with empty lines"])
+@pytest.mark.parametrize(
+    ("no", "yes", "lines"),
+    [
+        ("✗", "✓", ["Drive ✗", "Walk ✓"]),
+        ("No", "Yes", ["Drive: No", "Walk: Yes"]),
+        ("Not OK", "OK", ["Drive: Not OK", "Walk: OK"]),
+    ],
+)
+def test_signs_that_come_last_belong_to_the_row_above(
+    no: str, yes: str, lines: list[str], gap: str
+):
+    assert lines_of(gap.join(["Drive", no, "Walk", yes])) == lines
+    assert [is_avoid_line(each) for each in lines] == [True, False]
+
+
+@pytest.mark.parametrize(
+    "sheet",
+    [
+        "Drive\n✗\nWalk\n✓\nShower",
+        "✓\nWalk\n✗\nDrive\n✓",
+        "Walk every day\n✗\nDrive\nSwim",
+        "Drive\nSwim\n✗",
+        "Driving\nNo\nWalking\nYes\nShowering",
+    ],
+)
+def test_signs_that_could_belong_to_either_row_are_a_problem(sheet: str):
+    assert lines_of(sheet) == [sheet]
+    assert is_a_problem(sheet)
+
+
+def test_rows_after_an_empty_line_stay_with_unclear_signs():
+    sheet = "Walk every day\n✗\nDrive\n\nSwim"
+    assert lines_of(sheet) == ["Walk every day\n✗\nDrive\nSwim"]
+
+
+@pytest.mark.parametrize("heading", ["ACTIVITY", "First 2 weeks:", "Going Home After Surgery"])
+def test_a_heading_above_signs_does_not_make_them_unclear(heading: str):
+    lines = lines_of(f"{heading}\n✗\nDrive\n✓\nWalk")
+    assert not any(map(is_a_problem, lines))
+    assert is_avoid_line(lines[0]) and "Drive" in lines[0]
+
+
+@pytest.mark.parametrize("text", ["Drive ✓ Walk", "✗ Drive þ Walk"])
+def test_a_tick_between_words_is_a_problem(text: str):
+    assert is_a_problem(text)
+
+
+@pytest.mark.parametrize("text", ["✓ Walk ✓ Shower", "Walk ✓ Shower ✓", "Safe: ✓ Walk"])
+def test_ticks_that_all_come_first_or_last_are_clear(text: str):
+    assert not is_a_problem(text)
+
+
+# Lists with an empty line below every item
+
+
+def test_a_sentence_after_a_spaced_list_of_donts_is_a_problem():
+    sheet = "Avoid:\n\nDriving\n\nSwimming\n\nWalk every day."
+    assert lines_of(sheet) == ["Avoid:\nDriving\nSwimming\nWalk every day."]
+    assert is_a_problem("Avoid:\nDriving\nSwimming\nWalk every day.")

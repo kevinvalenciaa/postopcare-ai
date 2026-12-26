@@ -8,14 +8,15 @@ from __future__ import annotations
 import re
 from typing import Iterator, Optional
 
+from core.answers import has_two_answers, rules_something_out
 from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
 from core.columns import has_columns
 from core.dont_lists import read_dont_list
-from core.introductions import WORD_CROSSES, crosses_out_something, has_a_null_sign
+from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import unclear_heading_of
-from core.sides import has_both_marks, is_below_both_headings
+from core.sides import has_a_tick_in_between, has_both_marks, is_a_lone_sign, is_below_both_headings
 from db.models import ActionLevel
 
 _LOST_ITS_COLUMNS = (
@@ -24,6 +25,10 @@ _LOST_ITS_COLUMNS = (
 )
 _BOTH_MARKS = (
     "This line has both a ✓ and a ✗. Write out what is OK and what isn’t in lines of their own."
+)
+_UNCLEAR_TICK = (
+    "It isn’t clear which words the ✓ in this line belongs to. Write out what is OK and what "
+    "isn’t in lines of their own."
 )
 _NULL_SIGN = "“Ø” can mean “no”. Write out what is OK and what isn’t."
 _NO_CLEAR_END = (
@@ -34,15 +39,23 @@ _UNCLEAR_HEADING = (
     "It isn’t clear whether “{}” says what to do or what not to do. Write out what is OK and "
     "what isn’t in lines of their own."
 )
+_LONE_SIGN = (
+    "It isn’t clear whether each sign belongs to the words above it or below it. Write out what "
+    "is OK and what isn’t in lines of their own."
+)
+_UNCLEAR_NO = (
+    "It isn’t clear what the “No” in this line rules out. Write out what is OK and what isn’t "
+    "in lines of their own."
+)
 _UNCLEAR_CROSS = (
     "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
     "in lines of their own."
 )
-_UNREAD_CROSS = (
-    "Word draws a mark in this line as a ✗, and it isn’t clear what it crosses out. Write out "
+_UNREAD_MARK = (
+    "Word draws a letter in this line as a ✓ or a ✗, and it isn’t clear what it marks. Write out "
     "what is OK and what isn’t in lines of their own."
 )
-_LONE_WORD_CROSS = re.compile(rf"(?<!\S)[{WORD_CROSSES}](?!\S)")
+_LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
@@ -60,20 +73,30 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
             )
 
 
+def _lost_its_columns(text: str) -> bool:
+    return has_columns(text) or has_two_answers(text) or is_below_both_headings(text)
+
+
 def _what_is_mixed(line: Line) -> Optional[str]:
-    if has_columns(line.text) or is_below_both_headings(line.text):
+    if _lost_its_columns(line.text):
         return _LOST_ITS_COLUMNS
     if has_both_marks(line.text):
         return _BOTH_MARKS
+    if has_a_tick_in_between(line.text):
+        return _UNCLEAR_TICK
     if has_a_null_sign(line.text):
         return _NULL_SIGN
+    if _LONE_WORD_MARK.search(line.text):
+        return _UNREAD_MARK
     if is_avoid_line(line.text):
         return None
+    if any(map(is_a_lone_sign, line.text.split("\n")[1:])):
+        return _LONE_SIGN
     if read_dont_list(line.text):
         return _NO_CLEAR_END
     if heading := unclear_heading_of(line.text):
         return _UNCLEAR_HEADING.format(heading)
-    if _LONE_WORD_CROSS.search(line.text):
-        return _UNREAD_CROSS
+    if rules_something_out(line.text):
+        return _UNCLEAR_NO
     has_unclear_cross = any(map(crosses_out_something, line.sentences))
     return _UNCLEAR_CROSS if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED else None

@@ -96,7 +96,10 @@ _COMMAND_OR_ACTIVITY = re.compile(
     re.IGNORECASE,
 )
 
-_ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise){ACTIVITIES}\W*$", re.IGNORECASE)
+_NAMES_A_GROUP = re.compile(
+    r"(?:activit(?:y|ies)|exercises?|movements?|sports)\s+\w", re.IGNORECASE
+)
+_ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE)
 
 
 def side_of_items_below(heading: str) -> Optional[Side]:
@@ -108,8 +111,11 @@ def side_of_items_below(heading: str) -> Optional[Side]:
 
 
 def could_be_a_heading(text: str) -> bool:
+    if text.endswith(":"):
+        return True
     is_short = len(text.split()) <= _MAX_WORDS and not _ENDS_A_SENTENCE.search(text)
-    return text.endswith(":") or is_short
+    is_an_item = names_an_activity(text) and not _NAMES_A_GROUP.match(text)
+    return is_short and not (is_an_item or is_surely_good(text))
 
 
 def is_unclear(heading: str) -> bool:
@@ -173,4 +179,5 @@ def unclear_heading_of(text: str) -> Optional[str]:
     unclear = next(filter(is_unclear, headings), None)
     if items or unclear is None or _is_clear_anyway(item, unclear):
         return None
-    return unclear if says_no(unclear) or names_an_activity(item) else None
+    could_be_a_dont = names_an_activity(item) and may_be_banned(item, unclear)
+    return unclear if says_no(unclear) or could_be_a_dont else None

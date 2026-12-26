@@ -11,6 +11,7 @@ import re
 from typing import Optional
 
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
+from core.answers import is_an_answer, is_only_a_yes, rules_something_out
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
 from core.heading_words import ASKS_FOR_HELP
@@ -100,6 +101,8 @@ _UNFINISHED = re.compile(
 
 
 def is_unfinished(text: str) -> bool:
+    if is_an_answer(text):
+        return False
     last_word = text.rsplit(maxsplit=1)[-1]
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 
@@ -164,8 +167,10 @@ def refers_to_a_list(text: str) -> bool:
 
 def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
+    if is_an_answer(text):
+        return False
     text = straight_quotes(_last_sentence(text))
-    if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text):
+    if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True
     text = without_null_sign(text)
     if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
@@ -372,7 +377,7 @@ def reads_like_a_sentence(text: str) -> bool:
 
 
 def reads_like_advice(text: str) -> bool:
-    return any(map(_reads_like_advice, _PART_BREAK.split(text)))
+    return bool(donts(text)) or any(map(_reads_like_advice, _PART_BREAK.split(text)))
 
 
 def is_a_sentence_of_advice(text: str) -> bool:
@@ -381,7 +386,8 @@ def is_a_sentence_of_advice(text: str) -> bool:
 
 def _reads_like_advice(text: str) -> bool:
     is_about_recovery = bool(subjects_in(text)) and not is_heading(text)
-    return _gives_advice(text) or is_about_recovery or bool(blanks(text))
+    says_no = rules_something_out(text)
+    return _gives_advice(text) or is_about_recovery or says_no or bool(blanks(text))
 
 
 def is_a_command(text: str) -> bool:

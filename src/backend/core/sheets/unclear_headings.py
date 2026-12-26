@@ -6,13 +6,11 @@ clinician sees both and says which it is.
 
 from __future__ import annotations
 
-import re
 from dataclasses import replace
 from itertools import takewhile
 
 from core.list_headings import (
     could_be_a_heading,
-    is_surely_good,
     is_unclear,
     may_be_banned,
     names_an_activity,
@@ -26,10 +24,6 @@ from core.sheets.wording import (
     is_set_like_a_heading,
     is_title,
     opens_a_list,
-)
-
-_NAMES_A_GROUP = re.compile(
-    r"(?:activit(?:y|ies)|exercises?|movements?|sports)\s+\w", re.IGNORECASE
 )
 
 
@@ -54,14 +48,12 @@ def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
 
 def _is_set_as_a_heading(block: Block, first: Block) -> bool:
     text = block.text
-    is_an_item = block.is_item or (names_an_activity(text) and not _NAMES_A_GROUP.match(text))
     is_right_above = not first.follows_gap or first.is_item or is_heading(text)
-    is_advice = is_a_command(text) or is_surely_good(text)
     is_the_sheets_own = is_title(text) and is_set_like_a_heading(text) and not says_no(text)
     return (
         could_be_a_heading(text)
         and is_right_above
-        and not (is_an_item or is_advice or is_the_sheets_own)
+        and not (block.is_item or is_a_command(text) or is_the_sheets_own)
     )
 
 
