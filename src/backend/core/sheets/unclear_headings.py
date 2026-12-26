@@ -13,6 +13,7 @@ from itertools import takewhile
 from core.list_headings import (
     could_be_a_heading,
     could_be_an_item,
+    hints_at_a_limit,
     is_unclear,
     may_be_banned,
     names_an_activity,
@@ -73,7 +74,7 @@ def _is_a_sentence_above_a_list(block: Block, first: Block) -> bool:
 
 def _surely_opens(block: Block, items: list[Block]) -> bool:
     """Whether the rows below it are its items, unlike those below a title or "Shower daily"."""
-    has_items = any(item.is_item for item in items)
+    has_items = any(item.is_item for item in items) or hints_at_a_limit(block.text)
     is_a_step = is_a_command(block.text) and not points_below(block.text)
     return points_below(block.text) or has_items and not (is_a_step or _names_the_sheet(block.text))
 

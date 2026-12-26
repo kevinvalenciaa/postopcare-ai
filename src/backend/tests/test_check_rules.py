@@ -283,14 +283,25 @@ def test_blank_does_not_hide_the_wrong_action():
         "DO DON’T Rest Lift a child",
         "First 2 weeks: OK / Not OK Rest / Lift a child",
         "What to do What to avoid Rest Lift a child",
-        "Activity\tYes\tNo\nLift a child\t\t✓",
-        "Activity\tWeeks 1 to 2\tWeeks 3 to 6\nLift a child\tNo\tYes",
     ],
 )
 def test_table_without_its_columns_is_a_problem(table: str):
     [problem] = problems(line(table, origin="clinic"))
     assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
     assert problem.message.startswith("This table lost its columns")
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "Activity\tYes\tNo\nLift a child\t\t✓",
+        "Activity\tWeeks 1 to 2\tWeeks 3 to 6\nLift a child\tNo\tYes",
+    ],
+)
+def test_table_that_kept_its_columns_asks_for_a_line_for_each_row(table: str):
+    [problem] = problems(line(table, origin="clinic"))
+    assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
+    assert problem.message.startswith("Patients can’t read this table as it is. Write a line")
 
 
 @pytest.mark.parametrize("text", ["✓ Walk ✗ Smoke", "✅ Walk\n❌ Smoke"])
@@ -334,6 +345,40 @@ def test_sign_that_can_mean_no_is_a_problem(text: str):
     assert problem.message == "“Ø” can mean “no”. Write out what is OK and what isn’t."
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Driving: 2 weeks",
+        "Golf: 3 months",
+        "Heavy lifting – 6 weeks",
+        "Swimming (about 4 weeks)",
+        "Return to work: 2 to 3 weeks",
+        "Your activities: Driving: 2 weeks",
+        "Driving: 2 weeks after surgery",
+    ],
+)
+def test_activity_with_only_a_time_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("This line gives an activity and a time, but not whether")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not: Driving: 2 weeks",
+        "When you can go back to your activities: Driving: 2 weeks",
+        "Driving: after 2 weeks",
+        "Off work: 2 weeks",
+        "Walking: 2 weeks",
+        "Exercise: 30 minutes",
+        "Sling: 6 weeks",
+        "Antibiotics: 10 days",
+    ],
+)
+def test_time_that_can_only_mean_one_thing_is_not_mixed(text: str):
+    assert Kind.mixed_sides not in kinds(line(text))
+
+
 def test_crosses_can_mark_the_signs_of_an_emergency():
     signs = line(
         "Call 911 if you have:\n✗ Chest pain\n✗ Trouble breathing", action_level="call_911"
@@ -359,6 +404,8 @@ def test_crosses_can_mark_the_signs_of_an_emergency():
         "You can avoid a clot by walking.",
         "Do's and don'ts: walk, but do not lift a child.",
         "Ask for Dr. Østergaard or Dr. Bjørn Ødegaard.",
+        "Do NOT drink alcohol while you take pain medicine. It’s not safe.",
+        "Off work: usually at least 1 to 2 weeks. Ask your surgeon how long you need.",
     ],
 )
 def test_line_that_says_which_side_it_is_on_is_not_mixed(text: str):

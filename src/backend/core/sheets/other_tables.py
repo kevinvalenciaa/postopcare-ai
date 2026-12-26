@@ -11,7 +11,13 @@ import re
 from typing import Optional
 
 from core.columns import cells_in, is_in_columns
-from core.sheets.table_rows import bans_nothing, is_surely_a_row, line_of, says_it_all
+from core.sheets.table_rows import (
+    bans_nothing,
+    is_surely_a_row,
+    line_of,
+    says_it_all,
+    with_times_for_ticks,
+)
 from core.sheets.tables import Cell, Table
 from core.sheets.wording import (
     ends_sentence,
@@ -93,7 +99,8 @@ def _read_row_by_row(rows: list[list[str]]) -> Optional[Table]:
         return None
     if is_surely_a_row(rows[0]):
         return _table_of([], rows) if all(map(says_it_all, rows)) else None
-    headings, *below = rows
+    headings = rows[0]
+    below = [with_times_for_ticks(row, headings) for row in rows[1:]]
     is_clear = bans_nothing(headings, below) and all(says_it_all(row, headings) for row in below)
     return _table_of(headings, below) if is_clear and below else None
 
