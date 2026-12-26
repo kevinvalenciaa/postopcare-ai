@@ -15,6 +15,7 @@ from core.checks.subjects import subjects_in
 from core.harmless_words import has_only_harmless_words
 from core.headings import ACTIVITIES, ACTIVITY_VERBS
 from core.introductions import CROSSES, TICKS
+from core.often_banned import is_often_banned, sets_a_goal
 from core.quantities import Measure, quantities
 from core.sheets.wording import (
     ends_sentence,
@@ -34,11 +35,11 @@ _NEEDLESS_WORDS = frozenset(
     """
     a activities activity after again amount and appointment are at be begin can care clinic
     date day days details directions do doctor dose drink drop drops drug each eat equipment
-    exercise exercises expect eye feel food for go goal goals have how i if instructions is
-    it item location many may meal medication medications medicine medicines much name notes
+    exercise exercises expect eye feel food for go have how i if instructions is
+    it item location many may meal medication medications medicine medicines much name notes notice
     number often ok okay operation phase phone place plan problem problems purpose reach
     reason restart resume return s safe safely start starting step supplies supply surgery
-    symptom symptoms take task temperature test the this time timing to topic treatment used
+    symptom symptoms take task temperature test the then this time timing to topic treatment used
     visit week weeks what when why with wound you your
     """.split()
 )
@@ -49,12 +50,13 @@ _SAYS_WHEN = re.compile(
 _NOT = re.compile(r"not\b", re.IGNORECASE)
 _ANSWER = re.compile(
     r"(?:yes|no|not|none|nothing|ok|okay|wait|never|avoid|don'?t|stop|skip|pause|limit(?:ed)?"
-    r"|later|too|hold(?=$|\s+(?:off|until|for))|[xyn])\b|0$",
+    r"|later|too|hold(?=$|\s+(?:off|until|for))|[xyn](?!-))\b|0$",
     re.IGNORECASE,
 )
 _SIGN = re.compile(rf"[{TICKS}{CROSSES}Ø∅]")
 _HOW_OFTEN = re.compile(
-    r"\b(?:every|daily|nightly|twice|once (?:a|an|per)|as needed|with (?:food|meals)|at bedtime)\b",
+    r"\b(?:every|hourly|daily|nightly|twice|once (?:a|an|per)|as needed|with (?:food|meals)"
+    r"|at bedtime)\b",
     re.IGNORECASE,
 )
 _SERVING = re.compile(
@@ -78,6 +80,11 @@ _NAME_OF_A_TIME = re.compile(
     r"|sat(?:ur)?|sun)(?:days?)?)\W*$",
     re.IGNORECASE,
 )
+_MOMENT_OF_THE_DAY = re.compile(
+    r"(?:before|after|with)\s+(?:(?:a|your|the|each|every)\s+)?(?:shower(?:ing)?|bath|meals?|breakfast"
+    r"|lunch|dinner|bed)$",
+    re.IGNORECASE,
+)
 _MAX_WORDS_OF_A_NAME = 2
 _ONLY_NUMBERS = re.compile(r"\d[\d.,]*(?:\s*(?:-|–|to|or)\s*\d+)?(?:\s*(?:\+|and up))?", re.I)
 _ASKS_HOW_MANY = re.compile(
@@ -90,37 +97,55 @@ _STARTS_LIKE_A_TIME = re.compile(
 )
 _STARTS_WITH_A_MARK = re.compile(r"[^\w(]")
 # What the first column of a table can list, if nobody would ask whether it is allowed.
-_MEDICINE = re.compile(r"(?:your )?(?:medicines?|medications?|drugs?|pills?)$", re.IGNORECASE)
-_HAS_A_DATE = re.compile(
-    r"(?:your )?(?:(?:follow-?up )?(?:appointments?|visits?)|(?:lab )?tests?)$", re.IGNORECASE
-)
+_MEDICINE = re.compile(r"(?:.*\s)?(?:medicines?|medications?|drugs?|pills?)$", re.IGNORECASE)
+_HAS_A_DATE = re.compile(r"(?:.*\s)?(?:appointments?|visits?|tests?|exams?)$", re.IGNORECASE)
 _THING = re.compile(
-    rf"{_MEDICINE.pattern}|(?:your )?(?:suppl(?:y|ies)|equipment|exercises?|meals?|food group|zone"
-    r"|problems?|symptoms?|signs?|(?:if )?you (?:have|notice|feel|see))$",
+    rf"{_MEDICINE.pattern}|(?:.*\s)?(?:drops|suppl(?:y|ies)|equipment|meals?|food group|zone"
+    r"|problems?|symptoms?|signs?|scores?|providers?|office|locations?|services?|incisions?"
+    r"|devices?|dressings?|bandages?|closures?|procedures?|class(?:es)?|sessions?|team members?"
+    r"|you (?:have|notice|feel|see))$",
     re.IGNORECASE,
 )
-_FACT_ABOUT_IT = re.compile(
-    r"(?:where|location|place|address|with|who|phone|call|amount|how|quantity|sets|reps|repetitions"
-    r"|purpose|used? for|what (?:it is|it's|it’s) for|(?:common |possible )?side effects"
-    r"|what (?:to do|helps|we(?:'ll| will) do)|do this|action|signs?|ideas)\b",
+_EXERCISE = re.compile(r"(?:.*\s)?(?:exercises?|stretch(?:es)?)$", re.IGNORECASE)
+_HOW_TO_DO_IT = re.compile(
+    r"(?:where|with|how|hold|sets|reps|repetitions|repeat|times|purpose|helps)\b", re.IGNORECASE
+)
+# "Ibuprofen<tab>Bleeding" below "Medicine<tab>Why" can be why not to take it.
+_CAN_SAY_ANYTHING = re.compile(r"(?:notes?|comments?|details?|why|reasons?|status)$", re.I)
+# Headings with a word that could ban something elsewhere: "Foods that cause gas".
+_NAMES_A_FACT = re.compile(
+    r"(?:(?:possible|likely|common)\s+)?causes?$|(?:last|next)\s+(?:dose|taken|given)(?:\s+due)?$"
+    r"|(?:side effects|signs|symptoms)\s+to\s+watch(?:\s+for)?$|warning signs?$|how soon$"
+    r"|next time you (?:may|can) take it$",
     re.IGNORECASE,
 )
-_WHEN = re.compile(r"(?:when|date|day|time|timing)\b", re.IGNORECASE)
+_HOLD = re.compile(r"hold(?:\s+(?:for|time))?$", re.IGNORECASE)
+_SECONDS = re.compile(r"\d+\s*(?:s|secs?|seconds?|min|minutes?)$|[-–—]?$", re.IGNORECASE)
 _ACTIVITY = re.compile(
     rf"\b{ACTIVITIES}\b|\b(?:walk|rest)|^(?:\w+\s+)?{ACTIVITY_VERBS}\b|\b{ACTIVITY_VERBS}$",
     re.IGNORECASE,
 )
 
 
-def bans_nothing(headings: list[str]) -> bool:
+def bans_nothing(headings: list[str], rows: list[list[str]]) -> bool:
     """Whether the headings only name what is in their columns. "OK?" asks for a yes or a no."""
     first_heading = headings[0]
     is_a_time = gives_a_time(first_heading) or _CLOCK_TIME.match(first_heading) is not None
     is_a_row = is_a_time or not all(headings[1:])  # "Week 1<tab>Drive"
-    return not (is_a_row or any(map(_may_ban, headings)))
+    return not is_a_row and all(
+        not _may_ban(heading) or _is_held_for_seconds(heading, cells)
+        for heading, *cells in zip(headings, *rows)
+    )
+
+
+def _is_held_for_seconds(heading: str, cells: list[str]) -> bool:
+    """ "Hold" is how long to keep a stretch, and in "Ibuprofen<tab>Until day 5" it is a ban."""
+    return _HOLD.match(heading) is not None and all(map(_SECONDS.match, cells)) and any(cells)
 
 
 def _may_ban(heading: str) -> bool:
+    if _NAMES_A_FACT.match(heading):
+        return False
     is_a_name = not ("?" in heading or ends_sentence(heading) or _STARTS_WITH_A_MARK.match(heading))
     return not (is_a_name and (_is_needless(heading) or has_only_harmless_words(heading)))
 
@@ -204,10 +229,12 @@ def _says_when(label: str) -> bool:
 
     "6 weeks<tab>Lift a child" can mean from then on or until then, so it isn't one.
     """
-    has_a_name = _CLOCK_TIME.match(label) or _DATE.match(label) or _NAME_OF_A_TIME.match(label)
+    has_a_name = any(
+        name.match(label) for name in (_CLOCK_TIME, _DATE, _NAME_OF_A_TIME, _MOMENT_OF_THE_DAY)
+    )
     is_a_time = _STARTS_LIKE_A_TIME.match(label) is not None and gives_a_time(label)
     is_a_fever = any(amount.measure is Measure.temperature for amount in quantities(label))
-    return has_a_name is not None or is_a_time or is_a_fever
+    return has_a_name or is_a_time or is_a_fever
 
 
 def _is_a_number_of(label: str, headings: Optional[list[str]]) -> bool:
@@ -218,12 +245,16 @@ def _is_a_number_of(label: str, headings: Optional[list[str]]) -> bool:
 def _only_names_an_activity(row: list[str], headings: Optional[list[str]]) -> bool:
     """ "Week 1<tab>Driving", unless its heading stays with it: "Sponge bath (Bathing)"."""
     return any(
-        len(cell.split()) <= _MAX_WORDS_OF_A_NAME
-        and _ACTIVITY.search(cell) is not None
-        and not _SAYS_WHEN.match(cell)
-        and _is_needless(heading)
+        _is_only_an_activity(cell, heading)
         for cell, heading in zip(row[1:], headings[1:] if headings else [""])
     )
+
+
+def _is_only_an_activity(cell: str, heading: str) -> bool:
+    if is_often_banned(cell):
+        return not sets_a_goal(heading)
+    is_one = len(cell.split()) <= _MAX_WORDS_OF_A_NAME and _ACTIVITY.search(cell) is not None
+    return is_one and not _SAYS_WHEN.match(cell) and _is_needless(heading)
 
 
 def _says_what_to_do(row: list[str]) -> bool:
@@ -256,14 +287,26 @@ def _counts_pills(row: list[str], headings: Optional[list[str]]) -> bool:
 def _describes_a_thing(row: list[str], headings: list[str]) -> bool:
     """ "Gauze<tab>1 box<tab>Pharmacy" below "Supply<tab>Amount<tab>Where to get it"."""
     first_heading, *others = headings
-    can_have_a_date = _HAS_A_DATE.match(first_heading) is not None
-    is_a_thing = can_have_a_date or _THING.match(first_heading) is not None
-    has_known_columns = all(
-        _FACT_ABOUT_IT.match(heading) or (can_have_a_date and _WHEN.match(heading))
-        for heading in others
+    if _HAS_A_DATE.match(first_heading):
+        return True
+    if _EXERCISE.match(first_heading):
+        return all(map(_HOW_TO_DO_IT.match, others)) and not any(map(only_gives_a_time, row[1:]))
+    says_what_it_is = not any(map(_CAN_SAY_ANYTHING.match, others))
+    return (
+        _THING.match(first_heading) is not None
+        and says_what_it_is
+        and _keeps_its_times(row, headings)
     )
-    says_only_when = any(map(only_gives_a_time, row[1:]))
-    return is_a_thing and has_known_columns and (can_have_a_date or not says_only_when)
+
+
+def _keeps_its_times(row: list[str], headings: list[str]) -> bool:
+    """ "Sling: Support the arm, 4 weeks (How long)". "Sling: 4 weeks" can be from or until then."""
+    has_more_than_a_time = len(row) > 2
+    return all(
+        has_more_than_a_time and not _is_needless(heading)
+        for cell, heading in zip(row[1:], headings[1:])
+        if only_gives_a_time(cell)
+    )
 
 
 def _says_how_much(text: str) -> bool:

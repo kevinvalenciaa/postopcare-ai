@@ -94,7 +94,7 @@ def _read_row_by_row(rows: list[list[str]]) -> Optional[Table]:
     if is_surely_a_row(rows[0]):
         return _table_of([], rows) if all(map(says_it_all, rows)) else None
     headings, *below = rows
-    is_clear = bans_nothing(headings) and all(says_it_all(row, headings) for row in below)
+    is_clear = bans_nothing(headings, below) and all(says_it_all(row, headings) for row in below)
     return _table_of(headings, below) if is_clear and below else None
 
 

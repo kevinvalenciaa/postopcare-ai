@@ -401,6 +401,40 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "Fever over 101 F: Call the office",
         ),
         ("7 a.m.\tBreakfast and pills\n9 p.m.\tEye drops, then bed", "7 a.m.: Breakfast and pills"),
+        (
+            "Medicine\tWhat it is for\tNext dose due\nTramadol\tPain\t6 PM",
+            "Tramadol: Pain, 6 PM (Next dose due)",
+        ),
+        (
+            "Equipment\tUse\tHow long\nSling\tSupport the arm\t4 weeks",
+            "Sling: Support the arm (Use), 4 weeks (How long)",
+        ),
+        (
+            "Problem\tPossible cause\tWhat helps\nSore throat\tBreathing tube\tWarm salt water",
+            "Sore throat: Breathing tube (Possible cause), Warm salt water (What helps)",
+        ),
+        (
+            "Stretch\tHold\tRepeat\nPendulum\t30 seconds\t5 times",
+            "Pendulum (Stretch): 30 seconds (Hold), 5 times (Repeat)",
+        ),
+        (
+            "Visit\tWhen\tWhat happens\nSecond visit\t6 weeks\tX-ray and exam",
+            "Second visit: 6 weeks, X-ray and exam (What happens)",
+        ),
+        (
+            "When\tCare\tSupplies\nAfter shower\tPat dry\tClean towel",
+            "After shower: Pat dry, Clean towel",
+        ),
+        ("Week\tGoal\n6\tDrive", "Week 6: Drive (Goal)"),
+        ("Service\tPhone\nBilling\t(402) 555-0170", "Billing (Service): (402) 555-0170"),
+        (
+            "If you notice\tThen\nCalf swelling\tCall right away",
+            "Calf swelling: Call right away",
+        ),
+        (
+            "Location\tAddress\tHours\nNorth Clinic\t100 Oak St\t8-5",
+            "North Clinic: 100 Oak St (Address), 8-5 (Hours)",
+        ),
     ],
 )
 def test_a_table_of_facts_goes_row_by_row(table: str, first: str):
@@ -442,6 +476,15 @@ def test_answers_below_times_are_no_lists_of_what_to_do():
         "Week\tWhat to do\nWeek 1\tDriving",
         "Week\tWhat to do\nWeek 1\tLift a child ✗",
         "Medicine\tMorning\tNight\n\t600 mg\t600 mg",
+        "Medicine\tHold\nIbuprofen\tUntil day 5",
+        "Medicine\tHold\tPurpose\nIbuprofen\t5 days\tPain",
+        "Medicine\tWhy\nIbuprofen\tBleeding",
+        "Equipment\tHow long\nSling\t4 weeks",
+        "Exercise\tStage\nRunning\tFinal phase",
+        "Week\tNeeds your surgeon's okay\n1\tTrampolines",
+        "Week\tYour helper\n1\tMow the lawn",
+        "Week\tSafety\n1\tSwimming",
+        "Week\tTimeline\n1\tHot tubs",
     ],
 )
 def test_a_table_of_facts_that_needs_its_columns_stays_whole(table: str):
