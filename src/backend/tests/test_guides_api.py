@@ -123,6 +123,18 @@ def test_line_shows_on_the_days_its_words_give(client: TestClient, fake_model: F
     assert [(line["firstDay"], line["lastDay"]) for line in guide["lines"]] == [(0, 13)]
 
 
+def test_line_says_whether_its_time_is_in_hours(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, "• Rest for 24 hours\n• Do not drive for 2 weeks"))
+    assert [line["isTimedInHours"] for line in guide["lines"]] == [True, False]
+
+
+def test_warning_signs_are_filed_under_call_us(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, "Warning signs:\n• Yellow skin or eyes"))
+    assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
+        ("Warning signs: Yellow skin or eyes", "call_clinic")
+    ]
+
+
 def test_blank_on_the_sheet_is_a_problem(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Follow-up: See Dr. ____ on ____."))
     [blank] = [problem for problem in guide["problems"] if problem["kind"] == Kind.blank]
@@ -158,6 +170,27 @@ def test_surgery_with_published_sources_gets_them(
     assert len(draft.sources) > 1
 
 
+def test_surgery_keeps_the_name_the_clinic_gives_it(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, surgery="Total knee replacement"))
+    assert guide["operationName"] == "Total knee replacement"
+
+
+def test_person_is_told_which_sources_the_sheet_is_compared_with(
+    client: TestClient, fake_model: FakeModel
+):
+    guide = review(client, paste(client, surgery="Total knee replacement"))
+    [note] = [note for note in guide["notes"] if note["kind"] == "compared_with"]
+    assert note["message"].startswith("We compared your sheet with sources on knee replacement")
+    assert "Agency for Healthcare Research and Quality (AHRQ)" in note["message"]
+
+
+def test_form_can_tell_which_names_have_sources(client: TestClient):
+    surgeries = client.get("/api/guides/options").json()["surgeries"]
+    [knee] = [surgery for surgery in surgeries if surgery["name"] == "Knee replacement"]
+    assert "TKR" in knee["otherNames"]
+    assert "NHS website" in knee["publishers"]
+
+
 def test_other_surgery_is_checked_without_sources(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "No heavy lifting.", surgery="Tonsil removal"))
     assert "no_published_source" in [note["kind"] for note in guide["notes"]]
@@ -173,6 +206,26 @@ def test_phone_numbers_are_kept(client: TestClient, fake_model: FakeModel):
     phones = {"daytimePhone": "(402) 555-0136 ext. 12", "afterHoursPhone": "402.555.0137"}
     guide = review(client, paste(client, **phones))
     assert {name: guide[name] for name in phones} == phones
+
+
+@pytest.mark.parametrize("phone", ["555-0100", "+1 402 555 0136", "(402) 555-0136 x12", " "])
+def test_phone_number_with_enough_digits_is_taken(
+    client: TestClient, fake_model: FakeModel, phone: str
+):
+    assert paste(client, daytimePhone=phone).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "phone", ["-", "0", "()", "+", "ext 5", "x 12345678", "555-010", "555-010 ext. 1234"]
+)
+@pytest.mark.parametrize("field", ["daytimePhone", "afterHoursPhone"])
+def test_phone_number_without_7_digits_is_refused_in_plain_words(
+    client: TestClient, nothing_is_stored: None, field: str, phone: str
+):
+    refused = paste(client, **{field: phone})
+    assert refused.status_code == 422
+    [error] = refused.json()["detail"]
+    assert error["msg"] == ("A phone number needs at least 7 digits, not counting an extension.")
 
 
 def test_passage_comes_with_its_credit(client: TestClient):

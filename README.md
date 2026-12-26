@@ -20,7 +20,7 @@ To check your own sheet, add an OpenAI key and paste the text. The key is only n
 
 - **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
-- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
+- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Other names that surely mean one of them work too, such as "TKR" or "lap chole". The start screen and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
 - **Patient page** at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
 Every guide approved here is a demo. It is signed "Demo reviewer", and the patient page says that no clinician reviewed it.
@@ -50,7 +50,10 @@ Find the problems (code, no AI)
 ```
 
 - **The model never writes text.** It gets numbered pieces of the sheet and answers with numbers and labels, so every line starts out in the clinic's own words. If its answer would split a list from the words that introduce it, such as "Do not:", the code keeps them together.
-- **Only a line's own words can make it urgent or give it days.** The code reads "call 911" and "for 2 weeks" from the line. The model can't set either.
+- **Only the sheet's own words can make a line urgent or give it days.** The code reads "call 911" and "for 2 weeks" from the line. The model can't set either.
+- **Warning signs go under "Call us".** That is where a line goes when its heading is "Warning signs" or "When to get help", even if no word says "call". Only words such as "call 911" file a line under 911.
+- **A line ends only when it is surely one rule with one time.** "Do not drive for 1 week" ends after a week. "Do not drive for 1 week or while taking narcotics" shows every day, and so does any line about a medicine. Too long is a nuisance, and too short can hurt someone.
+- **Hours are shown in the line's own words.** A line for "24 hours" shows on the day of surgery and the next day. One for "after 24 hours" starts the day after that, when the time is over for everyone. Neither gets a label with days, because its words are more exact.
 - **Nothing disappears.** Any part of the sheet that is in no line is listed under "Left out of the guide".
 - **Patient details stop the request.** The API looks at everything that is pasted or typed for emails, dates, record numbers and labels such as "Patient name:". Someone has to remove them, or confirm that those exact details aren't about a patient. A name with no label isn't found.
 - **A failure saves nothing.** The text stays in the form, with a "Try again" button.

@@ -13,6 +13,7 @@ from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
+from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
 
 _MAX_HEADING_WORDS = 9
@@ -99,6 +100,7 @@ _POINTS_AHEAD = re.compile(
     r"|(?:listed|list|steps) below"
     r"|any of (?:these|the below)|(?:these|other|some|the) (?:things|activities|signs|symptoms"
     r"|problems|foods|items|steps|rules|limits|medicines|medications))\W*$"
+    r"|\bthese \w+ (?:signs|symptoms|problems)\W*$"
     r"|\bdo not do (?:any of )?these\W*$|\bany of the following\b",
     re.IGNORECASE,
 )
@@ -155,6 +157,8 @@ def opens_a_list(text: str) -> bool:
         return True
     if ends_sentence(text) or len(text.split()) > _MAX_HEADING_WORDS:
         return False
+    if names_warnings(text):  # before the titles: "Danger signs after surgery" isn't one
+        return True
     if is_section_name(text) or is_title(text):
         return False
     return bool(

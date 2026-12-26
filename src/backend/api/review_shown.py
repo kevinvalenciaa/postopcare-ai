@@ -9,7 +9,7 @@ from typing import Annotated, Any, Iterable, Literal, Optional, Union
 
 from pydantic import Field
 
-from api.shared import CamelModel
+from api.shared import CamelModel, DatedLine
 from core.checks import (
     Amount,
     FillIn,
@@ -47,10 +47,8 @@ class LineShown(CamelModel):
     option: Optional[Option]  # set when the line is for some patients only
 
 
-class ReviewLineOut(LineShown):
+class ReviewLineOut(LineShown, DatedLine):
     id: int
-    first_day: Optional[int]
-    last_day: Optional[int]
 
 
 class NeedOut(CamelModel):

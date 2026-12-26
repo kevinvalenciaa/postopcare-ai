@@ -381,11 +381,18 @@ def test_undoing_a_decision_opens_the_problem_again(sample: ReviewScreen):
     assert Kind.vague in sample.kinds()
 
 
+def test_phone_number_that_is_too_short_is_not_saved(sample: ReviewScreen):
+    refused = sample.send("PUT", "/phones", NEW_PHONES | {"daytimePhone": "555-010 ext. 1234"})
+    assert refused.status_code == 422
+    assert "at least 7 digits" in refused.json()["detail"][0]["msg"]
+
+
 # The group a line goes in
 
 PASS_OUT = "Call 911 if you pass out or can’t wake up fully."
 DRESSING = "Call us right away if the dressing falls off."
 QUESTIONS = "Call us with questions."
+LISTED_SIGN = "Warning signs: Yellow skin or eyes."
 
 
 @pytest.mark.parametrize(
@@ -397,6 +404,8 @@ QUESTIONS = "Call us with questions."
         (PASS_OUT, "call_clinic", "call_911"),
         (DRESSING, None, "call_clinic"),
         ("Call us for a fever.", "none", "call_clinic"),
+        (LISTED_SIGN, None, "call_clinic"),
+        (LISTED_SIGN, "none", "call_clinic"),
         (QUESTIONS, None, "call_clinic"),
         (QUESTIONS, "none", "none"),
         ("Rest.", None, "none"),
@@ -714,7 +723,7 @@ def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
     changed = written(line.text, line.topic, line.action_level) | {"id": line.id}
     suggestion = {"key": "suggestion:any"}
     return [
-        ("PUT", "/phones", {"daytimePhone": "1", "afterHoursPhone": "2"}),
+        ("PUT", "/phones", NEW_PHONES),
         ("POST", "/lines", written("Rest.")),
         ("PUT", "/lines", {"lines": [changed | {"text": "Rest."}]}),
         ("DELETE", f"/lines/{line.id}", None),

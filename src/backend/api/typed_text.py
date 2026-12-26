@@ -5,24 +5,42 @@ The text must never be written to a log.
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Iterable
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from pydantic import StringConstraints
+from pydantic import AfterValidator, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from api.shared import CamelModel
 from core.patient_details import PatientDetail, find_patient_details, without_confirmed
 
 MAX_TEXT_LENGTH = 12_000  # characters, about four full pages
+MIN_PHONE_DIGITS = 7
+
+_EXTENSION = r"(?:[Ee]xt\.?|[Xx]|#)\s*\d+"
+
+
+def _with_enough_digits(phone: str) -> str:
+    number = re.sub(_EXTENSION, "", phone)
+    if phone and sum(map(str.isdigit, number)) < MIN_PHONE_DIGITS:
+        raise PydanticCustomError(
+            "phone_too_short",
+            "A phone number needs at least {digits} digits, not counting an extension.",
+            {"digits": MIN_PHONE_DIGITS},
+        )
+    return phone
+
 
 PhoneNumber = Annotated[
     str,
     StringConstraints(
         strip_whitespace=True,
         max_length=40,
-        pattern=r"^[\d\s().+-]*(?:(?:[Ee]xt\.?|[Xx]|#)\s*\d+)?$",
+        pattern=rf"^[\d\s().+-]*(?:{_EXTENSION})?$",
     ),
+    AfterValidator(_with_enough_digits),
 ]
 TypedText = Annotated[
     str, StringConstraints(max_length=MAX_TEXT_LENGTH, pattern=r"[A-Za-z]")  # not only symbols

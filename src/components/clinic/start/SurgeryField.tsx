@@ -1,36 +1,38 @@
 'use client';
 
 import { useState } from 'react';
+import { coveredSurgery } from '@/lib/surgeryNames';
+import { CoveredSurgery } from '@/types/clinicGuide';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
 
 const MAX_NAME_LENGTH = 200;
 
 interface SurgeryFieldProps {
-  surgeries: string[];
+  surgeries: CoveredSurgery[];
+  chosen: string;
   onChange: (surgery: string) => void;
 }
 
 /** One of the surgeries with published sources, or the name of another one. */
-export function SurgeryField({ surgeries, onChange }: SurgeryFieldProps) {
+export function SurgeryField({ surgeries, chosen, onChange }: SurgeryFieldProps) {
   const [isAnother, setIsAnother] = useState(false);
 
   return (
     <fieldset>
       <legend className={labelClass}>Surgery</legend>
       <div className="mt-2 space-y-2">
-        {surgeries.map((surgery) => (
+        {surgeries.map(({ name }) => (
           <Choice
-            key={surgery}
+            key={name}
             onChoose={() => {
               setIsAnother(false);
-              onChange(surgery);
+              onChange(name);
             }}
           >
-            {surgery}
+            {name}
           </Choice>
         ))}
         <Choice
-          describedBy="another-surgery-hint"
           onChoose={() => {
             setIsAnother(true);
             onChange('');
@@ -39,10 +41,6 @@ export function SurgeryField({ surgeries, onChange }: SurgeryFieldProps) {
           Another surgery
         </Choice>
       </div>
-      <p id="another-surgery-hint" className={hintClass}>
-        For another surgery, we have no published source to compare your sheet with. We still look
-        for what is missing, vague or contradictory.
-      </p>
       {isAnother && (
         <label className={`${labelClass} mt-3`}>
           Name of the surgery
@@ -56,17 +54,31 @@ export function SurgeryField({ surgeries, onChange }: SurgeryFieldProps) {
           />
         </label>
       )}
+      <p role="status" className={hintClass}>
+        {chosen.trim() && <ComparedWith surgery={coveredSurgery(surgeries, chosen)} />}
+      </p>
     </fieldset>
   );
 }
 
+function ComparedWith({ surgery }: { surgery: CoveredSurgery | undefined }) {
+  if (surgery) {
+    return `We compare your sheet with sources on ${surgery.name.toLowerCase()} from: ${surgery.publishers.join('; ')}.`;
+  }
+  return (
+    <>
+      We have no published source under this name to compare your sheet with. We still look for what
+      is missing, vague or contradictory.
+    </>
+  );
+}
+
 interface ChoiceProps {
-  describedBy?: string;
   onChoose: () => void;
   children: React.ReactNode;
 }
 
-function Choice({ describedBy, onChoose, children }: ChoiceProps) {
+function Choice({ onChoose, children }: ChoiceProps) {
   return (
     <label className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 px-3 py-2 has-checked:border-blue-700 has-checked:bg-blue-50">
       <input
@@ -74,7 +86,6 @@ function Choice({ describedBy, onChoose, children }: ChoiceProps) {
         name="surgery"
         required
         className="h-5 w-5 accent-blue-700"
-        aria-describedby={describedBy}
         onChange={onChoose}
       />
       {children}

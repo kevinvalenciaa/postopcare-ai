@@ -10,7 +10,13 @@ from core.licences import Licence, credit_for_line, is_overdue_for_review
 from core.wording import is_word_for_word
 from db.guides import start_draft
 from db.models import Guide, Option, Topic
-from ingestion.source_importer import Packet, SuggestedLine, add_sources, load_packets
+from ingestion.source_importer import (
+    Packet,
+    SuggestedLine,
+    add_sources,
+    load_packets,
+    packet_for,
+)
 
 PACKETS = load_packets()
 SURGERIES = ["inguinal_hernia_repair", "keyhole_gallbladder_removal", "knee_replacement"]
@@ -74,6 +80,44 @@ def numbers(text: str) -> set[str]:
 
 def test_there_is_a_packet_for_each_surgery():
     assert sorted(PACKETS) == SURGERIES
+
+
+@pytest.mark.parametrize(
+    ("name", "surgery"),
+    [
+        ("Total knee replacement", "knee_replacement"),
+        ("tkr", "knee_replacement"),
+        ("TOTAL KNEE ARTHROPLASTY", "knee_replacement"),
+        ("Laparoscopic cholecystectomy", "keyhole_gallbladder_removal"),
+        (" Lap  Chole ", "keyhole_gallbladder_removal"),
+        ("lap-chole", "keyhole_gallbladder_removal"),
+        ("Laparoscopic inguinal hernia repair", "inguinal_hernia_repair"),
+    ],
+)
+def test_surgery_is_known_by_its_other_names(name: str, surgery: str):
+    assert packet_for(name) is PACKETS[surgery]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Hernia repair",
+        "Gallbladder removal",
+        "Cholecystectomy",
+        "Open cholecystectomy",
+        "Partial knee replacement",
+        "Hip replacement",
+        "Knee surgery",
+        "",
+    ],
+)
+def test_name_that_may_mean_another_surgery_has_no_packet(name: str):
+    assert packet_for(name) is None
+
+
+def test_no_name_is_in_two_packets():
+    for packet in PACKETS.values():
+        assert all(packet_for(name) is packet for name in (packet.name, *packet.other_names))
 
 
 @pytest.mark.parametrize("surgery", SURGERIES)

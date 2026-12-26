@@ -3,7 +3,8 @@ import { Phones } from '@/types/clinicGuide';
 import { hintClass, inputClass, labelClass } from './fieldStyles';
 
 // The API takes the same ones. See PhoneNumber in src/backend/api/typed_text.py.
-const PHONE_PATTERN = String.raw`[\d\s\(\)+.\-]*((ext\.?|Ext\.?|x|X|#)\s*\d+)?\s*`;
+const PHONE_PATTERN = String.raw`([\s\(\)+.\-]*\d){7,}[\s\(\)+.\-]*((ext\.?|Ext\.?|x|X|#)\s*\d+)?\s*`;
+const DIGITS_NEEDED = 'Each needs at least 7 digits, not counting an extension.';
 const MAX_PHONE_LENGTH = 40;
 
 interface PhoneFieldsProps extends Phones {
@@ -30,7 +31,7 @@ export function PhoneFields({ daytimePhone, afterHoursPhone, hint, onChange }: P
         />
       </div>
       <p id={hintId} className={hintClass}>
-        {hint}
+        {hint} {DIGITS_NEEDED}
       </p>
     </div>
   );
@@ -53,7 +54,7 @@ function PhoneField({ label, value, describedBy, onChange }: PhoneFieldProps) {
         value={value}
         maxLength={MAX_PHONE_LENGTH}
         pattern={PHONE_PATTERN}
-        title="A phone number, such as 402-555-0136 or 402-555-0136 ext. 12"
+        title="A phone number needs at least 7 digits, not counting an extension, such as 402-555-0136 ext. 12."
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />

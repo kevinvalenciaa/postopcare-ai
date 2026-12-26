@@ -16,7 +16,7 @@ from core.sheets.assembly import SheetLine, SortedSheet
 from core.sheets.sorter import SortResult
 from db.guides import start_draft
 from db.models import ActionLevel, Guide, GuideVersion, Origin, Source, Statement, Topic
-from ingestion.source_importer import add_sources, packet_for
+from ingestion.source_importer import add_sources, is_same_name, packet_for
 
 SAMPLE_FILE = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
 
@@ -61,8 +61,10 @@ def _read_sample() -> tuple[ClinicSheet, SortedSheet]:
 
 
 def _guide(sheet: ClinicSheet) -> Guide:
+    """With the clinic's own name for the surgery, such as "Total knee replacement"."""
     packet = packet_for(sheet.operation_name)
-    return Guide(operation_name=packet.name if packet else sheet.operation_name)
+    is_our_name = packet is not None and is_same_name(packet.name, sheet.operation_name)
+    return Guide(operation_name=packet.name if is_our_name else sheet.operation_name)
 
 
 def _fill(

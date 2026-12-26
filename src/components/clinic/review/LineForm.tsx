@@ -160,6 +160,6 @@ function GroupField({ value, choices, onChange }: GroupFieldProps) {
 
 function whyNotLower(choices: ActionLevel[]): string | null {
   if (!choices.includes('call_clinic')) return 'These words send patients to 911.';
-  if (!choices.includes('none')) return 'These words tell patients to call you.';
+  if (!choices.includes('none')) return 'With these words, patients should call you.';
   return null;
 }
