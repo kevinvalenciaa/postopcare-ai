@@ -103,10 +103,9 @@ _MEDICINE = re.compile(
 _TAKES_SOMETHING_ELSE = re.compile(
     r"\btak(?:e|ing) (?=(?:[\w-]+ ){0,4}off\b|the stairs\b|part in\b)", re.IGNORECASE
 )
+START = r"(?:(?:re-?)?start|begin|resume|(?:go|get) back (?:to|on)|return to)\b"
 _STARTS = re.compile(
-    rf"(?:(?:{_ALLOWS.pattern}):? |please )?(?:also |then )?"
-    r"(?:(?:re-?)?start|begin|resume|(?:go|get) back (?:to|on)|return to)\b",
-    re.IGNORECASE,
+    rf"(?:(?:{_ALLOWS.pattern}):? |please )?(?:also |then )?{START}", re.IGNORECASE
 )
 
 

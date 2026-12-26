@@ -10,14 +10,14 @@ from __future__ import annotations
 import re
 
 from core.checks.subjects import Subject, mentions
-from core.one_rule import SYMPTOM, without_labels
+from core.one_rule import START, SYMPTOM, without_labels
 
 _PERMITS = (
     r"(?:(?:what |things )?you (?:may|can)"
     r"|(?:it(?:'s| is) )?(?:ok(?:ay)?|fine|safe) to)(?: also)?"
     r"(?:(?: do)?(?: the following)?:)? "
 )
-_STARTS = r"(?:(?:re-?)?start|begin|resume|(?:return|(?:go|get) back) (?:to|on)(?! bed\b))\b"
+_STARTS = rf"{START}(?! bed\b)"
 # "Remove the sling for showers" and "Take the weight off your leg" can go on until a day.
 _REMOVES = (
     r"(?:remove|take off(?! (?:from|work|school|time)\b)"
@@ -46,7 +46,8 @@ _STARTS_OR_REMOVES = re.compile(
 # after surgery" may leave out "for".
 _MAY_LAST_UNTIL_ITS_TIME = re.compile(
     r"\b(?:only|just|no more than|up to|at most|less than|or less|under|at night|daily|every|each"
-    r"|twice|times|a day|(?:in|on) (?:(?:a|the|your) )?(?:sling|brace|splint|cast|boot|crutches|walker))\b",
+    r"|twice|times|a day"
+    r"|(?:in|on) (?:(?:a|the|your) )?(?:sling|brace|splint|cast|boot|crutches|walker))\b",
     re.IGNORECASE,
 )
 _GOES_TO_THE_CLINIC = re.compile(
@@ -64,10 +65,16 @@ _HAPPENS_TO_YOU = (
     r"|be (?!able to|(?:more |fully )?active|up\b|out\b)"
     r"|get(?:ting)? (?!(?:[\w-]+ ){1,3}wet\b|in\b|into\b|up\b|out\b|back\b))"
 )
+# "Your scar will fade", unlike "Your bandage may come off".
+_HAPPENS_TO_A_PART = (
+    r"(?:^|(?<=: ))(?:your|the|these) (?:[\w-]+ ){1,3}(?:will|may|might|could|should) "
+    r"(?!be (?:removed|taken|changed)\b|come (?:off|out)\b|get wet\b|start\b|begin\b)"
+)
 _SAYS_WHAT_TO_EXPECT = re.compile(
     r"\b(?:still|expect|feel(?:s|ing)?|notic(?:e|ing)|experienc(?:e|ing)|develop(?:ing)?)\b"
     r"|\b(?:normal|common|usual) to\b"
     rf"|\byou (?:may|might|can|could|will|should) {_AS_BEFORE}{_HAPPENS_TO_YOU}"
+    rf"|{_HAPPENS_TO_A_PART}"
     rf"|\b(?:{SYMPTOM}|tired|sore|swollen|stiff\w*|numb|weak|dizzy|constipated|nauseous|bloated"
     r"|tender\w*|itchy|fatigue|discomfort|energy|appetite|scabs?)\b"
     r"(?! (?:thinners?|pills?|killers?|relievers?|medicines?|medications?|pressure|sugar)\b)",

@@ -242,6 +242,8 @@ def test_time_from_surgery_with_doubt_a_ban_or_a_visit_shows_every_day(text: str
         "It is normal to have pain",
         "The swelling should go down",
         "Your knee may feel stiff",
+        "Your scar will fade",
+        "The strips will fall off",
         "You may: feel tired",
     ],
 )
@@ -256,6 +258,7 @@ def test_what_to_expect_never_waits(words: str, time: str):
         ("You may have a bath after 2 weeks.", 14),
         ("You may get the cut wet after 2 days.", 2),
         ("You may be more active after 2 weeks.", 14),
+        ("Your bandage may come off after 2 days.", 2),
         ("Start cutting back on pain pills after 3 days.", 3),
     ],
 )
