@@ -10,6 +10,7 @@ from functools import lru_cache
 from typing import Iterable
 
 from core.introductions import (
+    CROSSES,
     LEAD_IN,
     STEP,
     read_through_introduction,
@@ -37,11 +38,10 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
-# "Dr." and "ext." end no sentence.
-# A tick or a cross opens an item, as in "✓ Walk ✗ Drive".
+# "Dr." and "ext." end no sentence. A tick or a cross opens one: "✓ Walk ✗ Drive".
 _SENTENCE_BREAK = re.compile(
     r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+"
-    r"|(?<![\d:])\s+(?=[✓✔✅☑✗✘✕✖❌🚫⛔])"
+    rf"|(?<![\d:])\s+(?=[✓✔✅☑{CROSSES}])"
 )
 _LIST_MARK = re.compile(r"^(?:[-*•]|\d{1,2}[.)])\s+")
 
@@ -80,8 +80,8 @@ _NO_WITHOUT_A_BAN = (
 _ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
 # "You can't drive" forbids it. "You can't feel your arm" and "you can't lift your arm" describe.
 _CAN_BE_FORBIDDEN = (
-    r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel|climb"
-    r"|travel|operate|sign|return\s+to|play|lift(?!\s+(?:your|the)\b)|run(?!\s+(?:as|out)\b)"
+    r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel"
+    r"|climb|travel|operate|sign|return\s+to|play|lift(?!\s+(?:your|the)\b)|run(?!\s+(?:as|out)\b)"
     r"|drink(?!\s+(?:enough|much)\b)|eat(?!\s+(?:much|enough|as|well)\b)"
     r"|have\s+(?:sex|alcohol|intercourse)|take\s+(?:an?\s+)?(?:\w+\s+)?(?:baths?|showers?)"
     r"|go\s+(?:back\s+to|swimming|in(?:to)?|to\s+(?:work|school|the\s+gym))"
@@ -97,7 +97,7 @@ _NOTHING = (
 # What tells the patient not to do something, wherever a command can start.
 _COMMAND = (
     rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
-    rf"|{_FORBIDDEN}|{_NOTHING}"
+    rf"|{_FORBIDDEN}|{_NOTHING}|you(?:'re|\s+are)\s+not\s+to\s+(?!blame\b)"
 )
 # "You should not feel pain" describes.
 _HOW_IT_FEELS = (
@@ -107,7 +107,7 @@ _HOW_IT_FEELS = (
 _ADVICE = (
     r"(?:\byou\s+(?:should|must)\s+|(?<!\bto\s)\b)avoid(?:ing)?\s+"
     r"|\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
-    r"|\b(?:try|best|important|sure)\s+not\s+to\s+"
+    r"|(?:\b(?:it\s+is|it's|be|make)\s+)?\b(?:try|best|important|sure|careful)\s+not\s+to\s+"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that
@@ -138,8 +138,9 @@ _OPENS_WITH_A_DONT = re.compile(
 # "Do not soak the cut, pat it dry" and "No baths (showers are OK)". In "Do not drive, take a
 # bath or swim", the last "or" shows that every step is part of the "do not".
 _GOES_ON_TO_A_STEP = re.compile(
-    rf"(?:,|\band|\bthen)\s+(?:(?:and|then|just|please)\s+)*{STEP}(?!.*\bor\b)"
-    r"|[,(]\s*(?:(?!(?:or|unless|until|if)\b)\w+\s+){1,3}(?:is|are)\s+"
+    rf"(?:,|\band|\bso)\s+(?:(?:and|so|just|please)\s+)*{STEP}(?!.*\bor\b)"
+    r"|(?:,|\band)\s+then\b|\bby\s+\w+ing\b"
+    r"|[,(]\s*(?:(?!(?:or|unless|until|if)\b)\w+\s+){1,3}(?:(?:is|are)\s+)?"
     r"(?:ok|okay|fine|allowed|permitted|good)\b",
     re.IGNORECASE,
 )

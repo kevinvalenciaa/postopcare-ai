@@ -13,19 +13,20 @@ from core.headings import TIME_WORDS, read_without_heading
 # What a patient is asked to do, unless "you", "to" or "the" comes first: "while you rest".
 STEP = (
     r"(?<!\byou\s)(?<!\byour\s)(?<!\bto\s)(?<!\bthe\s)(?<!\ba\s)(?<!\bwe\s)(?<!\bbed\s)"
-    r"(?<!\bafter\s)(?<!\bbefore\s)(?<!\bduring\s)(?<!\bfor\s)(?<!\bat\s)"
+    r"(?<!\bafter\s)(?<!\bbefore\s)(?<!\bduring\s)(?<!\bfor\s)(?<!\bat\s)(?<!not\s)(?<!n't\s)"
     r"\b(?:take|call|keep|remove|apply|wear|ask|pat|rest|stay|elevate|start|resume|place|hold"
-    r"|walk|eat|let|have\s+(?:someone|a)|you\s+(?:may|should|must))\b(?!\s+not\b)"
+    r"|walk|eat|let|use|stop|try|change|sit|lie|sleep|put|wash|shower|arrange|have\s+(?:someone|a)"
+    r"|drink\s+(?:plenty|lots|water|fluids)|you\s+(?:may|should|must))\b(?!\s+not\b)"
 )
 _DRUGS_TAKEN = r"(?:(?!(?:that|which|who|and|or|but|you)\b)[\w-]+\s+){1,4}?"
 # What can come before a "don't" and leave it one: "For 2 weeks, don't lift". Without a comma,
 # only a time or a medicine can. "If your cuts do not hurt" bans nothing.
 LEAD_IN = (
-    r"(?:and\s+)?"
+    r"(?:(?:and|also),?\s+)?"
     rf"(?:(?:for|until|unless|while|when|if|after|before|during)\b(?:(?!{STEP})[^,]){{0,200}},\s*"
     rf"|(?:for|until|after|before|during)\s+{TIME_WORDS}"
     rf"|(?:while|when|if)\s+(?:you\s+are\s+|you're\s+)?(?:taking|on|using)\s+{_DRUGS_TAKEN})?"
-    r"(?:please\s+)?"
+    r"(?:(?:please|absolutely|strictly)\s+)?"
 )
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
@@ -79,7 +80,8 @@ _RESTRICTED = re.compile(rf"{_RESTRICTIONS}(?={_HARD_ACTIVITY})", re.IGNORECASE)
 _HEADING = re.compile(rf"{_RESTRICTIONS}|{_START}{_TIME}{_COLON}", re.IGNORECASE)
 
 # A crossed-out item, as in "✗ Drive". Some sheets mark a warning with one: "⛔ Call us first".
-_CROSS = r"[✗✘✕✖❌🚫⛔]\ufe0f?\s*"
+CROSSES = "✗✘✕✖❌🚫⛔"
+_CROSS = rf"[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (
     r"(?:(?:please\s+)?(?:do\s+not|don't|dont|never|no|not|none|nothing|avoid|stop|quit|cannot|can't)"
     r"|you|if|when|call|phone|contact|ask|tell|see|seek|go\s+to|get\s+help|watch|warning|caution)\b"

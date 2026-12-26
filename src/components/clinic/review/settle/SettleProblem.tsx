@@ -1,5 +1,6 @@
 import { Problem } from '@/types/clinicGuide';
 import { PhoneForm } from '../PhoneForm';
+import { PhonesToRead } from '../PhonesToRead';
 import { useDraft } from '../ReviewContext';
 import { linesOf } from '../anchors';
 import { FillInForm } from './FillInForm';
@@ -16,7 +17,7 @@ export function SettleProblem({ problem }: { problem: Problem }) {
 }
 
 function LinesToSettle({ problem }: { problem: Problem }) {
-  const { review, focusOnNextProblem } = useDraft();
+  const { review } = useDraft();
   const isSelfExplanatory = problem.fillIn !== null || problem.kind === 'no_source';
 
   return (
@@ -30,15 +31,17 @@ function LinesToSettle({ problem }: { problem: Problem }) {
       {linesOf(problem, review).map((line) => (
         <LineToSettle key={line.id} line={line} problemKey={problem.key} />
       ))}
-      {problem.kind === 'other_number' && (
-        <div>
-          <p className="mb-3 text-sm text-gray-700">Or change the clinic’s two numbers:</p>
-          <PhoneForm focusAfter={focusOnNextProblem} />
-        </div>
-      )}
+      {problem.kind === 'other_number' && <ClinicNumbers />}
       <div className="flex flex-wrap gap-3 empty:hidden">
         <KeepButton problem={problem} />
       </div>
     </div>
   );
+}
+
+/** The two numbers to compare a line's number with. They can be the wrong ones. */
+function ClinicNumbers() {
+  const { typedText, focusOnNextProblem } = useDraft();
+  if (!typedText.phones) return <PhonesToRead />;
+  return <PhoneForm focusAfter={focusOnNextProblem} onCancel={typedText.closePhones} />;
 }

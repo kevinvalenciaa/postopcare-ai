@@ -15,10 +15,10 @@ _ACTIVITIES = (
     r"|pushing|pulling|gripping|housework|chores|yard\s+work|sex|intercourse|travel(?:ing)?"
     r"|flying|smoking|vaping|tobacco|nicotine|alcohol|drinking|eating|food)"
 )
-_CARE = (
-    r"(?:diet|medicines?|medications?|meds|pills?|narcotics|opioids?|pain|wounds?|incisions?|cuts?|dressings?|bandages?"
-    r"|stitches|staples|splint|cast|sling|brace|drain|skin|hygiene|care|control|relief|safety"
-    r"|sleep(?:ing)?|positions?|ice)"
+_OTHER_TOPICS = (
+    r"(?:diet|medicines?|medications?|meds|pills?|narcotics|opioids?|pain|wounds?|incisions?|cuts?"
+    r"|dressings?|bandages?|stitches|staples|splint|cast|sling|brace|drain|skin|hygiene|care|control|relief|safety"
+    r"|sleep(?:ing)?|positions?|ice|important|note|warning|caution|remember|reminder)"
 )
 _QUALIFIERS = r"(?:heavy|hard|strenuous|sexual|physical|home|your|the|to|of|returning|return)"
 _BETWEEN_NAMES = r"(?:\s*[/&,+]\s*|\s+)(?:(?:and|or)\s+)?"
@@ -43,7 +43,7 @@ TIME_WORDS = (
 _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WORDS}"
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"
 
-_HEADING = rf"(?:(?:{_made_of(rf'(?:{_ACTIVITIES}|{_CARE})')}|{_TIME}){_ENDS_A_HEADING})"
+_HEADING = rf"(?:(?:{_made_of(rf'(?:{_ACTIVITIES}|{_OTHER_TOPICS})')}|{_TIME}){_ENDS_A_HEADING})"
 _HEADINGS = re.compile(rf"^{_HEADING}+", re.IGNORECASE)
 # "Driving: not for 2 weeks" and "SMOKING: Don't" ban what the heading names.
 _BANS_ITS_HEADING = re.compile(
@@ -52,7 +52,7 @@ _BANS_ITS_HEADING = re.compile(
     r"(?=\W*$|\s+(?:for|x|until|before|during|while|yet|allowed|permitted|recommended|safe)\b)",
     re.IGNORECASE,
 )
-_ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{_ACTIVITIES}|{_CARE})"), re.IGNORECASE)
+_ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{_ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE)
 
 
 def read_without_heading(sentence: str) -> str:

@@ -203,7 +203,9 @@ def _start_of(nested: list[str]) -> int:
 
 
 def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
-    return Place(line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure])
+    return Place(
+        line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure]
+    )
 
 
 def _counts_from_surgery(amount: Quantity, text: str) -> bool:

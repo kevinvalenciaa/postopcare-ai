@@ -443,8 +443,10 @@ test.describe('A phone number that isn’t one of the clinic’s two', () => {
   });
 
   test('is settled by changing the two numbers', async ({ page }) => {
-    await expect(openProblem(page).getByLabel('Daytime phone')).toHaveValue('402-555-0136');
-    await openProblem(page).getByLabel('Daytime phone').fill('402-555-0142');
+    await expect(openProblem(page)).toContainText('Daytime phone: 402-555-0136');
+    await openProblem(page).getByRole('button', { name: 'Change the numbers' }).click();
+    await expect(page.getByRole('form', { name: 'Phone numbers' })).toBeFocused();
+    await page.getByLabel('Daytime phone').fill('402-555-0142');
     await openProblem(page).getByRole('button', { name: 'Save the numbers' }).click();
     await expect(problems(page).filter({ hasText: '555-0142' })).toHaveCount(0);
     await expect(openProblem(page)).toBeFocused();
@@ -1011,7 +1013,8 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
 
     test('a phone number to settle is accessible', async ({ page }) => {
       await openOtherNumber(page);
-      await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+      await expectGoodPage(page);
+      await openProblem(page).getByRole('button', { name: 'Change the numbers' }).click();
       await expectGoodPage(page);
     });
 
