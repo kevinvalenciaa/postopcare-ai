@@ -56,6 +56,14 @@ _NAMES_A_TASK = re.compile(  # "Rinse with salt water"
     re.IGNORECASE,
 )
 _POINTS_BELOW = re.compile(r"\b(?:these|the\s+following)\b", re.IGNORECASE)
+# "Take these with you", unlike "Keep these out of your routine", in harmless words
+_TELLS_TO_DO_THEM = re.compile(
+    r"(?:(?:please|always|how\s+to|when\s+to)\s+)*(?:(?:do\s+not|don['’]t)\s+(?:skip|miss|forget)|do|try|take|eat|use|bring|follow|practice"
+    r"|perform|repeat|wear|drink|choose|expect|pack|start|continue|have|get|buy|you\s+(?:may|can|will))"
+    r"\s+(?:all\s+of\s+|one\s+of\s+|any\s+of\s+)?(?:these|the\s+following)\b"
+    r"(?!.*\b(?:out|up|away|aside|to|from|by|your\s+helper)\b)",
+    re.IGNORECASE,
+)
 _HOW_OFTEN = re.compile(r"\b(?:times|twice|once)\s+(?:a|an|per)\s", re.IGNORECASE)
 _MAX_WORDS = 12  # without a colon
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
@@ -90,7 +98,7 @@ _COMMAND_OR_ACTIVITY = re.compile(
 )
 
 _NAMES_A_GROUP = re.compile(
-    r"(?:how|what|when|things|ways|tips|activit(?:y|ies)|exercises?|movements?|sports)\s+\w",
+    r"(?:how|what|when|things|ways|tips|jobs|chores|activit(?:y|ies)|exercises?|movements?|sports)\s+\w",
     re.IGNORECASE,
 )
 _ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE)
@@ -104,13 +112,18 @@ def side_of_items_below(heading: str) -> Optional[Side]:
     return side_of_heading(nearest) or (Side.do if _ALLOWS.fullmatch(nearest) else None)
 
 
+def could_be_an_item(text: str) -> bool:
+    """ "Swimming" above "Drive" may be one more item, unlike "Jobs for your helper"."""
+    is_set_apart = text.endswith(":") or text.isupper() or _names_what_is_below(text)
+    return names_an_activity(text) and not (is_set_apart or _NAMES_A_GROUP.match(text))
+
+
 def could_be_a_heading(text: str) -> bool:
     if text.endswith(":") or is_a_shouted_ban(text) or _names_what_is_below(text):
         return True
     is_a_task = (_HOW_OFTEN.search(text) or _NAMES_A_TASK.match(text)) is not None
     is_short = len(text.split()) <= _MAX_WORDS and not _ENDS_A_SENTENCE.search(text)
-    is_an_item = names_an_activity(text) and not _NAMES_A_GROUP.match(text)
-    return is_short and not (is_an_item or is_a_task or is_surely_good(text))
+    return is_short and not (is_a_task or is_surely_good(text))
 
 
 def _names_what_is_below(text: str) -> bool:
@@ -141,8 +154,9 @@ def _nearest(heading: str) -> str:
 
 
 def _bans_nothing(heading: str) -> bool:
-    if _SAYS_WHAT_IT_DOES.match(heading):
-        return False
+    points_below = _POINTS_BELOW.search(heading) and not _TELLS_TO_DO_THEM.match(heading)
+    if _SAYS_WHAT_IT_DOES.match(heading) or (points_below and not _is_about_a_moment(heading)):
+        return _SENDS_FOR_HELP.match(heading) is not None or names_warnings(heading)
     return bool(
         has_only_harmless_words(heading)
         or _ONLY_A_TIME.fullmatch(heading)

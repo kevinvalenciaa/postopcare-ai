@@ -29,6 +29,9 @@ BANS = [
     "HIP PRECAUTIONS: NEVER",
     "Keep from doing the following",
     "Stay out of:",
+    "Put these off for 6 weeks",
+    "PUT ON HOLD FOR 6 WEEKS",
+    "Not Yet: Wait Until Your Follow-Up",
 ]
 UNCLEAR = [
     "Too soon for:",
@@ -46,7 +49,8 @@ UNCLEAR = [
     "Ask a family member to do these for you:",
     "How to undo your surgeon's hard work",
     "If you do any of these, your incision could open:",
-    "Put these off for 6 weeks",
+    "Jobs for your helper, rather than you",
+    "Keep these out of your routine for 6 weeks",
     "Lifting and straining restrictions after hernia repair",
     "Can raise the pressure in your eye:",
     "Things that may open your cut",

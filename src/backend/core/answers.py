@@ -25,7 +25,7 @@ _ANSWERED_NO = re.compile(
     re.IGNORECASE,
 )
 _NAMES_A_GROUP = (
-    rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|{TIME_WORDS}"
+    rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|not\s+yet|{TIME_WORDS}"
     r"|(?:[\w'-]+\s+){0,3}(?:precautions?|restrictions?|limits|limitations?|rules?|guidelines?"
     r"|instructions?|warnings?|reminders?|surgery|recovery|care))"
 )

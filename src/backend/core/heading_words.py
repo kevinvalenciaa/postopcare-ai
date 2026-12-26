@@ -24,7 +24,7 @@ _YOU_ARE_NOT = r"you(?:\s+are\s+not|'re\s+not|\s+aren't)"
 _COMMANDS_TO_LEAVE_IT = (
     r"(?:(?:(?:should|must|need\s+to|try\s+to)\s+)?avoid|refrain\s+from|steer\s+clear\s+of"
     r"|(?:stay|keep)\s+(?:(?:away|clear|out)\s+)?(?:from|of)|hold\s+off(?:\s+(?:on|from))?|resist(?:\s+the\s+urge\s+to)?"
-    r"|skip|postpone|put\s+off|delay|stop|quit|give\s+up"
+    r"|skip|postpone|put\s+(?:these\s+)?(?:off|on\s+hold)|delay|stop|quit|give\s+up"
     r"|wait\b[^:;.?!]*?\b(?:before(?:\s+you(?:\s+can)?)?|to))"
 )
 _NOT_TO = (
@@ -49,7 +49,7 @@ _NOT_ALLOWED = (
 BANS_ITEMS = (
     rf"(?:(?:you\s+)?(?:{_CANNOT}|{_COMMANDS_TO_LEAVE_IT})|{_WHAT_NOT_TO_DO}|{_NOT_TO}"
     rf"|{_NOT_ALLOWED}|don'ts|do\s+nots|no\s+more"
-    r"|not\s+(?:until|before)\b[^:;,.?!]*|against\s+(?:[\w']+\s+){1,2}advice)"
+    r"|(?:not|wait)\s+(?:until|before|for)\b[^:;,.?!]*|against\s+(?:[\w']+\s+){1,2}advice)"
 )
 # "Do not do any of the following things for 2 weeks"
 AFTER_A_BAN = (

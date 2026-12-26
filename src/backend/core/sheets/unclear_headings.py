@@ -12,6 +12,7 @@ from itertools import takewhile
 
 from core.list_headings import (
     could_be_a_heading,
+    could_be_an_item,
     is_unclear,
     may_be_banned,
     names_an_activity,
@@ -56,7 +57,8 @@ def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
 
 def _is_set_as_a_heading(block: Block, first: Block) -> bool:
     is_right_above = not first.follows_gap or first.is_item or is_heading(block.text)
-    return is_right_above and not block.is_item and could_be_a_heading(block.text)
+    is_an_item = block.is_item or (could_be_an_item(block.text) and not first.is_item)
+    return is_right_above and not is_an_item and could_be_a_heading(block.text)
 
 
 def _surely_opens(block: Block, items: list[Block]) -> bool:
