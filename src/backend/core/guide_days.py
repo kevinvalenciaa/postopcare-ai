@@ -20,6 +20,7 @@ from core.one_rule import (
     without_labels,
 )
 from core.quantities import HOURS_IN_DAY, Bound, Quantity, quantities, vague_lengths
+from core.warning_headings import is_listed_as_a_warning
 from core.wording import sentences, straight_quotes
 
 
@@ -73,6 +74,7 @@ def _has_to_be_known_early(text: str) -> bool:
     return (
         sends_to_emergency_care(text)
         or says_to_call_the_clinic(text)
+        or is_listed_as_a_warning(text)
         or mentions(Subject.visit, text)
     )
 

@@ -123,6 +123,18 @@ def test_line_shows_on_the_days_its_words_give(client: TestClient, fake_model: F
     assert [(line["firstDay"], line["lastDay"]) for line in guide["lines"]] == [(0, 13)]
 
 
+def test_line_says_whether_its_time_is_in_hours(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, "• Rest for 24 hours\n• Do not drive for 2 weeks"))
+    assert [line["isTimedInHours"] for line in guide["lines"]] == [True, False]
+
+
+def test_warning_signs_are_filed_under_call_us(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, "Warning signs:\n• Yellow skin or eyes"))
+    assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
+        ("Warning signs: Yellow skin or eyes", "call_clinic")
+    ]
+
+
 def test_blank_on_the_sheet_is_a_problem(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Follow-up: See Dr. ____ on ____."))
     [blank] = [problem for problem in guide["problems"] if problem["kind"] == Kind.blank]

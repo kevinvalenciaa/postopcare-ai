@@ -7,6 +7,7 @@ from typing import Optional
 
 from core.checks.subjects import mentions
 from core.checks.warning_signs import SIGNS
+from core.warning_headings import is_listed_as_a_warning
 from core.wording import straight_quotes
 from db.models import ActionLevel
 
@@ -74,6 +75,8 @@ def action_level_of(text: str, suggested: Optional[ActionLevel]) -> ActionLevel:
     """
     if sends_to_emergency_care(text):
         return ActionLevel.call_911
+    if is_listed_as_a_warning(text):
+        return ActionLevel.call_clinic
     if says_to_call_the_clinic(text):
         names_a_sign = any(mentions(sign.subject, text) for sign in SIGNS)
         is_no_warning = suggested is ActionLevel.none and not names_a_sign
