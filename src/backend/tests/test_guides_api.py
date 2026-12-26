@@ -170,6 +170,27 @@ def test_surgery_with_published_sources_gets_them(
     assert len(draft.sources) > 1
 
 
+def test_surgery_keeps_the_name_the_clinic_gives_it(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, surgery="Total knee replacement"))
+    assert guide["operationName"] == "Total knee replacement"
+
+
+def test_person_is_told_which_sources_the_sheet_is_compared_with(
+    client: TestClient, fake_model: FakeModel
+):
+    guide = review(client, paste(client, surgery="Total knee replacement"))
+    [note] = [note for note in guide["notes"] if note["kind"] == "compared_with"]
+    assert note["message"].startswith("We compared your sheet with sources on knee replacement")
+    assert "Agency for Healthcare Research and Quality (AHRQ)" in note["message"]
+
+
+def test_form_can_tell_which_names_have_sources(client: TestClient):
+    surgeries = client.get("/api/guides/options").json()["surgeries"]
+    [knee] = [surgery for surgery in surgeries if surgery["name"] == "Knee replacement"]
+    assert "TKR" in knee["otherNames"]
+    assert "NHS website" in knee["publishers"]
+
+
 def test_other_surgery_is_checked_without_sources(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "No heavy lifting.", surgery="Tonsil removal"))
     assert "no_published_source" in [note["kind"] for note in guide["notes"]]

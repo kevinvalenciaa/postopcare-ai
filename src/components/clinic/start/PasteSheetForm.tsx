@@ -38,7 +38,11 @@ export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
       }}
     >
       <fieldset disabled={isSending} className="space-y-6">
-        <SurgeryField surgeries={options.surgeries} onChange={(surgery) => change({ surgery })} />
+        <SurgeryField
+          surgeries={options.surgeries}
+          chosen={pasted.surgery}
+          onChange={(surgery) => change({ surgery })}
+        />
         <PhoneFields
           daytimePhone={pasted.daytimePhone}
           afterHoursPhone={pasted.afterHoursPhone}

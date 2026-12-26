@@ -1,10 +1,17 @@
 // What the endpoints under /api/guides take and return. See src/backend/api/guides.py.
 
+/** A surgery we have published sources for. */
+export interface CoveredSurgery {
+  name: string;
+  /** Such as "TKR". Leaves out names that could mean another surgery. */
+  otherNames: string[];
+  publishers: string[];
+}
+
 export interface PasteOptions {
   /** False when the API has no OpenAI key. */
   canPaste: boolean;
-  /** The surgeries we have published sources for. */
-  surgeries: string[];
+  surgeries: CoveredSurgery[];
   maxSheetLength: number;
 }
 
