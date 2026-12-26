@@ -17,7 +17,10 @@ from core.one_rule import (
     is_one_rule,
     is_plain_list,
     mentions_a_medicine,
+    starts_something,
     without_labels,
+    without_other_takes,
+    without_permission,
 )
 from core.quantities import HOURS_IN_DAY, Bound, Quantity, quantities, vague_lengths
 from core.warning_headings import is_listed_as_a_warning
@@ -84,9 +87,7 @@ def _days_in_sentence(sentence: str) -> Days:
     times = [amount for amount in quantities(sentence) if amount.is_time_limit]
     if len(times) != 1 or not _is_exact(times[0]):
         return EVERY_DAY
-    if vague_lengths(sentence) or mentions_a_medicine(sentence):
-        return EVERY_DAY
-    return _days_of(times[0], sentence)
+    return EVERY_DAY if vague_lengths(sentence) else _days_of(times[0], sentence)
 
 
 def _is_exact(time: Quantity) -> bool:
@@ -101,8 +102,10 @@ def _days_of(time: Quantity, sentence: str) -> Days:
         before += "first "
     if starts := _AFTER.search(before):
         rule = _rule_around(before[: starts.start()], after)
-        is_clear = rule is not None and _is_clear(rule) and not is_a_ban(rule.words)
-        return Days(first=_first_day_after(time), last=None) if is_clear else EVERY_DAY
+        can_wait = rule is not None and _can_wait(rule, time)
+        return Days(first=_first_day_after(time), last=None) if can_wait else EVERY_DAY
+    if mentions_a_medicine(sentence):
+        return EVERY_DAY
     ends = _FOR.search(before) or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
     rule = _rule_around(before[: ends.start()], after) if ends else None
     is_clear = rule is not None and _is_clear(rule)
@@ -124,6 +127,19 @@ def _rule_around(before: str, after: str) -> Optional[_Rule]:
 def _adds_nothing(rest: str) -> bool:
     rest = rest.strip(" .!)\"'")
     return not rest or (_PURPOSE.match(rest) is not None and is_one_rule(rest))
+
+
+def _can_wait(rule: _Rule, time: Quantity) -> bool:
+    """Whether a rule says nothing about the days before its time. Patients see it as "Not yet"."""
+    words = without_permission(rule.words)
+    if is_a_ban(rule.words) or is_a_ban(words):
+        return False
+    is_a_start = starts_something(rule.words) and not _HOURS.search(time.words)
+    if mentions_a_medicine(without_other_takes(rule.words)) and not is_a_start:
+        return False
+    if rule.words and not words:  # "Driving: after 1 week"
+        return True
+    return _is_clear(rule._replace(words=words))
 
 
 def _is_clear(rule: _Rule) -> bool:

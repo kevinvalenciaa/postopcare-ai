@@ -42,6 +42,74 @@ def test_words_with_one_time_give_days(text: str, days: tuple[int | None, int | 
     assert days_in(text) == days
 
 
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may: Drive after 1 week", 7),
+        ("You may: Go back to the gym after 6 weeks", 42),
+        ("You can: Return to desk work after 1 week", 7),
+        ("OK to: Shower after 2 days", 2),
+        ("What you can do: Shower after 2 days", 2),
+        ("You may do the following: drive after 1 week", 7),
+        ("You may resume: Driving after 1 week", 7),
+        ("ACTIVITY: You may: drive after 1 week", 7),
+        ("After 1 week you may: drive", 7),
+        ("Driving: after 1 week", 7),
+        ("Return to work: after 2 weeks", 14),
+        ("When can I drive? After 1 week.", 7),
+    ],
+)
+def test_item_of_a_list_waits_for_its_time(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may, once your drain is out: shower after 2 days",
+        "You may (with help): shower after 2 days",
+        "You may not: drive after 1 week",
+        "You should: Avoid stairs after 2 days",
+        "No driving: after 1 week",
+        "You may: drive after 1 week if you are off pain pills",
+        "You may: shower after 2 days, but do not scrub the cut",
+    ],
+)
+def test_item_with_more_to_say_shows_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may take the bandage off after 5 days.", 5),
+        ("Take off your sling after 3 weeks.", 21),
+        ("Take the dressing off after 48 hours.", 3),
+        ("You may take the stairs after 2 days.", 2),
+        ("You may take part in sports after 6 weeks.", 42),
+    ],
+)
+def test_taking_something_off_is_about_no_medicine(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "first"),
+    [
+        ("You may restart your blood thinner after 5 days.", 5),
+        ("You may: Restart your blood thinner after 5 days", 5),
+        ("After 5 days, restart your blood thinner.", 5),
+        ("Resume aspirin after 1 week.", 7),
+        ("You may resume: Aspirin after 1 week", 7),
+        ("You may start taking ibuprofen after 3 days.", 3),
+        ("Start a stool softener after 1 day.", 1),
+        ("You can go back to your usual medicines after 2 days.", 2),
+    ],
+)
+def test_medicine_to_start_or_go_back_to_waits_for_its_day(text: str, first: int):
+    assert days_in(text) == (first, None)
+
+
 @pytest.mark.parametrize("hours", [12, 24, 36, 48, 72])
 def test_limit_in_hours_ends_before_what_comes_after_it_starts(hours: int):
     limit = days_in(f"Keep the cuts dry for {hours} hours.")
@@ -149,6 +217,8 @@ def test_anything_more_before_the_rule_keeps_the_line_every_day(rule: str, more:
         "Can I bathe while I have a drain? Not for 2 weeks.",
         "Never pick at the glue or get it wet for 2 days.",
         "Do not scrub the cut and leave the bandage on for 2 days.",
+        "You may: Use ice for 2 days",
+        "Do not take the bandage off for 2 days.",
         "No lifting, elevate arm or leg for 2 days.",
         "Walk every hour no lifting for 2 weeks.",
         "Keep the cut clean: no baths for 2 weeks.",
@@ -171,6 +241,17 @@ def test_rule_that_may_hold_longer_than_its_time_shows_every_day(text: str):
         "Apply the ointment for 1 week.",
         "Start your blood thinner after 24 hours.",
         "Aspirin: None for 1 week.",
+        "Start the antibiotic for 7 days.",
+        "Take the next dose after 6 hours.",
+        "Stop the antibiotic after 7 days.",
+        "Take your blood thinner again after 5 days.",
+        "You may take: Eliquis after 5 days",
+        "Take the patch off after 3 days.",
+        "Pain pills: after 2 days",
+        "Do not restart your blood thinner after 5 days.",
+        "Restart your blood thinner after 5 days if your cut is dry.",
+        "Restart your blood thinner after 5 days off.",
+        "Finish the antibiotic, then restart aspirin after 5 days.",
     ],
 )
 def test_medicine_shows_every_day(text: str):
@@ -182,10 +263,11 @@ def test_medicine_shows_every_day(text: str):
     [
         "Eat small meals at first.",
         "Rest for a few days.",
+        "AFTER 2 WEEKS",
         "Don’t lift for 2 weeks. Don’t drive for 1 week.",
         "Shower after 24 hours, but don’t take a bath for 2 weeks.",
     ],
-    ids=["at first", "no number", "two times", "two times in a sentence"],
+    ids=["at first", "no number", "no rule", "two times", "two times in a sentence"],
 )
 def test_no_time_or_two_times_give_every_day(text: str):
     assert days_in(text) == EVERY_DAY
@@ -213,6 +295,9 @@ def test_a_rule_without_a_time_never_ends_with_the_one_beside_it(text: str):
         "Don’t scrub; shower after 2 days.",
         "Don’t shower until after 2 days.",
         "After 2 days, remove the bandage, but never the paper strips.",
+        "Shower after 2 days, but never scrub the cut.",
+        "You may drive after 1 week if you are off pain pills.",
+        "You may drive after 1 week, unless you take narcotics.",
     ],
 )
 def test_a_rule_without_a_time_never_starts_with_the_one_beside_it(text: str):
