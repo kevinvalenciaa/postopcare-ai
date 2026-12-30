@@ -110,7 +110,7 @@ def create_guide(pasted: PastedSheetIn, session: DatabaseSession) -> NewGuideOut
 _FAILURES: tuple[tuple[type[Exception], int, str], ...] = (
     (RefusedError, 502, "The AI model refused to sort this sheet."),
     (UnusableReplyError, 502, "The AI model’s answer was empty, cut off or not usable."),
-    (openai.APITimeoutError, 504, "The AI model took longer than a minute, so we stopped."),
+    (openai.APITimeoutError, 504, "The AI model took longer than two minutes, so we stopped."),
     (openai.APIConnectionError, 503, "The app couldn’t reach the AI model."),
     (openai.RateLimitError, 503, "The AI service is busy, or the account is out of credit."),
     (openai.AuthenticationError, 503, "The AI service didn’t accept the app’s key."),

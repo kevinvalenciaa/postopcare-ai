@@ -22,6 +22,10 @@ DEFAULT_TEXT_MODEL = "gpt-6-luna"
 # recommends at least 25,000: https://developers.openai.com/api/docs/guides/reasoning
 MAX_COMPLETION_TOKENS = 25_000
 
+# Don't lower this to save time. On our test sheets, "low" kept every reason to get help and every
+# don't, in less than half the time of the model's default. "none" lost warnings.
+REASONING_EFFORT = "low"
+
 
 class UnusableReplyError(Exception):
     """The model's reply was a refusal, empty or unfinished."""
@@ -76,6 +80,7 @@ def generate_json(
             "json_schema": {"name": schema_name, "strict": True, "schema": schema},
         },
         max_completion_tokens=MAX_COMPLETION_TOKENS,
+        reasoning_effort=REASONING_EFFORT,
         store=False,
     )
     return _reply_from(completion)

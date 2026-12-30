@@ -14,7 +14,7 @@ from core.sheets.assembly import SortedSheet, assemble
 from core.sheets.pieces import Certainty, Kind, Piece, split_into_pieces
 from core.sheets.reply import SortReply
 
-TIMEOUT_SECONDS = 60
+TIMEOUT_SECONDS = 120
 
 _PROMPT = (Path(__file__).parents[2] / "prompts" / "sort_sheet.txt").read_text(encoding="utf-8")
 _SCHEMA = SortReply.model_json_schema()
