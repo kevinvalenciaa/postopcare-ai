@@ -81,7 +81,7 @@ test.describe('A pasted sheet', () => {
     test(`can carry the clinic’s own name, such as “${name}”`, async ({ page }) => {
       await page.goto('/');
       await search(page, name);
-      await answer(page).getByRole('link', { name: 'Start this guide' }).click();
+      await answer(page).getByRole('link', { name: 'Start your own guide' }).click();
       await page.getByRole('checkbox', { name: `Call it “${name.trim()}” on the guide` }).check();
       await sheetField(page).fill(SHORT_SHEET);
       await check(page);
@@ -94,7 +94,7 @@ test.describe('A pasted sheet', () => {
   test('has the name on the list if the clinic typed a short form', async ({ page }) => {
     await page.goto('/');
     await search(page, 'tkr');
-    await answer(page).getByRole('link', { name: 'Start this guide' }).click();
+    await answer(page).getByRole('link', { name: 'Start your own guide' }).click();
     await sheetField(page).fill(SHORT_SHEET);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await check(page);
