@@ -4,8 +4,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { changeGuide, GuideHasChanged } from '@/lib/clinicApi';
 import { GuideChange, withConfirmed } from '@/lib/guideChanges';
-import { DraftReview, GuideReview, PatientDetail, Problem } from '@/types/clinicGuide';
+import { DraftReview, GuideReview, PatientDetail, Problem, Topic } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
+import { nextTask, topicOf } from './drafted/tasks';
 import { TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
 
 /** Picks the id of the element that takes the focus once a change is on the screen. */
@@ -32,6 +33,8 @@ interface ReviewState {
   chooseProblem: (key: string) => void;
   /** For a change that may settle the open problem. */
   focusOnNextProblem: FocusAfter;
+  /** For a change that finishes something on a topic of a drafted guide. */
+  focusOnNextTask: (review: GuideReview, topic: Topic | null) => string;
   typedText: TypedText;
   openLineForm: (form: TypedLine) => void;
   stopApprovalAt: (unsaved: Unsaved) => void;
@@ -120,7 +123,17 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     moveFocus(unsaved.id);
   }
 
+  /** Opens the task if it is a problem, since only an open problem can take the focus. */
+  function focusOnNextTask(review: GuideReview, topic: Topic | null): string {
+    const task = nextTask(review, topic);
+    setChosenKey(task?.problemKey ?? null);
+    return task?.anchor ?? APPROVE_BAR;
+  }
+
   function focusOnNextProblem(review: GuideReview): string {
+    if (review.status === 'draft' && review.drafting) {
+      return focusOnNextTask(review, topicOf(openProblem, shown.review));
+    }
     const next = openProblemOf(review, chosenKey);
     return next ? problemAnchor(next.key) : APPROVE_BAR;
   }
@@ -135,6 +148,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
         openProblem,
         chooseProblem,
         focusOnNextProblem,
+        focusOnNextTask,
         typedText,
         openLineForm,
         stopApprovalAt,

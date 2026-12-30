@@ -7,9 +7,8 @@ import { useDraft } from './ReviewContext';
 import { Tag } from './Tag';
 import { PROBLEM_KINDS } from './labels';
 
-/** One problem is open at a time. The others are one row each. */
 export function ProblemList() {
-  const { review, openProblem } = useDraft();
+  const { review } = useDraft();
 
   return (
     <section aria-labelledby="problems-heading">
@@ -23,15 +22,21 @@ export function ProblemList() {
       <ol className="mt-4 space-y-3">
         {review.problems.map((problem) => (
           <li key={problem.key}>
-            {problem === openProblem ? (
-              <ProblemCard problem={problem} />
-            ) : (
-              <ProblemRow problem={problem} />
-            )}
+            <ProblemItem problem={problem} />
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+/** One problem is open at a time. The others are one row each. */
+export function ProblemItem({ problem }: { problem: Problem }) {
+  const { openProblem } = useDraft();
+  return problem === openProblem ? (
+    <ProblemCard problem={problem} />
+  ) : (
+    <ProblemRow problem={problem} />
   );
 }
 

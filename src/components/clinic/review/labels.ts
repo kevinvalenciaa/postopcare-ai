@@ -1,4 +1,4 @@
-import { ActionLevel, Choice, Option, ProblemKind, Topic } from '@/types/clinicGuide';
+import { ActionLevel, Choice, Fault, Option, ProblemKind, Topic } from '@/types/clinicGuide';
 
 type Tone = 'red' | 'amber' | 'green' | 'gray';
 
@@ -6,6 +6,7 @@ export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> =
   missing: { label: 'Missing', tone: 'red' },
   other_number: { label: 'Phone number', tone: 'red' },
   warning_level: { label: 'Warning sign', tone: 'red' },
+  left_out_sign: { label: 'Warning sign left out', tone: 'red' },
   mixed_sides: { label: 'Do and don’t mixed', tone: 'red' },
   contradiction: { label: 'Contradiction', tone: 'red' },
   dropped_dont: { label: 'Lost “don’t”', tone: 'red' },
@@ -39,6 +40,9 @@ export const TOPIC_LABELS: Record<Topic, string> = {
   other: 'Other',
 };
 
+/** In the order that the pages list them. */
+export const TOPICS = Object.keys(TOPIC_LABELS) as Topic[];
+
 export const GROUP_LABELS: Record<ActionLevel, string> = {
   call_911: 'Call 911',
   call_clinic: 'Call us',
@@ -62,6 +66,7 @@ export const KEEP_LABELS: Record<Choice, string> = {
   own_rule: 'Keep as our own rule',
   as_it_is: 'Keep as it is',
   skipped: 'Skip',
+  confirmed: 'Confirm',
 };
 
 export const DECISION_LABELS: Record<Choice, string> = {
@@ -70,6 +75,21 @@ export const DECISION_LABELS: Record<Choice, string> = {
   own_rule: 'Kept as our own rule',
   as_it_is: 'Kept as it is',
   skipped: 'Skipped',
+  confirmed: 'Confirmed',
+};
+
+/** Why a drafted line was dropped, as in "2 lines: a limit that only the surgeon can set". */
+export const FAULT_LABELS: Record<Fault, string> = {
+  no_such_piece: 'a passage that doesn’t exist',
+  several_pages: 'passages from several pages in one line',
+  exact_words: 'new wording for a page that must be quoted word for word',
+  wrong_country: 'a term that only fits the UK',
+  medicine: 'a medicine, a dose or a schedule',
+  surgeons_limit: 'a limit that only the surgeon can set',
+  urgency: 'a change in how soon to get help',
+  changed_number: 'a number or unit that isn’t in the passage',
+  dropped_dont: 'a “not”, “never” or “avoid” that got lost or added',
+  other_subject: 'something else than the passage is about',
 };
 
 export const TAG_CLASSES: Record<Tone, string> = {

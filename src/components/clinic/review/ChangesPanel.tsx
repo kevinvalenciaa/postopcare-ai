@@ -10,8 +10,10 @@ import { DECISION_LABELS, filedUnder } from './labels';
 
 /** What the clinician did, with the old wording. Each can be undone until the guide is approved. */
 export function ChangesPanel() {
-  const { status, edits, decisions } = useReview().review;
+  const { status, edits, ...review } = useReview().review;
   const canUndo = status === 'draft';
+  const decisions = review.decisions.filter(({ choice }) => choice !== 'confirmed');
+  const confirmedCount = review.decisions.length - decisions.length;
 
   return (
     <Panel aria-labelledby={CHANGES_HEADING}>
@@ -20,6 +22,12 @@ export function ChangesPanel() {
       </h2>
       {edits.length + decisions.length === 0 && (
         <p className="mt-1 text-sm text-gray-700">You haven’t changed anything.</p>
+      )}
+      {confirmedCount > 0 && (
+        <p className="mt-1 text-sm text-gray-700">
+          You confirmed the drafted lines on{' '}
+          {confirmedCount === 1 ? '1 topic' : `${confirmedCount} topics`}.
+        </p>
       )}
       <ul className="divide-y">
         {edits.map((edit) => (

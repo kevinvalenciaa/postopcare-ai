@@ -44,7 +44,8 @@ export type ProblemKind =
   | 'counts_from_today'
   | 'unstated_days'
   | 'no_source'
-  | 'wrong_country';
+  | 'wrong_country'
+  | 'left_out_sign';
 
 export type Topic =
   | 'pain'
@@ -97,18 +98,26 @@ export interface SheetLine extends GuideLine {
   lastDay: number | null;
   /** Its own words are more exact than any day, so no day is shown beside it. */
   isTimedInHours: boolean;
+  /** What the line quotes or rewords. Null when it has no source. */
+  passage: Passage | null;
+  /** The credit that patients see for the line, which may have other words than its passage. */
+  credit: string | null;
+}
+
+/** What a source's terms ask to be said beside its text. */
+export interface LicenceTerms {
+  licenceNotice: string | null;
+  licenceLink: string | null;
 }
 
 /** A source's exact words, with the credit its terms ask for. */
-export interface Passage {
+export interface Passage extends LicenceTerms {
   text: string;
   /** The parts of the text about the subject, in order. All of it if it is short. */
   excerpt: string[];
   title: string;
   credit: string;
   link: string | null;
-  licenceNotice: string | null;
-  licenceLink: string | null;
   /** "2023-11" when the page gives only a month. */
   lastReviewedOn: string | null;
   fetchedOn: string;
@@ -135,7 +144,13 @@ export interface LineToFill {
 }
 
 /** What the clinician settled without changing a line. */
-export type Choice = 'not_needed' | 'both_right' | 'own_rule' | 'as_it_is' | 'skipped';
+export type Choice =
+  | 'not_needed'
+  | 'both_right'
+  | 'own_rule'
+  | 'as_it_is'
+  | 'skipped'
+  | 'confirmed';
 
 export interface Problem {
   /** The same after any edit that leaves the problem as it was. */
@@ -181,6 +196,46 @@ export interface Decision {
   about: string;
 }
 
+/** Why a drafted line was dropped before anyone saw it. */
+export type Fault =
+  | 'no_such_piece'
+  | 'several_pages'
+  | 'exact_words'
+  | 'wrong_country'
+  | 'medicine'
+  | 'surgeons_limit'
+  | 'urgency'
+  | 'changed_number'
+  | 'dropped_dont'
+  | 'other_subject';
+
+/** What no drafted line uses, from one page. */
+export interface UnusedPieces extends LicenceTerms {
+  title: string;
+  credit: string;
+  link: string | null;
+  pieces: string[];
+}
+
+/** How a guide was drafted from published pages. */
+export interface Drafting {
+  pageCount: number;
+  dropped: { fault: Fault; count: number }[];
+  unused: UnusedPieces[];
+}
+
+/** All that is left to do on one topic of a drafted guide. */
+export interface TopicStep {
+  topic: Topic;
+  problemKeys: string[];
+  /** The lines to confirm. */
+  lineIds: number[];
+  /** What the clinician confirms about them. */
+  statement: string;
+  /** Set once they are confirmed. */
+  decisionId: number | null;
+}
+
 interface GuideVersion {
   operationName: string;
   versionNumber: number;
@@ -203,6 +258,10 @@ export interface DraftReview extends GuideVersion, Phones {
   lines: SheetLine[];
   /** Parts of the sheet that are in no line, such as titles and page numbers. */
   leftOut: string[];
+  /** Null when the lines come from a sheet. */
+  drafting: Drafting | null;
+  /** The topics of a drafted guide that have something to settle or confirm. */
+  steps: TopicStep[];
   /** The ones left to settle, riskiest first. */
   problems: Problem[];
   suggestions: Suggestion[];

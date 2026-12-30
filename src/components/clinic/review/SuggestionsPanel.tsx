@@ -9,9 +9,9 @@ import { Tag } from './Tag';
 import { suggestionAnchor } from './anchors';
 import { filedUnder, OPTION_LABELS } from './labels';
 
-/** Lines from published sources that the sheet doesn't cover. Each needs its own yes. */
+/** Lines from published sources that the guide doesn't cover. Each needs its own yes. */
 export function SuggestionsPanel() {
-  const { suggestions } = useDraft().review;
+  const { suggestions, drafting } = useDraft().review;
   if (suggestions.length === 0) return null;
   const forEveryone = suggestions.filter((line) => line.option === null);
   const forSome = suggestions.filter((line) => line.option !== null);
@@ -19,7 +19,7 @@ export function SuggestionsPanel() {
   return (
     <section aria-labelledby="suggestions-heading" className="mt-8">
       <h2 id="suggestions-heading" className="text-lg font-semibold">
-        Suggested lines your sheet doesn’t have
+        Suggested lines {drafting ? 'the draft' : 'your sheet'} doesn’t have
       </h2>
       <p className="mt-1 text-sm text-gray-700">
         Patients see a line only if you add it. You can approve the guide without answering these.

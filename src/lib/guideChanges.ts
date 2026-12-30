@@ -1,4 +1,4 @@
-import { PatientDetail, Phones, WrittenLine } from '@/types/clinicGuide';
+import { PatientDetail, Phones, Topic, WrittenLine } from '@/types/clinicGuide';
 
 /** A request that changes one guide. See src/backend/api/reviews.py. */
 export interface GuideChange {
@@ -16,6 +16,7 @@ export const changePhones = (phones: Phones) => put('/phones', phones);
 export const keepProblem = (key: string) => post('/problems/keep', { key });
 export const addSuggestion = (key: string) => post('/suggestions/add', { key });
 export const skipSuggestion = (key: string) => post('/suggestions/skip', { key });
+export const confirmTopic = (topic: Topic) => post('/topics/confirm', { topic });
 export const undoEdit = (id: number) => undo(`/edits/${id}`);
 export const undoDecision = (id: number) => undo(`/decisions/${id}`);
 export const takeOutSuggestion = (lineId: number) => undo(`/lines/${lineId}`);

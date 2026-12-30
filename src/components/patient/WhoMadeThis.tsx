@@ -9,6 +9,9 @@ export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
         {guide.isDemo ? 'Signed' : 'Approved'} by {guide.signedByName}
         {role} on {longDate(guide.signedOn)}. Version {guide.versionNumber}.
       </p>
+      {guide.isDraftedByAi && (
+        <p>AI helped to write this guide from the sources listed below.</p>
+      )}
       {guide.credits.length > 0 && (
         <>
           <h3 className="font-semibold text-gray-900">Sources and credits</h3>

@@ -1,4 +1,5 @@
 import { Lock } from 'lucide-react';
+import { DraftReview, LicenceTerms } from '@/types/clinicGuide';
 import { ApproveBar } from './ApproveBar';
 import { ChangesPanel } from './ChangesPanel';
 import { LeftOutPanel } from './LeftOutPanel';
@@ -8,13 +9,11 @@ import { ProblemList } from './ProblemList';
 import { useDraft } from './ReviewContext';
 import { SheetPanel } from './SheetPanel';
 import { SuggestionsPanel } from './SuggestionsPanel';
+import { DraftedGuide } from './drafted/DraftedGuide';
 
 export function DraftView() {
   const { review } = useDraft();
-  const { problems, suggestions, leftOut, notes, openVersion } = review;
-  const passages = [...problems, ...suggestions].flatMap((item) =>
-    'passages' in item ? item.passages : [item.passage]
-  );
+  const { drafting, openVersion } = review;
 
   return (
     <>
@@ -24,18 +23,35 @@ export function DraftView() {
           ? 'This is a draft. No patient can open it.'
           : `This is a draft. Patients see version ${openVersion} until you approve this one.`}
       </p>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <ProblemList />
-        <div className="space-y-6">
-          <SheetPanel />
-          <ChangesPanel />
-          <LeftOutPanel leftOut={leftOut} />
-          <NotesPanel notes={notes} />
-        </div>
-      </div>
+      {drafting ? <DraftedGuide drafting={drafting} /> : <CheckedSheet />}
       <SuggestionsPanel />
-      <LicenceNotices passages={passages} />
+      <LicenceNotices texts={licensedTexts(review)} />
       <ApproveBar />
     </>
   );
+}
+
+function CheckedSheet() {
+  const { leftOut, notes } = useDraft().review;
+  return (
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+      <ProblemList />
+      <div className="space-y-6">
+        <SheetPanel />
+        <ChangesPanel />
+        <LeftOutPanel leftOut={leftOut} />
+        <NotesPanel notes={notes} />
+      </div>
+    </div>
+  );
+}
+
+/** Every text on the page that isn't the clinic's own. */
+function licensedTexts(review: DraftReview): LicenceTerms[] {
+  const { drafting, lines, problems, suggestions } = review;
+  return [
+    ...problems.flatMap(({ passages }) => passages),
+    ...suggestions.map(({ passage }) => passage),
+    ...(drafting ? [...lines.flatMap(({ passage }) => passage ?? []), ...drafting.unused] : []),
+  ];
 }

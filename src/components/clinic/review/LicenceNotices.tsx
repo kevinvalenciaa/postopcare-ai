@@ -1,9 +1,9 @@
-import { Passage } from '@/types/clinicGuide';
+import { LicenceTerms } from '@/types/clinicGuide';
 import { ExternalLink } from './ExternalLink';
 
 /** The sentence that each source's licence asks for, once for the whole page. */
-export function LicenceNotices({ passages }: { passages: Passage[] }) {
-  const links = new Map(passages.map((passage) => [passage.licenceNotice, passage.licenceLink]));
+export function LicenceNotices({ texts }: { texts: LicenceTerms[] }) {
+  const links = new Map(texts.map((text) => [text.licenceNotice, text.licenceLink]));
   const notices = [...links].filter(([notice]) => notice !== null);
   if (notices.length === 0) return null;
 
