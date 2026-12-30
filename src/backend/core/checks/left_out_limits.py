@@ -1,7 +1,7 @@
 """A "do not" or a time on a drafted guide's pages that no line of the guide has.
 
-A model fails by leaving things out, and a reviewer can't miss what nobody shows them. So they add
-each one as a line or leave it out, with one question for each topic.
+A model fails by leaving things out, and a reviewer doesn't notice what nobody shows them. So they
+add each one as a line or leave it out, with one question for each topic.
 """
 
 from __future__ import annotations
