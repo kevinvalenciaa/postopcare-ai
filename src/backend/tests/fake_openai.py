@@ -18,7 +18,6 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 
 FAKE_REPLY = "This is a test reply from the fake model."
-EMBEDDING_SIZE = 1536
 
 # Differs from any requested name, as when OpenAI answers with a dated version.
 ANSWERING_MODEL = "fake-model-2026-01-01"
@@ -40,7 +39,7 @@ REFUSAL = Reply(content=None, refusal="I can't help with that.")
 
 
 class FakeModel:
-    """Gives the queued replies in order. After that it sorts a sheet, or says FAKE_REPLY."""
+    """Gives the queued replies in order. After that it sorts the sheet it is sent."""
 
     def __init__(self) -> None:
         self.requests: list[dict] = []
@@ -53,9 +52,7 @@ class FakeModel:
         self.requests.append(request)
         if self._queued_replies:
             return self._queued_replies.popleft()
-        if "response_format" in request:
-            return Reply(content=json.dumps(_sorted_by_layout(request["messages"][-1]["content"])))
-        return Reply()
+        return Reply(content=json.dumps(_sorted_by_layout(request["messages"][-1]["content"])))
 
 
 _NUMBERED_PIECE = re.compile(
@@ -105,16 +102,6 @@ def create_chat_completion(request: dict) -> dict:
             }
         ],
         "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
-    }
-
-
-@app.post("/v1/embeddings")
-def create_embedding(request: dict) -> dict:
-    return {
-        "object": "list",
-        "model": request["model"],
-        "data": [{"object": "embedding", "index": 0, "embedding": [1.0] * EMBEDDING_SIZE}],
-        "usage": {"prompt_tokens": 1, "total_tokens": 1},
     }
 
 
