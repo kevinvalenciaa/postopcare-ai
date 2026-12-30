@@ -3,8 +3,9 @@
 import { useId } from 'react';
 import { Clock, FileText, LucideIcon } from 'lucide-react';
 import { appliesOn, daysLabel, startsAfter, whenLabel } from '@/lib/guideDays';
+import { titleLead } from '@/lib/guideTitle';
 import { dateAfter, daysBetween, useSurgeryDate, useToday } from '@/lib/surgeryDate';
-import { GuideLine } from '@/types/patientGuide';
+import { GuideLine, OpenGuide } from '@/types/patientGuide';
 import { FullGuideLink } from './FullGuideLink';
 import { GetHelpLink } from './GetHelpLink';
 import { IconHeading } from './IconHeading';
@@ -14,13 +15,7 @@ import { PrintButton } from './PrintButton';
 import { Screen, screenTitleId } from './Screen';
 import { ADVICE_GROUPS, GROUPS, linesInGroup } from './groups';
 
-interface TodayScreenProps {
-  slug: string;
-  operationName: string;
-  lines: GuideLine[];
-}
-
-export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
+export function TodayScreen({ slug, guide }: { slug: string; guide: OpenGuide }) {
   const [surgeryDate, setSurgeryDate] = useSurgeryDate(slug);
   const today = useToday();
   const daysSinceSurgery = surgeryDate ? daysBetween(surgeryDate, today) : null;
@@ -29,7 +24,7 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
 
   return (
     <Screen id="today">
-      <TodayHeader operationName={operationName} />
+      <TodayHeader guide={guide} />
       <GetHelpLink />
       <SurgeryDateField
         value={surgeryDate}
@@ -39,7 +34,7 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
       />
       <DayAdvice
         title={knownDay === null ? 'First 24 hours' : daysLabel(knownDay)}
-        groups={groupsOn(knownDay ?? 0, lines)}
+        groups={groupsOn(knownDay ?? 0, guide.lines)}
         daysOf={(line) =>
           knownDay === null ? whenLabel(line) : datesAhead(line, knownDay, surgeryDate)
         }
@@ -52,15 +47,15 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
   );
 }
 
-function TodayHeader({ operationName }: { operationName: string }) {
+function TodayHeader({ guide }: { guide: OpenGuide }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white shadow-sm sm:p-6">
       <div className="rounded-lg bg-white/10 p-3">
         <FileText className="h-7 w-7" aria-hidden />
       </div>
       <h1 id={screenTitleId('today')} className="text-xl font-bold sm:text-2xl">
-        <span className="block text-base font-medium">After your surgery</span>
-        <span className="wrap-anywhere">{operationName}</span>
+        <span className="block text-base font-medium">{titleLead(guide)}</span>
+        <span className="wrap-anywhere">{guide.operationName}</span>
       </h1>
     </div>
   );
@@ -80,7 +75,7 @@ function SurgeryDateField({ value, latest, isAfterToday, onChange }: SurgeryDate
     <PatientCard>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <label htmlFor={id} className="font-semibold text-gray-900">
-          When was your surgery?
+          When was the surgery?
         </label>
         <input
           id={id}

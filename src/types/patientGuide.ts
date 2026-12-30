@@ -11,12 +11,18 @@ export type SectionId =
   | 'follow_up'
   | 'other';
 
+/** Who the title speaks to. The lines are the same for both. */
+export type Reader = 'patient' | 'helper';
+
 export interface GuideLine {
   /** The approved wording. Show it exactly as it is. */
   text: string;
   /** The start of `text` if it is one item of a list, such as "Do not:" in "Do not: drive". */
   introduction: string | null;
-  /** Set when the line is for some patients only, such as "If you have stitches:". */
+  /**
+   * Set when the line is for some patients only, such as "If you have stitches:". Null once staff
+   * said that this patient is one of them.
+   */
   condition: string | null;
   group: LineGroup;
   section: SectionId;
@@ -36,6 +42,7 @@ export interface OpenGuide extends ClinicPhones {
   status: 'open';
   isDemo: boolean;
   operationName: string;
+  reader: Reader;
   isDraftedByAi: boolean;
   versionNumber: number;
   lines: GuideLine[];

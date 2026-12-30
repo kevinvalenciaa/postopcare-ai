@@ -49,6 +49,14 @@ TOPICS_WITHOUT_A_LINE = {
     "keyhole_gallbladder_removal": {Topic.lifting, Topic.follow_up},
     "knee_replacement": {Topic.follow_up},
 }
+# Read against its passage, each of these speaks to no other patient.
+FROM_DRUG_LABELS = {"acetaminophen-daily-limit": Option.acetaminophen}
+LINES_FOR_SOME = {
+    "inguinal_hernia_repair": FROM_DRUG_LABELS,
+    # Its page also names stitches that dissolve, which this line would be wrong about.
+    "keyhole_gallbladder_removal": {"stitches-out": Option.stitches, **FROM_DRUG_LABELS},
+    "knee_replacement": {"ahrq-blood-thinner": Option.blood_thinner, **FROM_DRUG_LABELS},
+}
 REWORDED_LINES = [line for line in SUGGESTED_LINES if line.values[0].wording]
 
 GALLBLADDER_SHEET = [
@@ -199,7 +207,7 @@ def test_sheet_is_offered_only_the_gallbladder_lines_it_lacks(gallbladder: Packe
         ),
     ]
     option, text = offered[-1]
-    assert option is Option.blood_thinner
+    assert option is None
     assert text.startswith(
         "Ibuprofen 200 mg caplets: “Stomach bleeding warning: This product contains an NSAID"
     )
@@ -234,6 +242,13 @@ def test_line_for_some_patients_does_not_hide_a_line_for_all(surgery: str):
     for_everyone = [line for line in PACKETS[surgery].suggested_lines if not line.option]
     offered = PACKETS[surgery].lines_to_offer(for_some)
     assert [line for line in for_everyone if line not in offered] == []
+
+
+@pytest.mark.parametrize("surgery", SURGERIES)
+def test_only_a_text_for_no_other_patient_is_for_some(surgery: str):
+    lines = PACKETS[surgery].suggested_lines
+    for_some = {line.passage.id: line.option for line in lines if line.option}
+    assert for_some == LINES_FOR_SOME[surgery]
 
 
 @pytest.mark.parametrize("line", SUGGESTED_LINES)

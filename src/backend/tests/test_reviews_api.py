@@ -851,7 +851,8 @@ def test_every_endpoint_that_changes_a_guide_is_tried_on_a_published_one(
         for method in methods
         if path.startswith(prefix) and method != "get"
     }
-    assert offered - tried == {("POST", "/draft")}
+    # The first starts another version. The second only answers with a code for a patient's link.
+    assert offered - tried == {("POST", "/draft"), ("POST", "/copy/code")}
 
 
 def test_nothing_creates_an_approved_version(approved: ReviewScreen):

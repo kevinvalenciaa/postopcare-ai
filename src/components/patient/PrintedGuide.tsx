@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { startsInFirstWeek } from '@/lib/guideDays';
+import { titleLead } from '@/lib/guideTitle';
 import { howToOpen } from '@/lib/howToOpen';
 import { GuideLine, LineGroup, OpenGuide } from '@/types/patientGuide';
 import { DemoBanner } from './DemoBanner';
@@ -29,7 +30,7 @@ export function PrintedGuide({ guide }: { guide: OpenGuide }) {
       <tbody>
         <tr>
           <td className="space-y-3">
-            <PrintedTitle operationName={guide.operationName} />
+            <PrintedTitle guide={guide} />
             <PrintedHelp guide={guide} />
             <PrintedAdvice title="First week" lines={guide.lines.filter(startsInFirstWeek)} />
             <PrintedAdvice
@@ -44,11 +45,11 @@ export function PrintedGuide({ guide }: { guide: OpenGuide }) {
   );
 }
 
-function PrintedTitle({ operationName }: { operationName: string }) {
+function PrintedTitle({ guide }: { guide: OpenGuide }) {
   return (
     <div>
-      <p>After your surgery</p>
-      <h1 className="text-[18pt] leading-tight font-bold wrap-anywhere">{operationName}</h1>
+      <p>{titleLead(guide)}</p>
+      <h1 className="text-[18pt] leading-tight font-bold wrap-anywhere">{guide.operationName}</h1>
       <p className="mt-3 flex gap-8">
         <Blank label="Surgery date" />
         <Blank label="Next visit" />

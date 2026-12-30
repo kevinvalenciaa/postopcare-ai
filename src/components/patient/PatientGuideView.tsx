@@ -12,7 +12,7 @@ export function PatientGuideView({ slug, guide }: { slug: string; guide: OpenGui
       <main className="print:hidden">
         {guide.isDemo && <DemoBanner />}
         <div className="patient-screens mx-auto max-w-3xl px-4">
-          <TodayScreen slug={slug} operationName={guide.operationName} lines={guide.lines} />
+          <TodayScreen slug={slug} guide={guide} />
           <GetHelpScreen guide={guide} />
           <FullGuideScreen guide={guide} />
         </div>

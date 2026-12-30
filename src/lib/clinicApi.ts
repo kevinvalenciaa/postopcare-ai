@@ -10,6 +10,7 @@ import {
   SheetLine,
   StartOptions,
 } from '@/types/clinicGuide';
+import { Choices } from '@/types/guideCopy';
 import { SurgeryAnswer, SurgeryWithPages } from '@/types/surgery';
 
 const READ_TIMEOUT_MS = 10_000;
@@ -26,6 +27,9 @@ export class PatientDetailsFound extends Error {
 
 /** The model is sure that the pasted text is something else. */
 export class NoRecoverySheet extends Error {}
+
+/** Patients see another version of the guide than the one that the choices were made for. */
+export class OtherVersionOpen extends Error {}
 
 class NotFound extends Error {}
 
@@ -107,6 +111,21 @@ export async function loadLineGroup(
   return response.json();
 }
 
+/** The code for choices made on this version of a guide. Null if nothing was chosen. */
+export async function loadCopyCode(
+  id: string,
+  versionNumber: number,
+  choices: Choices
+): Promise<string | null> {
+  const response = await request(`/guides/${encodeURIComponent(id)}/copy/code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...choices, versionNumber }),
+    signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+  });
+  return (await response.json()).code;
+}
+
 /** What the list of surgeries has for a typed name. */
 export async function searchSurgeries(name: string, signal: AbortSignal): Promise<SurgeryAnswer> {
   const response = await request('/surgeries/search', {
@@ -144,6 +163,7 @@ async function errorFrom(response: Response): Promise<Error> {
   const body = await response.json().catch(() => null);
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
+  if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const said = typeof body?.detail === 'string' ? body.detail : null;
   const reason = said ?? `The app’s server had a problem (error ${response.status}).`;

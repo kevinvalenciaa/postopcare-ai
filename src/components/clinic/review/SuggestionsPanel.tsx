@@ -29,7 +29,8 @@ export function SuggestionsPanel() {
         <>
           <h3 className="mt-6 font-semibold">For some patients only</h3>
           <p className="mt-1 text-sm text-gray-700">
-            The patient page says whom each of these is for.
+            The patient page says whom each of these is for. After approval, you can fit the guide to
+            one patient.
           </p>
           <SuggestionList lines={forSome} />
         </>

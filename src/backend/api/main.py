@@ -8,6 +8,7 @@ Endpoints:
   GET  /api/patient-guides/{slug}         — what a patient link shows (api/patient_guides.py)
   /api/guides                             — start a draft guide (api/guides.py)
   /api/guides/{id}                        — review, change and approve one (api/reviews.py)
+  /api/guides/{id}/copy                   — fit an approved one to a patient (api/patient_copies.py)
   POST /api/guides/line-group             — where a typed line will go (api/line_groups.py)
 """
 
@@ -22,6 +23,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.guides import NoRecoverySheet, report_no_recovery_sheet
 from api.guides import router as guides_router
 from api.line_groups import router as line_groups_router
+from api.patient_copies import OtherVersionOpen, report_other_version
+from api.patient_copies import router as patient_copies_router
 from api.patient_guides import router as patient_guides_router
 from api.reviews import ChangeRefused, report_refusal, report_wording_not_allowed
 from api.reviews import router as reviews_router
@@ -45,12 +48,14 @@ app.add_middleware(
 app.include_router(guides_router)
 app.include_router(reviews_router)
 app.include_router(line_groups_router)
+app.include_router(patient_copies_router)
 app.include_router(patient_guides_router)
 app.include_router(surgeries_router)
 app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)
 app.add_exception_handler(NoRecoverySheet, report_no_recovery_sheet)
 app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
+app.add_exception_handler(OtherVersionOpen, report_other_version)
 
 
 @app.on_event("startup")

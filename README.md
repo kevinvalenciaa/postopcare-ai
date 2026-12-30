@@ -2,7 +2,7 @@
 
 > A prototype that turns the recovery sheet a clinic already has into a guide its patients can use.
 
-It starts with one question: what surgery did the patient have? A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. For three surgeries, a clinic without a sheet can start from a draft of published pages instead. A clinician settles each problem, sets the limits and approves the guide. Patients then open it by link or QR code, or get it on paper. The checks compare wording and numbers, first with rules and then with an AI model. They don't judge medical advice, and they can miss things.
+It starts with one question: what surgery did the patient have? A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. For three surgeries, a clinic without a sheet can start from a draft of published pages instead. A clinician settles each problem, sets the limits and approves the guide. Staff can fit it to one patient in a few taps. Patients then get it on paper, or open it by QR code or link. The checks compare wording and numbers, first with rules and then with an AI model. They don't judge medical advice, and they can miss things.
 
 **This is a demo clinic. Don't use it for real patients.** There is no sign-in.
 
@@ -11,8 +11,9 @@ It starts with one question: what surgery did the patient have? A clinic pastes 
 1. Follow [Getting started](#getting-started). You don't need any API key.
 2. Open `http://localhost:3000` and click **Try the sample sheet**.
 3. You get a gallbladder surgery sheet with four problems: one missing line, one contradiction, one vague limit and one rule that no source covers. Settle each one. No AI model is used.
-4. Add or skip the suggested lines. You can also leave them.
+4. Add or skip the suggested lines. You can also leave them. Add some below "For some patients only" to try step 6.
 5. Click **Approve**, then **Open the patient page**. Your answers are on the page and on its printout.
+6. Go back, click **Fit to a patient** and tap what applies. **Hand over this copy** shows its QR code, the print button and the link.
 
 To see the other two ways to start, add an OpenAI key. Type "lap chole" and click **Start this guide** to get a draft from published pages. Or type "carpal tunnel release" and click **Paste your sheet**. Without a key, the start page says that both are off, and the search still answers.
 
@@ -20,6 +21,8 @@ To see the other two ways to start, add an OpenAI key. Type "lap chole" and clic
 
 - **Start page** at `/`: type what surgery the patient had, and get the next step. See [How a surgery is found](#how-a-surgery-is-found). You can also go straight to your own sheet, or try the sample sheet.
 - **Source page** at `/guides/new`: confirm the surgery, choose between your own sheet and published pages, and give both phone numbers. It lists every published page before anything is written, with its publisher, date, licence and link, and says if one is past its review date. Paste a standard sheet, not one filled in for a patient.
+- **Fit to the patient** at `/guides/{id}/fit`: tap what an approved guide should say for one patient, and see which lines that changes. See [How a guide is fitted and handed over](#how-a-guide-is-fitted-and-handed-over).
+- **Hand over** at `/guides/{id}/hand-over`: print the copy, let the patient scan its QR code or copy its link, and ask three questions that show whether the patient understood.
 - **Guides made on this computer:** the start page lists the last ten, with their day and "Draft" or "Approved" as this browser last saw it. The list is kept in the browser only, and a guide can be taken off it. There is no sign-in, so the API never lists guides.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
 - **One list of surgeries:** 65 operations that are common in the US, each with the plain name that US hospitals use, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
@@ -195,6 +198,30 @@ Every change is listed with the old wording, and can be undone until the guide i
 
 An approved version is locked for good: the database refuses any change to it. **Change this guide** starts a new draft from it. Patients keep seeing the old version until the new one is approved. The clinician can then also close the older links. A closed link tells patients to call the clinic, at the numbers of the newest approved version.
 
+## How a guide is fitted and handed over
+
+A clinician approves one guide for each surgery, but patients differ. A line can be for some patients only: those with a drain, those with stitches to take out, or those who take a blood thinner, an opioid or acetaminophen. The guide shows such a line to everyone, with its condition in front, such as "If you have stitches to remove:". Staff can fit the guide to one patient first:
+
+| Staff say | The line |
+| --- | --- |
+| It applies | shows without its condition |
+| It doesn't apply | is left out |
+| Nothing | shows with its condition, as before |
+
+- **Taps only.** There are three questions: what the patient goes home with, which medicines they take, and who will read the guide. No field takes text, so nobody can type a name.
+- **A choice only switches approved lines on or off.** No AI model is asked, and nothing is written. A choice without a line of its own is grey and says so. Only a suggested line can be for some patients, and no source has one for a drain or an opioid yet, so both are always grey. What a guide says about them in other lines, everyone sees. A source's text that names other patients too, such as the stomach bleeding warning for ibuprofen, is for everyone.
+- **A question nobody answered hides nothing.** Tapping one choice answers its whole question: what isn't tapped then doesn't apply. The page lists every line that this adds, leaves out or keeps, before anything is handed over. If another version is approved in the meantime, the page asks staff to open that one and choose again.
+- **"Someone who helps them" changes the title,** such as "Caring for someone after Knee replacement". The lines stay the same.
+- **The follow-up visit is the guide's own line.** Another time would be a text that nobody approved.
+
+Handing over comes next:
+
+- **Paper, QR code and link lead to the same copy.** The print button prints the patient page of that copy, so the phone shows what the paper says.
+- **The link has a short code,** such as `?c=d2f2d2v5`, and doesn't say what someone has or takes. It is a hash of the choices and of the guide's version. Nothing about a patient is saved. The code doesn't hide the choices from someone with the link, who can open the page and read it.
+- **A code that the app doesn't know shows every line.** This covers a damaged link, a code of another version, and one from before the list of choices changed. On the staff's screens, a notice says so too. A link without a code works as it always did.
+- **Three questions to ask the patient:** "What would make you call us?", "What would make you call 911?" and "What can't you do this week?" Below each one, staff can open what this copy says. For the last one, these are the lines with a "don't" and what still has to wait.
+- **The app never sends anything to a patient.** Staff hand over the paper, show the QR code or pass on the link.
+
 ## Tech stack
 
 **Frontend**
@@ -359,7 +386,9 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
 | `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
-| `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
+| `GET` | `/api/guides/{id}/copy` | The version that patients see, as the copy that `?code=` stands for, with the lines for some patients and what it answers to the three questions. Without a known code, it has every line. |
+| `POST` | `/api/guides/{id}/copy/code` | The code for what staff chose, and on which version. If patients see another version by now, it answers 409. Saves nothing. |
+| `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. `?code=` gives the copy for one patient. |
 | `GET` | `/api/surgeries` | The list of surgeries, with every name. No screen uses it. |
 | `GET` | `/api/surgeries/{id}` | One surgery and every published page on it: title, publisher, date, licence, link, whether it is past its review date, and whether a draft uses it. |
 | `POST` | `/api/surgeries/search` | What the app has for a typed name. See [How a surgery is found](#how-a-surgery-is-found). Saves nothing. |
@@ -375,11 +404,14 @@ postopcare-ai/
 │   │   ├── page.tsx               Start page
 │   │   ├── guides/new/            Source page
 │   │   ├── guides/[id]/review/    Review page
+│   │   ├── guides/[id]/fit/       Fit an approved guide to one patient
+│   │   ├── guides/[id]/hand-over/ Print it, show its QR code or copy its link
 │   │   └── h/[slug]/              Patient page and printout
 │   ├── components/
 │   │   ├── clinic/start/          Start page
 │   │   ├── clinic/source/         Source page
 │   │   ├── clinic/review/         Review page
+│   │   ├── clinic/copy/           Fitting a guide and handing it over
 │   │   ├── patient/               Patient page and printout
 │   │   └── ui/                    Shared buttons and cards
 │   ├── lib/                       Frontend utilities
@@ -389,6 +421,7 @@ postopcare-ai/
 │       ├── api/guides.py          Makes a guide from a sheet, a draft or the sample
 │       ├── api/reviews.py         Review page and approval
 │       ├── api/patient_guides.py  What a patient link shows
+│       ├── api/patient_copies.py  Fits an approved guide to one patient
 │       ├── api/surgeries.py       List of surgeries, the search in it, and the pages on each
 │       ├── core/                  Model client, patient details, wording rules
 │       │   ├── sheets/            Recognizes a pasted sheet and sorts it into lines
