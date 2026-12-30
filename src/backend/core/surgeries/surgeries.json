@@ -7,7 +7,7 @@
       "other_names": ["total knee replacement", "total knee", "primary total knee replacement"],
       "short_forms": ["TKR", "TKA"],
       "specialty": "Orthopedics",
-      "body_parts": ["knee"]
+      "body_parts": ["knee", "leg"]
     },
     {
       "id": "partial-knee-replacement",
@@ -16,14 +16,15 @@
       "other_names": ["unicompartmental knee replacement", "unicondylar knee replacement"],
       "short_forms": ["UKA", "UKR", "PKR"],
       "specialty": "Orthopedics",
-      "body_parts": ["knee"]
+      "body_parts": ["knee", "leg"]
     },
     {
       "id": "knee-arthroscopy",
       "name": "Knee arthroscopy",
       "medical_names": ["arthroscopic knee surgery", "diagnostic knee arthroscopy"],
       "other_names": ["knee scope", "keyhole knee surgery"],
-      "specialty": "Orthopedics"
+      "specialty": "Orthopedics",
+      "body_parts": ["knee", "leg"]
     },
     {
       "id": "meniscus-repair",
@@ -31,16 +32,16 @@
       "medical_names": ["meniscal repair", "arthroscopic meniscus repair", "arthroscopic meniscal repair"],
       "other_names": ["torn meniscus repair", "meniscus tear repair"],
       "specialty": "Orthopedics",
-      "body_parts": ["knee"]
+      "body_parts": ["knee", "leg"]
     },
     {
       "id": "acl-repair",
-      "name": "ACL repair",
-      "medical_names": ["anterior cruciate ligament reconstruction", "ACL reconstruction", "arthroscopic ACL reconstruction", "anterior cruciate ligament repair"],
-      "other_names": ["ACL surgery", "torn ACL repair", "ACL tear repair"],
+      "name": "ACL reconstruction",
+      "medical_names": ["anterior cruciate ligament reconstruction", "arthroscopic ACL reconstruction", "anterior cruciate ligament repair"],
+      "other_names": ["ACL repair", "ACL surgery", "torn ACL repair", "ACL tear repair"],
       "short_forms": ["ACLR"],
       "specialty": "Orthopedics",
-      "body_parts": ["knee"]
+      "body_parts": ["knee", "leg"]
     },
     {
       "id": "hip-replacement",
@@ -49,20 +50,22 @@
       "other_names": ["total hip replacement", "total hip", "primary total hip replacement"],
       "short_forms": ["THR", "THA"],
       "specialty": "Orthopedics",
-      "body_parts": ["hip"]
+      "body_parts": ["hip", "leg"]
     },
     {
       "id": "hip-fracture-repair",
       "name": "Hip fracture repair",
       "medical_names": ["hip fracture fixation", "ORIF hip", "hip fracture ORIF", "open reduction internal fixation hip"],
-      "specialty": "Orthopedics"
+      "specialty": "Orthopedics",
+      "body_parts": ["hip", "leg", "femur"]
     },
     {
       "id": "ankle-fracture-repair",
       "name": "Ankle fracture repair",
       "medical_names": ["ankle fracture fixation", "ORIF ankle", "ankle fracture ORIF", "ORIF bimalleolar fracture", "ORIF trimalleolar fracture", "ORIF bimalleolar ankle fracture", "ORIF trimalleolar ankle fracture", "open reduction internal fixation ankle"],
       "other_names": ["ankle fracture surgery"],
-      "specialty": "Orthopedics"
+      "specialty": "Orthopedics",
+      "body_parts": ["ankle", "leg"]
     },
     {
       "id": "wrist-fracture-repair",
@@ -70,7 +73,7 @@
       "medical_names": ["distal radius fracture fixation", "ORIF distal radius", "distal radius fracture ORIF", "ORIF wrist", "wrist fracture ORIF", "open reduction internal fixation distal radius", "wrist fracture fixation"],
       "other_names": ["wrist fracture surgery", "distal radius fracture repair", "distal radius fracture surgery", "Colles fracture repair"],
       "specialty": "Orthopedics",
-      "body_parts": ["wrist"]
+      "body_parts": ["wrist", "arm", "radius"]
     },
     {
       "id": "total-shoulder-replacement",
@@ -79,7 +82,7 @@
       "other_names": ["anatomic total shoulder replacement"],
       "short_forms": ["TSA", "TSR"],
       "specialty": "Orthopedics",
-      "body_parts": ["shoulder"]
+      "body_parts": ["shoulder", "arm"]
     },
     {
       "id": "reverse-shoulder-replacement",
@@ -88,7 +91,7 @@
       "other_names": ["reverse total shoulder replacement"],
       "short_forms": ["RTSA", "RTSR"],
       "specialty": "Orthopedics",
-      "body_parts": ["shoulder"]
+      "body_parts": ["shoulder", "arm"]
     },
     {
       "id": "rotator-cuff-repair",
@@ -97,7 +100,7 @@
       "other_names": ["rotator cuff surgery", "torn rotator cuff repair", "rotator cuff tear repair"],
       "short_forms": ["RCR"],
       "specialty": "Orthopedics",
-      "body_parts": ["shoulder"]
+      "body_parts": ["shoulder", "arm", "tendon"]
     },
     {
       "id": "carpal-tunnel-release",
@@ -106,7 +109,7 @@
       "other_names": ["carpal tunnel surgery"],
       "short_forms": ["CTR"],
       "specialty": "Orthopedics",
-      "body_parts": ["wrist", "hand"]
+      "body_parts": ["wrist", "hand", "arm"]
     },
     {
       "id": "trigger-finger-release",
@@ -114,7 +117,7 @@
       "medical_names": ["A1 pulley release"],
       "other_names": ["trigger finger surgery", "trigger thumb release"],
       "specialty": "Orthopedics",
-      "body_parts": ["hand"]
+      "body_parts": ["hand", "finger", "thumb", "tendon"]
     },
     {
       "id": "bunion-removal",
@@ -122,52 +125,58 @@
       "medical_names": ["bunionectomy", "hallux valgus correction"],
       "other_names": ["bunion surgery", "bunion correction"],
       "specialty": "Orthopedics",
-      "body_parts": ["foot"]
+      "body_parts": ["foot", "toe", "big toe"]
     },
     {
       "id": "achilles-tendon-repair",
       "name": "Achilles tendon repair",
       "medical_names": ["Achilles tendon rupture repair"],
       "other_names": ["Achilles repair", "torn Achilles repair", "torn Achilles tendon repair"],
-      "specialty": "Orthopedics"
+      "specialty": "Orthopedics",
+      "body_parts": ["ankle", "heel", "leg", "tendon", "Achilles tendon", "Achilles"]
     },
     {
       "id": "lower-back-fusion",
-      "name": "Lower back fusion",
-      "medical_names": ["lumbar spinal fusion", "lumbar fusion", "posterior lumbar interbody fusion", "transforaminal lumbar interbody fusion"],
-      "other_names": ["lumbar spine fusion"],
+      "name": "Lumbar fusion",
+      "medical_names": ["lumbar spinal fusion", "posterior lumbar interbody fusion", "transforaminal lumbar interbody fusion"],
+      "other_names": ["lower back fusion", "lumbar spine fusion"],
       "short_forms": ["PLIF", "TLIF"],
       "specialty": "Spine surgery",
-      "body_parts": ["lumbar"]
+      "body_parts": ["back", "lower back", "lumbar", "spine", "lumbar spine"]
     },
     {
       "id": "neck-disc-removal-and-fusion",
-      "name": "Neck disc removal and fusion",
+      "name": "Anterior cervical discectomy and fusion (ACDF)",
       "medical_names": ["anterior cervical discectomy and fusion", "anterior cervical discectomy fusion"],
+      "other_names": ["neck disc removal and fusion"],
       "short_forms": ["ACDF"],
       "specialty": "Spine surgery",
-      "body_parts": ["cervical"]
+      "body_parts": ["neck", "cervical", "spine", "cervical spine"]
     },
     {
       "id": "lower-back-disc-removal",
-      "name": "Lower back disc removal",
-      "medical_names": ["lumbar microdiscectomy", "lumbar discectomy"],
-      "specialty": "Spine surgery"
+      "name": "Lumbar discectomy",
+      "medical_names": ["lumbar microdiscectomy"],
+      "other_names": ["lower back disc removal"],
+      "specialty": "Spine surgery",
+      "body_parts": ["back", "lower back", "lumbar", "spine", "lumbar spine"]
     },
     {
       "id": "lower-back-decompression",
-      "name": "Lower back decompression",
+      "name": "Lumbar laminectomy",
       "medical_names": ["lumbar laminectomy", "lumbar decompression", "decompressive lumbar laminectomy"],
-      "other_names": ["lower back laminectomy"],
-      "specialty": "Spine surgery"
+      "other_names": ["lower back decompression", "lower back laminectomy"],
+      "specialty": "Spine surgery",
+      "body_parts": ["back", "lower back", "lumbar", "spine", "lumbar spine"]
     },
     {
       "id": "keyhole-gallbladder-removal",
-      "name": "Keyhole gallbladder removal",
+      "name": "Laparoscopic gallbladder removal",
       "medical_names": ["laparoscopic cholecystectomy", "robotic cholecystectomy"],
-      "other_names": ["keyhole gallbladder surgery"],
+      "other_names": ["keyhole gallbladder removal", "keyhole gallbladder surgery"],
       "short_forms": ["lap chole"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["gallbladder", "belly"]
     },
     {
       "id": "open-gallbladder-removal",
@@ -175,23 +184,26 @@
       "medical_names": ["open cholecystectomy"],
       "other_names": ["open gallbladder surgery"],
       "short_forms": ["open chole"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["gallbladder", "belly"]
     },
     {
       "id": "keyhole-appendix-removal",
-      "name": "Keyhole appendix removal",
+      "name": "Laparoscopic appendectomy",
       "medical_names": ["laparoscopic appendectomy"],
-      "other_names": ["keyhole appendix surgery"],
+      "other_names": ["keyhole appendix removal", "keyhole appendix surgery"],
       "short_forms": ["lap appy"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["appendix", "belly"]
     },
     {
       "id": "open-appendix-removal",
-      "name": "Open appendix removal",
+      "name": "Open appendectomy",
       "medical_names": ["open appendectomy"],
-      "other_names": ["open appendix surgery"],
+      "other_names": ["open appendix removal", "open appendix surgery"],
       "short_forms": ["open appy"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["appendix", "belly"]
     },
     {
       "id": "inguinal-hernia-repair",
@@ -199,52 +211,60 @@
       "medical_names": ["inguinal herniorrhaphy", "inguinal hernioplasty", "laparoscopic inguinal hernia repair", "robotic inguinal hernia repair", "open inguinal hernia repair"],
       "other_names": ["inguinal hernia surgery", "inguinal hernia repair with mesh", "laparoscopic inguinal hernia repair with mesh", "open inguinal hernia repair with mesh"],
       "specialty": "General surgery",
-      "body_parts": ["groin"]
+      "body_parts": ["groin", "belly"]
     },
     {
       "id": "umbilical-hernia-repair",
       "name": "Umbilical hernia repair",
       "medical_names": ["umbilical herniorrhaphy", "laparoscopic umbilical hernia repair", "open umbilical hernia repair"],
       "other_names": ["umbilical hernia surgery", "belly button hernia repair", "umbilical hernia repair with mesh"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["belly button", "belly"]
     },
     {
       "id": "incisional-hernia-repair",
       "name": "Incisional hernia repair",
       "medical_names": ["incisional herniorrhaphy", "laparoscopic incisional hernia repair", "open incisional hernia repair"],
       "other_names": ["incisional hernia surgery", "incisional hernia repair with mesh"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["belly"]
     },
     {
       "id": "hiatal-hernia-repair",
       "name": "Hiatal hernia repair",
       "medical_names": ["laparoscopic hiatal hernia repair", "paraesophageal hernia repair", "laparoscopic paraesophageal hernia repair"],
       "other_names": ["hiatal hernia surgery"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["stomach", "esophagus", "diaphragm"]
     },
     {
       "id": "partial-colon-removal",
-      "name": "Partial colon removal",
+      "name": "Partial colectomy",
       "medical_names": ["partial colectomy", "hemicolectomy", "sigmoid colectomy", "segmental colectomy", "partial colon resection", "sigmoid resection"],
-      "specialty": "General surgery"
+      "other_names": ["partial colon removal"],
+      "specialty": "General surgery",
+      "body_parts": ["colon", "bowel", "belly"]
     },
     {
       "id": "hemorrhoid-removal",
       "name": "Hemorrhoid removal",
       "medical_names": ["hemorrhoidectomy", "excisional hemorrhoidectomy"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["rectum", "anus"]
     },
     {
       "id": "total-thyroid-removal",
       "name": "Total thyroid removal",
       "medical_names": ["total thyroidectomy"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["thyroid", "neck", "throat"]
     },
     {
       "id": "partial-thyroid-removal",
       "name": "Partial thyroid removal",
       "medical_names": ["thyroid lobectomy", "hemithyroidectomy", "partial thyroidectomy"],
-      "specialty": "General surgery"
+      "specialty": "General surgery",
+      "body_parts": ["thyroid", "neck", "throat"]
     },
     {
       "id": "lumpectomy",
@@ -268,7 +288,8 @@
       "medical_names": ["sleeve gastrectomy", "laparoscopic sleeve gastrectomy", "vertical sleeve gastrectomy"],
       "other_names": ["gastric sleeve surgery"],
       "short_forms": ["VSG", "LSG"],
-      "specialty": "Weight loss surgery"
+      "specialty": "Weight loss surgery",
+      "body_parts": ["stomach", "belly"]
     },
     {
       "id": "gastric-bypass",
@@ -276,7 +297,8 @@
       "medical_names": ["Roux-en-Y gastric bypass", "laparoscopic Roux-en-Y gastric bypass", "laparoscopic gastric bypass"],
       "other_names": ["stomach bypass"],
       "short_forms": ["RYGB"],
-      "specialty": "Weight loss surgery"
+      "specialty": "Weight loss surgery",
+      "body_parts": ["stomach", "belly"]
     },
     {
       "id": "c-section",
@@ -284,28 +306,33 @@
       "medical_names": ["cesarean section", "cesarean delivery", "cesarean", "low transverse cesarean section"],
       "other_names": ["cesarean birth", "planned c-section", "emergency c-section", "repeat c-section", "repeat cesarean section"],
       "short_forms": ["C/S", "LTCS"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["uterus"]
     },
     {
       "id": "keyhole-hysterectomy",
-      "name": "Keyhole hysterectomy",
+      "name": "Laparoscopic hysterectomy",
       "medical_names": ["laparoscopic hysterectomy", "total laparoscopic hysterectomy", "robotic hysterectomy", "robotic laparoscopic hysterectomy", "robotic total laparoscopic hysterectomy", "robotic TLH"],
+      "other_names": ["keyhole hysterectomy"],
       "short_forms": ["TLH"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["uterus"]
     },
     {
       "id": "vaginal-hysterectomy",
       "name": "Vaginal hysterectomy",
       "medical_names": ["total vaginal hysterectomy"],
       "short_forms": ["TVH"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["uterus"]
     },
     {
       "id": "abdominal-hysterectomy",
       "name": "Abdominal hysterectomy",
       "medical_names": ["total abdominal hysterectomy", "open hysterectomy"],
       "short_forms": ["TAH"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["uterus"]
     },
     {
       "id": "tubal-ligation",
@@ -313,76 +340,89 @@
       "medical_names": ["laparoscopic tubal ligation", "tubal sterilization"],
       "other_names": ["tubes tied"],
       "short_forms": ["BTL"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["fallopian tube"]
     },
     {
       "id": "fibroid-removal",
       "name": "Fibroid removal",
       "medical_names": ["myomectomy", "uterine myomectomy"],
       "other_names": ["uterine fibroid removal"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["uterus"]
     },
     {
       "id": "ovarian-cyst-removal",
       "name": "Ovarian cyst removal",
       "medical_names": ["ovarian cystectomy", "laparoscopic ovarian cystectomy"],
       "other_names": ["ovarian cyst surgery"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["ovary"]
     },
     {
       "id": "d-and-c",
       "name": "D&C",
       "medical_names": ["dilation and curettage", "dilatation and curettage"],
-      "specialty": "Obstetrics and gynecology"
+      "specialty": "Obstetrics and gynecology",
+      "body_parts": ["uterus"]
     },
     {
       "id": "prostate-removal",
       "name": "Prostate removal",
       "medical_names": ["radical prostatectomy", "robotic prostatectomy", "robotic radical prostatectomy", "robotic laparoscopic prostatectomy", "robotic laparoscopic radical prostatectomy"],
       "short_forms": ["RALP", "RARP"],
-      "specialty": "Urology"
+      "specialty": "Urology",
+      "body_parts": ["prostate"]
     },
     {
       "id": "turp",
-      "name": "Prostate trimming (TURP)",
+      "name": "Transurethral resection of the prostate (TURP)",
       "medical_names": ["transurethral resection of the prostate"],
-      "other_names": ["prostate trimming"],
+      "other_names": ["prostate trimming (TURP)", "prostate trimming"],
       "short_forms": ["TURP"],
-      "specialty": "Urology"
+      "specialty": "Urology",
+      "body_parts": ["prostate"]
     },
     {
       "id": "vasectomy",
       "name": "Vasectomy",
       "medical_names": ["no-scalpel vasectomy"],
-      "specialty": "Urology"
+      "specialty": "Urology",
+      "body_parts": ["scrotum", "testicle", "vas deferens"]
     },
     {
       "id": "ureteroscopy",
-      "name": "Kidney stone removal with a scope",
+      "name": "Ureteroscopy for kidney stones",
       "medical_names": ["ureteroscopy", "ureteroscopy with laser lithotripsy", "ureteroscopic laser lithotripsy"],
+      "other_names": ["kidney stone removal with a scope"],
       "short_forms": ["URS"],
-      "specialty": "Urology"
+      "specialty": "Urology",
+      "body_parts": ["kidney", "ureter"]
     },
     {
       "id": "shock-wave-lithotripsy",
-      "name": "Shock waves for kidney stones",
-      "medical_names": ["extracorporeal shock wave lithotripsy", "shock wave lithotripsy"],
+      "name": "Shock wave lithotripsy",
+      "medical_names": ["extracorporeal shock wave lithotripsy"],
+      "other_names": ["shock waves for kidney stones"],
       "short_forms": ["ESWL"],
-      "specialty": "Urology"
+      "specialty": "Urology",
+      "body_parts": ["kidney", "ureter"]
     },
     {
       "id": "tonsil-removal",
       "name": "Tonsil removal",
       "medical_names": ["tonsillectomy"],
       "other_names": ["tonsil surgery"],
-      "specialty": "Ear, nose and throat"
+      "specialty": "Ear, nose and throat",
+      "body_parts": ["tonsil", "throat", "mouth"]
     },
     {
       "id": "tonsil-and-adenoid-removal",
       "name": "Tonsil and adenoid removal",
       "medical_names": ["tonsillectomy and adenoidectomy", "adenotonsillectomy"],
       "short_forms": ["T&A"],
-      "specialty": "Ear, nose and throat"
+      "specialty": "Ear, nose and throat",
+      "body_parts": ["tonsil", "adenoid", "throat", "mouth"]
     },
     {
       "id": "ear-tubes",
@@ -391,21 +431,23 @@
       "other_names": ["ear tube placement", "ear tube surgery"],
       "short_forms": ["PE tubes"],
       "specialty": "Ear, nose and throat",
-      "body_parts": ["ear"]
+      "body_parts": ["ear", "eardrum"]
     },
     {
       "id": "sinus-surgery",
       "name": "Sinus surgery",
       "medical_names": ["functional endoscopic sinus surgery", "endoscopic sinus surgery"],
       "short_forms": ["FESS"],
-      "specialty": "Ear, nose and throat"
+      "specialty": "Ear, nose and throat",
+      "body_parts": ["sinus", "nose"]
     },
     {
       "id": "septoplasty",
       "name": "Deviated septum repair",
       "medical_names": ["septoplasty", "nasal septoplasty"],
       "other_names": ["deviated septum surgery"],
-      "specialty": "Ear, nose and throat"
+      "specialty": "Ear, nose and throat",
+      "body_parts": ["septum", "nose"]
     },
     {
       "id": "cataract-surgery",
@@ -414,7 +456,7 @@
       "other_names": ["cataract removal"],
       "short_forms": ["phaco"],
       "specialty": "Eye surgery",
-      "body_parts": ["eye"]
+      "body_parts": ["eye", "lens"]
     },
     {
       "id": "lasik",
@@ -422,7 +464,7 @@
       "medical_names": ["laser in situ keratomileusis"],
       "other_names": ["LASIK eye surgery"],
       "specialty": "Eye surgery",
-      "body_parts": ["eye"]
+      "body_parts": ["eye", "cornea"]
     },
     {
       "id": "heart-bypass",
@@ -430,61 +472,72 @@
       "medical_names": ["coronary artery bypass graft", "coronary artery bypass grafting", "coronary artery bypass", "coronary bypass"],
       "other_names": ["double bypass", "triple bypass", "quadruple bypass"],
       "short_forms": ["CABG"],
-      "specialty": "Heart and blood vessels"
+      "specialty": "Heart and blood vessels",
+      "body_parts": ["heart", "chest", "artery", "coronary artery"]
     },
     {
       "id": "open-aortic-valve-replacement",
       "name": "Open aortic valve replacement",
       "medical_names": ["surgical aortic valve replacement"],
       "short_forms": ["SAVR"],
-      "specialty": "Heart and blood vessels"
+      "specialty": "Heart and blood vessels",
+      "body_parts": ["heart", "chest", "valve", "heart valve", "aortic valve"]
     },
     {
       "id": "aortic-valve-replacement-by-catheter",
-      "name": "Aortic valve replacement by catheter",
+      "name": "Transcatheter aortic valve replacement (TAVR)",
       "medical_names": ["transcatheter aortic valve replacement", "transcatheter aortic valve implantation"],
+      "other_names": ["aortic valve replacement by catheter"],
       "short_forms": ["TAVR", "TAVI"],
-      "specialty": "Heart and blood vessels"
+      "specialty": "Heart and blood vessels",
+      "body_parts": ["heart", "chest", "valve", "heart valve", "aortic valve"]
     },
     {
       "id": "pacemaker-placement",
       "name": "Pacemaker placement",
       "medical_names": ["pacemaker implantation", "pacemaker insertion", "pacemaker implant", "permanent pacemaker implantation"],
       "short_forms": ["PPM placement"],
-      "specialty": "Heart and blood vessels"
+      "specialty": "Heart and blood vessels",
+      "body_parts": ["heart", "chest"]
     },
     {
       "id": "carotid-endarterectomy",
-      "name": "Carotid artery cleaning",
+      "name": "Carotid endarterectomy",
       "medical_names": ["carotid endarterectomy"],
+      "other_names": ["carotid artery cleaning"],
       "short_forms": ["CEA"],
-      "specialty": "Heart and blood vessels"
+      "specialty": "Heart and blood vessels",
+      "body_parts": ["neck", "artery", "carotid artery", "carotid"]
     },
     {
       "id": "tummy-tuck",
       "name": "Tummy tuck",
       "medical_names": ["abdominoplasty"],
-      "specialty": "Plastic surgery"
+      "specialty": "Plastic surgery",
+      "body_parts": ["belly"]
     },
     {
       "id": "breast-augmentation",
       "name": "Breast augmentation",
       "medical_names": ["augmentation mammoplasty", "augmentation mammaplasty"],
       "other_names": ["breast enlargement"],
-      "specialty": "Plastic surgery"
+      "specialty": "Plastic surgery",
+      "body_parts": ["breast"]
     },
     {
       "id": "breast-reduction",
       "name": "Breast reduction",
       "medical_names": ["reduction mammoplasty", "reduction mammaplasty"],
-      "specialty": "Plastic surgery"
+      "specialty": "Plastic surgery",
+      "body_parts": ["breast"]
     },
     {
       "id": "wisdom-tooth-removal",
       "name": "Wisdom tooth removal",
       "medical_names": ["third molar extraction", "third molar removal"],
       "other_names": ["wisdom tooth extraction", "wisdom tooth surgery"],
-      "specialty": "Oral surgery"
+      "specialty": "Oral surgery",
+      "body_parts": ["tooth", "jaw", "mouth"]
     }
   ],
   "unclear_names": [
@@ -502,72 +555,55 @@
     { "names": ["incisional hernia"], "could_be": ["incisional-hernia-repair"] },
     { "names": ["hiatal hernia", "HHR"], "could_be": ["hiatal-hernia-repair"] },
     {
-      "names": ["knee surgery"],
-      "could_be": ["knee-replacement", "knee-arthroscopy", "acl-repair", "partial-knee-replacement", "meniscus-repair"]
-    },
-    {
-      "names": ["meniscectomy", "partial meniscectomy", "arthroscopic meniscectomy", "arthroscopic partial meniscectomy", "meniscus surgery", "torn meniscus", "meniscus tear", "meniscus removal"],
+      "names": ["meniscectomy", "partial meniscectomy", "arthroscopic meniscectomy", "arthroscopic partial meniscectomy", "meniscus", "torn meniscus", "meniscus tear", "meniscus removal"],
       "could_be": ["knee-arthroscopy", "meniscus-repair"]
     },
-    { "names": ["ACL", "ACL tear", "torn ACL", "anterior cruciate ligament tear", "knee ligament repair", "knee ligament surgery"], "could_be": ["acl-repair"] },
-    { "names": ["hip surgery"], "could_be": ["hip-replacement", "hip-fracture-repair"] },
+    { "names": ["ACL", "ACL tear", "torn ACL", "anterior cruciate ligament tear", "knee ligament repair", "knee ligament", "ligament"], "could_be": ["acl-repair"] },
     { "names": ["hip fracture", "hip fracture surgery", "hip pinning"], "could_be": ["hip-fracture-repair", "hip-replacement"] },
     { "names": ["anterior hip replacement", "anterior total hip replacement", "anterior total hip arthroplasty", "posterior total hip replacement", "posterior total hip arthroplasty"], "could_be": ["hip-replacement"] },
     {
-      "names": ["joint replacement", "total joint replacement", "total joint arthroplasty", "TJR", "TJA"],
+      "names": ["joint", "joint replacement", "total joint replacement", "total joint arthroplasty", "TJR", "TJA"],
       "could_be": ["knee-replacement", "partial-knee-replacement", "hip-replacement", "total-shoulder-replacement", "reverse-shoulder-replacement"]
     },
     {
-      "names": ["fracture repair", "fracture surgery", "fracture fixation", "ORIF", "open reduction internal fixation"],
+      "names": ["bone", "fracture repair", "fracture surgery", "fracture fixation", "ORIF", "open reduction internal fixation"],
       "could_be": ["hip-fracture-repair", "ankle-fracture-repair", "wrist-fracture-repair"]
     },
-    { "names": ["ankle surgery"], "could_be": ["ankle-fracture-repair", "achilles-tendon-repair"] },
-    { "names": ["Achilles tendon rupture", "torn Achilles", "torn Achilles tendon", "Achilles tendon surgery"], "could_be": ["achilles-tendon-repair"] },
-    { "names": ["wrist surgery"], "could_be": ["carpal-tunnel-release", "wrist-fracture-repair"] },
-    { "names": ["hand surgery"], "could_be": ["carpal-tunnel-release", "trigger-finger-release"] },
+    { "names": ["Achilles tendon rupture", "torn Achilles", "torn Achilles tendon"], "could_be": ["achilles-tendon-repair"] },
     { "names": ["carpal tunnel", "carpal tunnel syndrome", "carpal tunnel repair"], "could_be": ["carpal-tunnel-release"] },
     { "names": ["trigger finger", "trigger thumb"], "could_be": ["trigger-finger-release"] },
-    { "names": ["foot surgery", "bunion", "bunion repair"], "could_be": ["bunion-removal"] },
+    { "names": ["bunion", "bunion repair"], "could_be": ["bunion-removal"] },
     { "names": ["shoulder replacement", "shoulder arthroplasty"], "could_be": ["total-shoulder-replacement", "reverse-shoulder-replacement"] },
-    { "names": ["shoulder surgery"], "could_be": ["rotator-cuff-repair", "total-shoulder-replacement", "reverse-shoulder-replacement"] },
     { "names": ["shoulder arthroscopy", "arthroscopic shoulder surgery", "shoulder scope", "rotator cuff", "rotator cuff tear", "torn rotator cuff"], "could_be": ["rotator-cuff-repair"] },
     { "names": ["spinal fusion", "spine fusion", "fusion", "back fusion"], "could_be": ["lower-back-fusion", "neck-disc-removal-and-fusion"] },
     { "names": ["anterior lumbar interbody fusion", "lateral lumbar interbody fusion", "lumbar interbody fusion", "ALIF", "LLIF", "XLIF"], "could_be": ["lower-back-fusion"] },
     { "names": ["neck fusion", "cervical fusion", "cervical spinal fusion", "cervical spine fusion", "cervical discectomy"], "could_be": ["neck-disc-removal-and-fusion"] },
     {
-      "names": ["discectomy", "microdiscectomy", "disc removal", "herniated disc", "herniated disc surgery", "herniated disc repair", "disc surgery"],
+      "names": ["discectomy", "microdiscectomy", "disc removal", "herniated disc", "herniated disc repair", "disc"],
       "could_be": ["lower-back-disc-removal", "neck-disc-removal-and-fusion"]
     },
-    { "names": ["lumbar disc surgery", "lower back herniated disc", "lumbar herniated disc"], "could_be": ["lower-back-disc-removal"] },
+    { "names": ["lumbar disc", "lower back herniated disc", "lumbar herniated disc"], "could_be": ["lower-back-disc-removal"] },
     { "names": ["laminectomy", "decompressive laminectomy", "spinal decompression"], "could_be": ["lower-back-decompression"] },
+    { "names": ["lumbar back"], "could_be": ["lower-back-fusion", "lower-back-disc-removal", "lower-back-decompression"] },
     {
-      "names": ["back surgery", "lumbar back surgery", "lower back surgery", "lumbar surgery", "lumbar spine surgery"],
-      "could_be": ["lower-back-fusion", "lower-back-disc-removal", "lower-back-decompression"]
+      "names": ["spinal surgery"],
+      "could_be": ["lower-back-fusion", "neck-disc-removal-and-fusion", "lower-back-disc-removal", "lower-back-decompression"]
     },
+    { "names": ["gallbladder removal", "cholecystectomy"], "could_be": ["keyhole-gallbladder-removal", "open-gallbladder-removal"] },
+    { "names": ["appendix removal", "appendectomy", "appendicitis"], "could_be": ["keyhole-appendix-removal", "open-appendix-removal"] },
     {
-      "names": ["spine surgery", "spinal surgery"],
-      "could_be": ["lower-back-fusion", "lower-back-disc-removal", "lower-back-decompression", "neck-disc-removal-and-fusion"]
-    },
-    {
-      "names": ["neck surgery"],
-      "could_be": ["neck-disc-removal-and-fusion", "total-thyroid-removal", "partial-thyroid-removal", "carotid-endarterectomy"]
-    },
-    { "names": ["gallbladder removal", "cholecystectomy", "gallbladder", "gallbladder surgery"], "could_be": ["keyhole-gallbladder-removal", "open-gallbladder-removal"] },
-    { "names": ["appendix removal", "appendectomy", "appendix", "appendix surgery", "appendicitis"], "could_be": ["keyhole-appendix-removal", "open-appendix-removal"] },
-    {
-      "names": ["colectomy", "laparoscopic colectomy", "robotic colectomy", "open colectomy", "colon removal", "colon resection", "bowel resection", "colon surgery", "bowel surgery", "laparoscopic hemicolectomy", "laparoscopic sigmoid colectomy"],
+      "names": ["colectomy", "laparoscopic colectomy", "robotic colectomy", "open colectomy", "colon removal", "colon resection", "bowel resection", "laparoscopic hemicolectomy", "laparoscopic sigmoid colectomy"],
       "could_be": ["partial-colon-removal"]
     },
     { "names": ["hemorrhoid", "hemorrhoid surgery"], "could_be": ["hemorrhoid-removal"] },
-    { "names": ["thyroidectomy", "thyroid removal", "thyroid surgery", "thyroid"], "could_be": ["total-thyroid-removal", "partial-thyroid-removal"] },
+    { "names": ["thyroidectomy", "thyroid removal"], "could_be": ["total-thyroid-removal", "partial-thyroid-removal"] },
     { "names": ["breast cancer surgery", "breast lump removal"], "could_be": ["lumpectomy", "mastectomy"] },
-    { "names": ["breast surgery"], "could_be": ["lumpectomy", "mastectomy", "breast-reduction", "breast-augmentation"] },
     { "names": ["breast implants"], "could_be": ["breast-augmentation"] },
     { "names": ["modified radical mastectomy", "MRM", "MRM breast", "radical mastectomy", "skin sparing mastectomy", "nipple sparing mastectomy"], "could_be": ["mastectomy"] },
     { "names": ["weight loss surgery", "bariatric surgery"], "could_be": ["gastric-sleeve", "gastric-bypass"] },
     { "names": ["bypass", "bypass surgery"], "could_be": ["heart-bypass", "gastric-bypass"] },
     {
-      "names": ["hysterectomy", "uterus removal", "womb removal", "total hysterectomy", "partial hysterectomy", "supracervical hysterectomy", "hyst"],
+      "names": ["hysterectomy", "uterus removal", "total hysterectomy", "partial hysterectomy", "supracervical hysterectomy", "hyst"],
       "could_be": ["keyhole-hysterectomy", "vaginal-hysterectomy", "abdominal-hysterectomy"]
     },
     { "names": ["laparoscopic assisted vaginal hysterectomy", "LAVH"], "could_be": ["keyhole-hysterectomy", "vaginal-hysterectomy"] },
@@ -576,27 +612,24 @@
     { "names": ["laparoscopic myomectomy", "abdominal myomectomy", "robotic myomectomy", "fibroid surgery", "fibroid"], "could_be": ["fibroid-removal"] },
     { "names": ["ovarian cyst"], "could_be": ["ovarian-cyst-removal"] },
     { "names": ["suction D&C", "suction curettage"], "could_be": ["d-and-c"] },
-    { "names": ["prostate surgery", "prostatectomy", "prostate"], "could_be": ["prostate-removal", "turp"] },
+    { "names": ["prostatectomy"], "could_be": ["prostate-removal", "turp"] },
     { "names": ["laparoscopic prostatectomy", "laparoscopic radical prostatectomy", "open prostatectomy"], "could_be": ["prostate-removal"] },
     { "names": ["kidney stone surgery", "kidney stone removal", "lithotripsy", "kidney stone lithotripsy"], "could_be": ["ureteroscopy", "shock-wave-lithotripsy"] },
     { "names": ["laser lithotripsy"], "could_be": ["ureteroscopy"] },
     { "names": ["BMT", "myringotomy"], "could_be": ["ear-tubes"] },
-    { "names": ["nose surgery"], "could_be": ["septoplasty", "sinus-surgery"] },
     { "names": ["deviated septum"], "could_be": ["septoplasty"] },
     { "names": ["cataract"], "could_be": ["cataract-surgery"] },
-    { "names": ["eye surgery", "laser eye surgery"], "could_be": ["cataract-surgery", "lasik"] },
+    { "names": ["laser eye surgery"], "could_be": ["cataract-surgery", "lasik"] },
     {
-      "names": ["aortic valve replacement", "valve replacement", "heart valve replacement", "aortic valve surgery", "heart valve surgery", "AVR"],
+      "names": ["aortic valve replacement", "valve replacement", "heart valve replacement", "AVR"],
       "could_be": ["open-aortic-valve-replacement", "aortic-valve-replacement-by-catheter"]
     },
     {
-      "names": ["heart surgery", "open heart surgery", "cardiac surgery"],
+      "names": ["open heart surgery", "cardiac surgery"],
       "could_be": ["heart-bypass", "open-aortic-valve-replacement", "aortic-valve-replacement-by-catheter"]
     },
     { "names": ["pacemaker", "pacemaker surgery", "PPM"], "could_be": ["pacemaker-placement"] },
-    { "names": ["carotid surgery", "carotid artery surgery"], "could_be": ["carotid-endarterectomy"] },
-    { "names": ["wisdom tooth", "tooth extraction", "tooth removal"], "could_be": ["wisdom-tooth-removal"] },
-    { "names": ["tonsils"], "could_be": ["tonsil-removal", "tonsil-and-adenoid-removal"] }
+    { "names": ["wisdom tooth", "tooth extraction", "tooth removal"], "could_be": ["wisdom-tooth-removal"] }
   ],
   "not_operations": [
     { "name": "Concussion", "other_names": ["mTBI", "mild traumatic brain injury", "head injury"] },
@@ -630,6 +663,25 @@
     "microdiskectomy": "microdiscectomy",
     "low back": "lower back",
     "teeth": "tooth",
+    "feet": "foot",
+    "sinuses": "sinus",
+    "womb": "uterus",
+    "abdomen": "belly",
+    "tummy": "belly",
+    "navel": "belly button",
+    "nasal septum": "septum",
+    "vertebra": "spine",
+    "vertebrae": "spine",
+    "large bowel": "colon",
+    "large intestine": "colon",
+    "intestine": "bowel",
+    "thyroid gland": "thyroid",
+    "prostate gland": "prostate",
+    "knee joint": "knee",
+    "hip joint": "hip",
+    "shoulder joint": "shoulder",
+    "ankle joint": "ankle",
+    "wrist joint": "wrist",
     "shockwave": "shock wave",
     "removed": "removal",
     "taken out": "removal",

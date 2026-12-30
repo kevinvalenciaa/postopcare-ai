@@ -22,8 +22,8 @@ To see the other two ways to start, add an OpenAI key. Type "lap chole" and clic
 - **Source page** at `/guides/new`: confirm the surgery, choose between your own sheet and published pages, and give both phone numbers. It lists every published page before anything is written, with its publisher, date, licence and link, and says if one is past its review date. Paste a standard sheet, not one filled in for a patient.
 - **Guides made on this computer:** the start page lists the last ten, with their day and "Draft" or "Approved" as this browser last saw it. The list is kept in the browser only, and a guide can be taken off it. There is no sign-in, so the API never lists guides.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
-- **One list of surgeries:** 65 operations that are common in the US, each with a plain name, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
-- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The source page and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
+- **One list of surgeries:** 65 operations that are common in the US, each with the plain name that US hospitals use, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
+- **Published sources for three surgeries:** inguinal hernia repair, laparoscopic gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The source page and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
 - **A draft from those sources,** for a clinic without a sheet. See [How a guide is drafted from its sources](#how-a-guide-is-drafted-from-its-sources).
 - **Patient page** at `/h/{slug}`: advice for the day, what still has to wait, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
@@ -39,17 +39,18 @@ The list is one file, [`src/backend/core/surgeries/surgeries.json`](src/backend/
 | `can_be_drafted` | Published sources are loaded | Start this guide | "lap chole", "TKR" |
 | `needs_your_sheet` | An operation on the list, without sources | Paste your sheet, with the surgery filled in | "carpal tunnel release" |
 | `not_an_operation` | Treated without an operation, so nothing is offered | None | "concussion" |
-| `ask_which` | The name could mean the surgeries it offers, or one that isn't listed | "Which one was it?", then the step for that choice | "hernia repair", "knee surgery" |
+| `ask_which` | The name could mean the surgeries it offers, or one that isn't listed | "Which one was it?", then the step for that choice | "hernia repair", "knee" |
 | `unknown` | Not on the list | Check the spelling, or paste your sheet under the name as typed | "hip resurfacing" |
 
 - **Every word has to fit.** Capitals, word order, plurals, the side and words such as "patient" or "elective" don't count. Any other word that isn't part of a listed name means that nothing is found. "Revision knee replacement" is not a knee replacement, and the wrong surgery would mean the wrong advice.
 - **Small misspellings are forgiven,** such as "galbladder removal". A word is never corrected if it is short, starts with another letter, or ends like another kind of operation: a "laminotomy" is no misspelled "laminectomy".
-- **An unclear name always asks,** even if only one surgery on the list fits. "Gallbladder removal" can be keyhole or open, and the recovery differs.
+- **An unclear name always asks,** even if only one surgery on the list fits. "Gallbladder removal" can be laparoscopic or open, and the recovery differs.
+- **A body part alone asks too.** "Hip", "both knees" or "gallbladder" offers every surgery on the list that is done there. A body part without one, such as "elbow", is not on the list.
 - **"Ready" needs a guide that a clinician on record approved,** or an example that ships with the app. There are no examples yet. A guide approved on the review page is a demo, so it never counts.
 - **A guide is linked to its surgery on the list,** which also gives it its name. If the clinic typed another name for it, such as "Knee arthroplasty", it can put that one on the guide of its own sheet instead. If the name is unclear or not on the list, the guide has no link and works the same without sources.
 - **A typed name stays out of addresses,** because addresses end up in logs. The source page gets the id of a listed surgery in its address. Any other name waits in the browser tab.
 
-To add a surgery or a name, edit the file. `core/surgeries/catalog.py` explains its parts, and the tests refuse a name with two meanings.
+To add a surgery or a name, edit the file. `core/surgeries/catalog.py` explains its parts, and the tests refuse a name with two meanings. The plain names follow [MedlinePlus](https://medlineplus.gov/encyclopedia.html) and US hospitals. A plain name can change, but the older one stays findable and the id never changes, so `keyhole-gallbladder-removal` is still the id of "Laparoscopic gallbladder removal". Saved guides keep the name they have.
 
 ## How a pasted sheet is handled
 
@@ -134,6 +135,7 @@ Look for mistakes that no rule sees (AI model, answers with numbers and exact wo
 - **Every line stands on an exact passage.** The model answers with the numbers of the pieces a line stands on, a topic, how urgent it is, and a wording for a US patient who knows which surgery they had. The code then looks the pieces up and puts them beside the line. The model never writes a quote, so it can't invent one. "…" marks what lies between two pieces.
 - **A passage keeps the words that change its meaning.** An item of a list is quoted with what opens the list, such as "Call 999 or go to A&E if:", or else with the sentence right above it. In one booklet, "If you feel sick to your stomach" stands under "Have the emergency team call us when you are stable." A sentence is quoted with the heading that its paragraph starts with, such as "Open cholecystectomy."
 - **Advice for another surgery is left out.** One booklet is about hips and knees. The [source packet](src/backend/ingestion/source_packets/README.md) lists its rows that are only about hips. The model never sees them, and they never count as a missed warning sign. They stay among the unused pieces.
+- **British words are left out.** A line that says 999 or GP is dropped. "Keyhole surgery" becomes "laparoscopic surgery", and only the passage beside the line keeps the word.
 - **The source's terms are kept.** Pages from the NHS, NIDDK and MedlinePlus may be reworded, and [`core/licences.py`](src/backend/core/licences.py) picks the credit. AHRQ pages may only be quoted, so a line from one is the passage itself, and a list comes whole. Their pieces are numbered from 1001: with only a mark beside them, the model reworded more than half of them.
 - **Lines that fail a check are dropped before anyone sees them.** The review page says how many and why:
 

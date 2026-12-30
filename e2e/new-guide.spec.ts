@@ -96,7 +96,7 @@ test.describe('While a guide is made', () => {
     await expect(searchBox(page)).toBeVisible();
     answer();
     await expect(page.getByRole('region', { name: 'Guides made on' })).toContainText(
-      'Keyhole gallbladder removal'
+      'Laparoscopic gallbladder removal'
     );
     await expect(page).toHaveURL('/');
   });
@@ -179,7 +179,7 @@ test('a page that can’t be loaded can be tried again', async ({ page }) => {
   await page.goto(GALLBLADDER_PAGE);
   await expect(alert(page, 'We can’t show this page right now')).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(confirmed(page, 'Keyhole gallbladder removal')).toBeVisible();
+  await expect(confirmed(page, 'Laparoscopic gallbladder removal')).toBeVisible();
 });
 
 for (const [device, viewport] of Object.entries(DEVICES)) {

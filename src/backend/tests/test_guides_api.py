@@ -127,7 +127,7 @@ def test_sheet_is_recognized_and_sorted_once_and_checked_twice(
 def test_new_guide_comes_with_its_name(client: TestClient, fake_model: FakeModel):
     assert paste(client, surgery=" tonsil removal ").json()["operationName"] == "Tonsil removal"
     sample = client.post("/api/guides/sample").json()
-    assert sample["operationName"] == "Keyhole gallbladder removal"
+    assert sample["operationName"] == "Laparoscopic gallbladder removal"
 
 
 def test_api_never_lists_the_guides(client: TestClient):

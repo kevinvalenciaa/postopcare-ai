@@ -3,7 +3,7 @@
     "guides": [
       {
         "id": "gallbladder-maple",
-        "operation_name": "Keyhole gallbladder removal",
+        "operation_name": "Laparoscopic gallbladder removal",
         "packet": "keyhole_gallbladder_removal",
         "daytime_phone": "555-0101",
         "after_hours_phone": "555-0191",

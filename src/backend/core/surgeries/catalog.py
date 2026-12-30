@@ -8,6 +8,7 @@ not_misspellings  real words that look like a misspelt one in the list, such as 
 
 Leave out the side ("right"), capitals, word order, plurals and a final "surgery": names.py and
 search.py see to those. When unsure whether two names are the same operation, use unclear_names.
+Plain names are what US hospitals and MedlinePlus call the surgery when they talk to patients.
 """
 
 from __future__ import annotations
@@ -36,7 +37,8 @@ class Surgery(_Entry):
     other_names: Names = ()
     short_forms: Names = ()
     specialty: Name
-    body_parts: Names = ()  # add nothing to its names, such as "knee" in "TKR right knee"
+    # Where it is done. "Knee" adds nothing to "TKR right knee", and asks which one if it is alone.
+    body_parts: Annotated[Names, Field(min_length=1)]
 
     @property
     def all_names(self) -> Names:

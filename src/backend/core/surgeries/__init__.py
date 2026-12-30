@@ -2,8 +2,9 @@
 
 surgeries.json holds the names and catalog.py checks them. To find one:
 
-    find_surgery("lap chole")       Match(surgery=<Keyhole gallbladder removal>)
+    find_surgery("lap chole")       Match(surgery=<Laparoscopic gallbladder removal>)
     find_surgery("hernia repair")   AskWhich(choices=(<Inguinal hernia repair>, ...))
+    find_surgery("hip")             AskWhich(choices=(<Hip replacement>, <Hip fracture repair>))
     find_surgery("concussion")      NotAnOperation(name="Concussion", ...)
     find_surgery("whipple")         None
 """
