@@ -14,9 +14,10 @@ from sqlalchemy.orm import Session
 from core.licences import Licence
 from core.sheets.assembly import SheetLine, SortedSheet
 from core.sheets.sorter import SortResult
+from core.surgeries import Match, find_surgery
 from db.guides import start_draft
 from db.models import ActionLevel, Guide, GuideVersion, Origin, Source, Statement, Topic
-from ingestion.source_importer import add_sources, is_same_name, packet_for
+from ingestion.source_importer import add_sources, packet_for
 
 SAMPLE_FILE = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
 
@@ -62,9 +63,20 @@ def _read_sample() -> tuple[ClinicSheet, SortedSheet]:
 
 def _guide(sheet: ClinicSheet) -> Guide:
     """With the clinic's own name for the surgery, such as "Total knee replacement"."""
-    packet = packet_for(sheet.operation_name)
-    is_our_name = packet is not None and is_same_name(packet.name, sheet.operation_name)
-    return Guide(operation_name=packet.name if is_our_name else sheet.operation_name)
+    answer = find_surgery(sheet.operation_name)
+    if not isinstance(answer, Match):
+        return Guide(operation_name=sheet.operation_name)
+    surgery = answer.surgery
+    is_our_name = _plain(surgery.name) == _plain(sheet.operation_name)
+    return Guide(
+        operation_name=surgery.name if is_our_name else sheet.operation_name,
+        surgery_id=surgery.id,
+    )
+
+
+def _plain(name: str) -> str:
+    """Without capitals and extra spaces."""
+    return " ".join(name.split()).casefold()
 
 
 def _fill(
@@ -85,7 +97,7 @@ def _fill(
     draft.statements = [
         _statement(line, position, pasted) for position, line in enumerate(sorted_sheet.lines)
     ]
-    packet = packet_for(draft.guide.operation_name)
+    packet = packet_for(draft.guide.surgery_id)
     if packet:
         add_sources(session, draft, packet)
     session.flush()

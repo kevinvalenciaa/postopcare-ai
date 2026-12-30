@@ -33,9 +33,7 @@ def offline_app() -> Iterator[FastAPI]:
         )
         # Imported here because the app reads its settings on import.
         from api.main import app
-        from db.seed_procedures import seed
 
-        seed()
         yield app
 
 

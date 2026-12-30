@@ -1,7 +1,6 @@
 """SQLAlchemy ORM schema.
 
-Guides: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers.
-The list that GET /api/procedures returns: procedures.
+Tables: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers.
 
 The tables are created by the migrations in db/migrations, which also hold the
 rules on guide versions. SQLite is the only supported database: those rules are
@@ -47,16 +46,6 @@ ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 
 class Base(DeclarativeBase):
     pass
-
-
-class Procedure(Base):
-    __tablename__ = "procedures"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
-    name: Mapped[str] = mapped_column(String(200))
-    specialty: Mapped[str] = mapped_column(String(80), index=True)
-    description: Mapped[Optional[str]] = mapped_column(Text)
-    common_aliases: Mapped[Optional[list]] = mapped_column(JSON)
 
 
 class VersionState(StrEnum):
@@ -151,7 +140,9 @@ class Guide(Base):
     public_id: Mapped[str] = mapped_column(
         String(16), nullable=True, unique=True, index=True, default=random_id
     )
-    operation_name: Mapped[str] = mapped_column(String(200))
+    operation_name: Mapped[str] = mapped_column(String(200))  # in the clinic's own words
+    # From core/surgeries/surgeries.json. Empty: not on that list, or the name could mean several.
+    surgery_id: Mapped[Optional[str]] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     versions: Mapped[list["GuideVersion"]] = relationship(
         back_populates="guide", order_by="GuideVersion.number"

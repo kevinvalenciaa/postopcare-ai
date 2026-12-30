@@ -58,3 +58,27 @@ The set has no guide with a blank, such as "See Dr. ____", or with a phone numbe
 | `no_source` | A clinic line no passage covers, or with a limit where no passage sets one |
 | `unstated_days` | A line shown on certain days, though its words give no time |
 | `wrong_country` | UK terms, such as 999, GP, paracetamol, kg and °C |
+
+# Typed surgery names
+
+`typed_surgery_names.json` measures the search in `core/surgeries/`: names a US clinic could type for a surgery, and what each one means. About 100 of the 250 are traps, such as "tubal reversal" and "hip resurfacing".
+
+It has two sets. `tuning` was written before the list of surgeries and its search, by the same author. `held_out` was written to fool the search, from the ids and plain names on the list alone, without seeing its other names or the rules. This is how each did when it was run for the first time:
+
+| First look | Right | Asked which | Nothing found | Wrong |
+| --- | --- | --- | --- | --- |
+| `tuning`, 100 names, 33 traps | 85 | 14 | 1 | 0 |
+| `held_out`, 150 names, 66 traps | 87 | 10 | 53 | 0 |
+
+The names that weren't found are mostly notes with details the list doesn't know, such as "CABG x4, LIMA to LAD". Some words and names were added after that, so a run today is no longer a first look.
+
+```sh
+cd src/backend
+python -m tests.typed_names
+```
+
+- `means` is the id of the surgery, a list of ids if a careful person would ask which one, `"not_an_operation"`, or `null` if the surgery isn't on the list.
+- `easily_taken_for` marks a trap, and names what it must not be taken for.
+- `miss` marks a name that isn't answered as well as it could be: `nothing_found`, or `asked_which` when only one surgery is meant. A test fails if this changes, for better or worse, and another one if any answer is wrong.
+
+No clinician has checked the names or what they mean.

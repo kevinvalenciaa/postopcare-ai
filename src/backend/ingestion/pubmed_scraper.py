@@ -8,7 +8,10 @@ Lists papers for an author to read. Abstracts are left out and nothing is
 saved to disk, because publishers may hold the copyright.
 
 Usage (from src/backend):
-    python -m ingestion.pubmed_scraper --procedure total-knee-replacement
+    python -m ingestion.pubmed_scraper --procedure "knee replacement"
+
+The surgery can have any name from the list in core/surgeries, such as "TKR". A
+name that isn't on it is searched for as typed.
 
 Setup:
     pip install requests
@@ -25,6 +28,8 @@ import xml.etree.ElementTree as ET
 from typing import Optional
 import os
 from dotenv import load_dotenv
+
+from core.surgeries import AskWhich, Match, NotAnOperation, find_surgery
 
 # Load environment variables from .env file
 load_dotenv()
@@ -231,11 +236,31 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
     return articles
 
 
+def name_for_pubmed(typed: str) -> str:
+    """The medical name of a listed surgery, or the typed name of another one.
+
+    Raises ValueError if the name could mean several operations, or none.
+    """
+    match find_surgery(typed):
+        case Match(surgery):
+            return surgery.medical_names[0]
+        case AskWhich(choices):
+            names = ", ".join(surgery.name for surgery in choices)
+            raise ValueError(f"“{typed}” isn't clear. Try one of these: {names}.")
+        case NotAnOperation(name=name):
+            raise ValueError(f"{name} is not an operation.")
+        case _:
+            return typed.replace("-", " ")
+
+
 def main() -> None:
     """Print the papers PubMed finds for one procedure."""
     parser = argparse.ArgumentParser(description="List PubMed papers about recovery from a procedure.")
-    parser.add_argument("--procedure", required=True, help="for example total-knee-replacement")
-    procedure = parser.parse_args().procedure.replace("-", " ")
+    parser.add_argument("--procedure", required=True, help='for example "knee replacement" or TKR')
+    try:
+        procedure = name_for_pubmed(parser.parse_args().procedure)
+    except ValueError as error:
+        parser.error(str(error))
 
     pmids = search_pubmed(f"{procedure} post operative care")
     if not pmids:

@@ -20,10 +20,34 @@ To check your own sheet, add an OpenAI key and paste the text. The key is only n
 
 - **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
-- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Other names that surely mean one of them work too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The start screen and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
+- **One list of surgeries:** 65 operations that are common in the US, each with a plain name, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
+- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The start screen and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
 - **Patient page** at `/h/{slug}`: advice for the day, what still has to wait, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
 Every guide approved here is a demo. It is signed "Demo reviewer", and the patient page says that no clinician reviewed it.
+
+## How a surgery is found
+
+The list is one file, [`src/backend/core/surgeries/surgeries.json`](src/backend/core/surgeries/surgeries.json). The start screen, the published sources, the PubMed search and the API all read it. `POST /api/surgeries/search` has six answers for a typed name:
+
+| Result | Meaning | Example |
+| --- | --- | --- |
+| `ready` | There is a finished guide | none yet |
+| `can_be_drafted` | Published sources are loaded | "lap chole", "TKR" |
+| `needs_your_sheet` | An operation on the list, without sources | "carpal tunnel release" |
+| `not_an_operation` | Treated without an operation, so nothing is offered | "concussion" |
+| `ask_which` | The name could mean the surgeries it offers, or one that isn't listed | "hernia repair", "knee surgery" |
+| `unknown` | Not on the list. The clinic can still paste its own sheet | "hip resurfacing" |
+
+No screen shows these answers yet. The start screen only uses them to say which sources a sheet is compared with.
+
+- **Every word has to fit.** Capitals, word order, plurals, the side and words such as "patient" or "elective" don't count. Any other word that isn't part of a listed name means that nothing is found. "Revision knee replacement" is not a knee replacement, and the wrong surgery would mean the wrong advice.
+- **Small misspellings are forgiven,** such as "galbladder removal". A word is never corrected if it is short, starts with another letter, or ends like another kind of operation: a "laminotomy" is no misspelled "laminectomy".
+- **An unclear name always asks,** even if only one surgery on the list fits. "Gallbladder removal" can be keyhole or open, and the recovery differs.
+- **"Ready" needs a guide that a clinician on record approved,** or an example that ships with the app. There are no examples yet. A guide approved on the review page is a demo, so it never counts.
+- **A guide is linked to its surgery on the list,** and keeps the clinic's own words for the name. If the name is unclear or not on the list, the guide has no link and works the same without sources.
+
+To add a surgery or a name, edit the file. `core/surgeries/catalog.py` explains its parts, and the tests refuse a name with two meanings.
 
 ## How a pasted sheet is handled
 
@@ -174,11 +198,10 @@ python -m core.sheets my_sheet.txt
 This prints matching PubMed papers, with links, for an author to read. From `src/backend` with the venv active:
 
 ```bash
-python -m db.seed_procedures
-python -m ingestion.pubmed_scraper --procedure total-knee-replacement
+python -m ingestion.pubmed_scraper --procedure "knee replacement"
 ```
 
-It leaves out abstracts and saves nothing, because publishers may hold the copyright.
+Any name on the list of surgeries works, such as "TKR", and PubMed is asked for the medical name. If the name is unclear, the command says which surgeries it could mean. It leaves out abstracts and saves nothing, because publishers may hold the copyright.
 
 ## Tests
 
@@ -225,7 +248,8 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
 | `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
-| `GET` | `/api/procedures` | List procedures grouped by specialty. No screen uses it. |
+| `GET` | `/api/surgeries` | The list of surgeries, with every name. No screen uses it. |
+| `POST` | `/api/surgeries/search` | What the app has for a typed name. See [How a surgery is found](#how-a-surgery-is-found). Saves nothing. |
 
 Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, and 409 if the guide is approved, a problem is still open or the text may hold patient details.
 
@@ -249,11 +273,13 @@ postopcare-ai/
 │       ├── api/guides.py          Start screen
 │       ├── api/reviews.py         Review page and approval
 │       ├── api/patient_guides.py  What a patient link shows
+│       ├── api/surgeries.py       List of surgeries, and the search in it
 │       ├── core/                  Model client, patient details, wording rules
 │       │   ├── sheets/            Sorts a pasted sheet into lines
+│       │   ├── surgeries/         The one list of surgeries, and how a name is found
 │       │   ├── review/            Changes, decisions and what is left to settle
 │       │   └── checks/            Rules that find gaps in a guide before approval, without AI
-│       ├── db/                    SQLAlchemy models, migrations and seed script
+│       ├── db/                    SQLAlchemy models and migrations
 │       ├── ingestion/             Licensed source packets, sheet importer, PubMed search
 │       ├── prompts/               What the model is told when it sorts a sheet
 │       └── tests/                 Backend test suite

@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { coveredSurgery } from '@/lib/surgeryNames';
 import { CoveredSurgery } from '@/types/clinicGuide';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
+import { useSurgeryAnswer } from './useSurgeryAnswer';
 
 const MAX_NAME_LENGTH = 200;
 
@@ -55,15 +55,17 @@ export function SurgeryField({ surgeries, chosen, onChange }: SurgeryFieldProps)
         </label>
       )}
       <p role="status" className={hintClass}>
-        {chosen.trim() && <ComparedWith surgery={coveredSurgery(surgeries, chosen)} />}
+        {chosen.trim() && <ComparedWith name={chosen} />}
       </p>
     </fieldset>
   );
 }
 
-function ComparedWith({ surgery }: { surgery: CoveredSurgery | undefined }) {
-  if (surgery) {
-    return `We compare your sheet with sources on ${surgery.name.toLowerCase()} from: ${surgery.publishers.join('; ')}.`;
+function ComparedWith({ name }: { name: string }) {
+  const answer = useSurgeryAnswer(name);
+  if (!answer) return null;
+  if ('surgery' in answer && answer.publishers.length > 0) {
+    return `We compare your sheet with sources on ${answer.surgery.name.toLowerCase()} from: ${answer.publishers.join('; ')}.`;
   }
   return (
     <>

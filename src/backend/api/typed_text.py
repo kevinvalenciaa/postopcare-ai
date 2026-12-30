@@ -45,6 +45,7 @@ PhoneNumber = Annotated[
 TypedText = Annotated[
     str, StringConstraints(max_length=MAX_TEXT_LENGTH, pattern=r"[A-Za-z]")  # not only symbols
 ]
+SurgeryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 ConfirmedDetails = tuple[PatientDetail, ...]  # each one shown, and not about a patient
 
 

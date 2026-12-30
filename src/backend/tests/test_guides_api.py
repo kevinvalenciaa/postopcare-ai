@@ -196,6 +196,28 @@ def test_surgery_keeps_the_name_the_clinic_gives_it(client: TestClient, fake_mod
     assert guide["operationName"] == "Total knee replacement"
 
 
+@pytest.mark.parametrize(
+    ("surgery", "surgery_id"),
+    [
+        ("Total knee replacement", "knee-replacement"),
+        ("Tonsil removal", "tonsil-removal"),
+        ("Hernia repair", None),
+        ("Hip resurfacing", None),
+        ("Concussion", None),
+    ],
+)
+def test_guide_is_linked_to_the_list_if_its_surgery_is_on_it(
+    client: TestClient, fake_model: FakeModel, surgery: str, surgery_id: str | None
+):
+    guide = stored_draft(paste(client, surgery=surgery)).guide
+    assert (guide.operation_name, guide.surgery_id) == (surgery, surgery_id)
+
+
+def test_sample_is_linked_to_its_surgery(client: TestClient):
+    guide = stored_draft(client.post("/api/guides/sample")).guide
+    assert guide.surgery_id == "keyhole-gallbladder-removal"
+
+
 def test_person_is_told_which_sources_the_sheet_is_compared_with(
     client: TestClient, fake_model: FakeModel
 ):
@@ -205,11 +227,14 @@ def test_person_is_told_which_sources_the_sheet_is_compared_with(
     assert "Agency for Healthcare Research and Quality (AHRQ)" in note["message"]
 
 
-def test_form_can_tell_which_names_have_sources(client: TestClient):
+def test_form_offers_the_surgeries_with_sources(client: TestClient):
     surgeries = client.get("/api/guides/options").json()["surgeries"]
-    [knee] = [surgery for surgery in surgeries if surgery["name"] == "Knee replacement"]
-    assert "TKR" in knee["otherNames"]
-    assert "NHS website" in knee["publishers"]
+    assert [surgery["name"] for surgery in surgeries] == [
+        "Inguinal hernia repair",
+        "Keyhole gallbladder removal",
+        "Knee replacement",
+    ]
+    assert all("NHS website" in surgery["publishers"] for surgery in surgeries)
 
 
 def test_other_surgery_is_checked_without_sources(client: TestClient, fake_model: FakeModel):

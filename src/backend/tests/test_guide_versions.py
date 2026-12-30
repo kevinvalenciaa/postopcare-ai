@@ -323,6 +323,14 @@ def test_published_version_cannot_be_deleted(session: Session, published: GuideV
         session.execute(delete(GuideVersion))
 
 
+def test_published_guide_cannot_be_linked_to_another_surgery(
+    session: Session, published: GuideVersion
+):
+    published.guide.surgery_id = "hip-replacement"
+    with pytest.raises(IntegrityError, match="surgery of a published guide"):
+        session.flush()
+
+
 def test_published_operation_cannot_be_renamed(session: Session, published: GuideVersion):
     published.guide.operation_name = "Hernia repair"
     with pytest.raises(IntegrityError, match="operation of a published guide"):

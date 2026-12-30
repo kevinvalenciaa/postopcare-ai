@@ -10,11 +10,10 @@ The pasted text may be about a patient by mistake. It must never be written to a
 from __future__ import annotations
 
 import logging
-from typing import Annotated
 
 import openai
 from fastapi import APIRouter, HTTPException
-from pydantic import ConfigDict, StringConstraints
+from pydantic import ConfigDict
 
 from api.shared import CamelModel, DatabaseSession
 from api.typed_text import (
@@ -22,6 +21,7 @@ from api.typed_text import (
     ConfirmedDetails,
     PatientDetailsOut,
     PhoneNumber,
+    SurgeryName,
     TypedText,
     refuse_patient_details,
 )
@@ -33,18 +33,17 @@ from ingestion.source_importer import load_packets
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/guides")
 
-SurgeryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
+class CoveredSurgeryOut(CamelModel):
+    """A surgery with published sources."""
 
-class SurgeryOut(CamelModel):
     name: str
-    other_names: list[str]
     publishers: list[str]
 
 
 class OptionsOut(CamelModel):
     can_paste: bool  # False when the API has no OpenAI key
-    surgeries: list[SurgeryOut]  # the ones with published sources
+    surgeries: list[CoveredSurgeryOut]
     max_sheet_length: int
 
 
@@ -67,7 +66,7 @@ def get_options() -> OptionsOut:
     return OptionsOut(
         can_paste=has_api_key(),
         surgeries=[
-            SurgeryOut.model_validate(packet, from_attributes=True)
+            CoveredSurgeryOut.model_validate(packet, from_attributes=True)
             for packet in load_packets().values()
         ],
         max_sheet_length=MAX_TEXT_LENGTH,

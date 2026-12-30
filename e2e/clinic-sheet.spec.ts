@@ -102,6 +102,7 @@ test.describe('A pasted sheet', () => {
     'Right total knee replacement',
     'Total knee replacement (TKR)',
     'Both knee replacements',
+    'Total knee replacment',
   ]) {
     test(`finds the published sources for “${name}”`, async ({ page }) => {
       await fillIn(page, { otherSurgery: name });
