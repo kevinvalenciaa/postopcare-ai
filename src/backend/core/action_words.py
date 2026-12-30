@@ -41,6 +41,11 @@ def asks_for_help(text: str) -> bool:
     return names_emergency_care(text) or may_send_for_help(text) or says_to_call_the_clinic(text)
 
 
+def gives_a_reason_to_get_help(text: str) -> bool:
+    """ "Call us if you have a fever", unlike "Call us with questions"."""
+    return names_emergency_care(text) or may_send_for_help(text) or sends_for_help(text)
+
+
 def says_to_call_the_clinic(text: str) -> bool:
     return _orders(_SAYS_TO_CALL, text) or sends_for_help(text)
 

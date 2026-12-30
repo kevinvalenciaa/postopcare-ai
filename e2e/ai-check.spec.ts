@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import type { DraftReview } from '../src/types/clinicGuide';
 import { DEVICES } from './accessibility';
 import {
   alert,
@@ -33,6 +34,16 @@ async function openFinding(page: Page, message: RegExp) {
   await page.getByRole('button', { name: message }).click();
   await expect(openProblem(page)).toBeFocused();
   await expect(openProblem(page)).toContainText('Found by AI');
+}
+
+/** From now on, adding a line gets a guide whose problems have no passages. */
+async function leaveOutPassages(page: Page) {
+  await page.route('**/lines', async (route) => {
+    const response = await route.fetch();
+    const review: DraftReview = await response.json();
+    const problems = review.problems.map((problem) => ({ ...problem, passages: [] }));
+    await route.fulfill({ response, json: { ...review, problems } });
+  });
 }
 
 async function addLine(page: Page, text: string) {
@@ -73,6 +84,32 @@ test.describe('What AI finds', () => {
     await openProblem(page).getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(problemsFoundByAi(page)).toHaveCount(0);
+  });
+
+  test('is gone once its line has other capitals, because it lost its basis', async ({ page }) => {
+    await openPasted(page, TORN_DONT);
+    await openFinding(page, /may be only a part of what your sheet says/);
+
+    await openProblem(page).getByRole('button', { name: /^Edit line/ }).click();
+    await openProblem(page)
+      .getByLabel('What patients will read')
+      .fill('DO: not put cream near the wound.');
+    await openProblem(page).getByRole('button', { name: 'Save', exact: true }).click();
+
+    await expect(aiCheck(page)).toContainText('AI hasn’t checked 1 new or changed line.');
+    await expect(problemsFoundByAi(page)).toHaveCount(0);
+  });
+
+  test('stays on the page when its basis is missing', async ({ page }) => {
+    await openPasted(page, TORN_DONT);
+    await openFinding(page, /may be only a part of what your sheet says/);
+    await leaveOutPassages(page);
+
+    await addLine(page, 'Drink water.');
+
+    await expect(openProblem(page)).toContainText('Found by AI');
+    await expect(openProblem(page).getByRole('region', { name: /^Patients read/ })).toBeVisible();
+    await expect(openProblem(page).getByRole('region', { name: 'Your sheet says' })).toHaveCount(0);
   });
 
   test('can be kept as it is', async ({ page }) => {

@@ -14,6 +14,7 @@ from functools import lru_cache
 from itertools import groupby, takewhile
 from typing import Collection, Iterable, Iterator, Optional
 
+from core.drafting.urgency import opens_a_list_of_signs
 from core.licences import LicensedSource, may_reword
 from core.wording import LEFT_OUT_HERE, is_quoted_from, quoted_parts
 
@@ -104,8 +105,9 @@ class Page:
 
     def is_about_a_list(self, index: int) -> bool:
         """Whether a piece says too little without the list above or below it."""
-        text = self.pieces[index].text
-        return bool(_OPENS_A_LIST.search(text) or _SAYS_WHOM_TO_CALL_FOR_A_LIST.search(text))
+        piece = self.pieces[index]
+        opens_it = piece.is_heading or _OPENS_A_LIST.search(piece.text)  # "When to call"
+        return bool(opens_it or _SAYS_WHOM_TO_CALL_FOR_A_LIST.search(piece.text))
 
     def pieces_of(self, rows: Collection[str]) -> frozenset[int]:
         """The places of the pieces that some whole rows were cut into."""
@@ -184,8 +186,10 @@ def _is_heading(row: str) -> bool:
 
 def _said_above(above: list[Piece]) -> tuple[int, ...]:
     """The rows that open the list a new item belongs to, or else the sentence right above it."""
-    if not above or above[-1].is_heading:
+    if not above:
         return ()
+    if above[-1].is_heading:
+        return (above[-1].index,) if opens_a_list_of_signs(above[-1].text) else ()
     if above[-1].is_item:
         return above[-1].context
     opening: list[int] = []

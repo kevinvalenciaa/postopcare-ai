@@ -1,0 +1,56 @@
+"""Which rows of a sheet are advice for sure. Any other row may be a reason to get help."""
+
+from __future__ import annotations
+
+import pytest
+
+from core.checks.sure_advice import is_surely_advice
+
+ADVICE = [
+    "Do not drink alcohol for 48 hours",
+    "No tub baths for 2 weeks after surgery",
+    "Never drive while you take opioids",
+    "Avoid heavy lifting",
+    "Walk every day",
+    "Take Tylenol for pain",
+    "Eat before you take pain pills",
+    "Cough and breathe deeply every hour",
+    "Have someone drive you home",
+    "Change your bandage every day",
+    "You may shower after 2 days",
+    "At night, wear the splint",
+    "The splint should stay dry",
+    "Diet: low fat for 2 weeks, then regular.",
+    "Your follow-up is on day 10",
+    "Some swelling is normal",
+    "Your stitches will dissolve",
+    "If you have a drain, empty it twice a day",
+]
+MAY_BE_A_SIGN = [
+    "Pus",
+    "Yellow skin or eyes",
+    "You feel faint",
+    "You can't pass urine",
+    "Your leg turns blue",
+    "No urine for 8 hours",
+    "No feeling in your foot",
+    "Do not pass gas",
+    "Have chills",
+    "Get dizzy when you stand",
+    "Cough with blood",
+    "Change in your vision",
+    "Stop making sense",
+    "Pain: worse than before",
+    "If the pain gets worse",
+]
+UNCLEAR = ["Small meals", "Plenty of fluids", "Loose cotton underwear"]
+
+
+@pytest.mark.parametrize("text", ADVICE)
+def test_advice_is_told_by_its_words(text: str):
+    assert is_surely_advice(text)
+
+
+@pytest.mark.parametrize("text", MAY_BE_A_SIGN + UNCLEAR)
+def test_anything_else_may_be_a_sign(text: str):
+    assert not is_surely_advice(text)

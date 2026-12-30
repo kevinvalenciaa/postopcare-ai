@@ -1,0 +1,52 @@
+"""A finished rule for a case is no heading for the rows below it."""
+
+from __future__ import annotations
+
+import pytest
+
+from core.cases import is_advice_for_a_case, names_a_case
+
+FINISHED_RULES = [
+    "If you have a drain, keep it dry",
+    "If you take a blood thinner, call us",
+    "If you have a drain - pin it up",
+    "If you take narcotics, rest",
+    "While you take opioids, avoid alcohol",
+    "If you have a fever call the office",
+    "If you have a fever, notify the office",
+    "If you pass out, dial 911",
+    "If you have a drain, rinse it daily",
+    "Once the drain is out, cover the spot",
+]
+HEADINGS_FOR_SOME = [
+    "If you have a drain",
+    "If you have a drain:",
+    "If you have a drain, stitches or a cast",
+    "If you have a drain, cut or cast",
+    "If you take opioids, do not",
+    "If you have pain, take these",
+    "If you get constipated, try",
+    "If you have any problems, call us",
+    "Patients with a drain",
+]
+OTHER_HEADINGS = ["Week 2", "Wound care:", "Do not:", "When to call us", "When you should call us"]
+
+
+@pytest.mark.parametrize("text", FINISHED_RULES)
+def test_a_finished_rule_holds_its_advice(text: str):
+    assert is_advice_for_a_case(text)
+
+
+@pytest.mark.parametrize("text", HEADINGS_FOR_SOME + OTHER_HEADINGS)
+def test_a_heading_needs_the_rows_below_it(text: str):
+    assert not is_advice_for_a_case(text)
+
+
+@pytest.mark.parametrize("text", HEADINGS_FOR_SOME)
+def test_a_condition_names_a_case(text: str):
+    assert names_a_case(text)
+
+
+@pytest.mark.parametrize("text", FINISHED_RULES + OTHER_HEADINGS)
+def test_no_other_words_name_a_case(text: str):
+    assert not names_a_case(text)
