@@ -14,7 +14,7 @@ from typing import Callable, Optional
 from core.checks import Kind, differences_from_source
 from core.checks.guide import CheckedGuide, Line
 from core.checks.medicines import mentions_in
-from core.checks.subjects import Subject, subjects_in
+from core.checks.subjects import Subject
 from core.checks.warning_signs import URGENCY, needs_911
 from core.checks.wrong_country import uk_terms
 from core.drafting.same_meaning import shared_words

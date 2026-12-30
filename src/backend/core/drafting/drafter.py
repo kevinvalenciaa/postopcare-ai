@@ -22,8 +22,11 @@ from core.drafting.pieces import Page
 from core.drafting.reply import DraftReply
 from core.licences import Licence
 from core.llm_client import UnusableReplyError, generate_json
-from ingestion.source_importer import Packet, PacketSource
+from ingestion.source_importer import Packet, PacketSource, SurgeryPacket
 
+# Its lines say something else than their passage less often than those of the sorter's model.
+# It also misses fewer warning signs. It costs nine times as much, but a surgery is drafted once.
+DEFAULT_MODEL = "gpt-6.1-terra"
 TIMEOUT_SECONDS = 120
 
 _PROMPT = (Path(__file__).parents[2] / "prompts" / "draft_guide.txt").read_text(encoding="utf-8")
@@ -47,7 +50,7 @@ class DraftResult:
     prompt_version: str
 
 
-def draft_guide(packet: Packet) -> DraftResult:
+def draft_guide(packet: SurgeryPacket) -> DraftResult:
     """Draft a guide from a surgery's pages with one request to the model.
 
     Raises:
@@ -56,11 +59,12 @@ def draft_guide(packet: Packet) -> DraftResult:
     """
     numbered = NumberedPages(pages_to_draft_from(packet))
     reply = generate_json(
-        prompt=as_shown_to_the_model(numbered),
+        prompt=as_shown_to_the_model(packet.name, numbered),
         system=_PROMPT,
         schema_name="drafted_guide",
         schema=_SCHEMA,
         timeout_seconds=TIMEOUT_SECONDS,
+        default_model=DEFAULT_MODEL,
     )
     draft = assemble(numbered, _read(reply.text))
     if not any(line.source for line in draft.lines):
@@ -73,10 +77,17 @@ def pages_to_draft_from(packet: Packet) -> list[PacketSource]:
     return [source for source in packet.sources if source.licence is not Licence.openfda]
 
 
-def as_shown_to_the_model(numbered: NumberedPages) -> str:
+def as_shown_to_the_model(surgery: str, numbered: NumberedPages) -> str:
     already_there = "\n".join(f"- {line.text}" for line in FIXED_LINES)
     pages = "\n\n".join(_page(page, numbered) for page in numbered.pages)
-    return f"Lines that are already in the guide:\n{already_there}\n\n{pages}\n\n{_REMINDER}"
+    return "\n\n".join(
+        [
+            f"The surgery that every reader of the guide had: {surgery}",
+            f"Lines that are already in the guide:\n{already_there}",
+            pages,
+            _REMINDER,
+        ]
+    )
 
 
 def _page(page: Page, numbered: NumberedPages) -> str:
@@ -86,7 +97,11 @@ def _page(page: Page, numbered: NumberedPages) -> str:
 
 def _rows(page: Page, numbered: NumberedPages) -> Iterable[str]:
     for piece in page.pieces:
-        if piece.speaks_to_a_model:
+        if not numbered.is_shown(page, piece):
+            continue
+        if page.comes_only_with_its_list(piece):
+            # With a number for each item, the model repeated one list in up to 8 of its 20 lines.
+            yield f"- {piece.text}"
             continue
         notes = ["heading"] if piece.is_heading else []
         notes += [f"with {numbered.number_of(page, index)}" for index in piece.context]

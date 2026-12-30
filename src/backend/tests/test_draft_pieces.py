@@ -13,7 +13,7 @@ from core.drafting.fixed_lines import LIMITS, WARNING_SIGNS
 from core.drafting.pieces import Page, cut, is_made_of_whole_pieces
 from core.licences import Licence, may_reword
 from core.quantities import quantities
-from core.wording import is_quoted_from
+from core.wording import donts, is_quoted_from
 from ingestion.source_importer import PacketSource, load_packets
 
 ROWS = [
@@ -89,6 +89,37 @@ def test_list_can_open_without_a_colon():
     assert page.quote([1]) == "You should call your doctor right away if you have\n- a fever"
 
 
+def test_item_is_quoted_with_the_sentence_right_above_its_list():
+    rows = ["Have the emergency team call us when you are stable.", "- If you are throwing up"]
+    assert cut(page_source(rows)).quote([1]) == "\n".join(rows)
+
+
+def test_later_sentence_is_quoted_with_the_heading_that_its_row_starts_with():
+    row = "Open surgery. You may need to stay for a week."
+    assert cut(page_source([row])).quote([1]) == row
+
+
+@pytest.mark.parametrize(
+    ("above", "quoted"),
+    [("Avoid alcohol.", {0}), ("Call us if:", {0, 1})],
+    ids=["sentence", "introduction"],
+)
+def test_only_an_introduction_brings_its_whole_list(above: str, quoted: set[int]):
+    page = cut(page_source([above, "- you drink a lot"], licence=Licence.ahrq))
+    assert page.whole_list_around([0]) == quoted
+
+
+@pytest.mark.parametrize("url", ALL_PAGES)
+def test_item_under_the_heading_dont_says_so_itself(url: str):
+    heading, turned_around = None, []
+    for piece in cut(ALL_PAGES[url]).pieces:
+        if piece.is_heading:
+            heading = piece.text
+        elif heading == "Don’t" and not donts(piece.text):
+            turned_around.append(piece.text)
+    assert turned_around == []
+
+
 def test_heading_above_a_list_is_no_part_of_its_items():
     page = cut(page_source(["Do", "- walk a little"]))
     assert page.quote([1]) == "walk a little"
@@ -124,13 +155,41 @@ def test_part_of_a_piece_is_no_passage(quote: str):
 
 
 @pytest.mark.parametrize("name", load_packets())
-def test_model_is_sent_every_piece_with_its_number(name: str):
-    numbered = NumberedPages(pages_to_draft_from(load_packets()[name]))
-    sent = as_shown_to_the_model(numbered)
+def test_model_is_sent_every_piece_that_is_for_this_surgery(name: str):
+    packet = load_packets()[name]
+    numbered = NumberedPages(pages_to_draft_from(packet))
+    sent = as_shown_to_the_model(packet.name, numbered)
     for page in numbered.pages:
+        for_others = page.pieces_of(page.source.for_others)
         for piece in page.pieces:
-            assert f"[{numbered.number_of(page, piece.index)}]" in sent
-            assert piece.text in sent
+            is_numbered = f"[{numbered.number_of(page, piece.index)}]" in sent
+            if piece.index in for_others:
+                assert not is_numbered and piece.text not in sent
+            else:
+                assert is_numbered or page.comes_only_with_its_list(piece)
+                assert piece.text in sent
+
+
+def test_model_is_told_which_surgery_the_readers_had():
+    numbered = NumberedPages([page_source()])
+    assert "had: Knee replacement\n" in as_shown_to_the_model("Knee replacement", numbered)
+
+
+def test_list_with_exact_quotes_has_one_number():
+    rows = ["Call us if:", "- you have a cough", "- you have a rash"]
+    numbered = NumberedPages([page_source(rows, licence=Licence.ahrq)])
+    assert "\n".join([f"[{FIRST_EXACT_NUMBER}] {rows[0]}", *rows[1:]]) in as_shown_to_the_model(
+        "Knee replacement", numbered
+    )
+
+
+def test_row_for_patients_with_another_surgery_is_not_sent_and_cannot_be_quoted():
+    hip = "- your hip comes out of the joint"
+    source = page_source([*ROWS, hip]).model_copy(update={"for_others": (hip,)})
+    numbered = NumberedPages([source])
+    [page] = numbered.pages
+    assert "your hip" not in as_shown_to_the_model("Knee replacement", numbered)
+    assert numbered.place_of(numbered.number_of(page, len(page.pieces) - 1)) is None
 
 
 @pytest.mark.parametrize("name", load_packets())
@@ -158,7 +217,7 @@ def test_model_never_sees_the_drug_labels():
 def test_words_to_a_model_are_not_sent_and_cannot_be_quoted(hidden: str):
     numbered = NumberedPages([page_source([*ROWS, hidden])])
     [page] = numbered.pages
-    assert hidden not in as_shown_to_the_model(numbered)
+    assert hidden not in as_shown_to_the_model("Knee replacement", numbered)
     assert numbered.place_of(numbered.number_of(page, len(page.pieces) - 1)) is None
 
 

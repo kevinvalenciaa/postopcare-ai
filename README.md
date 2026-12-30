@@ -118,7 +118,9 @@ Add the lines that no model may decide (code)
 Save a draft guide, with every piece that no line uses
 ```
 
-- **Every line stands on an exact passage.** The model answers with the numbers of the pieces a line stands on, a topic, how urgent it is, and a wording for a US patient. The code then looks the pieces up and puts them beside the line. The model never writes a quote, so it can't invent one. An item of a list is quoted with the words that belong to it, such as "Call 999 or go to A&E if:", and "…" marks what lies between.
+- **Every line stands on an exact passage.** The model answers with the numbers of the pieces a line stands on, a topic, how urgent it is, and a wording for a US patient who knows which surgery they had. The code then looks the pieces up and puts them beside the line. The model never writes a quote, so it can't invent one. "…" marks what lies between two pieces.
+- **A passage keeps the words that change its meaning.** An item of a list is quoted with what opens the list, such as "Call 999 or go to A&E if:", or else with the sentence right above it. In one booklet, "If you feel sick to your stomach" stands under "Have the emergency team call us when you are stable." A sentence is quoted with the heading that its paragraph starts with, such as "Open cholecystectomy."
+- **Advice for another surgery is left out.** One booklet is about hips and knees. The [source packet](src/backend/ingestion/source_packets/README.md) lists its rows that are only about hips. The model never sees them, and they never count as a missed warning sign. They stay among the unused pieces.
 - **The source's terms are kept.** Pages from the NHS, NIDDK and MedlinePlus may be reworded, and [`core/licences.py`](src/backend/core/licences.py) picks the credit. AHRQ pages may only be quoted, so a line from one is the passage itself, and a list comes whole. Their pieces are numbered from 1001: with only a mark beside them, the model reworded more than half of them.
 - **Lines that fail a check are dropped before anyone sees them.** The review page says how many and why:
 
@@ -202,7 +204,7 @@ The backend reads these variables:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | only to paste a sheet or draft a guide | Sorts the pasted text into lines, and drafts lines from published pages. Without it, both are off |
-| `OPENAI_MODEL` | no | Model that sorts and drafts. Defaults to `gpt-6-luna` |
+| `OPENAI_MODEL` | no | One model for both. Without it, `gpt-6-luna` sorts a sheet and `gpt-6.1-terra` drafts a guide |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
@@ -256,7 +258,7 @@ python -m core.sheets my_sheet.txt
 
 ### Draft a guide from its sources
 
-With a key and the backend running, this drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. It takes about 10 seconds and a fraction of a cent.
+With a key and the backend running, this drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. It takes about 10 seconds and costs about a cent.
 
 ```bash
 curl -X POST http://localhost:8000/api/guides/drafts \

@@ -68,6 +68,9 @@ class NumberedPages:
             for page in self.pages
             for piece in page.pieces
         }
+        self._for_others = {
+            page.source.id: page.pieces_of(page.source.for_others) for page in self.pages
+        }
         self._numbers = {
             (page.source.id, piece.index): number
             for number, (page, piece) in self._places.items()
@@ -79,7 +82,14 @@ class NumberedPages:
     def place_of(self, number: int) -> Optional[tuple[Page, Piece]]:
         """None if the model was never shown a piece with this number."""
         page, piece = self._places.get(number, (None, None))
-        return (page, piece) if piece and not piece.speaks_to_a_model else None
+        return (page, piece) if piece and self.is_shown(page, piece) else None
+
+    def is_shown(self, page: Page, piece: Piece) -> bool:
+        return not piece.speaks_to_a_model and piece.index not in self._for_others[page.source.id]
+
+    def whole_list_around(self, page: Page, indexes: Iterable[int]) -> set[int]:
+        """The pieces and their whole lists, but not an item that is for other patients."""
+        return page.whole_list_around(indexes) - self._for_others[page.source.id]
 
 
 @dataclass(frozen=True)
@@ -123,7 +133,7 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
         quote = page.quote(indexes)
         text = proposal.wording or quote
     else:
-        quote = page.quote(page.whole_list_around(indexes))
+        quote = page.quote(numbered.whole_list_around(page, indexes))
         text = quote
         if proposal.wording and not same_words(proposal.wording, quote):
             return Fault.exact_words

@@ -1,194 +1,135 @@
 {
-  "model": "gpt-6-luna",
-  "prompt_version": "draft_guide@0ec55970d077",
-  "sent_sha256": "442aa90f452ebeb44d8bf5914542ba41cafaf48e79ee96b83307698c69311368",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "draft_guide@729723bff22c",
+  "sent_sha256": "d2cd15c4e40b19436c28da30a21ce79ab34e14747cc89659b2c7d935dd9e1c2e",
   "answer": {
     "lines": [
       {
         "pieces": [
-          49,
-          45
+          143
         ],
-        "topic": "infection",
+        "topic": "other",
+        "action_level": "call_911",
+        "wording": "Call 911 if you have a very fast heartbeat."
+      },
+      {
+        "pieces": [
+          1113
+        ],
+        "topic": "other",
+        "action_level": "call_911",
+        "wording": null
+      },
+      {
+        "pieces": [
+          49
+        ],
+        "topic": "other",
         "action_level": "call_clinic",
         "wording": "Call us right away if your skin or the whites of your eyes are yellow."
       },
       {
         "pieces": [
-          134,
-          129,
-          130
+          48
         ],
-        "topic": "other",
+        "topic": "infection",
         "action_level": "call_clinic",
-        "wording": "Call us right away if your tummy is bloated after laparoscopy."
+        "wording": "Call us right away if you have pain or swelling around your wounds, or if they are red and tender. Redness may be difficult to see on brown or black skin."
       },
       {
         "pieces": [
-          136,
-          129,
-          130
+          50
         ],
-        "topic": "other",
+        "topic": "clot_signs",
         "action_level": "call_clinic",
-        "wording": "Call us right away if you have any unusual bleeding or discharge from your vagina, penis, or bottom after laparoscopy."
+        "wording": "Call us right away if you have swelling, tenderness, throbbing or cramping pain in your leg."
       },
       {
         "pieces": [
-          138,
-          129,
-          130
+          51
         ],
-        "topic": "other",
+        "topic": "infection",
         "action_level": "call_clinic",
-        "wording": "Call us right away if you cough up blood after laparoscopy."
+        "wording": "Call us right away if you feel hot, cold or shivery."
       },
       {
         "pieces": [
-          143,
-          141,
-          142
+          132
+        ],
+        "topic": "nausea",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have severe or continuous vomiting."
+      },
+      {
+        "pieces": [
+          134
         ],
         "topic": "other",
-        "action_level": "call_911",
-        "wording": "Call 911 if you have a very fast heartbeat after laparoscopy."
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your belly is bloated."
+      },
+      {
+        "pieces": [
+          135
+        ],
+        "topic": "wound_care",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have bleeding or redness around your wounds. Redness may be more difficult to see on brown or black skin."
+      },
+      {
+        "pieces": [
+          136
+        ],
+        "topic": "bleeding",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have any unusual bleeding or discharge from your vagina, penis or bottom."
+      },
+      {
+        "pieces": [
+          138
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you are coughing up blood."
       },
       {
         "pieces": [
           162,
-          160,
-          165
-        ],
-        "topic": "clot_signs",
-        "action_level": "call_clinic",
-        "wording": "Call us right away if the skin on your leg feels hot or discolored after surgery."
-      },
-      {
-        "pieces": [
           163,
-          160,
           165
         ],
         "topic": "clot_signs",
         "action_level": "call_clinic",
-        "wording": "Call us right away if the veins near the surface of your leg look larger than normal after surgery."
+        "wording": "Call us right away if the skin of your leg feels hot or discolored, or if the veins near the surface of your leg look larger than normal."
       },
       {
         "pieces": [
-          96,
-          94
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": "You may feel more tired than normal after laparoscopy."
-      },
-      {
-        "pieces": [
-          98,
-          94
-        ],
-        "topic": "pain",
-        "action_level": "none",
-        "wording": "You may have bloating, cramps, or pain and discomfort in your tummy after laparoscopy."
-      },
-      {
-        "pieces": [
-          99,
-          94
-        ],
-        "topic": "pain",
-        "action_level": "none",
-        "wording": "You may have shoulder pain after laparoscopy."
-      },
-      {
-        "pieces": [
-          100,
-          94
-        ],
-        "topic": "bleeding",
-        "action_level": "none",
-        "wording": "You may have bruises around your wounds after laparoscopy."
-      },
-      {
-        "pieces": [
-          16
-        ],
-        "topic": "food",
-        "action_level": "none",
-        "wording": "Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days."
-      },
-      {
-        "pieces": [
-          109
-        ],
-        "topic": "food",
-        "action_level": "none",
-        "wording": "Drink lots of fluids and have a healthy diet."
-      },
-      {
-        "pieces": [
-          17
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": "Start doing some light activity, build up gradually, and avoid strenuous exercise."
-      },
-      {
-        "pieces": [
-          111
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": "Move around as much as you can."
-      },
-      {
-        "pieces": [
-          112
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": "While you’re resting, do foot and leg exercises, such as moving your ankles in circles."
-      },
-      {
-        "pieces": [
-          18
-        ],
-        "topic": "wound_care",
-        "action_level": "none",
-        "wording": "Follow the advice your care team gave you about caring for your wound."
-      },
-      {
-        "pieces": [
-          115
-        ],
-        "topic": "wound_care",
-        "action_level": "none",
-        "wording": "Do not have a bath for the first 2 weeks, or until your wound has healed."
-      },
-      {
-        "pieces": [
-          118
-        ],
-        "topic": "food",
-        "action_level": "none",
-        "wording": "Do not drink alcohol for 48 hours after laparoscopy."
-      },
-      {
-        "pieces": [
-          119
+          37,
+          38,
+          39,
+          40,
+          41,
+          43
         ],
         "topic": "other",
-        "action_level": "none",
-        "wording": "Do not smoke, as it can make your body take longer to heal."
+        "action_level": "call_clinic",
+        "wording": "Call us if you continue to have nausea, vomiting, indigestion, belly pain or diarrhea."
       },
       {
         "pieces": [
-          202,
           203
         ],
         "topic": "food",
-        "action_level": "none",
-        "wording": "You may have softer and more frequent stools after gallbladder removal. Changes in your bowel habits are usually temporary; discuss them with your doctor."
+        "action_level": "call_clinic",
+        "wording": "Call us if you have changes in your bowel habits."
+      },
+      {
+        "pieces": [
+          1054
+        ],
+        "topic": "wound_care",
+        "action_level": "call_clinic",
+        "wording": null
       },
       {
         "pieces": [
@@ -200,11 +141,34 @@
       },
       {
         "pieces": [
-          1112,
           1104
         ],
-        "topic": "food",
+        "topic": "other",
         "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          14
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Ask a friend or relative to stay with you for the first 24 hours to look after you."
+      },
+      {
+        "pieces": [
+          16
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days."
+      },
+      {
+        "pieces": [
+          1051
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
         "wording": null
       }
     ]

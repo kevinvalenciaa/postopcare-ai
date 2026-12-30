@@ -21,12 +21,30 @@ def with_disagreement(problem: Problem, packet: Optional[Packet]) -> Problem:
 
 
 def _disagreement_about(problem: Problem, packet: Packet) -> Optional[Disagreement]:
-    topics = {problem.missing, *(line.topic for line in problem.lines)}
-    return next((each for each in packet.disagreements if each.topic in topics), None)
+    return next((each for each in packet.disagreements if _is_about(problem, each)), None)
+
+
+def _is_about(problem: Problem, disagreement: Disagreement) -> bool:
+    if not problem.lines:
+        return problem.missing == disagreement.topic
+    # The topic of a line isn't enough. Baths are filed under showering, but sources that disagree
+    # about the first shower say nothing about the first bath.
+    is_on_topic = disagreement.topic in {line.topic for line in problem.lines}
+    return is_on_topic and any(_shown(passage, problem) for passage in disagreement.passages)
+
+
+def _shown(passage: Passage, problem: Problem) -> Optional[SourcePassage]:
+    """The passage among those that the problem already has."""
+    return next(
+        (
+            shown
+            for shown in problem.passages
+            if (shown.source.url, shown.text) == (passage.source.url, passage.text)
+        ),
+        None,
+    )
 
 
 def _as_shown(passage: Passage, disagreement: Disagreement, problem: Problem) -> SourcePassage:
-    for shown in problem.passages:
-        if (shown.source.url, shown.text) == (passage.source.url, passage.text):
-            return shown
-    return source_passage(passage, subjects_of_topic(disagreement.topic))
+    about = subjects_of_topic(disagreement.topic)
+    return _shown(passage, problem) or source_passage(passage, about)

@@ -33,8 +33,11 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
         return
     for source in guide.sources:
         page = cut(source)
+        for_others = page.pieces_of(guide.rows_for_others(source))
         uncovered = [
-            piece for piece in _signs_left_out(page, source) if not _is_covered(piece, page, guide)
+            piece
+            for piece in _signs_left_out(page, source)
+            if piece.index not in for_others and not _is_covered(piece, page, guide)
         ]
         for _, signs in groupby(uncovered, key=lambda piece: piece.context or piece.index):
             yield _problem(list(signs), page)
@@ -48,10 +51,11 @@ def _signs_left_out(page: Page, source: Source) -> list[Piece]:
 def _is_a_sign(piece: Piece, page: Page) -> bool:
     if piece.is_heading or piece.speaks_to_a_model or words_of(piece.text) <= _SAYS_NO_MORE:
         return False
-    if piece.context:
-        return _is_urgent(" ".join(page.pieces[index].text for index in piece.context))
+    about_its_list = filter(page.is_about_a_list, piece.context)
+    if _is_urgent(" ".join(page.pieces[index].text for index in about_its_list)):
+        return True
     names_one = names_a_sign(piece.text) or _NAMES_ANOTHER_SIGN.search(piece.text)
-    return bool(names_one) and _is_urgent(piece.text)
+    return bool(names_one) and _is_urgent(page.quote([piece.index]))
 
 
 def _is_urgent(text: str) -> bool:
