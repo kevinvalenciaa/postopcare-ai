@@ -1,0 +1,68 @@
+# Architecture
+
+## Tech stack
+
+**Frontend**
+- Next.js 16 (App Router) and React 19
+- TypeScript, Tailwind CSS v4, shadcn/ui, lucide-react
+- Server-rendered patient page
+
+**Backend**
+- FastAPI and Pydantic v2
+- SQLAlchemy 2.0 with SQLite for guides, and Alembic for migrations
+- OpenAI client to recognize and sort a pasted sheet, to draft from published pages and to check a guide
+- `qrcode` for the code on the printed guide, `nanoid` for slugs
+
+## Project structure
+
+```
+postopcare-ai/
+├── src/
+│   ├── app/                       Next.js App Router
+│   │   ├── page.tsx               Start page
+│   │   ├── guides/new/            Source page
+│   │   ├── guides/[id]/review/    Review page
+│   │   ├── guides/[id]/fit/       Fit an approved guide to one patient
+│   │   ├── guides/[id]/hand-over/ Print it, show its QR code or copy its link
+│   │   ├── h/[slug]/              Patient page and printout
+│   │   └── how-we-tested/         What was tested, and what was missed
+│   ├── components/
+│   │   ├── clinic/start/          Start page
+│   │   ├── clinic/source/         Source page
+│   │   ├── clinic/review/         Review page
+│   │   ├── clinic/copy/           Fitting a guide and handing it over
+│   │   ├── clinic/guided/         The bar that leads through the sample sheet
+│   │   ├── clinic/tested/         The page "How we tested"
+│   │   ├── patient/               Patient page and printout
+│   │   └── ui/                    Shared buttons and cards
+│   ├── data/testResults.json      What that page shows, written by a command
+│   ├── lib/                       Frontend utilities
+│   ├── types/                     Shared TS types
+│   └── backend/
+│       ├── api/main.py            FastAPI composition root
+│       ├── api/guides.py          Makes a guide from a sheet, a draft or the sample
+│       ├── api/reviews.py         Review page and approval
+│       ├── api/patient_guides.py  What a patient link shows
+│       ├── api/patient_copies.py  Fits an approved guide to one patient
+│       ├── api/surgeries.py       List of surgeries, the search in it, and the pages on each
+│       ├── core/                  Model client, patient details, wording rules
+│       │   ├── sheets/            Recognizes a pasted sheet and sorts it into lines
+│       │   ├── drafting/          Drafts a guide from published pages
+│       │   ├── surgeries/         The one list of surgeries, and how a name is found
+│       │   ├── review/            Changes, decisions and what is left to settle
+│       │   ├── ai_check/          Lets a model compare the lines with what they are based on
+│       │   └── checks/            Rules that find gaps in a guide before approval, without AI
+│       ├── db/                    SQLAlchemy models and migrations
+│       ├── demo/                  The sample sheet and the three example guides
+│       ├── ingestion/             Licensed source packets, sheet and draft importers, PubMed search
+│       ├── prompts/               What the model is told for each of its tasks
+│       └── tests/                 Backend test suite, and in evals/ the tests with real models
+├── e2e/                           Browser tests
+├── docs/                          How each part works
+└── package.json
+```
+
+## Design choices worth noting
+
+- **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. Only the three example guides have fixed addresses, and nobody can change them. There is no login, so anyone with the address can open the page. The browser that made a guide lists it on the start page. Any other needs the address.
+- **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.

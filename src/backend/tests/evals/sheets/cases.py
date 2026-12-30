@@ -1,4 +1,4 @@
-"""The 20 pasted texts, each with what a careful reader would make of it. See README.md."""
+"""The 20 pasted texts, each with what a careful reader would make of it. See ../README.md."""
 
 from __future__ import annotations
 

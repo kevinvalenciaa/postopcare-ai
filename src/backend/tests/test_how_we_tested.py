@@ -15,6 +15,7 @@ from tests.evals.sheets.pasted import Draft
 from tests.evals.sheets.score import Mistake, Score, score
 
 EVERY_DAY = range(120)
+REPOSITORY = PAGE_DATA.parents[2]
 
 
 def test_page_shows_what_the_tests_found():
@@ -126,3 +127,28 @@ def test_line_that_has_to_be_written_out_is_no_mistake():
     problem = Problem("key", Kind.mixed_sides, "Write it out.", (Need.one_side,), (table,))
     result = _score(KNEEL, table, problems=[problem])
     assert (result.differences, result.donts.to_write_out) == ((), 1)
+
+
+@pytest.mark.parametrize("readme", ["README.md", "src/backend/tests/evals/README.md"])
+def test_readme_has_the_newest_count_of_planted_mistakes(readme: str):
+    blind = page_data()["blind"]
+    text = (REPOSITORY / readme).read_text(encoding="utf-8")
+    assert f"{blind['caught']} of {blind['mistakes']}" in text
+
+
+def test_readme_has_the_newest_headlines():
+    data = page_data()
+    drafts, help_, guide = data["drafts"], data["sheets"]["reasonsToGetHelp"], data["oneGuide"]
+    headlines = [
+        f"The rules alone found {data['blind']['caughtByRules']}",
+        f"raised {data['realGuides']['falseAlarms']['byAi']} false alarms",
+        f"kept all {help_['pieces'] - help_['seriouslyWrong']} reasons to get help",
+        f"{drafts['lines'] - len(drafts['different'])} of {drafts['lines']} drafted lines",
+        f"{_typical(guide, 'seconds')} seconds and costs {_typical(guide, 'cents')} cents",
+    ]
+    text = (REPOSITORY / "README.md").read_text(encoding="utf-8")
+    assert [headline for headline in headlines if headline not in text] == []
+
+
+def _typical(guide: dict, unit: str) -> str:
+    return f"{guide['fromASheet'][unit]['middle']} to {guide['fromPages'][unit]['middle']}"
