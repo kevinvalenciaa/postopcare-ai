@@ -23,7 +23,8 @@ def without_repeats(findings: Iterable[Finding]) -> list[Finding]:
 
 def _say_the_same(one: Finding, other: Finding) -> bool:
     is_the_same_kind = one.kind is other.kind or {one.kind, other.kind} == _DIFFERS_FROM_THE_BASIS
-    return is_the_same_kind and _quote_the_same(one, other)
+    is_the_same_advice = one.belongs_under is other.belongs_under
+    return is_the_same_kind and is_the_same_advice and _quote_the_same(one, other)
 
 
 def _quote_the_same(one: Finding, other: Finding) -> bool:
