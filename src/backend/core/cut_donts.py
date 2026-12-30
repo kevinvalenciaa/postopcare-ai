@@ -26,7 +26,7 @@ _NEEDS_AN_OBJECT = (
 )
 _LEADS_ON = (
     r"(?:a|an|the|your|our|and|or|nor|than|every|each|if|when|while|until|unless|because|as|into"
-    r"|without)"
+    r"|without|for)"
 )
 _AT_THE_START = r"^\W*(?:\d{1,2}[.)]\s+)?"
 _OPENS_A_DONT = (

@@ -116,6 +116,7 @@ UNKNOWN_ROWS = ["Rivertown Ortho", "Questions? Call 402-555-0136", "Call us with
         ("Do not take", "Tylenol with your pain medicine."),
         ("Never take Advil or", "Motrin while you are using Eliquis."),
         ("Avoid the", "hot tub for 6 weeks."),
+        ("Don't drive for", "2 weeks or while you take opioids."),
     ],
 )
 def test_halves_that_may_belong_together_are_one_problem_to_settle(
