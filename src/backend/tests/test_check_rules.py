@@ -352,6 +352,7 @@ def test_dont_that_stops_in_the_middle_is_a_problem(text: str):
         "Do not kneel for 6 weeks",
         "Do not:\nKneel\nSmoke",
         "Do not\nKneel\nSmoke",
+        "Do not kneel\n\nRest today.",
         "Can I kneel? No",
         "Call us if the bleeding does not stop",
     ],

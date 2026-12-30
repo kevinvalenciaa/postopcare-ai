@@ -26,6 +26,7 @@ from core.sheets.page_rows import (
     find_repeated,
     find_running_heads,
     is_a_bare_number,
+    is_a_page_number,
     is_letterhead,
     is_surely_letterhead,
     names_a_date,
@@ -97,11 +98,17 @@ def _with_do_and_not_together(rows: list[str]) -> list[str]:
 
 
 def _row_that_ends_with_do(rows: list[str], below: int) -> Optional[int]:
+    has_an_unknown_row = False
     for index in range(below - 1, max(below - 1 - MAX_ROWS_OF_A_BREAK, -1), -1):
-        if _ENDS_WITH_DO.search(rows[index]):
-            return index
-        if starts_mid_sentence(rows[index].strip()) and not is_letterhead(rows[index]):
+        row = rows[index]
+        if _ENDS_WITH_DO.search(row):
+            is_a_heading = row.strip().lower() == "do"
+            return None if has_an_unknown_row and is_a_heading else index
+        if not row.strip() or is_a_page_number(rows, index) or is_letterhead(row):
+            continue
+        if starts_mid_sentence(row.strip()) or is_unfinished(row.strip()):
             return None
+        has_an_unknown_row = True
     return None
 
 
@@ -131,7 +138,7 @@ class _Pages:
         if is_in_a_list_of_donts(kept, self._below(indexes)):
             heads |= self._letterhead_in_a_list(indexes)
         if numbers := names & self._numbers:
-            others = {index for index in names if not _asks_for(above, self._rows[index], below)}
+            others = {index for index in names if not _belongs_to(above, self._rows[index], below)}
             return numbers | heads | (others if is_cut or goes_on else set())
         is_a_cut_dont = is_cut or (goes_on and bool(donts(f"{above} {below}")))
         may_fit = any(self._could_fit(above, index, below) for index in names)
@@ -155,10 +162,9 @@ class _Pages:
         row = self._rows[index]
         if is_a_bare_number(self._rows, index):
             return takes_a_number(above) and not below[:1].isdigit()
-        if not is_letterhead(row):  # "Caring for Yourself at Home", or "Grapefruit juice"
-            return can_head_a_list(above) or not needs_a_verb(above)
         takes_a_name = _TAKES_A_NAME.search(above) and not _OPENS_A_NAME.match(below)
-        return bool(takes_a_name) or _asks_for(above, row, below)
+        is_what_it_bans = can_head_a_list(above) and not is_letterhead(row)
+        return bool(takes_a_name) or is_what_it_bans or _belongs_to(above, row, below)
 
     def goes_on_below(self, indexes: list[int], kept: list[str], has_furniture: bool) -> bool:
         """Whether the sentence above goes on below, for all that its words tell."""
@@ -169,6 +175,12 @@ class _Pages:
             is_long = len(above.split()) >= _MIN_WORDS_OF_A_SENTENCE and not above[0].islower()
             return has_furniture or is_long or leaves_a_dont_open(above)
         return has_furniture and leaves_a_dont_open(above) and could_be_the_rest(below)
+
+
+def _belongs_to(above: str, row: str, below: str) -> bool:
+    """Whether a row is what "Do not take" is about, such as "Extra Strength Tylenol"."""
+    is_of_a_page = is_surely_letterhead(row) or names_a_place(row)
+    return _asks_for(above, row, below) or not (is_of_a_page or needs_a_verb(above))
 
 
 def _asks_for(above: str, row: str, below: str) -> bool:

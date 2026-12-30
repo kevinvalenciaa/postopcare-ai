@@ -200,6 +200,25 @@ def test_an_item_that_looks_like_a_name_stays_in_its_list(item: str):
     assert on_one_page(f"Avoid:\nDriving\n{item}\nSwimming").page_furniture == ()
 
 
+# "Do" and "not"
+
+
+def test_not_goes_with_do_across_a_page_break():
+    sheet = on_one_page("Do\n\nPage 2 of 3\nHarbor Joint Institute\n\nnot put cream on it.")
+    assert sheet.text == "Do not\nput cream on it."
+
+
+@pytest.mark.parametrize("advice", ["Walk every hour but", "Short walks outside"])
+def test_not_stays_with_the_advice_right_above_it(advice: str):
+    sheet = f"DO\n{advice}\nnot on stairs."
+    assert on_one_page(sheet).text == sheet
+
+
+def test_not_goes_with_do_at_the_end_of_a_paragraph_whatever_is_in_between():
+    sheet = on_one_page("Keep it dry. Do\nRivertown Ortho\nnot put cream on it.")
+    assert sheet.text.startswith("Keep it dry. Do not\n")
+
+
 # What a page adds
 
 
@@ -248,6 +267,9 @@ def test_a_page_break_does_not_end_a_list():
         "Take these:\nTylenol 500 mg\nTylenol 500 mg",
         "Call us:\nHarbor Joint Institute\n402-555-0136",
         "Do not walk\non\nyour left foot.",
+        "Do not take\nTylenol 3\nwith alcohol.",
+        "Do not take\nExtra Strength Tylenol\nwith alcohol.",
+        "Do not use\nMedical Grade Adhesive\non the cut.",
     ],
 )
 def test_a_row_that_belongs_to_the_text_stays(sheet: str):
@@ -260,6 +282,7 @@ def test_a_row_that_belongs_to_the_text_stays(sheet: str):
         ("Do not drive until", "March 3, 2026", "or lift."),
         ("If you have a fever, call", "Harbor Joint Institute, 402-555-0136", "right away."),
         ("Take these:", "Tylenol 500 mg", "Tylenol 500 mg"),
+        ("Do not take", "Tylenol 3", "with alcohol."),
     ],
 )
 def test_only_the_page_number_is_taken_out_of_such_a_text(above: str, row: str, below: str):

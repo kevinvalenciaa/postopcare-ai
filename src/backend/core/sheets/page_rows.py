@@ -61,6 +61,10 @@ def find_page_numbers(rows: list[str]) -> set[int]:
     return named.keys() | is_one
 
 
+def is_a_page_number(rows: list[str], index: int) -> bool:
+    return _named_number(rows[index]) is not None or is_a_bare_number(rows, index)
+
+
 def _named_number(row: str) -> Optional[int]:
     match = _WHOLE_ROW.fullmatch(row)
     if match is None and not _says_something(row):
@@ -107,7 +111,7 @@ _DATE = (
 )
 _ADDRESS = (
     r"(?:\d+ [A-Z][\w.]*(?: [A-Z][\w.]*)* (?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive"
-    r"|ln|lane|way|hwy|highway|pkwy|parkway)\b.*|(?:https?://|www\.)\S+|\S+@\S+)"
+    r"|ln|lane|way|hwy|highway|pkwy|parkway)\b.*|\b[A-Z]{2} \d{5}\b|(?:https?://|www\.)\S+|\S+@\S+)"
 )
 _HAS_A_PHONE = re.compile(_PHONE)
 _HAS_A_DATE = re.compile(_DATE, re.IGNORECASE)
@@ -119,12 +123,13 @@ _STANDS_FOR_ITSELF = re.compile(
     re.IGNORECASE,
 )
 _PLACE = re.compile(
-    r"\b(?:institute|centers?|centre|clinics?|hospital|medical|orthop(?:a)?edics?|surgical|surgeons"
-    r"|associates|health(?:care)?|physicians|group|partners|specialists)\b",
+    r"\b(?:institute|centers?|centre|clinics?|hospital|orthop(?:a)?edics?|surgeons|associates"
+    r"|physicians|group|partners|specialists)\b|\b(?:medical|surgical|health(?:care)?)\W*$",
     re.IGNORECASE,
 )
 _SAYS_SO = re.compile(  # "Discharge Instructions: Total Hip Replacement"
-    rf"{_PHONE}|{_DATE}|{_ADDRESS}|©|\b(?:printed|revised|rev|form|continued)\b"
+    rf"{_PHONE}|{_DATE}|{_ADDRESS}|©|\b(?:printed|revised|rev|form|continued|version|copyright"
+    r"|telephone|tel|fax)\b"
     r"|\b(?:discharge|after[- ]?care|home[- ]?care|post-?op(?:erative)?|recovery)\s+"
     r"(?:instructions|guide|sheet)\b",
     re.IGNORECASE,
@@ -147,10 +152,8 @@ def is_letterhead(row: str) -> bool:
     if _says_something(row):
         return False
     name = _STANDS_FOR_ITSELF.sub(" ", row)
-    has_more_than_a_name = name != row
-    return _is_a_name(name) and (
-        has_more_than_a_name or _PLACE.search(name) is not None or is_title(row.strip())
-    )
+    is_known = _SAYS_SO.search(row) or _PLACE.search(name) or is_title(row.strip())
+    return bool(is_known) and _is_a_name(name)
 
 
 def is_surely_letterhead(row: str) -> bool:

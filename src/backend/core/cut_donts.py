@@ -107,7 +107,7 @@ def says_enough(row: str) -> bool:
 
 def is_cut_in_two(text: str) -> bool:
     """Whether a line holds half a don't, or two halves that may not belong together."""
-    rows = text.split("\n")
+    rows = list(filter(str.strip, text.split("\n")))
     return any(_is_cut(row, rows[index + 1 :]) for index, row in enumerate(rows))
 
 
@@ -122,7 +122,7 @@ def _is_cut(row: str, below: list[str]) -> bool:
 def _changes_its_style(rows: list[str]) -> bool:
     """ "Harbor Joint Institute" above "put cream on it" is no list."""
     first, *others = rows
-    return first[0].isupper() and any(row[0].islower() for row in others if row)
+    return first[0].isupper() and any(row[0].islower() for row in others)
 
 
 def _last_sentence(text: str) -> str:
