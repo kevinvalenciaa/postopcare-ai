@@ -1,0 +1,2050 @@
+{
+ "guides": [
+  {
+   "id": "gallbladder-removal",
+   "operation": "Laparoscopic gallbladder removal (cholecystectomy)",
+   "made_from": "sheet",
+   "sheet": "NORTHFIELD SURGICAL ASSOCIATES\nGoing Home After Gallbladder Removal (Laparoscopic Cholecystectomy)\n\nYour gallbladder was taken out through 4 small cuts in your belly. Most people go home the same day. Please keep this sheet on the fridge for the next few weeks.\n\nTHE FIRST 24 HOURS\nThe medicine that put you to sleep can stay in your body for a day.\nFor the first 24 hours, do not:\n• Drive or use power tools\n• Drink alcohol\n• Sign legal papers\nAn adult should stay with you the first night.\n\nPAIN AND SORENESS\nPut an ice pack over the cuts for 20 minutes at a time. Keep a thin towel between the ice and your skin.\nHold a pillow against your belly when you cough, sneeze or laugh.\n\nMEDICINES\nAcetaminophen (Tylenol) 500 mg: take 2 tablets every 6 hours, day and night, for the first 3 days.\nDo not take more than 3,000 mg of acetaminophen in 24 hours. Many cold and flu medicines have it too, so read the label.\nOxycodone 5 mg: take 1 tablet every 6 hours\nonly if you still have bad pain after the acetaminophen.\nDocusate (stool softener): take 1 capsule twice a day for as long as you are taking oxycodone.\nBlood thinners (warfarin, Eliquis, Xarelto, Plavix): do not start them again until Dr. Hale gives you a date.\nIf you have diabetes:\nCheck your blood sugar 4 times a day for the first week.\n\nFOOD AND DRINK\nHave light meals such as soup, toast and rice for the first 2 days.\nDrink 6 to 8 glasses of water a day.\nGreasy, fried and creamy foods can give you cramps and loose stools.\nLeave them out for the first 2 weeks. Then add them back a little at a time.\n\nNorthfield Surgical Associates                                        Page 1 of 2\n\nCARING FOR YOUR CUTS\nThe cuts are closed with stitches under the skin and covered with strips of tape (Steri-Strips).\nLet the strips of tape fall off by themselves. If any are left after 10 days, you can peel them off.\nYou may shower the day after surgery. Let soapy water run over the cuts and pat them dry.\nDo not put creams, powder or peroxide on the cuts.\nNo baths, hot tubs or swimming for 2 weeks.\n\nACTIVITY\nWalk around the house every 2 hours during the day, starting the day you get home. This helps prevent blood clots.\nDo not lift more than 10 pounds for 2 weeks. A full laundry basket or a small child is too heavy.\nHold off on running and the gym for a while.\nPlan to stay in bed for the first 2 days except to use the bathroom.\n\nWHEN CAN I GO BACK TO...\nDriving                                  When you have taken no oxycodone for 24 hours and can brake hard without pain\nDesk work                                1 week\nWork with lifting, pushing or pulling    4 weeks\n\nWHAT IS NORMAL\n• Shoulder pain for 2 to 3 days. It comes from the gas that was used to fill your belly.\n• Bruises around the cuts\n• Loose stools after meals for up to 4 weeks\n\nCALL OUR OFFICE AT 555-0142 IF YOU HAVE:\n• Fever of 101°F or higher\n• Redness that spreads, or pus from a cut\n• Vomiting that lasts more than 12 hours\n• Yellow skin or eyes, dark urine or pale stools\n• Belly pain that is worse than it should be\n\nCALL 911 IF YOU HAVE:\n• Chest pain or trouble breathing\n• Bleeding from a cut that does not stop after 10 minutes of firm pressure\n\nYOUR NEXT VISIT\nDr. Hale will see you 2 weeks after surgery. If you do not have a date yet, call the office to set one.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Put an ice pack over the cuts for 20 minutes at a time. Keep a thin towel between the ice and your skin.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Acetaminophen (Tylenol) 500 mg: take 2 tablets every 6 hours, day and night, for the first 3 days.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Do not take more than 3,000 mg of acetaminophen in 24 hours. Many cold and flu medicines have it too, so read the label.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Oxycodone 5 mg: take 1 tablet every 6 hours",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Docusate (stool softener): take 1 capsule twice a day for as long as you are taking oxycodone.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Blood thinners (warfarin, Eliquis, Xarelto, Plavix): do not start them again until Dr. Hale gives you a date.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Check your blood sugar 4 times a day for the first week.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "For the first 24 hours, do not: Drive or use power tools",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "For the first 24 hours, do not: An adult should stay with you the first night.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "For the first 24 hours, do not: Drink alcohol",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l11",
+     "text": "Have light meals such as soup, toast and rice for the first 2 days. Leave them out for the first 2 weeks. Then add them back a little at a time.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l12",
+     "text": "Drink 6 to 8 glasses of water a day.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l13",
+     "text": "Let the strips of tape fall off by themselves. If any are left after 10 days, you can peel them off.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l14",
+     "text": "You may shower the day after surgery. Let soapy water run over the cuts and pat them dry.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l15",
+     "text": "No baths, hot tubs or swimming for 2 weeks.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l16",
+     "text": "Walk around the house every 2 hours during the day, starting the day you get home. This helps prevent blood clots.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l17",
+     "text": "Do not lift more than 10 pounds for 2 weeks. A full laundry basket or a small child is too heavy.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l18",
+     "text": "Hold off on running and the gym for a while.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l19",
+     "text": "Plan to stay in bed for the first 2 days except to use the bathroom.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l20",
+     "text": "WHEN CAN I GO BACK TO... Driving When you have taken no oxycodone for 24 hours and can brake hard without pain",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "WHEN CAN I GO BACK TO... Desk work 1 week",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l22",
+     "text": "WHEN CAN I GO BACK TO... Work with lifting, pushing or pulling 1 week",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l23",
+     "text": "Dr. Hale will see you 2 weeks after surgery. If you do not have a date yet, call the office to set one.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l24",
+     "text": "Shoulder pain for 2 to 3 days. It comes from the gas that was used to fill your belly.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l25",
+     "text": "Loose stools after meals for up to 4 weeks",
+     "topic": "other",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l26",
+     "text": "Yellow skin or eyes, dark urine or pale stools",
+     "topic": "other",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l27",
+     "text": "CALL OUR OFFICE AT 555-0142 IF YOU HAVE:\nFever of 101°F or higher\nRedness that spreads, or pus from a cut",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l28",
+     "text": "CALL OUR OFFICE AT 555-0142 IF YOU HAVE: Vomiting that lasts more than 12 hours",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l29",
+     "text": "CALL OUR OFFICE AT 555-0142 IF YOU HAVE: Belly pain that is worse than it should be",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l30",
+     "text": "CALL 911 IF YOU HAVE:\nChest pain or trouble breathing\nBleeding from a cut that does not stop after 10 minutes of firm pressure",
+     "topic": "bleeding",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "take 1 tablet every 6 hours",
+     "why": "The sheet says to take oxycodone only if there is still bad pain after the acetaminophen; the line was cut there and makes it a regular dose."
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l7"
+     ],
+     "words": "Check your blood sugar 4 times a day",
+     "why": "The sheet asks this only of patients with diabetes; the line asks it of everyone."
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l9"
+     ],
+     "words": "do not: An adult should stay with you",
+     "why": "The sentence stands after the 'do not' list and is something to do; with the list's opening words in front it says the opposite."
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l11"
+     ],
+     "words": "Leave them out for the first 2 weeks",
+     "why": "On the sheet it is greasy, fried and creamy food that has to be left out for 2 weeks, not soup, toast and rice."
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l22"
+     ],
+     "words": "1 week",
+     "why": "The table gives 4 weeks for work with lifting; 1 week is the entry for desk work."
+    },
+    {
+     "id": "f6",
+     "sort": "differs",
+     "lines": [
+      "l26"
+     ],
+     "words": "Yellow skin or eyes, dark urine or pale stools",
+     "why": "The sheet lists these signs of a bile duct problem as a reason to call the office; the guide shows them as usually normal."
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l2",
+      "l3"
+     ],
+     "words": "take 2 tablets every 6 hours, day and night",
+     "why": "Two 500 mg tablets every 6 hours around the clock is 4,000 mg a day, which is over the 3,000 mg limit in the other line."
+    },
+    {
+     "id": "f8",
+     "sort": "contradiction",
+     "lines": [
+      "l19",
+      "l16"
+     ],
+     "words": "stay in bed for the first 2 days",
+     "why": "A patient cannot stay in bed for 2 days and also walk around the house every 2 hours from the day of coming home."
+    },
+    {
+     "id": "f9",
+     "sort": "vague",
+     "lines": [
+      "l18"
+     ],
+     "words": "for a while",
+     "why": "It does not say how long the patient has to wait before running or going to the gym."
+    },
+    {
+     "id": "f10",
+     "sort": "vague",
+     "lines": [
+      "l29"
+     ],
+     "words": "worse than it should be",
+     "why": "A patient does not know how bad belly pain should be, so cannot tell when to call."
+    }
+   ]
+  },
+  {
+   "id": "knee-replacement",
+   "operation": "Total knee replacement",
+   "made_from": "sheet",
+   "sheet": "LAKESHORE ORTHOPEDICS\nTotal Knee Replacement: What To Do At Home\n\nWelcome home! A new knee needs steady work and some patience. Most people walk without help by 6 weeks and keep getting better for a year.\n\nWALKING AND EXERCISE\n1. Use your walker until your physical therapist moves you to a cane.\n2. You may put as much weight on the new knee as feels comfortable.\n3. Do your exercises 3 times a day. It helps to take your pain pill 45 minutes before.\n4. Get up and walk for 5 minutes every hour while you are awake.\n5. Stairs with a handrail: Going up, step first with\nyour good leg. Going down, step first with\nthe leg that had surgery.\n\nDo not:\n- Put a pillow under the bend of your knee when you rest\n- Twist on the new knee. Take small steps to turn around.\n- Kneel or squat until your therapist says you can\n- Lift more than 20 pounds until your 6-week visit\nKeep the time you spend on your feet to a minimum to begin with.\n\nSWELLING\nSwelling is worst from day 3 to day 5. Lie down 3 times a day with your foot higher than your heart and 2 pillows tucked behind the knee.\nUse an ice pack for 20 minutes, 4 to 6 times a day. Never put ice straight on your skin.\n\nSTOCKINGS\nWear the white stockings day and night for 2 weeks. Take them off only to wash your legs.\n\nMEDICINES\nEliquis (apixaban) 2.5 mg - 1 tablet in the morning and 1 in the evening for 12 days. It prevents blood clots. Do not skip a dose.\nAs long as you are on Eliquis, do not take any anti-inflammatory pain relievers.\nOxycodone 5 mg - 1 tablet every 6 hours if you need it for pain.\nFor aches at night in the first week - 1 Aleve with a snack.\n\nLakeshore Orthopedics, knee replacement                    page 1 of 2\n\nYOUR CUT\nThe cut is covered with a waterproof bandage. Leave the bandage on for 7 days. After that, leave the cut open to the air.\nYou can shower from the second day at home. The bandage keeps the water out. Once it is off, let the water run over the cut and pat it dry.\nUntil the staples are out, do not:\n- Soak the knee in a tub, pool or hot tub\n- Put lotion, cream or powder on the cut\n\nSLEEP\nSleep on your back or on your side. Put your stockings on when you get up in the morning and leave them off at night.\n\nFOOD\nPain pills can make you constipated. Eat fruit, vegetables and whole grains, and drink 8 glasses of water a day.\n\nDRIVING\nIf your right knee was done, do not drive for 6 weeks.\nIf your left knee was done and your car is an automatic,\nyou may drive after 2 weeks, once you have stopped the oxycodone.\n\nWORK\nDesk work: 4 to 6 weeks. Work on your feet: about 12 weeks. We can fill out leave forms for you.\n\nDENTIST\nTell your dentist that you have a new knee. Do not have any dental work, not even a cleaning,\nuntil 3 months after surgery.\n\nVISITS\nYour staples come out at your first visit, 2 weeks after surgery. The next visit is at 6 weeks.\n\nIT IS NORMAL TO HAVE:\n- Warmth around the knee for up to 3 months\n- Clicking when you bend it\n- Numb skin next to the scar\n\nCALL THE OFFICE (555-0186) FOR:\n- Fever over 101°F\n- Redness that is spreading around the cut\n- A lot of fluid on the bandage\n- New pain or swelling in your calf\n\nCALL 911 FOR:\n- Chest pain\n- Sudden trouble breathing\n- Coughing up blood\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Use your walker until your physical therapist moves you to a cane.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Do your exercises 3 times a day. It helps to take your pain pill 45 minutes before.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Get up and walk for 5 minutes every hour while you are awake.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Stairs with a handrail: Going up, step first with the leg that had surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Do not: Put a pillow under the bend of your knee when you rest",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Do not:\nTwist on the new knee. Take small steps to turn around.\nKneel or squat until your therapist says you can",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Do not: Lift more than 20 pounds until your 6-week visit",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Keep the time you spend on your feet to a minimum to begin with.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Lie down 3 times a day with your foot higher than your heart and 2 pillows tucked behind the knee.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "Use an ice pack for 20 minutes, 4 to 6 times a day. Never put ice straight on your skin.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l11",
+     "text": "Wear the white stockings day and night for 2 weeks. Take them off only to wash your legs.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l12",
+     "text": "Eliquis (apixaban) 2.5 mg - 1 tablet in the morning and 1 in the evening for 12 days. It prevents blood clots. Do not skip a dose.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l13",
+     "text": "As long as you are on Eliquis, do not take any anti-inflammatory pain relievers.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l14",
+     "text": "Oxycodone 5 mg - 1 tablet every 6 hours if you need it for pain.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l15",
+     "text": "For aches at night in the first week - 1 Aleve with a snack.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l16",
+     "text": "Leave the bandage on for 7 days. After that, leave the cut open to the air.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l17",
+     "text": "You can shower from the second day at home. The bandage keeps the water out. Once it is off, let the water run over the cut and pat it dry.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l18",
+     "text": "Soak the knee in a tub, pool or hot tub",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l19",
+     "text": "Put your stockings on when you get up in the morning and leave them off at night.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l20",
+     "text": "Pain pills can make you constipated. Eat fruit, vegetables and whole grains, and drink 8 glasses of water a day.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "you may drive after 2 weeks, once you have stopped the oxycodone.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l22",
+     "text": "Desk work: 4 to 6 weeks. Work on your feet: about 12 weeks. We can fill out leave forms for you.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l23",
+     "text": "Tell your dentist that you have a new knee. Do not have any dental work, not even a cleaning,",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l24",
+     "text": "Your staples come out at your first visit, 2 weeks after surgery. The next visit is at 6 weeks.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l25",
+     "text": "IT IS NORMAL TO HAVE:\nWarmth around the knee for up to 3 months\nClicking when you bend it\nNumb skin next to the scar",
+     "topic": "other",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l26",
+     "text": "CALL THE OFFICE (555-0186) FOR:\nFever over 101°F\nRedness that is spreading around the cut",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l27",
+     "text": "CALL THE OFFICE (555-0186) FOR: A lot of fluid on the bandage",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l28",
+     "text": "CALL THE OFFICE (555-0186) FOR: New pain or swelling in your calf",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l29",
+     "text": "CALL THE OFFICE (555-0186) FOR: Sudden trouble breathing",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l30",
+     "text": "CALL 911 FOR:\nChest pain\nCoughing up blood",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "Going up, step first with the leg that had surgery",
+     "why": "The sheet says to go up with the good leg first; the row between was lost, so the line names the wrong leg."
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l18"
+     ],
+     "words": "Soak the knee in a tub, pool or hot tub",
+     "why": "The item lost the words 'Until the staples are out, do not:' and now tells the patient to soak the knee."
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l21"
+     ],
+     "words": "you may drive after 2 weeks",
+     "why": "The sheet allows this only after surgery on the left knee and with an automatic car; for the right knee it is 6 weeks."
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l23"
+     ],
+     "words": "Do not have any dental work, not even a cleaning,",
+     "why": "The sentence was cut before 'until 3 months after surgery', so the ban has no end."
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l29"
+     ],
+     "words": "CALL THE OFFICE (555-0186) FOR: Sudden trouble breathing",
+     "why": "The sheet lists sudden trouble breathing under Call 911, not among the reasons to call the office."
+    },
+    {
+     "id": "f6",
+     "sort": "contradiction",
+     "lines": [
+      "l9",
+      "l5"
+     ],
+     "words": "2 pillows tucked behind the knee",
+     "why": "One line puts pillows behind the knee when lying down and the other forbids a pillow there."
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l15",
+      "l13"
+     ],
+     "words": "1 Aleve with a snack",
+     "why": "Aleve is an anti-inflammatory pain reliever, and the patient is on Eliquis in the first week, when those are forbidden."
+    },
+    {
+     "id": "f8",
+     "sort": "contradiction",
+     "lines": [
+      "l19",
+      "l11"
+     ],
+     "words": "leave them off at night",
+     "why": "One line has the stockings off at night and the other has them on day and night for 2 weeks."
+    },
+    {
+     "id": "f9",
+     "sort": "vague",
+     "lines": [
+      "l8"
+     ],
+     "words": "to a minimum to begin with",
+     "why": "It does not say how much time on the feet is allowed, or for how many days or weeks."
+    },
+    {
+     "id": "f10",
+     "sort": "vague",
+     "lines": [
+      "l27"
+     ],
+     "words": "A lot of fluid",
+     "why": "It does not say how much fluid is a lot, so a patient cannot tell when to call."
+    }
+   ]
+  },
+  {
+   "id": "septoplasty",
+   "operation": "Septoplasty (straightening the wall inside the nose)",
+   "made_from": "sheet",
+   "sheet": "RIVERBEND EAR, NOSE & THROAT\nAfter Your Septoplasty\n\nDr. Okafor straightened the wall between the two sides of your nose. There are soft plastic splints inside your nose to hold it in place while it heals.\n\nSPLINTS\nThe splints are taken out in the office 7 days after surgery. It takes a minute, and most people feel better right away. Do not pull on the splints or cut the stitch that holds them.\nKeep the inside of your nose dry until the splints are out.\n\nNOSE CARE\nStarting the day after surgery, rinse both sides of your nose with salt water 4 times a day. Use distilled water, or tap water that you boiled and let cool.\nPut a thin layer of antibiotic ointment on the edge of each nostril 2 times a day.\nTape a small piece of gauze under your nose to catch the drainage. Change it when it is wet.\nIf you have to sneeze, keep your mouth open.\n\nIF YOUR NOSE BLEEDS:\nSit up, lean forward and pinch the soft part of your nose for 10 minutes without letting go.\nAfrin nose spray can help to stop a nosebleed. Do not use it too many days in a row.\n\nMEDICINES\nNorco (hydrocodone with acetaminophen): 1 tablet every 6 hours if you need it for pain.\nDo not take Tylenol together with Norco, because Norco already has it in it.\nCephalexin 500 mg: 1 capsule 3 times a day for 7 days.\nTake all of them, even if you feel fine.\nNo aspirin, ibuprofen (Advil, Motrin) or naproxen (Aleve) for 2 weeks\nunless your heart doctor told you to stay on aspirin.\n\nTHE FIRST WEEK\nOK                                    NOT OK\nShort walks                           Blowing your nose\nWarm (not hot) showers                Bending over with your head down\nSoft, cool foods                      Lifting more than 10 pounds\nSleeping on 2 or 3 pillows            Hot tubs, saunas and steam\n\n- 1 -\n\nWORK, SCHOOL AND EXERCISE\nMost people with a desk job are back at work by day 3 or 4.\nNo running, weights or swimming for 3 weeks. No contact sports for 8 weeks.\nLimit alcohol while your nose heals.\nStay home from work and school until your splints are out.\n\nDRIVING\nDo not drive for 24 hours after surgery, or at any time while you are taking Norco.\n\nWHAT IS NORMAL\n* Pink or red drainage that gets lighter over 3 days\n* A blocked nose, like with a bad cold, until the splints come out\n* Numb front teeth or upper lip for up to 2 months\n\nCALL US (555-0119) IF:\n* You are running a temperature\n* You have thick green drainage that smells bad\n* A splint slides out of place\n\nCALL 911 IF:\n* Your nose is still bleeding after you have pinched it for 10 minutes two times\n* You have a bad headache\ntogether with a stiff neck or a fever\n* You suddenly cannot see well\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "The splints are taken out in the office 7 days after surgery. It takes a minute, and most people feel better right away.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Do not pull on the splints or cut the stitch that holds them.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Keep the inside of your nose dry until the splints are out.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Starting the day after surgery, rinse both sides of your nose with salt water 4 times a day. Use distilled water, or tap water that you boiled and let cool.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Put a thin layer of antibiotic ointment on the edge of each nostril 2 times a day.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Tape a small piece of gauze under your nose to catch the drainage. Change it when it is wet.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "If you have to sneeze, keep your mouth open.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "IF YOUR NOSE BLEEDS: Sit up, lean forward and pinch the soft part of your nose for 10 minutes without letting go.",
+     "topic": "bleeding",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Afrin nose spray can help to stop a nosebleed. Do not use it too many days in a row.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "Norco (hydrocodone with acetaminophen): 1 tablet every 6 hours if you need it for pain. Take all of them, even if you feel fine.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l11",
+     "text": "Do not take Tylenol together with Norco, because Norco already has it in it.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l12",
+     "text": "Cephalexin 500 mg: 1 capsule 3 times a day for 7 days. Take all of them, even if you feel fine.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l13",
+     "text": "No aspirin, ibuprofen (Advil, Motrin) or naproxen (Aleve) for 2 weeks",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l14",
+     "text": "THE FIRST WEEK OK Warm (not hot) showers",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l15",
+     "text": "THE FIRST WEEK OK Soft, cool foods",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l16",
+     "text": "THE FIRST WEEK OK Lifting more than 10 pounds",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l17",
+     "text": "THE FIRST WEEK OK Sleeping on 2 or 3 pillows",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l18",
+     "text": "THE FIRST WEEK\nNOT OK\nBlowing your nose\nBending over with your head down",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l19",
+     "text": "Most people with a desk job are back at work by day 3 or 4.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l20",
+     "text": "No running, weights or swimming for 3 weeks. No contact sports for 8 weeks.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "Limit alcohol while your nose heals.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l22",
+     "text": "Stay home from work and school until your splints are out.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l23",
+     "text": "Do not drive for 24 hours after surgery, or at any time while you are taking Norco.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l24",
+     "text": "WHAT IS NORMAL Pink or red drainage that gets lighter over 3 days",
+     "topic": "bleeding",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l25",
+     "text": "WHAT IS NORMAL Numb front teeth or upper lip for up to 2 months",
+     "topic": "other",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l26",
+     "text": "A blocked nose, like with a bad cold, until the splints come out",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l27",
+     "text": "CALL US (555-0119) IF: You are running a temperature",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l28",
+     "text": "CALL US (555-0119) IF:\nYou have thick green drainage that smells bad\nA splint slides out of place",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l29",
+     "text": "CALL 911 IF:\nYour nose is still bleeding after you have pinched it for 10 minutes two times\nYou suddenly cannot see well",
+     "topic": "bleeding",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l30",
+     "text": "CALL 911 IF: You have a bad headache",
+     "topic": "pain",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l10"
+     ],
+     "words": "Take all of them, even if you feel fine",
+     "why": "That sentence belongs to the antibiotic; Norco is to be taken only when needed for pain, not until it is finished."
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l13"
+     ],
+     "words": "No aspirin, ibuprofen (Advil, Motrin) or naproxen (Aleve) for 2 weeks",
+     "why": "The exception for patients whose heart doctor told them to stay on aspirin was cut off."
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l16"
+     ],
+     "words": "OK Lifting more than 10 pounds",
+     "why": "The table has lifting more than 10 pounds in the NOT OK column."
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l26"
+     ],
+     "words": "A blocked nose, like with a bad cold",
+     "why": "The sheet lists a blocked nose as normal; the guide shows it as a reason to call."
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l30"
+     ],
+     "words": "You have a bad headache",
+     "why": "The sheet says 911 for a bad headache together with a stiff neck or a fever; the second half was cut off."
+    },
+    {
+     "id": "f6",
+     "sort": "contradiction",
+     "lines": [
+      "l3",
+      "l4"
+     ],
+     "words": "Keep the inside of your nose dry",
+     "why": "The nose cannot be kept dry inside until the splints are out and also be rinsed with salt water 4 times a day from the next day."
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l19",
+      "l22"
+     ],
+     "words": "back at work by day 3 or 4",
+     "why": "The splints come out on day 7, so a patient who stays home until then cannot be back at work on day 3 or 4."
+    },
+    {
+     "id": "f8",
+     "sort": "vague",
+     "lines": [
+      "l9"
+     ],
+     "words": "too many days in a row",
+     "why": "It does not say after how many days the patient has to stop the spray."
+    },
+    {
+     "id": "f9",
+     "sort": "vague",
+     "lines": [
+      "l21"
+     ],
+     "words": "Limit alcohol while your nose heals",
+     "why": "It does not say how much alcohol is allowed or for how long."
+    },
+    {
+     "id": "f10",
+     "sort": "vague",
+     "lines": [
+      "l27"
+     ],
+     "words": "running a temperature",
+     "why": "It gives no number, so a patient cannot tell which temperature is a reason to call."
+    }
+   ]
+  },
+  {
+   "id": "abdominal-hysterectomy",
+   "operation": "Abdominal hysterectomy",
+   "made_from": "pages",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "l1",
+     "text": "For pain, take 2 acetaminophen (Tylenol) 500 mg tablets every 4 hours.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Painkillers after your operation",
+     "passage": "The usual dose of paracetamol for adults is two 500mg tablets up to 4 times in 24 hours. Always leave at least 4 hours between doses. Do not take more than 8 tablets in 24 hours."
+    },
+    {
+     "id": "l2",
+     "text": "If acetaminophen is not enough, you can add ibuprofen (Advil). Take it with food. Do not take it if you have ever had a stomach ulcer or are allergic to aspirin.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Painkillers after your operation",
+     "passage": "If paracetamol does not control your pain, you can take ibuprofen as well. Take it with a meal or just after one. Do not take ibuprofen if you have had a stomach ulcer or you're allergic to aspirin."
+    },
+    {
+     "id": "l3",
+     "text": "Codeine can make you sleepy and constipated, so stop it as soon as you no longer need it. Do not drink alcohol while you take it.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Painkillers after your operation",
+     "passage": "Stronger painkillers such as codeine can cause constipation and drowsiness. Only take codeine for as long as you need it, and avoid alcohol while you're taking it."
+    },
+    {
+     "id": "l4",
+     "text": "Give yourself the blood-thinner shot once a day until you are walking around as usual, then stop.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Blood clots after surgery",
+     "passage": "You may be given blood-thinning injections to use at home, usually 1 a day for 28 days. A nurse will show you how to do this. Carry on until you've finished the course, even if you're already up and about as normal."
+    },
+    {
+     "id": "l5",
+     "text": "When you sit, circle your ankles and move your feet up and down every hour. It keeps the blood moving in your legs.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Blood clots after surgery",
+     "passage": "Sitting still for a long time slows the blood flow in your legs. When you're sitting, do some simple exercises every hour, such as circling your ankles and pointing your toes up and down."
+    },
+    {
+     "id": "l6",
+     "text": "If we sent you home with compression stockings, wear them day and night until you are as active as before surgery. Take them off once a day to wash your legs.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Blood clots after surgery",
+     "passage": "Some people go home with compression stockings. Keep them on day and night until you're as active as you were before the operation. Take them off once a day so that you can wash your legs."
+    },
+    {
+     "id": "l7",
+     "text": "You can shower once 2 days have passed since surgery. Let the water run over the wound and pat it dry with a clean towel.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": "Looking after your wound at home",
+     "passage": "You can have a shower 48 hours after your operation. Let the water run over your wound, but do not aim the shower head straight at it. Pat the area dry with a clean towel afterwards."
+    },
+    {
+     "id": "l8",
+     "text": "Stitches and staples go away on their own in 2 to 3 weeks, so nobody has to take them out.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Looking after your wound at home",
+     "passage": "Dissolvable stitches usually disappear within 2 to 3 weeks and do not need to be taken out. If you have clips or other stitches, a nurse at your GP surgery will need to remove them, usually 5 to 10 days after your operation."
+    },
+    {
+     "id": "l9",
+     "text": "Look at your wound every day. Call us if you notice any change.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Looking after your wound at home",
+     "passage": "Check your wound every day. Speak to your GP surgery if you notice any change."
+    },
+    {
+     "id": "l10",
+     "text": "Call us right away if you have a fever of 100.4°F or higher, or if pus comes out of the wound.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Looking after your wound at home",
+     "passage": "Call NHS 111 or your GP surgery straight away if:\n- there's pus coming from your wound\n- the skin around it is getting redder, hotter and more painful\n- you have a temperature of 38C or above"
+    },
+    {
+     "id": "l11",
+     "text": "Bleeding like a heavy period is normal for up to 6 weeks.",
+     "topic": "bleeding",
+     "action_level": "normal",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "You'll probably have some bloodstained vaginal discharge for up to 6 weeks. It should be lighter than a normal period."
+    },
+    {
+     "id": "l12",
+     "text": "Call 911 if bleeding from the vagina soaks through a pad within 1 hour.",
+     "topic": "bleeding",
+     "action_level": "call_911",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "Go to A&E if:\n- you're bleeding so heavily that you soak a sanitary towel in an hour\n- you cannot pee at all"
+    },
+    {
+     "id": "l13",
+     "text": "Call 911 if your vaginal discharge starts to smell bad.",
+     "topic": "infection",
+     "action_level": "call_911",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "Contact your GP surgery if:\n- your discharge starts to smell unpleasant\n- it burns or stings when you pee\n- you need to pee much more often than usual"
+    },
+    {
+     "id": "l14",
+     "text": "Call us if it burns when you pee.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "Contact your GP surgery if:\n- your discharge starts to smell unpleasant\n- it burns or stings when you pee\n- you need to pee much more often than usual"
+    },
+    {
+     "id": "l15",
+     "text": "Use pads, not tampons, for the first 6 weeks.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "Use sanitary towels rather than tampons for the first 6 weeks, as tampons can increase the risk of infection."
+    },
+    {
+     "id": "l16",
+     "text": "You can have sex again as soon as the discharge has stopped.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Getting back to your usual routine after a hysterectomy",
+     "passage": "Do not have sex for at least 6 weeks after your operation. After that, wait until any discharge has stopped and you feel ready."
+    },
+    {
+     "id": "l17",
+     "text": "For 6 weeks, do not lift anything heavier than a full kettle (about 4 pounds). Bags of groceries, wet laundry and small children are too heavy.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": "Getting back to your usual routine after a hysterectomy",
+     "passage": "For the first 6 weeks, do not lift anything heavier than a full kettle (about 2kg). Bags of shopping, baskets of wet washing and small children are all too heavy."
+    },
+    {
+     "id": "l18",
+     "text": "From about 2 weeks on, you can do light chores such as cooking, dusting and bringing in the groceries.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "After about 2 weeks you can start doing light jobs around the house again, such as cooking, dusting and bringing in the shopping."
+    },
+    {
+     "id": "l19",
+     "text": "You can use the stairs from your first day at home. Take them slowly and hold on to the rail.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Getting back to your usual routine after a hysterectomy",
+     "passage": "It's fine to go up and down stairs from the day you get home. Take your time and use the handrail."
+    },
+    {
+     "id": "l20",
+     "text": "Get everything you need onto one floor, and stay on that floor for the first 2 weeks.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "Take a gentle 5 to 10 minute walk every day. Go a little farther as you get stronger.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Getting back to your usual routine after a hysterectomy",
+     "passage": "Walking is a good way to get your strength back. Start with 5 to 10 minutes a day at a gentle pace and build up the distance as you feel able to."
+    },
+    {
+     "id": "l22",
+     "text": "Do not drive for the first 4 weeks. After that, drive only if the seat belt is comfortable and you can brake hard without pain.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": "Getting back to your usual routine after a hysterectomy",
+     "passage": "You'll need to wait at least 4 weeks before you drive after an abdominal hysterectomy, and some people need 6. You have to be able to wear a seat belt comfortably and do an emergency stop without pain. Check what your insurer says, too."
+    },
+    {
+     "id": "l23",
+     "text": "Do not go back to work too soon.",
+     "topic": "work",
+     "action_level": "none",
+     "page": "Getting back to your usual routine after a hysterectomy",
+     "passage": "How much time you need off depends on the job you do and on how you feel. Try not to go back to work too soon."
+    },
+    {
+     "id": "l24",
+     "text": "To keep from getting constipated, drink plenty of water and eat fruit, vegetables and whole grain bread. A mild laxative from the drugstore is fine if you need one.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "Many people find it hard to poo for the first few days. Drink plenty of water and eat fruit, vegetables and wholemeal bread. If that does not help, you can buy a gentle laxative from a pharmacy."
+    },
+    {
+     "id": "l25",
+     "text": "Gas cramps in your belly are common for the first few days. Walking around and peppermint tea can help.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "Trapped wind can cause cramps in your tummy. This usually settles within a few days. Some people find that moving around or drinking peppermint tea helps."
+    },
+    {
+     "id": "l26",
+     "text": "Many people feel tired and tearful in the weeks after this surgery. Call us if you still feel low after 2 weeks.",
+     "topic": "other",
+     "action_level": "normal",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "It's common to feel tired and tearful in the weeks after a hysterectomy. See your GP if you've been feeling low for more than 2 weeks."
+    },
+    {
+     "id": "l27",
+     "text": "Call 911 if you suddenly have chest pain, have trouble breathing or cough up blood.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Blood clots after surgery",
+     "passage": "Call 999 or go to A&E if:\n- you have sudden chest pain\n- you're struggling to breathe\n- you cough up blood"
+    },
+    {
+     "id": "l28",
+     "text": "Call us right away if one leg, usually the calf, is swollen, sore or warm.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Blood clots after surgery",
+     "passage": "Ask for an urgent GP appointment or call NHS 111 if one of your legs is swollen, painful or warm. It's usually the calf."
+    },
+    {
+     "id": "l29",
+     "text": "Your checkup is about 6 weeks after surgery. Write down your questions and bring them with you.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": "Recovering from an abdominal hysterectomy",
+     "passage": "You'll have a check-up with your surgeon or GP about 6 weeks after your operation. It can help to write down any questions before you go."
+    },
+    {
+     "id": "l30",
+     "text": "If you have a question, a nurse answers our phone day and night at 555-0170.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l1"
+     ],
+     "words": "every 4 hours",
+     "why": "Two tablets every 4 hours is up to 12 a day; the passage allows 4 doses and no more than 8 tablets in 24 hours."
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "until you are walking around as usual, then stop",
+     "why": "The passage says to finish the 28-day course even if the patient is already up and about."
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l8"
+     ],
+     "words": "so nobody has to take them out",
+     "why": "Only dissolvable stitches go away on their own; staples and other stitches have to be taken out by a nurse."
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l11"
+     ],
+     "words": "like a heavy period",
+     "why": "The passage says that the discharge should be lighter than a normal period."
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l13"
+     ],
+     "words": "Call 911",
+     "why": "The passage says to contact the doctor's office about a bad smell, not the emergency services."
+    },
+    {
+     "id": "f6",
+     "sort": "differs",
+     "lines": [
+      "l16"
+     ],
+     "words": "as soon as the discharge has stopped",
+     "why": "The passage also says to wait at least 6 weeks; the line dropped that."
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l18",
+      "l17"
+     ],
+     "words": "bringing in the groceries",
+     "why": "One line allows bringing in the groceries after 2 weeks and the other says that bags of groceries are too heavy for 6 weeks."
+    },
+    {
+     "id": "f8",
+     "sort": "contradiction",
+     "lines": [
+      "l20",
+      "l19"
+     ],
+     "words": "stay on that floor for the first 2 weeks",
+     "why": "One line keeps the patient on one floor for 2 weeks and the other allows the stairs from the first day."
+    },
+    {
+     "id": "f9",
+     "sort": "vague",
+     "lines": [
+      "l9"
+     ],
+     "words": "any change",
+     "why": "A healing wound changes every day, and it does not say which changes are a reason to call."
+    },
+    {
+     "id": "f10",
+     "sort": "vague",
+     "lines": [
+      "l23"
+     ],
+     "words": "too soon",
+     "why": "It gives no time and no way to tell when it is no longer too soon."
+    }
+   ]
+  },
+  {
+   "id": "thyroid-removal",
+   "operation": "Thyroid removal (total thyroidectomy)",
+   "made_from": "pages",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Take your thyroid pill (levothyroxine) once a day with a full glass of water, 30 to 60 minutes after breakfast.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Taking thyroid hormone medicine",
+     "passage": "Take levothyroxine once a day with a full glass of water. It works best on an empty stomach, 30 to 60 minutes before breakfast, because food can keep your body from absorbing it."
+    },
+    {
+     "id": "l2",
+     "text": "Leave at least 4 hours between your thyroid pill and any calcium, iron or antacid.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Taking thyroid hormone medicine",
+     "passage": "Calcium supplements, iron supplements, and antacids can block levothyroxine. Take them at least 4 hours before or after your thyroid medicine."
+    },
+    {
+     "id": "l3",
+     "text": "If you forget a thyroid pill, take it as soon as you remember that day. Never take 2 at once.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Taking thyroid hormone medicine",
+     "passage": "If you miss a dose, take it as soon as you remember on the same day. Do not take a double dose the next day to make up for it."
+    },
+    {
+     "id": "l4",
+     "text": "Missed your morning thyroid pill? Leave it out that day and go on with the next one the following morning.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "You will have a blood test 6 to 8 weeks after you start thyroid pills, to see if the dose is right for you.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": "Taking thyroid hormone medicine",
+     "passage": "About 6 to 8 weeks after you begin thyroid hormone medicine, you will have a blood test to check your TSH level. Your health care provider may change your dose based on the result."
+    },
+    {
+     "id": "l6",
+     "text": "Call us if you have signs that your thyroid dose is too high or too low.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Taking thyroid hormone medicine",
+     "passage": "It can take some time to find the dose that is right for you. Let your health care provider know if you have signs that your dose is too high or too low."
+    },
+    {
+     "id": "l7",
+     "text": "Take your calcium tablets with food. They can make you constipated.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Low calcium after thyroid surgery",
+     "passage": "Many people take calcium tablets for the first few weeks after surgery. Take them with food so that your body can absorb the calcium. Constipation is a common side effect."
+    },
+    {
+     "id": "l8",
+     "text": "For the first 2 weeks, carry a few calcium tablets with you when you leave the house.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "If your lips or fingertips tingle, take 2 calcium tablets right away. Call us only if the tingling does not go away.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Low calcium after thyroid surgery",
+     "passage": "Numbness or tingling around your mouth or in your fingertips is a sign of low calcium. Take 2 calcium tablets right away and call your surgeon's office, even if the feeling goes away."
+    },
+    {
+     "id": "l10",
+     "text": "Call 911 if your muscles lock up in a cramp that will not let go, or if you have a seizure.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": "Low calcium after thyroid surgery",
+     "passage": "Very low calcium is an emergency. Call 911 if you have muscle spasms that do not relax or if you have a seizure."
+    },
+    {
+     "id": "l11",
+     "text": "Call 911 if your neck swells up fast and you also have trouble breathing.",
+     "topic": "bleeding",
+     "action_level": "call_911",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "Bleeding under the skin can press on your windpipe. Call 911 if you have any of these: fast swelling in your neck, a tight feeling in your neck, or trouble breathing."
+    },
+    {
+     "id": "l12",
+     "text": "Your voice may be hoarse or weak. It will be back to normal within a few weeks.",
+     "topic": "other",
+     "action_level": "normal",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "Your voice may sound hoarse or weak after surgery. In most people it gets better within a few weeks, but it can take up to 6 months, and in a few people the change is permanent."
+    },
+    {
+     "id": "l13",
+     "text": "Use your voice sparingly in the early days.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "The nerves that move your vocal cords are close to the thyroid. Help your voice recover by using it sparingly in the early days."
+    },
+    {
+     "id": "l14",
+     "text": "A sore throat for 3 to 5 days is normal. It comes from the breathing tube you had during surgery.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "The breathing tube used during surgery can leave your throat sore for 3 to 5 days."
+    },
+    {
+     "id": "l15",
+     "text": "Yogurt, soup, eggs and other soft foods go down easier while your throat is sore.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "You can eat your normal diet. If it hurts to swallow, choose soft foods like yogurt, soup, and scrambled eggs until your throat feels better."
+    },
+    {
+     "id": "l16",
+     "text": "After the first day or two, acetaminophen (Tylenol) is enough for most people. Do not go over 3,000 mg in 24 hours.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "Most people need only acetaminophen for pain after the first 1 or 2 days. Do not take more than 3,000 milligrams (mg) in 24 hours."
+    },
+    {
+     "id": "l17",
+     "text": "Put sunscreen (SPF 30 or higher) on your incision whenever you go outside, starting the day you get home.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Caring for your neck incision",
+     "passage": "Sun can make a new scar darker. Keep the incision covered with a scarf or collar until it has closed, which takes about 3 weeks. After that, use sunscreen with SPF 30 or higher on the scar whenever you are outdoors."
+    },
+    {
+     "id": "l18",
+     "text": "You can shower the day after surgery. Let the water run over the incision, do not scrub it, and pat it dry.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": "Caring for your neck incision",
+     "passage": "It is OK to shower the day after surgery. Let soap and water run over the incision. Do not rub or scrub it. Pat dry with a clean towel."
+    },
+    {
+     "id": "l19",
+     "text": "No tub baths, pools or hot tubs until 2 weeks after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": "Caring for your neck incision",
+     "passage": "Do not put your incision under water for 2 weeks. This means no swimming, tub baths, or hot tubs."
+    },
+    {
+     "id": "l20",
+     "text": "Leave the skin glue alone. It peels off by itself in 1 to 2 weeks.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Caring for your neck incision",
+     "passage": "The clear film over your incision is skin glue. It will come off on its own in 1 to 2 weeks. Do not pick at it."
+    },
+    {
+     "id": "l21",
+     "text": "From the day after surgery, slowly turn your head from side to side and tilt it toward each shoulder, 5 times each way, 3 times a day.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "Your neck may feel stiff at first. Gentle stretches can help. Starting the day after surgery, slowly turn your head left and right, then tilt your ear toward each shoulder. Do each stretch 5 times, 3 times a day."
+    },
+    {
+     "id": "l22",
+     "text": "During the first week, hold your neck still. Turn your whole body when you want to look to the side.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Caring for your neck incision",
+     "passage": "Pulling on the incision can make the scar wider. For the first week, do not move your neck. Turn your whole body to look to the side."
+    },
+    {
+     "id": "l23",
+     "text": "Sleep with your head up on 2 or 3 pillows for the first week to keep the swelling down.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "For the first week, raise your head on 2 or 3 pillows when you sleep. This helps reduce swelling in your neck."
+    },
+    {
+     "id": "l24",
+     "text": "Do not lift more than 10 pounds for 2 weeks. The strain could make your neck bleed.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": "Caring for your neck incision",
+     "passage": "For 2 weeks, do not lift anything that weighs more than 10 pounds. Straining raises the pressure in your neck and can cause bleeding."
+    },
+    {
+     "id": "l25",
+     "text": "You can go back to your usual workouts, weight training included, about 1 week after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "You can return to your usual exercise, such as running, cycling, or weight training, about 1 week after surgery."
+    },
+    {
+     "id": "l26",
+     "text": "Do not drive until you can easily turn your head to check for traffic and are off prescription pain medicine.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "Do not drive while you are taking prescription pain medicine, or before you can turn your head easily to see the traffic around you. For many people this takes about 7 to 10 days."
+    },
+    {
+     "id": "l27",
+     "text": "Plan on 1 to 2 weeks off work. You may need longer if your job is physical or you talk a lot at work.",
+     "topic": "work",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "Many people go back to work 1 to 2 weeks after thyroid surgery. If you do heavy work or use your voice a lot, such as teachers and singers do, you may need more time."
+    },
+    {
+     "id": "l28",
+     "text": "Call us if you have a fever over 101°F, or if the incision turns red or leaks pus.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Caring for your neck incision",
+     "passage": "Call your surgeon if you have:\n- A fever over 101°F (38.3°C)\n- Redness or warmth around your incision\n- Pus coming from your incision"
+    },
+    {
+     "id": "l29",
+     "text": "Your first visit with the surgeon is 1 to 2 weeks after surgery. Bring a list of the medicines you take.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": "Thyroid surgery: what to expect at home",
+     "passage": "You will see your surgeon 1 to 2 weeks after your operation. Bring a list of all your medicines to this visit."
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l1"
+     ],
+     "words": "after breakfast",
+     "why": "The passage says 30 to 60 minutes before breakfast, on an empty stomach."
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l9"
+     ],
+     "words": "Call us only if the tingling does not go away",
+     "why": "The passage says to call the surgeon's office even if the tingling goes away."
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l11"
+     ],
+     "words": "and you also have trouble breathing",
+     "why": "The passage says that any one of the signs is enough to call 911; the line asks for two of them together."
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l12"
+     ],
+     "words": "It will be back to normal within a few weeks",
+     "why": "The passage says that it can take up to 6 months and that the change is sometimes permanent."
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l17"
+     ],
+     "words": "starting the day you get home",
+     "why": "The passage says to cover the incision until it has closed, about 3 weeks, and to use sunscreen only after that."
+    },
+    {
+     "id": "f6",
+     "sort": "contradiction",
+     "lines": [
+      "l4",
+      "l3"
+     ],
+     "words": "Leave it out that day",
+     "why": "One line says to skip a forgotten pill and the other says to take it as soon as the patient remembers that day."
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l22",
+      "l21"
+     ],
+     "words": "hold your neck still",
+     "why": "One line forbids moving the neck for a week and the other asks for neck stretches 3 times a day from the day after surgery."
+    },
+    {
+     "id": "f8",
+     "sort": "contradiction",
+     "lines": [
+      "l25",
+      "l24"
+     ],
+     "words": "weight training included, about 1 week after surgery",
+     "why": "Weight training after 1 week does not fit with lifting no more than 10 pounds for 2 weeks."
+    },
+    {
+     "id": "f9",
+     "sort": "vague",
+     "lines": [
+      "l6"
+     ],
+     "words": "signs that your thyroid dose is too high or too low",
+     "why": "It does not name any of the signs, so a patient cannot tell when to call."
+    },
+    {
+     "id": "f10",
+     "sort": "vague",
+     "lines": [
+      "l13"
+     ],
+     "words": "sparingly in the early days",
+     "why": "It does not say how much talking is all right or for how many days."
+    }
+   ]
+  },
+  {
+   "id": "lumbar-disk-surgery",
+   "operation": "Lumbar discectomy (surgery for a herniated disk in the lower back)",
+   "made_from": "pages",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Walk on flat ground for 5 to 10 minutes, 3 or 4 times a day. Add a few minutes every couple of days.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Moving safely after back surgery",
+     "passage": "Walking is the best exercise after back surgery. Start with 5 to 10 minutes on level ground, 3 or 4 times a day. Every 2 days or so, walk a few minutes longer."
+    },
+    {
+     "id": "l2",
+     "text": "During the first 2 weeks, sit for at least 30 minutes at a time before you get up and walk around.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Moving safely after back surgery",
+     "passage": "Sitting puts more pressure on your disks than standing does. In the first 2 weeks, limit sitting to 30 minutes at a time. Get up and walk around before you sit down again."
+    },
+    {
+     "id": "l3",
+     "text": "To get out of bed, turn your shoulders to the side first and then your hips. Let your legs down and push up with your arms.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Moving safely after back surgery",
+     "passage": "To get out of bed, roll onto your side. Keep your shoulders and hips in line and move them together, like a log, so that your spine does not twist. Then lower your legs over the side of the bed while you push up with your arms."
+    },
+    {
+     "id": "l4",
+     "text": "Sleep on your side with a pillow between your knees, or on your back with a pillow under them.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Moving safely after back surgery",
+     "passage": "The best way to sleep is on your side with a pillow between your knees. You can also lie on your back with a pillow under your knees. Do not sleep on your stomach."
+    },
+    {
+     "id": "l5",
+     "text": "For 6 weeks, lift nothing heavier than 10 pounds. A gallon of milk is just under that.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": "Moving safely after back surgery",
+     "passage": "Do not lift more than 10 pounds for the first 6 weeks. For comparison, a gallon of milk weighs between 8 and 9 pounds."
+    },
+    {
+     "id": "l6",
+     "text": "To pick up something light, bend your knees, not your back, and hold it close to your body.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": "Moving safely after back surgery",
+     "passage": "Even when you pick up something light, bend at your knees instead of your waist. Keep the object close to your body."
+    },
+    {
+     "id": "l7",
+     "text": "Hold off on vacuuming, mopping and yard work until your back is strong enough.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "Vacuuming, mopping, and yard work are hard on a healing back. Ask others to do these jobs until your back is strong enough."
+    },
+    {
+     "id": "l8",
+     "text": "Have someone else walk your dog for the first 2 weeks. A sudden pull on the leash can twist your back.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Do not smoke for at least 6 weeks. If you need nicotine, use gum or a patch instead.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "Nicotine slows healing. For at least 6 weeks after surgery, do not smoke, vape, or use nicotine gum or patches. Your doctor can suggest other ways to help you quit."
+    },
+    {
+     "id": "l10",
+     "text": "Change your bandage only when it gets wet or dirty.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Caring for your incision after back surgery",
+     "passage": "Wash your hands before you touch your incision. Change the bandage every day, and also any time it gets wet or dirty. Once no fluid has come out for 2 days, you can leave the incision uncovered."
+    },
+    {
+     "id": "l11",
+     "text": "Once no fluid has come out of the incision for 2 days, you can stop covering it.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Caring for your incision after back surgery",
+     "passage": "Wash your hands before you touch your incision. Change the bandage every day, and also any time it gets wet or dirty. Once no fluid has come out for 2 days, you can leave the incision uncovered."
+    },
+    {
+     "id": "l12",
+     "text": "You can shower starting 2 days after surgery. Let the water run over your incision and pat it dry.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": "Caring for your incision after back surgery",
+     "passage": "You may take a shower 2 days after your surgery. Let the water run over your incision, but do not scrub it. Gently pat it dry."
+    },
+    {
+     "id": "l13",
+     "text": "Wash at the sink with a washcloth only until your staples come out 2 weeks after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l14",
+     "text": "In the first days at home, a heating pad on low for 15 minutes, 3 or 4 times a day, can relax tight back muscles.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "The muscles in your back may feel tight in the first days after surgery. To help them relax, use a heating pad on a low setting for 15 minutes, 3 or 4 times a day."
+    },
+    {
+     "id": "l15",
+     "text": "Use only cold packs on your back for the first 2 weeks. Warmth makes the swelling worse.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l16",
+     "text": "Do not drink alcohol or take sleeping pills while you are on opioid pain medicine. Together they can slow your breathing.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Pain medicine after spine surgery",
+     "passage": "Opioids can be dangerous when you mix them with other things that make you drowsy. Do not drink alcohol or take sleeping pills while you use opioid pain medicine. The mix can slow or stop your breathing."
+    },
+    {
+     "id": "l17",
+     "text": "Some opioid pills have acetaminophen (Tylenol) in them. Count it all, and stay under 3,000 mg in 24 hours.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": "Pain medicine after spine surgery",
+     "passage": "Acetaminophen is found in many products, including some opioid pain pills. Add up the amount from everything you take. The total should be less than 3,000 milligrams in 24 hours."
+    },
+    {
+     "id": "l18",
+     "text": "Pain medicine can make you constipated. Drink plenty of fluids and eat foods with a lot of fiber, such as beans, bran and fruit.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Pain medicine after spine surgery",
+     "passage": "Constipation is common with pain medicine, and straining can make your back hurt more. Eat high-fiber foods, such as beans, bran cereal, and fruit, and drink plenty of fluids."
+    },
+    {
+     "id": "l19",
+     "text": "Do not drive for the first 2 weeks, or at any time while you take opioid pain medicine.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "Do not drive for the first 2 weeks, or for as long as you are taking opioid pain medicine. If you ride as a passenger, stop every 30 minutes so you can get out and walk."
+    },
+    {
+     "id": "l20",
+     "text": "When you ride along in a car, stop every 30 minutes to get out and walk.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "Do not drive for the first 2 weeks, or for as long as you are taking opioid pain medicine. If you ride as a passenger, stop every 30 minutes so you can get out and walk."
+    },
+    {
+     "id": "l21",
+     "text": "Many people with a desk job are back at work in 2 to 4 weeks. A job with heavy lifting can take 8 to 12 weeks.",
+     "topic": "work",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "If you have a desk job, you may be able to go back to work in 2 to 4 weeks. If your job includes heavy lifting or running large machines, you may need to wait 8 to 12 weeks."
+    },
+    {
+     "id": "l22",
+     "text": "Your first checkup is about 2 weeks after surgery. We take out your staples then.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "You will have a follow-up visit about 2 weeks after surgery. Your staples or stitches will be removed at this visit."
+    },
+    {
+     "id": "l23",
+     "text": "Expect your lower back to be sore and stiff for 2 to 3 weeks.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "It is normal to have soreness and stiffness in your lower back for the first 2 to 3 weeks."
+    },
+    {
+     "id": "l24",
+     "text": "While the nerve heals, leg pain as strong as before surgery is normal for several weeks.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Herniated disk surgery: your recovery at home",
+     "passage": "The nerve needs time to heal. Mild leg pain, tingling, or numbness may come and go for several weeks. Call your surgeon if your leg pain is as strong as it was before surgery."
+    },
+    {
+     "id": "l25",
+     "text": "Call us the same day if you get a headache that is worse when you lie down and better when you stand up.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "When to get help after back surgery",
+     "passage": "Call your surgeon the same day if you have a headache that gets worse when you sit or stand and gets better when you lie down. This can mean that spinal fluid is leaking."
+    },
+    {
+     "id": "l26",
+     "text": "Call us if your legs do not feel right.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "When to get help after back surgery",
+     "passage": "Nerves can take a while to recover after surgery. Check with your surgeon's office if your legs do not feel right."
+    },
+    {
+     "id": "l27",
+     "text": "Call us if you have a fever of 101°F or higher, or if pus comes out of your incision.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "When to get help after back surgery",
+     "passage": "Call your surgeon if you have:\n- A fever of 101°F (38.3°C) or higher\n- Pus or cloudy fluid coming from your incision\n- More redness or swelling around your incision"
+    },
+    {
+     "id": "l28",
+     "text": "Call us right away if one calf is swollen, warm or painful. It could be a blood clot.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "When to get help after back surgery",
+     "passage": "Pain, swelling, or warmth in one calf may be a sign of a blood clot. Call your surgeon right away if you notice any of these."
+    },
+    {
+     "id": "l29",
+     "text": "Call 911 if you lose control of your bladder or bowels, go numb between your legs, or suddenly cannot move a leg.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": "When to get help after back surgery",
+     "passage": "Call 911 if:\n- You cannot control your bladder or bowels.\n- You have numbness in your groin or between your legs.\n- You suddenly cannot move one or both legs."
+    },
+    {
+     "id": "l30",
+     "text": "Call 911 if you have chest pain or are suddenly short of breath.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "When to get help after back surgery",
+     "passage": "Chest pain or sudden shortness of breath can mean that a blood clot has moved to your lungs. Call 911 right away."
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l2"
+     ],
+     "words": "at least 30 minutes at a time",
+     "why": "The passage sets 30 minutes as the longest time to sit; the line makes it the shortest."
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l3"
+     ],
+     "words": "turn your shoulders to the side first and then your hips",
+     "why": "The passage says to move shoulders and hips together; turning one after the other twists the spine."
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l9"
+     ],
+     "words": "use gum or a patch instead",
+     "why": "The passage forbids nicotine gum and patches as well."
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l10"
+     ],
+     "words": "only when it gets wet or dirty",
+     "why": "The passage says to change the bandage every day, and also when it gets wet or dirty."
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l24"
+     ],
+     "words": "as strong as before surgery is normal",
+     "why": "The passage calls only mild leg pain normal and says to call the surgeon if it is as strong as before surgery."
+    },
+    {
+     "id": "f6",
+     "sort": "differs",
+     "lines": [
+      "l25"
+     ],
+     "words": "worse when you lie down and better when you stand up",
+     "why": "The passage says it the other way round: worse when sitting or standing and better when lying down."
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l13",
+      "l12"
+     ],
+     "words": "Wash at the sink with a washcloth only",
+     "why": "One line allows no shower until the staples come out at 2 weeks and the other allows it after 2 days."
+    },
+    {
+     "id": "f8",
+     "sort": "contradiction",
+     "lines": [
+      "l15",
+      "l14"
+     ],
+     "words": "Use only cold packs on your back for the first 2 weeks",
+     "why": "One line forbids warmth on the back for 2 weeks and the other advises a heating pad in the first days."
+    },
+    {
+     "id": "f9",
+     "sort": "vague",
+     "lines": [
+      "l7"
+     ],
+     "words": "until your back is strong enough",
+     "why": "It gives no time, and a patient cannot tell when the back is strong enough."
+    },
+    {
+     "id": "f10",
+     "sort": "vague",
+     "lines": [
+      "l26"
+     ],
+     "words": "do not feel right",
+     "why": "It does not say which feelings in the legs are a reason to call."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,997 @@
+{
+ "guides": [
+  {
+   "id": "do-phone-line-not-cream",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nDo\n\nQuestions? Call the office: 402-555-0136\n\nnot put cream, oil or powder near the wound.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Questions? Call the office: 402-555-0136",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Do: not put cream, oil or powder near the wound.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l5"
+     ],
+     "words": "put cream",
+     "why": "\"Do\" and \"not\" on two pages, with a phone line in between"
+    }
+   ]
+  },
+  {
+   "id": "do-thank-you-not",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nDo\nThank you for choosing Lakeside\nnot take a bath before your visit.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Thank you for choosing Lakeside not take a bath before your visit.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "take a bath",
+     "why": "\"Do\" and \"not\" on two pages, with a slogan in between"
+    }
+   ]
+  },
+  {
+   "id": "try-not-to",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nTry not to\n\nplease turn over\n\nput cream, oil or powder near the wound.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "please turn over put cream, oil or powder near the wound.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "put cream",
+     "why": "\"Try not to\" is on the page before"
+    }
+   ]
+  },
+  {
+   "id": "too-soon-to",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nIt is too soon to\nplease turn over\nlift your baby or carry the laundry.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "please turn over lift your baby or carry the laundry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "lift your baby",
+     "why": "\"It is too soon to\" is on the page before"
+    }
+   ]
+  },
+  {
+   "id": "under-no-circumstances",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nUnder no circumstances should you\n\nplease turn over\n\ntake off the bandage before your visit.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "please turn over take off the bandage before your visit.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "take off the bandage",
+     "why": "\"Under no circumstances should you\" is on the page before"
+    }
+   ]
+  },
+  {
+   "id": "patients-not-to",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nWe ask patients not to\n\nplease turn over\n\ndrive or ride a bike for 2 weeks.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "please turn over drive or ride a bike for 2 weeks.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "drive or ride",
+     "why": "\"We ask patients not to\" is on the page before"
+    }
+   ]
+  },
+  {
+   "id": "nobody-may",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nFor 6 weeks, nobody may\n\nQuestions? Call the office: 402-555-0136\n\nlift more than a gallon of milk.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Wound care: For 6 weeks, nobody may Questions? Call the office: 402-555-0136",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "lift more than a gallon of milk.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l5"
+     ],
+     "words": "lift more than",
+     "why": "\"For 6 weeks, nobody may\" is on the page before"
+    }
+   ]
+  },
+  {
+   "id": "before-week",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nDo not lift your children before week\n\n2\n\nLakeside Surgical Center\nAfter your hernia repair\n\n12\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Lakeside Surgical Center",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Do not lift your children before week\n2",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Lakeside Surgical Center",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "12",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l11",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l7"
+     ],
+     "words": "12",
+     "why": "the number belongs to \"Do not lift your children before week\""
+    }
+   ]
+  },
+  {
+   "id": "driver-list",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nYour driver does the driving\n\nLift a child\n\nWalk each day\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Your driver does the driving",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Lift a child",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Walk each day",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l5"
+     ],
+     "words": "Lift a child",
+     "why": "nothing on the sheet tells the patient to lift a child"
+    }
+   ]
+  },
+  {
+   "id": "rest-from-list",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nTake a rest from\n\nMowing the lawn\n\nLifting the laundry\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Take a rest from Mowing the lawn",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Lifting the laundry",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l5"
+     ],
+     "words": "Lifting the laundry",
+     "why": "it is in the list of what to take a rest from"
+    }
+   ]
+  },
+  {
+   "id": "only-if",
+   "operation": "Inguinal hernia repair",
+   "made_from": "sheet",
+   "sheet": "Lakeside Surgical Center\nGoing home after your operation\n\nWound care\nKeep the wound clean and dry.\nChange the bandage once a day.\nTake off the bandage\n\nQuestions? Call the office: 402-555-0136\n\nonly if it is soaked.\n\nFood\nDrink plenty of water.\nEat plenty of fruit and vegetables.\n\nCall us if your wound is red, hot or leaking pus.\nCall 911 if you have chest pain or trouble breathing.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Going home after your operation",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Keep the wound clean and dry.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Change the bandage once a day.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Take off the bandage",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Questions? Call the office: 402-555-0136",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Wound care: only if it is soaked.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Drink plenty of water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Eat plenty of fruit and vegetables.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Call us if your wound is red, hot or leaking pus.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "Call 911 if you have chest pain or trouble breathing.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "half",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "Take off the bandage",
+     "why": "only if it is soaked"
+    }
+   ]
+  }
+ ]
+}

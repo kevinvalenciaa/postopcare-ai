@@ -17,7 +17,7 @@ from core.ai_check.exact_words import find_words
 from core.ai_check.record import AiCheck, Finding, Outcome, QuotedLine
 from core.ai_check.reply import CheckedLine, CheckReply, FindingKind, ReportedMistake
 from core.ai_check.shown import CARE_HEADINGS, ShownGuide, ShownLine
-from core.llm_client import UnusableReplyError, generate_json
+from core.llm_client import ModelReply, UnusableReplyError, generate_json
 
 logger = logging.getLogger(__name__)
 
@@ -86,7 +86,11 @@ def _usable(asked: Iterable[Future[AiCheck]]) -> list[AiCheck]:
 
 
 def _answer_about(guide: ShownGuide) -> AiCheck:
-    reply = generate_json(
+    return confirmed_check(ask_about(guide), guide)
+
+
+def ask_about(guide: ShownGuide) -> ModelReply:
+    return generate_json(
         prompt=guide.text,
         system=_PROMPT,
         schema_name="checked_guide",
@@ -94,6 +98,10 @@ def _answer_about(guide: ShownGuide) -> AiCheck:
         timeout_seconds=TIMEOUT_SECONDS,
         default_model=DEFAULT_MODEL,
     )
+
+
+def confirmed_check(reply: ModelReply, guide: ShownGuide) -> AiCheck:
+    """What is left of the model's answer once the code has looked for its words."""
     return AiCheck(
         outcome=Outcome.done,
         model_version=reply.model,
