@@ -332,6 +332,18 @@ test.describe('Without an OpenAI key', () => {
   });
 });
 
+test.describe('On the narrowest phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('a choice with a long name fits', async ({ page }) => {
+    await search(page, 'spine');
+    await expect(
+      answer(page).getByRole('button', { name: 'Anterior cervical discectomy and fusion (ACDF)' })
+    ).toBeVisible();
+    await expectGoodPage(page);
+  });
+});
+
 for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`On a ${device}`, () => {
     test.use({ viewport });

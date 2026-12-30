@@ -92,7 +92,7 @@ function ChoiceButton({ isChosen, onChoose, children }: ChoiceButtonProps) {
     <Button
       type="button"
       variant="outline"
-      className="h-auto min-h-11 whitespace-normal aria-pressed:border-blue-700 aria-pressed:bg-blue-50"
+      className="h-auto min-h-11 max-w-full whitespace-normal aria-pressed:border-blue-700 aria-pressed:bg-blue-50"
       aria-pressed={isChosen}
       onClick={onChoose}
     >
