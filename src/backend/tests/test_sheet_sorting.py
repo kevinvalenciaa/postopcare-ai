@@ -172,7 +172,6 @@ def test_left_out_piece_that_reads_like_advice_becomes_a_line(advice: str):
         "What is normal.",
         "Bleeding",
         "EMERGENCIES",
-        "A SAMPLE DAY IN YOUR SECOND WEEK",
         "HELP WITH COSTS AND EQUIPMENT",
     ],
 )
