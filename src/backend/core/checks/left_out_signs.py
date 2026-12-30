@@ -1,6 +1,7 @@
 """A warning sign on a drafted guide's pages that no line of the guide covers.
 
-A model fails by leaving things out, so the code looks for signs among the pieces it didn't use.
+A model fails by leaving things out, and a reviewer can delete a line without knowing that no other
+one has its sign. So the code looks for signs among the pieces that no line quotes now.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from core.checks.subjects import mentions
 from core.drafting.pieces import Page, Piece, cut
 from core.drafting.same_meaning import share_of_words, words_of
 from core.drafting.urgency import urgency_of
-from db.models import ActionLevel, Source, Topic
+from db.models import ActionLevel, Topic
 
 # How many of a sign's words a line has to have to cover it.
 _ENOUGH = 0.5
@@ -36,16 +37,21 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
         for_others = page.pieces_of(guide.rows_for_others(source))
         uncovered = [
             piece
-            for piece in _signs_left_out(page, source)
+            for piece in _signs_not_quoted(page, guide)
             if piece.index not in for_others and not _is_covered(piece, page, guide)
         ]
         for _, signs in groupby(uncovered, key=lambda piece: piece.context or piece.index):
             yield _problem(list(signs), page)
 
 
-def _signs_left_out(page: Page, source: Source) -> list[Piece]:
-    left_out = set(source.left_out or ())
-    return [piece for piece in page.pieces if piece.text in left_out and _is_a_sign(piece, page)]
+def _signs_not_quoted(page: Page, guide: CheckedGuide) -> list[Piece]:
+    quoted = {
+        piece.index
+        for line in guide.lines
+        if line.has_quote and line.statement.source is page.source
+        for piece in page.pieces_in(line.statement.quote)
+    }
+    return [piece for piece in page.pieces if piece.index not in quoted and _is_a_sign(piece, page)]
 
 
 def _is_a_sign(piece: Piece, page: Page) -> bool:
