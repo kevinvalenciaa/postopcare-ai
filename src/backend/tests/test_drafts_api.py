@@ -24,7 +24,8 @@ from tests.test_guides_api import no_key, nothing_is_stored  # noqa: F401  fixtu
 from tests.test_reviews_api import ReviewScreen, patient_guide, stored_version
 
 GALLBLADDER = "keyhole-gallbladder-removal"
-ALCOHOL = "Do not drink alcohol for 48 hours after laparoscopy."
+BLOATED = "Call us right away if your belly is bloated."  # one of several lines under Other
+ONE_DAY = "Ask a friend or relative to stay with you for the first 24 hours to look after you."
 SETTINGS = {
     Topic.lifting: "Don’t lift more than 10 pounds for 4 weeks after surgery.",
     Topic.driving: "Don’t drive for 1 week after surgery.",
@@ -204,7 +205,7 @@ def test_every_line_shows_its_passage_or_is_from_the_fixed_list(
 
 
 def test_reworded_nhs_line_never_names_the_nhs_but_its_passage_does(draft: ReviewScreen):
-    line = draft.line(ALCOHOL)
+    line = draft.line(BLOATED)
     assert "NHS" not in line["credit"] and "nhs.uk" not in line["credit"]
     assert "Open Government Licence" in line["credit"]
     assert line["passage"]["credit"].startswith("Information from the NHS website")
@@ -212,9 +213,8 @@ def test_reworded_nhs_line_never_names_the_nhs_but_its_passage_does(draft: Revie
 
 def test_page_says_how_many_lines_were_dropped_and_why(client: TestClient, fake_model: FakeModel):
     lines = kept_answer(GALLBLADDER).lines
-    next(line for line in lines if line["wording"] == ALCOHOL)["wording"] = (
-        "Do not drink alcohol for 72 hours after laparoscopy."
-    )
+    [changed] = [line for line in lines if line["wording"] == ONE_DAY]
+    changed["wording"] = ONE_DAY.replace("24 hours", "72 hours")
     fake_model.queue(Reply(content=json.dumps({"lines": lines})))
     dropped = drafted(client).shown["drafting"]["dropped"]
     assert {"fault": Fault.changed_number, "count": 1} in dropped
@@ -327,6 +327,31 @@ def test_left_out_sign_can_be_marked_as_not_needed(client: TestClient, fake_mode
     assert len(left_out_signs(screen)) == before - 1
 
 
+def test_sign_for_patients_with_another_surgery_is_not_left_out(
+    client: TestClient, fake_model: FakeModel
+):
+    lines = [{"pieces": [1], "topic": "other", "action_level": "none", "wording": None}]
+    fake_model.queue(Reply(content=json.dumps({"lines": lines})))
+    screen = drafted(client, "knee-replacement")
+    signs = [each["passages"][0]["text"] for each in left_out_signs(screen)]
+    assert signs and not any("your hip" in sign for sign in signs)
+
+
+def test_list_of_errands_below_an_urgent_sentence_is_no_warning_sign(draft: ReviewScreen):
+    signs = [each["passages"][0]["text"] for each in left_out_signs(draft)]
+    assert not any("return to work" in sign for sign in signs)
+
+
+def test_sign_comes_with_the_sentence_that_changes_its_meaning(
+    client: TestClient, fake_model: FakeModel
+):
+    lines = [line for line in kept_answer(GALLBLADDER).lines if line["topic"] == "wound_care"]
+    fake_model.queue(Reply(content=json.dumps({"lines": lines})))
+    signs = [each["passages"][0]["text"] for each in left_out_signs(drafted(client))]
+    [sick] = [sign for sign in signs if "If you feel sick to your stomach" in sign]
+    assert sick.startswith("Have the emergency team call us when you are stable.\n")
+
+
 # Confirming a topic
 
 
@@ -351,9 +376,9 @@ def test_one_topic_left_is_enough_to_stop_the_approval(draft: ReviewScreen):
 
 
 def test_step_says_how_many_lines_are_confirmed(draft: ReviewScreen):
-    food = steps(draft)["food"]
-    count = len(food["lineIds"])
-    assert food["statement"] == f"These {count} lines say what their sources say"
+    other = steps(draft)["other"]
+    count = len(other["lineIds"])
+    assert other["statement"] == f"These {count} lines say what their sources say"
 
 
 def test_step_has_the_problems_and_the_lines_on_its_topic(draft: ReviewScreen):
@@ -363,28 +388,28 @@ def test_step_has_the_problems_and_the_lines_on_its_topic(draft: ReviewScreen):
 
 
 def test_changed_line_is_the_reviewers_own_and_needs_no_confirmation(draft: ReviewScreen):
-    before = steps(draft)["food"]["lineIds"]
-    draft.reword(ALCOHOL, "Do not drink alcohol for 1 week after surgery.")
-    assert len(steps(draft)["food"]["lineIds"]) == len(before) - 1
+    before = steps(draft)["other"]["lineIds"]
+    draft.reword(BLOATED, "Call us right away if your belly feels bloated or hard.")
+    assert len(steps(draft)["other"]["lineIds"]) == len(before) - 1
 
 
 def test_line_that_comes_back_needs_a_new_confirmation(draft: ReviewScreen):
-    draft.delete(ALCOHOL)
-    confirm(draft, "food")
+    draft.delete(BLOATED)
+    confirm(draft, "other")
     [deleted] = draft.shown["edits"]
     draft.settle("DELETE", f"/edits/{deleted['id']}")
-    assert steps(draft)["food"]["decisionId"] is None
+    assert steps(draft)["other"]["decisionId"] is None
 
 
 def test_line_moved_to_another_topic_needs_a_new_confirmation(draft: ReviewScreen):
     confirm(draft, "wound_care")
-    draft.reword(ALCOHOL, ALCOHOL, topic="wound_care")
+    draft.reword(BLOATED, BLOATED, topic="wound_care")
     assert steps(draft)["wound_care"]["decisionId"] is None
 
 
 def test_topic_can_be_confirmed_again_after_a_change(draft: ReviewScreen):
     confirm(draft, "wound_care")
-    draft.reword(ALCOHOL, ALCOHOL, topic="wound_care")
+    draft.reword(BLOATED, BLOATED, topic="wound_care")
     assert confirm(draft, "wound_care").status_code == 200
     assert steps(draft)["wound_care"]["decisionId"]
 

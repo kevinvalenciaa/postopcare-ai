@@ -91,6 +91,6 @@ No clinician has checked the names or what they mean.
 
 # Kept drafts
 
-`drafts/` has one real answer of the model for each surgery with published sources, so the tests for drafting need no key. Each is the first of the five that `gpt-6-luna` gave with low reasoning effort, unedited. The browser tests draft from them too.
+`drafts/` has one real answer of the model for each surgery with published sources, so the tests for drafting need no key. Each is the first of the five that `gpt-6.1-terra` gave with low reasoning effort, unedited. The browser tests draft from them too.
 
 `sent_sha256` is a hash of the pages as the model saw them. The numbers in an answer point into those pages, so if a source packet or the way it is cut changes, the fake model refuses to use the answer. Ask the real model again then.

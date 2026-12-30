@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import groupby, takewhile
-from typing import Iterable, Iterator, Optional
+from typing import Collection, Iterable, Iterator, Optional
 
 from core.licences import LicensedSource, may_reword
 from core.wording import LEFT_OUT_HERE, is_quoted_from, quoted_parts
@@ -21,8 +21,12 @@ _LIST_MARK = "- "
 _SENTENCE_BREAK = re.compile(r"(?<=[.!])(?<!\bDr\.)\s+(?=[A-Z“])")
 _ENDS_A_SENTENCE = re.compile(r"[.!:;][”\"’)]*$")
 _MAX_HEADING_WORDS = 14
-# "Call us if:" and "You should call your doctor right away if you have"
-_OPENS_A_LIST = re.compile(r"(?::|\b(?:are|as|by|have|if|in|include|includes|is|when|with))$")
+# "Open cholecystectomy. After the surgery, you may need to stay in the hospital for up to a week."
+_MAX_WORDS_OF_A_HEADING_IN_A_ROW = 4
+# "Call us if:", "You should call your doctor right away if you have" and "are more common in [4]"
+_OPENS_A_LIST = re.compile(
+    r"(?::|\b(?:are|as|by|have|if|in|include|includes|is|when|with))(?: \[[\d,]+\])?$"
+)
 # "If you experience any of these symptoms, seek medical help immediately."
 _SAYS_WHOM_TO_CALL_FOR_A_LIST = re.compile(
     r"^(?=.*\b(?:these symptoms|any of these|any of the above)\b)"
@@ -47,8 +51,9 @@ class Piece:
     is_item: bool
     opens_row: bool  # not a later sentence of its row
     is_heading: bool
-    # Places of what is said about its whole list: "Call 911 if:" above the list, and "If you have
-    # any of these symptoms, call your doctor" below it.
+    # Places of what it can't be read without. For an item, that is what is said about its whole
+    # list: "Call 911 if:" above the list, and "If you have any of these symptoms, call your doctor"
+    # below it. For a later sentence of a row, it is the heading that the row starts with.
     context: tuple[int, ...] = ()
 
     @property
@@ -76,14 +81,36 @@ class Page:
         return f"\n{LEFT_OUT_HERE}\n".join(parts).removeprefix(_LIST_MARK)
 
     def whole_list_around(self, indexes: Iterable[int]) -> set[int]:
-        """The pieces, and all of each list that one of them belongs to or introduces."""
+        """The pieces, and all of each list that one of them belongs to or introduces.
+
+        "Avoid alcohol." says enough without the list below it. "Call 911 if:" doesn't.
+        """
         wanted = set(indexes)
         in_lists = [piece for piece in self.pieces if piece.context]
-        lists = {piece.context for piece in in_lists if wanted & {piece.index, *piece.context}}
+        lists = {
+            piece.context
+            for piece in in_lists
+            if wanted & {piece.index, *filter(self.is_about_a_list, piece.context)}
+        }
         for piece in in_lists:
             if piece.context in lists:
                 wanted.update(piece.context, {piece.index})
         return wanted
+
+    def comes_only_with_its_list(self, piece: Piece) -> bool:
+        """An item without the rest of its list would be a shortened quote."""
+        is_in_a_list = piece.is_item and any(map(self.is_about_a_list, piece.context))
+        return is_in_a_list and not self.may_be_reworded
+
+    def is_about_a_list(self, index: int) -> bool:
+        """Whether a piece says too little without the list above or below it."""
+        text = self.pieces[index].text
+        return bool(_OPENS_A_LIST.search(text) or _SAYS_WHOM_TO_CALL_FOR_A_LIST.search(text))
+
+    def pieces_of(self, rows: Collection[str]) -> frozenset[int]:
+        """The places of the pieces that some whole rows were cut into."""
+        on_page = self.source.text.splitlines()
+        return frozenset(piece.index for piece in self.pieces if on_page[piece.row] in rows)
 
     def around(self, quote: str) -> str:
         """The whole rows of the page from the first part of a quote to its last."""
@@ -147,7 +174,7 @@ def _cut(text: str, by_sentence: bool) -> tuple[Piece, ...]:
                     context=_said_above(pieces) if is_item else (),
                 )
             )
-    return tuple(_with_what_is_said_below(pieces))
+    return tuple(_with_heading_of_the_row(_with_what_is_said_below(pieces)))
 
 
 def _is_heading(row: str) -> bool:
@@ -156,15 +183,17 @@ def _is_heading(row: str) -> bool:
 
 
 def _said_above(above: list[Piece]) -> tuple[int, ...]:
-    """The rows that open the list a new item belongs to."""
-    if above and above[-1].is_item:
+    """The rows that open the list a new item belongs to, or else the sentence right above it."""
+    if not above or above[-1].is_heading:
+        return ()
+    if above[-1].is_item:
         return above[-1].context
     opening: list[int] = []
     for piece in reversed(above):
         if piece.is_item or not _OPENS_A_LIST.search(piece.text):
             break
         opening.insert(0, piece.index)
-    return tuple(opening)
+    return tuple(opening) or (above[-1].index,)
 
 
 def _with_what_is_said_below(pieces: list[Piece]) -> Iterator[Piece]:
@@ -180,6 +209,15 @@ def _closing(after: list[Piece]) -> tuple[int, ...]:
     return tuple(
         piece.index for piece in text if _SAYS_WHOM_TO_CALL_FOR_A_LIST.search(piece.text)
     )
+
+
+def _with_heading_of_the_row(pieces: Iterable[Piece]) -> Iterator[Piece]:
+    for _, row in groupby(pieces, key=lambda piece: piece.row):
+        first, *others = row
+        yield first
+        is_a_heading = len(first.text.split()) <= _MAX_WORDS_OF_A_HEADING_IN_A_ROW
+        heading = (first.index,) if is_a_heading else ()
+        yield from (replace(piece, context=piece.context + heading) for piece in others)
 
 
 def is_made_of_whole_pieces(quote: str, source: LicensedSource) -> bool:

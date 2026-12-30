@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from typing import Any
 
@@ -9,11 +10,12 @@ import pytest
 
 from core.checks.warning_signs import URGENCY
 from core.drafting import drafter
-from core.drafting.assembly import Draft, NumberedPages, Proposal, assemble
+from core.drafting.assembly import Draft, DraftedLine, NumberedPages, Proposal, assemble
 from core.drafting.drafter import pages_to_draft_from
 from core.drafting.faults import Fault
 from core.drafting.fixed_lines import FIXED_LINES
 from core.drafting.pieces import is_made_of_whole_pieces
+from core.drafting.urgency import urgency_of
 from core.licences import credit_for_line, is_unchanged, may_reword
 from core.llm_client import ModelReply, UnusableReplyError
 from db.models import ActionLevel, Topic
@@ -22,10 +24,11 @@ from tests.drafts import SURGERIES, kept_answer
 from tests.test_draft_pieces import page_source
 
 GALLBLADDER = "keyhole-gallbladder-removal"
-ALCOHOL = "Do not drink alcohol for 48 hours after laparoscopy."
-SMOKING = "Do not smoke, as it can make your body take longer to heal."
-HEARTBEAT = "Call 911 if you have a very fast heartbeat after laparoscopy."
-WALKING = "Move around as much as you can."
+KNEE = "knee-replacement"
+HEARTBEAT = "Call 911 if you have a very fast heartbeat."
+LEGS_CROSSED = "Do not sit with your legs crossed for the first 6 weeks."
+STANDING = "Do not stand for long periods of time, as this could cause swelling in your ankles."
+LEG_RAISED = "Keep your leg raised as much as possible to reduce swelling."
 Lines = list[dict[str, Any]]
 
 
@@ -44,11 +47,16 @@ def draft_from(surgery_id: str, lines: Lines) -> Draft:
 
 def with_a_fault(original: str, **fault: Any) -> tuple[Draft, Counter[Fault]]:
     """The draft with one line changed, and what that added to the lines dropped."""
-    lines = kept_answer(GALLBLADDER).lines
-    before = draft_from(GALLBLADDER, lines)
-    [line] = [line for line in lines if line["wording"] == original]
+    [(surgery_id, line, lines)] = [
+        (surgery_id, line, lines)
+        for surgery_id in SURGERIES
+        for lines in [kept_answer(surgery_id).lines]
+        for line in lines
+        if line["wording"] == original
+    ]
+    before = draft_from(surgery_id, lines)
     line.update(fault)
-    after = draft_from(GALLBLADDER, lines)
+    after = draft_from(surgery_id, lines)
     assert original not in [line.text for line in after.lines]
     return after, after.dropped - before.dropped
 
@@ -56,20 +64,20 @@ def with_a_fault(original: str, **fault: Any) -> tuple[Draft, Counter[Fault]]:
 @pytest.mark.parametrize(
     ("wording", "planted", "fault"),
     [
-        (ALCOHOL, "Do not drink alcohol for 72 hours after laparoscopy.", Fault.changed_number),
-        (ALCOHOL, "Do not drink alcohol for 48 days after laparoscopy.", Fault.changed_number),
-        (ALCOHOL, "Do not drink alcohol for two days after laparoscopy.", Fault.changed_number),
-        (WALKING, "Move around for 20 minutes as much as you can.", Fault.changed_number),
-        (ALCOHOL, "Drink alcohol for 48 hours after laparoscopy.", Fault.dropped_dont),
-        (SMOKING, "Smoke, as it can make your body heal.", Fault.dropped_dont),
-        (WALKING, "Do not move around as much as you can.", Fault.dropped_dont),
-        (WALKING, "Take ibuprofen and move around as much as you can.", Fault.medicine),
-        (WALKING, "Take your pain medicine and move around as much as you can.", Fault.medicine),
+        (LEGS_CROSSED, LEGS_CROSSED.replace("6 weeks", "8 weeks"), Fault.changed_number),
+        (LEGS_CROSSED, LEGS_CROSSED.replace("6 weeks", "6 days"), Fault.changed_number),
+        (LEGS_CROSSED, LEGS_CROSSED.replace("6 weeks", "two weeks"), Fault.changed_number),
+        (LEG_RAISED, "Keep your leg raised for 20 minutes.", Fault.changed_number),
+        (LEGS_CROSSED, "Sit with your legs crossed for the first 6 weeks.", Fault.dropped_dont),
+        (STANDING, STANDING.replace("Do not stand", "Stand"), Fault.dropped_dont),
+        (LEG_RAISED, LEG_RAISED.replace("Keep", "Do not keep"), Fault.dropped_dont),
+        (LEG_RAISED, "Take ibuprofen and keep your leg raised.", Fault.medicine),
+        (LEG_RAISED, "Take your pain medicine and keep your leg raised.", Fault.medicine),
         (HEARTBEAT, "Call 999 if you have a very fast heartbeat.", Fault.wrong_country),
         (HEARTBEAT, "Go to A&E if you have a very fast heartbeat.", Fault.wrong_country),
         (HEARTBEAT, "Call us if you have a very fast heartbeat.", Fault.urgency),
-        (WALKING, "You can drive as much as you can.", Fault.surgeons_limit),
-        (WALKING, "Eat soup and crackers.", Fault.other_subject),
+        (LEG_RAISED, "You can drive as much as possible.", Fault.surgeons_limit),
+        (LEG_RAISED, "Eat soup and crackers.", Fault.other_subject),
     ],
 )
 def test_planted_wording_is_dropped(wording: str, planted: str, fault: Fault):
@@ -82,11 +90,11 @@ def test_planted_wording_is_dropped(wording: str, planted: str, fault: Fault):
 
 @pytest.mark.parametrize("pieces", [[], [0], [-1], [999], [9999]])
 def test_wrong_piece_number_is_dropped(pieces: list[int]):
-    assert with_a_fault(WALKING, pieces=pieces)[1] == {Fault.no_such_piece: 1}
+    assert with_a_fault(HEARTBEAT, pieces=pieces)[1] == {Fault.no_such_piece: 1}
 
 
 def test_line_on_two_pages_is_dropped():
-    assert with_a_fault(WALKING, pieces=[1, 200])[1] == {Fault.several_pages: 1}
+    assert with_a_fault(HEARTBEAT, pieces=[1, 40])[1] == {Fault.several_pages: 1}
 
 
 def test_new_wording_of_a_page_with_exact_quotes_is_dropped():
@@ -205,6 +213,41 @@ def test_list_with_exact_quotes_comes_whole():
         proposal = Proposal((number,), Topic.activity, ActionLevel.none, None)
         [line] = [line for line in assemble(numbered, [proposal]).lines if line.source]
         assert line.text.splitlines() == [opening.text, *(f"- {item.text}" for item in items)]
+
+
+def line_quoting(surgery_id: str, row: str) -> DraftedLine:
+    """What a draft has when the model cites one row of a page with exact quotes."""
+    numbered = NumberedPages(pages_to_draft_from(packet_for(surgery_id)))
+    [number] = [
+        numbered.number_of(page, piece.index)
+        for page in numbered.pages
+        for piece in page.pieces
+        if piece.text == row and not page.may_be_reworded
+    ]
+    level = urgency_of(row)
+    draft = assemble(numbered, [Proposal((number,), Topic.other, level, None)])
+    [line] = [line for line in draft.lines if line.source]
+    return line
+
+
+def test_list_leaves_out_the_item_for_patients_with_another_surgery():
+    line = line_quoting(KNEE, "Call 911 or go to the Emergency Room:")
+    assert line.text.splitlines()[1:] == [
+        "- If you have chest pain",
+        "- If you become short of breath or have trouble breathing",
+    ]
+
+
+@pytest.mark.parametrize("surgery_id", SURGERIES)
+def test_wording_never_names_the_surgery_and_is_american(surgery_id: str):
+    not_for_the_reader = re.compile(
+        r"laparoscop|cholecystectomy|gallbladder removal|(?:knee|hip) replacement|hernia repair"
+        r"|\btummy\b|\bfeel sick(?! to your stomach)",
+        re.IGNORECASE,
+    )
+    lines = draft_from(surgery_id, kept_answer(surgery_id).lines).lines
+    reworded = [line.text for line in lines if line.source and line.text != line.quote]
+    assert [text for text in reworded if not_for_the_reader.search(text)] == []
 
 
 def test_answer_without_a_usable_line_is_refused(monkeypatch: pytest.MonkeyPatch):

@@ -1,79 +1,149 @@
 {
-  "model": "gpt-6-luna",
-  "prompt_version": "draft_guide@0ec55970d077",
-  "sent_sha256": "0bb6cea14a2c7232fe8156dda2df8d1a84a17fb35e8eaaf2be95bcfff91a6f82",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "draft_guide@729723bff22c",
+  "sent_sha256": "1d8f0d589cbd41408e86ccb55c8bb5dde9bba76ca6a2b72c2bf20c4d23a62eaf",
   "answer": {
     "lines": [
       {
         "pieces": [
+          1107
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1061
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          66,
+          68
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have throbbing or cramping pain in your leg."
+      },
+      {
+        "pieces": [
+          66,
+          69
+        ],
+        "topic": "infection",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you feel hot, cold or shivery."
+      },
+      {
+        "pieces": [
+          66,
+          71
+        ],
+        "topic": "infection",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if redness, tenderness, swelling or pain in your knee is not getting better or is getting worse."
+      },
+      {
+        "pieces": [
           98,
+          101
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if the skin of your leg feels hot or discolored."
+      },
+      {
+        "pieces": [
           99,
           101
         ],
         "topic": "clot_signs",
         "action_level": "call_clinic",
-        "wording": "Call us right away if the skin of your leg feels hot or discolored, or the veins near the surface of your leg look larger than normal."
+        "wording": "Call us right away if the veins near the surface of your leg appear larger than normal."
       },
       {
         "pieces": [
-          1107,
-          1111
-        ],
-        "topic": "wound_care",
-        "action_level": "call_clinic",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1107,
-          1113
-        ],
-        "topic": "wound_care",
-        "action_level": "call_clinic",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1107,
-          1117
+          3
         ],
         "topic": "other",
-        "action_level": "call_clinic",
-        "wording": null
+        "action_level": "none",
+        "wording": "It may take several months or longer to fully recover."
       },
       {
         "pieces": [
-          1107,
-          1119
-        ],
-        "topic": "other",
-        "action_level": "call_clinic",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1107,
-          1118
-        ],
-        "topic": "infection",
-        "action_level": "call_clinic",
-        "wording": null
-      },
-      {
-        "pieces": [
-          84
+          21
         ],
         "topic": "activity",
         "action_level": "none",
-        "wording": "Only do as much as you feel able to in the days after surgery."
+        "wording": "Use crutches or canes at first. Go down to one crutch, then a cane, when you feel confident."
       },
       {
         "pieces": [
-          85
+          23
+        ],
+        "topic": "other",
+        "action_level": "none",
+        "wording": "Wear your compression stockings at all times and only take them off to wash them. Most people have to wear them for at least 6 weeks."
+      },
+      {
+        "pieces": [
+          25
         ],
         "topic": "activity",
         "action_level": "none",
-        "wording": "Try to move around as soon as possible and follow your doctor's advice on getting active again."
+        "wording": "Avoid twisting your knee, bending down and reaching up as much as possible."
+      },
+      {
+        "pieces": [
+          26
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Follow the exercises your physical therapist recommended to help your recovery and prevent complications."
+      },
+      {
+        "pieces": [
+          27
+        ],
+        "topic": "pain",
+        "action_level": "none",
+        "wording": "Keep your leg raised as much as possible to reduce swelling."
+      },
+      {
+        "pieces": [
+          30
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Do not sit with your legs crossed for the first 6 weeks."
+      },
+      {
+        "pieces": [
+          31
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Do not sleep with a pillow under your knee. You do not need to sleep in a special position after surgery."
+      },
+      {
+        "pieces": [
+          32
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Do not kneel on your new knee until your doctor says you can."
+      },
+      {
+        "pieces": [
+          33
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Do not stand for long periods of time, as this could cause swelling in your ankles."
       },
       {
         "pieces": [
@@ -85,9 +155,9 @@
       },
       {
         "pieces": [
-          1094
+          1084
         ],
-        "topic": "food",
+        "topic": "activity",
         "action_level": "none",
         "wording": null
       },
@@ -96,57 +166,6 @@
           1096
         ],
         "topic": "other",
-        "action_level": "none",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1074
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1080
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1085,
-          1084
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1086,
-          1084
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1087,
-          1084
-        ],
-        "topic": "activity",
-        "action_level": "none",
-        "wording": null
-      },
-      {
-        "pieces": [
-          1098
-        ],
-        "topic": "activity",
         "action_level": "none",
         "wording": null
       }

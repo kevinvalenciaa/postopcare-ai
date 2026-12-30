@@ -130,6 +130,9 @@ class CheckedGuide:
         offered = self.packet.lines_to_offer(line.text for line in self.lines)
         return tuple(line for line in offered if line.topic is topic and line.option is None)
 
+    def rows_for_others(self, source: Source) -> tuple[str, ...]:
+        return self.packet.rows_for_others(source.url) if self.packet else ()
+
     def is_a_passage(self, quote: str, source: Source) -> bool:
         """A draft's own passages are whole pieces of a page. Any other is one of the packet's."""
         if self.is_drafted and is_made_of_whole_pieces(quote, source):

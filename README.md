@@ -118,7 +118,9 @@ Add the lines that no model may decide (code)
 Save a draft guide, with every piece that no line uses
 ```
 
-- **Every line stands on an exact passage.** The model answers with the numbers of the pieces a line stands on, a topic, how urgent it is, and a wording for a US patient. The code then looks the pieces up and puts them beside the line. The model never writes a quote, so it can't invent one. An item of a list is quoted with the words that belong to it, such as "Call 999 or go to A&E if:", and "…" marks what lies between.
+- **Every line stands on an exact passage.** The model answers with the numbers of the pieces a line stands on, a topic, how urgent it is, and a wording for a US patient who knows which surgery they had. The code then looks the pieces up and puts them beside the line. The model never writes a quote, so it can't invent one. "…" marks what lies between two pieces.
+- **A passage keeps the words that change its meaning.** An item of a list is quoted with what opens the list, such as "Call 999 or go to A&E if:", or else with the sentence right above it. In one booklet, "If you feel sick to your stomach" stands under "Have the emergency team call us when you are stable." A sentence is quoted with the heading that its paragraph starts with, such as "Open cholecystectomy."
+- **Advice for another surgery is left out.** One booklet is about hips and knees. The [source packet](src/backend/ingestion/source_packets/README.md) lists its rows that are only about hips. The model never sees them, and they never count as a missed warning sign. They stay among the unused pieces.
 - **The source's terms are kept.** Pages from the NHS, NIDDK and MedlinePlus may be reworded, and [`core/licences.py`](src/backend/core/licences.py) picks the credit. AHRQ pages may only be quoted, so a line from one is the passage itself, and a list comes whole. Their pieces are numbered from 1001: with only a mark beside them, the model reworded more than half of them.
 - **Lines that fail a check are dropped before anyone sees them.** The review page says how many and why:
 

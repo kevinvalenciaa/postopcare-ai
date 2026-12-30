@@ -223,6 +223,12 @@ def test_repeated_value_is_refused(read_changed: ReadChanged, part: str, field: 
         read_changed(repeat)
 
 
+@pytest.mark.parametrize("row", ["do not run for 10 days", "- do not run"])
+def test_part_of_a_row_cannot_be_for_others(read_changed: ReadChanged, row: str):
+    with pytest.raises(BadPacket, match="not a whole row of “Toe surgery”"):
+        read_changed(lambda raw: raw["sources"][0].update(for_others=[row]))
+
+
 def test_misspelt_field_is_refused(read_changed: ReadChanged):
     with pytest.raises(BadPacket, match="Extra inputs are not permitted"):
         read_changed(lambda raw: raw["suggested_lines"][0].update(optoin="stitches"))
