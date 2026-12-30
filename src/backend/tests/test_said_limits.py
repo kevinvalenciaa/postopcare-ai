@@ -64,6 +64,21 @@ def test_a_time_without_a_subject_belongs_to_the_sentence_before_it():
             "Do not sleep with a pillow under your knee (you do not need a special position).",
             "Do not sleep with a pillow under your knee.",
         ),
+        ("Do not drink alcohol for 48 hours.", "No alcohol. This is for 48 hours."),
+        (
+            "Do not drink alcohol for 48 hours.",
+            "For 48 hours:\n- Do not fly\n- Do not drink alcohol",
+        ),
+        ("Do NOT sit for long periods of time.", "Don’t sit for too long."),
+        ("Do NOT sit for long periods of time.", "Don’t sit for more than 1 hour at a time."),
+        (
+            "Do NOT go into a pool until your doctor says it's OK.",
+            "Don’t take a bath or swim for ____.",
+        ),
+        (
+            "Driving while taking opioids is NOT recommended.",
+            "Do not drive if you take pain pills.",
+        ),
     ],
 )
 def test_line_says_it(passage: str, line: str):
@@ -102,9 +117,57 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
         ("Do not drink alcohol for 48 hours.", "Drink alcohol for 48 hours without worry."),
         ("Use a cane for 3 weeks.", "Do not use a cane for 3 weeks."),
         ("Contact sports are off limits for good.", "Contact sports are good for you."),
+        (  # nothing about the emergency room
+            "Do not drive to the emergency room.",
+            "Don’t drive for 2 days, and not until you can do an emergency stop without pain.",
+        ),
+        (  # another place, and nothing about how long at a time
+            "Do NOT sit for long periods of time.",
+            "Do not sit in a bathtub for 2 weeks after surgery.",
+        ),
+        (  # the "not" and the time are about lifting
+            "Do not fly for 48 hours.",
+            "You can fly after your laparoscopy. Do not lift anything heavy for 48 hours.",
+        ),
+        ("Do not fly for 48 hours.", "Do not fly. You can fly again after 1 day."),
+        ("Do NOT go into a pool until your doctor says it's OK.", "Don’t take a bath for 2 weeks."),
     ],
 )
 def test_line_says_something_else(passage: str, line: str):
+    assert not is_said(passage, line)
+
+
+# A limit that the surgeon sets, and a line that only names what it is about
+
+
+@pytest.mark.parametrize(
+    ("passage", "line"),
+    [
+        ("Do not drive for 6 weeks.", "Do not drive to the emergency room."),
+        ("Do not drive for 6 weeks.", "Do not drive yourself home from the hospital."),
+        ("Do not drive for 6 weeks.", "Driving while taking opioids is NOT recommended."),
+        ("Do not drive for 6 weeks.", "Don’t drive for 24 hours after you take pain pills."),
+        (
+            "Do not lift anything heavy for 2 weeks.",
+            "For the first 3 months, sit in chairs with arms, so you can lift yourself out of them.",
+        ),
+        (
+            "You can shower after 48 hours.",
+            "When you shower, make sure the water is not too hot.",
+        ),
+        ("You can shower after 48 hours.", "Do not use soap on your wound after showering."),
+        ("Do not have a bath for 2 weeks.", "Do not go into a pool or lake for 2 weeks."),
+        ("Do not have a bath or swim for 2 weeks.", "Do not swim for 2 weeks."),
+        ("Avoid strenuous exercise for 6 weeks.", "Do not run or jog for 6 weeks."),
+        ("Avoid strenuous exercise for 6 weeks.", "Do NOT play sports where you could get hit."),
+        ("Do NOT play sports where you could get hit.", "Do not run or jog for 6 weeks."),
+        (
+            "You will have a follow-up appointment after 6 weeks.",
+            "Do not see your dentist for 3 months, even for a checkup.",
+        ),
+    ],
+)
+def test_line_on_one_case_does_not_say_the_limit(passage: str, line: str):
     assert not is_said(passage, line)
 
 

@@ -24,9 +24,12 @@ from db.models import ActionLevel, Guide, GuideVersion, Origin, VersionState
 from ingestion.example_exporter import example_from
 from ingestion.example_guides import EXAMPLES_DIR, add_missing_examples, file_of
 from ingestion.source_importer import packet_for
+from tests.test_left_out_limits import NOT_MISSED, lines_nobody_misses
+from tests.test_reviews_api import ReviewScreen
 
 SURGERY_IDS = list(EXAMPLE_ADDRESSES)
 KNEE = EXAMPLE_ADDRESSES["knee-replacement"]
+GALLBLADDER = EXAMPLE_ADDRESSES["keyhole-gallbladder-removal"]
 
 SAMPLE_LIMITS = json.loads((EXAMPLES_DIR / "sample_limits.json").read_text(encoding="utf-8"))
 EACH_LIMIT = [
@@ -54,6 +57,25 @@ def test_no_example_has_an_open_problem(examples: dict[str, GuideVersion], surge
     version = examples[surgery_id]
     review = review_of(version, version.signing_date)
     assert [problem.message for problem in review.open_problems] == []
+
+
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_deleting_any_limit_of_an_example_is_asked_about(
+    examples: dict[str, GuideVersion], session: Session, surgery_id: str
+):
+    with session.no_autoflush:
+        silent = lines_nobody_misses(examples[surgery_id], surgery_id)
+    assert set(silent) <= NOT_MISSED.keys()
+
+
+def test_gallbladder_example_without_its_two_driving_limits_says_so(client: TestClient):
+    created = client.post("/api/guides/example-copies", json={"exampleId": GALLBLADDER})
+    copy = ReviewScreen(client, created.json()["id"])
+    copy.delete("Don’t drive for 48 hours after surgery.")
+    copy.delete("Don’t drive until you can brake hard without any pain or discomfort.")
+    assert "No line says when patients may drive." in [
+        problem["message"] for problem in copy.shown["problems"]
+    ]
 
 
 @pytest.mark.parametrize("surgery_id", SURGERY_IDS)
