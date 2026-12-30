@@ -66,9 +66,7 @@ class Seam:
         if _stops_mid_row(self.above):
             return True
         return leaves_a_dont_open(self.above.text) and (
-            self._has_its_end_below()
-            or self._is_between_items()
-            or self._goes_on_later()
+            self._has_its_end_below() or self._is_between_items() or self._goes_on_later()
         )
 
     def _has_one_row_left(self) -> bool:
@@ -97,14 +95,10 @@ class Seam:
             return True
         says_more = _stands_for_itself(row) or is_heading(row)
         nothing_fits_yet = all(map(_stands_for_itself, self.above.text.split("\n")[1:]))
-        return not says_more and (
-            nothing_fits_yet or not ends_sentence(self.above.text)
-        )
+        return not says_more and (nothing_fits_yet or not ends_sentence(self.above.text))
 
     def _has_its_end_below(self) -> bool:
-        is_a_list = may_head_donts(self.above.text) and not is_in_a_paragraph(
-            self.above.text
-        )
+        is_a_list = may_head_donts(self.above.text) and not is_in_a_paragraph(self.above.text)
         return not is_a_list and could_be_the_rest(self._paragraph_below())
 
     def _paragraph_below(self) -> str:
@@ -122,17 +116,11 @@ class Seam:
         is_the_only_one = (
             self.above.is_item and bool(others) and others[0].is_marked_like(self.above)
         )
-        return (
-            is_the_only_one
-            and not is_heading(row.text)
-            and could_be_the_rest(f"{row.text}.")
-        )
+        return is_the_only_one and not is_heading(row.text) and could_be_the_rest(f"{row.text}.")
 
     def _goes_on_later(self) -> bool:
         """Whether "near the wound." comes after a row or two that a page put in between."""
-        is_cut = _stops_mid_row(self.above) or (
-            self.above.is_item and _has_no_end(self.above)
-        )
+        is_cut = _stops_mid_row(self.above) or (self.above.is_item and _has_no_end(self.above))
         for between, row in zip(self.below[:_MAX_ROWS_OF_A_HEADER], self.below[1:]):
             if row.table or row.is_item or not self._stands_apart(between):
                 return False
@@ -143,16 +131,9 @@ class Seam:
 
     def _stands_apart(self, row: Block) -> bool:
         """Whether a row starts and ends by itself, as a page's header does."""
-        if (
-            row.table
-            or row.is_item
-            or starts_mid_sentence(row.text)
-            or is_unfinished(row.text)
-        ):
+        if row.table or row.is_item or starts_mid_sentence(row.text) or is_unfinished(row.text):
             return False
-        has_an_end = (
-            ends_sentence(row.text) or _ENDS_WITH_A_PHONE.search(row.text) is not None
-        )
+        has_an_end = ends_sentence(row.text) or _ENDS_WITH_A_PHONE.search(row.text) is not None
         return has_an_end or row.last_row_length < self.full_length
 
 

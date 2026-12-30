@@ -23,9 +23,7 @@ _ONLY_SAYS_WHEN = re.compile(
 _GOES_ON = re.compile(r"(?:then|after\s+(?:that|this)|afterwards?)\b", re.IGNORECASE)
 
 
-def without_labels(
-    sentence: str, subjects: Collection[Subject], next_sentence: str = ""
-) -> str:
+def without_labels(sentence: str, subjects: Collection[Subject], next_sentence: str = "") -> str:
     """The sentence with a label blanked out if what comes after it names one of the subjects.
 
     The length stays the same, so that positions hold.
@@ -40,9 +38,7 @@ def without_labels(
     return sentence
 
 
-def _goes_on_to_another(
-    label: str, next_sentence: str, subjects: Collection[Subject]
-) -> bool:
+def _goes_on_to_another(label: str, next_sentence: str, subjects: Collection[Subject]) -> bool:
     """ "Bathing: Wait 2 days. Then you may shower." """
     if not _GOES_ON.match(next_sentence):
         return False

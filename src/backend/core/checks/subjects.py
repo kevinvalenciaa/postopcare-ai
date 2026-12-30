@@ -79,14 +79,10 @@ TOPIC_OF: dict[Subject, Topic] = {
 
 
 def subjects_of_topic(topic: Topic) -> frozenset[Subject]:
-    return frozenset(
-        subject for subject, its_topic in TOPIC_OF.items() if its_topic is topic
-    )
+    return frozenset(subject for subject, its_topic in TOPIC_OF.items() if its_topic is topic)
 
 
-def _near(
-    one: str, other: str, words_between: int, *, across_commas: bool = True
-) -> str:
+def _near(one: str, other: str, words_between: int, *, across_commas: bool = True) -> str:
     """Two things in either order, a few words apart in one sentence."""
     space = r"[^\w.;:!]+" if across_commas else r"[^\w.;:!,]+"
     gap = rf"{space}(?:[\w'°]+{space}){{0,{words_between}}}"
@@ -210,9 +206,7 @@ _PATTERNS: dict[Subject, str] = {
     Subject.desk_work: (
         rf"\b(?:desk|office|computer) {_JOB}\b|\b{_JOB} at a desk\b|\b(?:your|a) desk\b"
     ),
-    Subject.physical_work: (
-        rf"\b{_PHYSICAL} {_JOB}\b|\b{_JOB}\b[^.;]{{0,40}}\b{_PHYSICAL}\b"
-    ),
+    Subject.physical_work: (rf"\b{_PHYSICAL} {_JOB}\b|\b{_JOB}\b[^.;]{{0,40}}\b{_PHYSICAL}\b"),
     Subject.work: r"\bwork\b|\bjobs?\b|\bschool\b",
     Subject.eating: (
         r"\beat(?:s|ing)?\b|\bfoods?\b|\bmeals?\b|\bdiets?\b|\bsnacks?\b|\bcrackers\b|\bsoup\b"
@@ -272,13 +266,9 @@ _PATTERNS: dict[Subject, str] = {
     Subject.leg: _near(_LEG, _HURTS, 6),
     Subject.blood_clot: r"\bblood clots?\b|\bclots?\b",
 }
-_COMPILED = {
-    subject: re.compile(pattern, re.IGNORECASE)
-    for subject, pattern in _PATTERNS.items()
-}
+_COMPILED = {subject: re.compile(pattern, re.IGNORECASE) for subject, pattern in _PATTERNS.items()}
 _COMPILED_OTHER_MEANINGS = {
-    subject: re.compile(pattern, re.IGNORECASE)
-    for subject, pattern in _OTHER_MEANINGS.items()
+    subject: re.compile(pattern, re.IGNORECASE) for subject, pattern in _OTHER_MEANINGS.items()
 }
 
 
@@ -307,7 +297,5 @@ def places_of(subject: Subject, text: str) -> tuple[int, ...]:
     """Where a text mentions a subject."""
     plain = words_it_is_about(straight_quotes(text))
     if subject in _COMPILED_OTHER_MEANINGS:
-        plain = _COMPILED_OTHER_MEANINGS[subject].sub(
-            lambda match: "_" * len(match[0]), plain
-        )
+        plain = _COMPILED_OTHER_MEANINGS[subject].sub(lambda match: "_" * len(match[0]), plain)
     return tuple(match.start() for match in _COMPILED[subject].finditer(plain))

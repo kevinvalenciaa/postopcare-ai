@@ -59,13 +59,9 @@ def _list_in_a_row(row: str) -> Optional[DontList]:
     rest = row[len(heading) + len(": ") :]
     items = tuple(_ITEM_BREAK.split(rest.rstrip(".")))
     is_clear = not any(map(_reads_like_a_rule, items))
-    if (
-        len(items) == 1
-    ):  # "Do not: drive, take a bath", or "Do not: soak the cut, pat it dry"
+    if len(items) == 1:  # "Do not: drive, take a bath", or "Do not: soak the cut, pat it dry"
         items, is_clear = tuple(rest.split(", ")), False
-    is_one_dont = all(
-        _EXPLAINS.match(item) or speaks_for_itself(item) for item in items[1:]
-    )
+    is_one_dont = all(_EXPLAINS.match(item) or speaks_for_itself(item) for item in items[1:])
     return None if is_one_dont else DontList(heading, items, is_clear)
 
 

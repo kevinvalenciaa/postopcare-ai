@@ -62,9 +62,7 @@ def confirm_all(screen: ReviewScreen) -> None:
 
 def settle_all(screen: ReviewScreen) -> None:
     """Set each limit, give the fever a number and the guide its phones, and keep the rest."""
-    screen.settle(
-        "PUT", "/phones", {"daytimePhone": "555-0100", "afterHoursPhone": "555-0199"}
-    )
+    screen.settle("PUT", "/phones", {"daytimePhone": "555-0100", "afterHoursPhone": "555-0199"})
     for limit in LIMITS:
         finished = SETTINGS.get(limit.topic) or (
             IN_THE_SHOWER if limit.text.startswith("You may shower") else IN_THE_BATH
@@ -119,9 +117,7 @@ def test_refused_request_never_reaches_the_model(
 def test_every_surgery_without_sources_is_refused_before_the_model(
     client: TestClient, fake_model: FakeModel
 ):
-    without = [
-        surgery.id for surgery in listed_surgeries() if packet_for(surgery.id) is None
-    ]
+    without = [surgery.id for surgery in listed_surgeries() if packet_for(surgery.id) is None]
     assert {ask_for_a_draft(client, id).status_code for id in without} == {409}
     assert fake_model.requests == []
 
@@ -142,9 +138,7 @@ def test_text_beside_the_id_is_refused(client: TestClient, fake_model: FakeModel
     assert fake_model.requests == []
 
 
-def test_model_is_asked_once_and_not_to_keep_anything(
-    client: TestClient, fake_model: FakeModel
-):
+def test_model_is_asked_once_and_not_to_keep_anything(client: TestClient, fake_model: FakeModel):
     drafted(client)
     [request] = fake_model.requests
     assert request["store"] is False
@@ -209,18 +203,14 @@ def test_every_line_shows_its_passage_or_is_from_the_fixed_list(
             assert shown["credit"]
 
 
-def test_reworded_nhs_line_never_names_the_nhs_but_its_passage_does(
-    draft: ReviewScreen,
-):
+def test_reworded_nhs_line_never_names_the_nhs_but_its_passage_does(draft: ReviewScreen):
     line = draft.line(ALCOHOL)
     assert "NHS" not in line["credit"] and "nhs.uk" not in line["credit"]
     assert "Open Government Licence" in line["credit"]
     assert line["passage"]["credit"].startswith("Information from the NHS website")
 
 
-def test_page_says_how_many_lines_were_dropped_and_why(
-    client: TestClient, fake_model: FakeModel
-):
+def test_page_says_how_many_lines_were_dropped_and_why(client: TestClient, fake_model: FakeModel):
     lines = kept_answer(GALLBLADDER).lines
     next(line for line in lines if line["wording"] == ALCOHOL)["wording"] = (
         "Do not drink alcohol for 72 hours after laparoscopy."
@@ -234,10 +224,9 @@ def test_unused_pieces_are_listed_by_page(draft: ReviewScreen):
     drafting = draft.shown["drafting"]
     unused = {page["title"]: page["pieces"] for page in drafting["unused"]}
     assert len(unused) == drafting["pageCount"] == 6
-    assert (
-        "do not fly for 48 hours after having a laparoscopy"
-        in unused["Laparoscopy (keyhole surgery)"]
-    )
+    assert "do not fly for 48 hours after having a laparoscopy" in unused[
+        "Laparoscopy (keyhole surgery)"
+    ]
 
 
 def test_unused_pieces_have_their_pages_licence(draft: ReviewScreen):
@@ -253,10 +242,7 @@ def test_unused_pieces_have_their_pages_licence(draft: ReviewScreen):
 
 def test_two_limits_on_a_topic_have_messages_of_their_own(draft: ReviewScreen):
     messages = [problem["message"] for problem in draft.shown["problems"]]
-    assert (
-        "“You may shower ____ after surgery.” is for the surgeon to fill in."
-        in messages
-    )
+    assert "“You may shower ____ after surgery.” is for the surgeon to fill in." in messages
     assert len(set(messages)) == len(messages)
 
 
@@ -279,9 +265,7 @@ def test_limit_has_boxes_what_the_sources_say_and_no_number(draft: ReviewScreen)
 
 def test_sources_that_disagree_are_both_shown_below_the_limit(draft: ReviewScreen):
     shower = draft.line("You may shower ____ after surgery.")["id"]
-    [problem] = [
-        each for each in draft.shown["problems"] if each["lineIds"] == [shower]
-    ]
+    [problem] = [each for each in draft.shown["problems"] if each["lineIds"] == [shower]]
     assert problem["disagreement"]
     assert len({passage["title"] for passage in problem["passages"]}) > 1
 
@@ -297,14 +281,10 @@ def test_bath_limit_shows_what_the_sources_say_about_baths_first(draft: ReviewSc
 
 
 def left_out_signs(screen: ReviewScreen) -> list[dict[str, Any]]:
-    return [
-        each for each in screen.shown["problems"] if each["kind"] == Kind.left_out_sign
-    ]
+    return [each for each in screen.shown["problems"] if each["kind"] == Kind.left_out_sign]
 
 
-def draft_without(
-    client: TestClient, fake_model: FakeModel, *words: str
-) -> ReviewScreen:
+def draft_without(client: TestClient, fake_model: FakeModel, *words: str) -> ReviewScreen:
     lines = [
         line
         for line in kept_answer(GALLBLADDER).lines
@@ -314,22 +294,14 @@ def draft_without(
     return drafted(client)
 
 
-def test_left_out_warning_sign_becomes_a_problem(
-    client: TestClient, fake_model: FakeModel
-):
+def test_left_out_warning_sign_becomes_a_problem(client: TestClient, fake_model: FakeModel):
     screen = draft_without(client, fake_model, "yellow")
-    [yellow] = [
-        each
-        for each in left_out_signs(screen)
-        if "yellow" in each["passages"][0]["text"]
-    ]
+    [yellow] = [each for each in left_out_signs(screen) if "yellow" in each["passages"][0]["text"]]
     assert yellow["missingLevel"] == "call_clinic"
     assert yellow["passages"][0]["text"].startswith("Ask for an urgent GP appointment")
 
 
-def test_left_out_sign_that_needs_911_says_so(
-    client: TestClient, fake_model: FakeModel
-):
+def test_left_out_sign_that_needs_911_says_so(client: TestClient, fake_model: FakeModel):
     screen = draft_without(client, fake_model, "fast heartbeat")
     assert "call_911" in [each["missingLevel"] for each in left_out_signs(screen)]
 
@@ -337,9 +309,7 @@ def test_left_out_sign_that_needs_911_says_so(
 def test_line_about_the_sign_settles_it(client: TestClient, fake_model: FakeModel):
     screen = draft_without(client, fake_model, "yellow")
     before = len(left_out_signs(screen))
-    screen.write(
-        "Call us right away if your skin or the whites of your eyes turn yellow."
-    )
+    screen.write("Call us right away if your skin or the whites of your eyes turn yellow.")
     assert len(left_out_signs(screen)) == before - 1
 
 
@@ -350,9 +320,7 @@ def test_less_urgent_line_does_not_settle_it(client: TestClient, fake_model: Fak
     assert len(left_out_signs(screen)) == before
 
 
-def test_left_out_sign_can_be_marked_as_not_needed(
-    client: TestClient, fake_model: FakeModel
-):
+def test_left_out_sign_can_be_marked_as_not_needed(client: TestClient, fake_model: FakeModel):
     screen = draft_without(client, fake_model, "yellow")
     before = len(left_out_signs(screen))
     assert screen.keep(Kind.left_out_sign).status_code == 200
@@ -362,23 +330,16 @@ def test_left_out_sign_can_be_marked_as_not_needed(
 # Confirming a topic
 
 
-def test_draft_with_no_open_problem_still_needs_its_lines_confirmed(
-    draft: ReviewScreen,
-):
+def test_draft_with_no_open_problem_still_needs_its_lines_confirmed(draft: ReviewScreen):
     settle_all(draft)
     refused = draft.approve()
     assert refused.status_code == 409
-    assert (
-        refused.json()["detail"]
-        == "Confirm the lines on every topic before you approve."
-    )
+    assert refused.json()["detail"] == "Confirm the lines on every topic before you approve."
 
 
 def test_confirmed_draft_still_needs_its_problems_settled(draft: ReviewScreen):
     confirm_all(draft)
-    assert (
-        draft.approve().json()["detail"] == "Settle every problem before you approve."
-    )
+    assert draft.approve().json()["detail"] == "Settle every problem before you approve."
 
 
 def test_one_topic_left_is_enough_to_stop_the_approval(draft: ReviewScreen):
@@ -397,17 +358,11 @@ def test_step_says_how_many_lines_are_confirmed(draft: ReviewScreen):
 
 def test_step_has_the_problems_and_the_lines_on_its_topic(draft: ReviewScreen):
     in_steps = [key for step in steps(draft).values() for key in step["problemKeys"]]
-    keys = [
-        each["key"]
-        for each in draft.shown["problems"]
-        if each["missing"] != "phone_numbers"
-    ]
+    keys = [each["key"] for each in draft.shown["problems"] if each["missing"] != "phone_numbers"]
     assert sorted(in_steps) == sorted(keys)
 
 
-def test_changed_line_is_the_reviewers_own_and_needs_no_confirmation(
-    draft: ReviewScreen,
-):
+def test_changed_line_is_the_reviewers_own_and_needs_no_confirmation(draft: ReviewScreen):
     before = steps(draft)["food"]["lineIds"]
     draft.reword(ALCOHOL, "Do not drink alcohol for 1 week after surgery.")
     assert len(steps(draft)["food"]["lineIds"]) == len(before) - 1
@@ -438,9 +393,7 @@ def test_topic_without_drafted_lines_cannot_be_confirmed(draft: ReviewScreen):
     assert confirm(draft, "driving").status_code == 409
 
 
-def test_confirmation_is_refused_on_an_older_page(
-    client: TestClient, draft: ReviewScreen
-):
+def test_confirmation_is_refused_on_an_older_page(client: TestClient, draft: ReviewScreen):
     draft.shown = draft.shown | {"revision": "older"}
     assert confirm(draft, "food").status_code == 412
 
@@ -479,17 +432,11 @@ def test_draft_can_be_settled_and_approved(
 def test_patient_guide_credits_the_nhs_only_for_its_own_words(
     client: TestClient, approved: ReviewScreen
 ):
-    nhs = [
-        source
-        for source in packet_for(GALLBLADDER).sources
-        if source.licence is Licence.nhs
-    ]
+    nhs = [source for source in packet_for(GALLBLADDER).sources if source.licence is Licence.nhs]
     named = {str(credit_for_quote(source)) for source in nhs}
     credits = patient_guide(client, approved)["credits"]
     assert not named & set(credits)
-    assert any(
-        credit.startswith("Contains public sector information") for credit in credits
-    )
+    assert any(credit.startswith("Contains public sector information") for credit in credits)
 
 
 def test_sheet_is_not_said_to_be_drafted_by_ai(client: TestClient):
@@ -499,7 +446,5 @@ def test_sheet_is_not_said_to_be_drafted_by_ai(client: TestClient):
 
 def test_new_version_keeps_what_was_confirmed(approved: ReviewScreen):
     approved.settle("POST", "/draft")
-    assert all(
-        step["decisionId"] for step in steps(approved).values() if step["lineIds"]
-    )
+    assert all(step["decisionId"] for step in steps(approved).values() if step["lineIds"])
     assert approved.shown["drafting"]["pageCount"] == 6

@@ -6,9 +6,7 @@ import re
 
 from db.models import ActionLevel
 
-_EMERGENCY = re.compile(
-    r"\b(?:999|911)\b|\bA&E\b|\bemergency room\b|\bambulance\b", re.IGNORECASE
-)
+_EMERGENCY = re.compile(r"\b(?:999|911)\b|\bA&E\b|\bemergency room\b|\bambulance\b", re.IGNORECASE)
 _CLINIC = r"(?:us|your|the|a) ?(?:\w+ )?(?:doctor|surgeon|nurse|clinic|office|team|GP)?"
 _GET_HELP = re.compile(
     r"\bNHS 111\b|\bGP\b|\bseek (?:\w+ )?(?:medical|help|care)\b|\bget (?:medical )?help\b"
@@ -18,12 +16,9 @@ _GET_HELP = re.compile(
     re.IGNORECASE,
 )
 # "Call your surgeon's office before dentist appointments" is no warning.
-_NAMES_A_REASON = re.compile(
-    r"\b(?:if|when)\b|\bas soon as\b|\bsymptoms?\b", re.IGNORECASE
-)
+_NAMES_A_REASON = re.compile(r"\b(?:if|when)\b|\bas soon as\b|\bsymptoms?\b", re.IGNORECASE)
 _RIGHT_AWAY = re.compile(
-    r"\b(?:right away|straight away|immediately|urgent\w*|as soon as you)\b",
-    re.IGNORECASE,
+    r"\b(?:right away|straight away|immediately|urgent\w*|as soon as you)\b", re.IGNORECASE
 )
 # A line to call when it can't wait, so both "call us" and "call us right away" fit it.
 _MAY_BE_URGENT = re.compile(r"\bNHS 111\b", re.IGNORECASE)

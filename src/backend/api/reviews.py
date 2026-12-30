@@ -30,12 +30,7 @@ from sqlalchemy.orm import Session
 
 from api.review_shown import ReviewOut, VersionShown, draft_shown, version_shown
 from api.shared import CamelModel, DatabaseSession
-from api.typed_text import (
-    ConfirmedDetails,
-    PhoneNumber,
-    TypedText,
-    refuse_patient_details,
-)
+from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
 from core.licences import RewordingNotAllowed
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
@@ -63,9 +58,7 @@ class _In(CamelModel):
 class LineIn(_In):
     text: LineText
     topic: Topic
-    action_level: Optional[ActionLevel] = (
-        None  # empty: the reviewer left the group alone
-    )
+    action_level: Optional[ActionLevel] = None  # empty: the reviewer left the group alone
 
     def written(self) -> changes.WrittenLine:
         return changes.WrittenLine(self.text, self.topic, self.action_level)
@@ -123,9 +116,7 @@ def report_refusal(_request: Request, error: ChangeRefused) -> JSONResponse:
     return JSONResponse(status_code=error.status_code, content=content)
 
 
-def report_wording_not_allowed(
-    _request: Request, _error: RewordingNotAllowed
-) -> JSONResponse:
+def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -> JSONResponse:
     detail = "This source’s terms don’t allow other words. Use its exact words, or write your own."
     return JSONResponse(status_code=409, content={"detail": detail})
 
@@ -145,16 +136,12 @@ def _review_on_screen(
     version, today = _latest(public_id, session), date.today()
     if version.state is not VersionState.draft:
         raise ChangeRefused(
-            409,
-            "This version is approved, so it can’t be changed.",
-            version_shown(version, today),
+            409, "This version is approved, so it can’t be changed.", version_shown(version, today)
         )
     review = review_of(version, today)
     shown = draft_shown(review, today)
     if shown.revision != if_match:
-        raise ChangeRefused(
-            412, "This guide has changed since you opened this page.", shown
-        )
+        raise ChangeRefused(412, "This guide has changed since you opened this page.", shown)
     return review
 
 
@@ -183,9 +170,7 @@ def change_phones(
 
 
 @router.post("/lines", response_model=ReviewOut)
-def add_line(
-    line: NewLineIn, review: ReviewOnScreen, session: DatabaseSession
-) -> VersionShown:
+def add_line(line: NewLineIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     refuse_patient_details([line.text], line.confirmed_details)
     changes.add_line(session, review.draft, line.written())
     return _saved(session, review.draft)
@@ -207,22 +192,16 @@ def change_lines(
 
 
 @router.delete("/lines/{line_id}", response_model=ReviewOut)
-def delete_line(
-    line_id: int, review: ReviewOnScreen, session: DatabaseSession
-) -> VersionShown:
+def delete_line(line_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     changes.delete_line(session, _row(review.draft.statements, line_id))
     return _saved(session, review.draft)
 
 
 @router.post("/problems/keep", response_model=ReviewOut)
-def keep_problem(
-    kept: KeyIn, review: ReviewOnScreen, session: DatabaseSession
-) -> VersionShown:
+def keep_problem(kept: KeyIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     problem = _with_key(review.open_problems, kept.key)
     if decisions.kept_as(problem) is None:
-        raise HTTPException(
-            status_code=409, detail="Only a change can settle this problem."
-        )
+        raise HTTPException(status_code=409, detail="Only a change can settle this problem.")
     decisions.keep(review.draft, problem)
     return _saved(session, review.draft)
 
@@ -244,9 +223,7 @@ def skip_suggested_line(
 ) -> VersionShown:
     suggestion: Suggestion = _with_key(review.suggestions, skipped.key)
     if suggestion.added_as:
-        raise HTTPException(
-            status_code=409, detail="This line is in the guide. Delete it instead."
-        )
+        raise HTTPException(status_code=409, detail="This line is in the guide. Delete it instead.")
     decisions.skip(review.draft, suggestion.line)
     return _saved(session, review.draft)
 
@@ -255,21 +232,15 @@ def skip_suggested_line(
 def confirm_topic(
     confirmed: TopicIn, review: ReviewOnScreen, session: DatabaseSession
 ) -> VersionShown:
-    step = _found(
-        next((each for each in review.steps if each.topic is confirmed.topic), None)
-    )
+    step = _found(next((each for each in review.steps if each.topic is confirmed.topic), None))
     if not step.lines:
-        raise HTTPException(
-            status_code=409, detail="No line on this topic needs confirming."
-        )
+        raise HTTPException(status_code=409, detail="No line on this topic needs confirming.")
     confirmations.confirm(review.draft, step)
     return _saved(session, review.draft)
 
 
 @router.delete("/edits/{edit_id}", response_model=ReviewOut)
-def undo_edit(
-    edit_id: int, review: ReviewOnScreen, session: DatabaseSession
-) -> VersionShown:
+def undo_edit(edit_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     changes.undo(session, _row(review.draft.edits, edit_id))
     return _saved(session, review.draft)
 
@@ -283,9 +254,7 @@ def undo_decision(
 
 
 @router.post("/approval", response_model=ReviewOut)
-def approve(
-    approval: ApprovalIn, review: ReviewOnScreen, session: DatabaseSession
-) -> VersionShown:
+def approve(approval: ApprovalIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     draft = review.draft
     if not review.is_settled:
         what_is_left = (
@@ -333,7 +302,5 @@ def _with_key(items: Iterable, key: str):
 
 def _found(item: Optional[object]):
     if item is None:
-        raise HTTPException(
-            status_code=404, detail="The guide has nothing with this id"
-        )
+        raise HTTPException(status_code=404, detail="The guide has nothing with this id")
     return item

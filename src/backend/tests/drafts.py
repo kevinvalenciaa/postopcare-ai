@@ -11,9 +11,7 @@ from pathlib import Path
 from typing import Any
 
 _FOLDER = Path(__file__).parent / "fixtures" / "drafts"
-SURGERIES = tuple(
-    path.stem.replace("_", "-") for path in sorted(_FOLDER.glob("*.json"))
-)
+SURGERIES = tuple(path.stem.replace("_", "-") for path in sorted(_FOLDER.glob("*.json")))
 
 
 @dataclass(frozen=True)
@@ -41,6 +39,4 @@ def answer_about(sent: str) -> str:
     for surgery_id in SURGERIES:
         if kept_answer(surgery_id).sent_sha256 == digest:
             return json.dumps(kept_answer(surgery_id).answer)
-    raise LookupError(
-        "The pages have changed since the answers in fixtures/drafts were kept."
-    )
+    raise LookupError("The pages have changed since the answers in fixtures/drafts were kept.")

@@ -78,10 +78,7 @@ def generate_json(
     client = _client().with_options(timeout=timeout_seconds, max_retries=0)
     completion = client.chat.completions.create(
         model=_model_to_ask(default_model),
-        messages=[
-            {"role": "system", "content": system},
-            {"role": "user", "content": prompt},
-        ],
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         response_format={
             "type": "json_schema",
             "json_schema": {"name": schema_name, "strict": True, "schema": schema},

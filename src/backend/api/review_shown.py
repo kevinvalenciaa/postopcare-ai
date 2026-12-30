@@ -26,21 +26,12 @@ from core.checks.subjects import subjects_of_topic
 from core.drafting.faults import Fault
 from core.drafting.pieces import cut
 from core.drafting.record import drafting_of
-from core.licences import (
-    Licence,
-    credit_for_line,
-    credit_for_quote,
-    is_overdue_for_review,
-)
+from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue_for_review
 from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
 from core.wording import quoted_parts
-from db.guides import (
-    newest_open_version,
-    open_links_have_other_phones,
-    wording_is_allowed,
-)
+from db.guides import newest_open_version, open_links_have_other_phones, wording_is_allowed
 from db.models import (
     ActionLevel,
     Choice,
@@ -78,12 +69,8 @@ class PassageOut(CamelModel):
 
 class ReviewLineOut(LineShown, DatedLine):
     id: int
-    passage: Optional[
-        PassageOut
-    ]  # what the line quotes, with the credit for the page's own words
-    credit: Optional[
-        str
-    ]  # the one patients see for the line, which may have other words
+    passage: Optional[PassageOut]  # what the line quotes, with the credit for the page's own words
+    credit: Optional[str]  # the one patients see for the line, which may have other words
 
 
 class NeedOut(CamelModel):
@@ -250,9 +237,7 @@ def draft_shown(review: Review, today: date) -> DraftOut:
         drafting=_drafting(draft),
         steps=[_step(step) for step in review.steps],
         problems=[_problem(problem, today) for problem in review.open_problems],
-        suggestions=[
-            _suggestion(suggestion, today) for suggestion in review.suggestions
-        ],
+        suggestions=[_suggestion(suggestion, today) for suggestion in review.suggestions],
         notes=[_note(note) for note in review.findings.notes],
     )
     return shown.model_copy(update={"revision": _hash(shown)})
@@ -268,16 +253,13 @@ def _hash(shown: DraftOut) -> str:
     return hashlib.sha256(guide.encode()).hexdigest()
 
 
-def _shared_fields(
-    version: GuideVersion, decisions: Iterable[ReviewDecision]
-) -> dict[str, Any]:
+def _shared_fields(version: GuideVersion, decisions: Iterable[ReviewDecision]) -> dict[str, Any]:
     return {
         "operation_name": version.guide.operation_name,
         "version_number": version.number,
         "edits": [_edit(edit) for edit in version.edits],
         "decisions": [
-            DecisionOut.model_validate(decision, from_attributes=True)
-            for decision in decisions
+            DecisionOut.model_validate(decision, from_attributes=True) for decision in decisions
         ],
     }
 
@@ -400,15 +382,13 @@ def _day_or_month(reviewed_on: Optional[date]) -> Optional[str]:
 
 def _fill_in(fill_in: FillIn) -> FillInOut:
     return FillInOut(
-        lines=[_line_to_fill(line) for line in fill_in.lines],
-        choices=list(fill_in.choices),
+        lines=[_line_to_fill(line) for line in fill_in.lines], choices=list(fill_in.choices)
     )
 
 
 def _line_to_fill(line: LineToFill) -> LineToFillOut:
     parts = [
-        part if isinstance(part, str) else BoxOut(asks_for=part.asks_for)
-        for part in line.parts
+        part if isinstance(part, str) else BoxOut(asks_for=part.asks_for) for part in line.parts
     ]
     return LineToFillOut(line_id=line.line.id, parts=parts)
 

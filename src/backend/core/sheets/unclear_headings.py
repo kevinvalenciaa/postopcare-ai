@@ -33,16 +33,13 @@ from core.sheets.wording import (
 
 _MAX_WORDS_OF_AN_ITEM = 6
 _NAME_OF_A_SHEET = re.compile(
-    r"\b(?:instructions|discharge|center|clinic|hospital|medical group|associates)\b",
-    re.IGNORECASE,
+    r"\b(?:instructions|discharge|center|clinic|hospital|medical group|associates)\b", re.IGNORECASE
 )
 
 
 def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
     return [
-        replace(
-            block, is_unclear_heading=_is_unclear_heading(block, blocks[index + 1 :])
-        )
+        replace(block, is_unclear_heading=_is_unclear_heading(block, blocks[index + 1 :]))
         for index, block in enumerate(blocks)
     ]
 
@@ -58,12 +55,8 @@ def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
     is_a_heading = ends_open or _is_set_as_a_heading(block, below[0])
     if not (is_a_heading and is_unclear(block.text)):
         is_above_a_list = is_a_heading or _is_a_sentence_above_a_list(block, below[0])
-        return is_above_a_list and any(
-            needs_a_clear_yes(item.text, block.text) for item in items
-        )
-    is_banned = (
-        may_be_banned if ends_open or _surely_opens(block, items) else _is_an_activity
-    )
+        return is_above_a_list and any(needs_a_clear_yes(item.text, block.text) for item in items)
+    is_banned = may_be_banned if ends_open or _surely_opens(block, items) else _is_an_activity
     return any(is_banned(item.text, block.text) for item in items)
 
 
@@ -83,20 +76,12 @@ def _surely_opens(block: Block, items: list[Block]) -> bool:
     """Whether the rows below it are its items, unlike those below a title or "Shower daily"."""
     has_items = any(item.is_item for item in items) or hints_at_a_limit(block.text)
     is_a_step = is_a_command(block.text) and not points_below(block.text)
-    return (
-        points_below(block.text)
-        or has_items
-        and not (is_a_step or _names_the_sheet(block.text))
-    )
+    return points_below(block.text) or has_items and not (is_a_step or _names_the_sheet(block.text))
 
 
 def _names_the_sheet(text: str) -> bool:
     """ "LEE SURGICAL CENTER", unlike "What will hurt your repair"."""
-    return (
-        is_title(text)
-        and _NAME_OF_A_SHEET.search(text) is not None
-        and not says_no(text)
-    )
+    return is_title(text) and _NAME_OF_A_SHEET.search(text) is not None and not says_no(text)
 
 
 def _items(below: list[Block]) -> list[Block]:

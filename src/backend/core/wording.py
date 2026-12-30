@@ -57,9 +57,7 @@ def is_quoted_from(quote: str, page: str) -> bool:
 def mentions_any(line: str, phrases: Iterable[str]) -> bool:
     """Whether a line holds one of these words or phrases, in any case."""
     alternatives = "|".join(re.escape(phrase) for phrase in phrases)
-    return (
-        re.search(rf"(?<!\w)(?:{alternatives})(?!\w)", line, re.IGNORECASE) is not None
-    )
+    return re.search(rf"(?<!\w)(?:{alternatives})(?!\w)", line, re.IGNORECASE) is not None
 
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
@@ -103,9 +101,7 @@ _NO_WITHOUT_A_BAN = (
     rf"|{_STATES_A_FACT}"
 )
 
-_ABILITY = (
-    r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
-)
+_ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
 # "You can't drive" forbids it. "You can't feel your arm" and "you can't lift your arm" describe.
 _CAN_BE_FORBIDDEN = (
     r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel"
@@ -128,7 +124,9 @@ _COMMAND = (
     rf"|{_FORBIDDEN}|{_NOTHING}|you(?:'re|\s+are)\s+not\s+to\s+(?!blame\b)"
 )
 # "You should not feel pain" describes.
-_HOW_IT_FEELS = r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
+_HOW_IT_FEELS = (
+    r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
+)
 # The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
 _ADVICE = (
     r"(?:\byou\s+(?:should|must)\s+|(?<!\bto\s)\b)avoid(?:ing)?\s+"
@@ -147,10 +145,11 @@ _LESS_CLEAR = (
     r"|^(?=.*\b(?:not\s+(?:recommended|allowed|permitted|safe)|off\s+limits)\b)"
 )
 # What can come before a command, as in "For 2 days, don't drive" and "Rest and don't drive".
-_COMMAND_START = rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
+_COMMAND_START = (
+    rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
+)
 _DONT = re.compile(
-    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}",
-    re.IGNORECASE,
+    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
 )
 # "Driving is not allowed for 2 days"
 _IS_NOT_ALLOWED = (
@@ -179,9 +178,7 @@ def donts(text: str) -> tuple[str, ...]:
 
     It counts whatever words say so: "do not", "never", "avoid", "no", "stay out of" and so on.
     """
-    return tuple(
-        dont for part in instructions(text) if (dont := _dont_in(part)) is not None
-    )
+    return tuple(dont for part in instructions(text) if (dont := _dont_in(part)) is not None)
 
 
 def is_only_a_dont(instruction: str) -> bool:
@@ -192,9 +189,7 @@ def is_only_a_dont(instruction: str) -> bool:
 
 def instructions(text: str) -> list[str]:
     """What a text tells the patient, one thing at a time."""
-    asked = (
-        without_listed_signs(sentence) for sentence in sentences(straight_quotes(text))
-    )
+    asked = (without_listed_signs(sentence) for sentence in sentences(straight_quotes(text)))
     parts = (
         re.sub(r"^\W+", "", part)
         for sentence in asked
@@ -231,10 +226,7 @@ _ENDINGS = ("ing", "ed", "es", "s", "e")
 def content_words(text: str) -> frozenset[str]:
     """The words that show what a text is about, without their endings: "drive", "driving"."""
     words = re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", ""))
-    return (
-        frozenset(_stem(word) for word in words if word not in _COMMON_WORDS)
-        - _COMMON_STEMS
-    )
+    return frozenset(_stem(word) for word in words if word not in _COMMON_WORDS) - _COMMON_STEMS
 
 
 def _stem(word: str) -> str:
@@ -243,11 +235,7 @@ def _stem(word: str) -> str:
             word = word.removesuffix(ending)
             break
     # "swimming" and "swim"
-    return (
-        word[:-1]
-        if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls"
-        else word
-    )
+    return word[:-1] if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls" else word
 
 
 _COMMON_STEMS = frozenset(_stem(word) for word in _COMMON_WORDS)

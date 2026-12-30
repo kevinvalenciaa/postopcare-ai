@@ -24,9 +24,7 @@ MARKED_SHEET = f"{SHEET}\nEat xylophone soup."
 
 
 def paste(client: TestClient, sheet: str = SHEET, **fields: Any) -> Response:
-    return client.post(
-        "/api/guides", json={"surgery": "Tonsil removal", "sheet": sheet, **fields}
-    )
+    return client.post("/api/guides", json={"surgery": "Tonsil removal", "sheet": sheet, **fields})
 
 
 def review(client: TestClient, created: Response) -> dict[str, Any]:
@@ -60,9 +58,7 @@ def no_key(monkeypatch: pytest.MonkeyPatch) -> None:
 # The sample sheet
 
 
-def test_sample_shows_exactly_its_four_planted_problems(
-    client: TestClient, no_key: None
-):
+def test_sample_shows_exactly_its_four_planted_problems(client: TestClient, no_key: None):
     guide = review(client, client.post("/api/guides/sample"))
     lines = {line["id"]: line["text"] for line in guide["lines"]}
     found = [
@@ -105,9 +101,7 @@ def test_pasted_sheet_is_shown_line_by_line(
 ):
     fake_model.queue(Reply(content=careful_reply(sheet).model_dump_json()))
     guide = review(client, paste(client, sheet.text, surgery=sheet.surgery))
-    assert [line["text"] for line in guide["lines"]] == [
-        line.text for line in sheet.lines
-    ]
+    assert [line["text"] for line in guide["lines"]] == [line.text for line in sheet.lines]
     assert guide["leftOut"] == list(sheet.left_out)
 
 
@@ -116,9 +110,7 @@ def test_sheet_is_sorted_with_one_request(client: TestClient, fake_model: FakeMo
     assert len(fake_model.requests) == 1
 
 
-def test_line_says_what_the_patient_has_to_do(
-    client: TestClient, fake_model: FakeModel
-):
+def test_line_says_what_the_patient_has_to_do(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client))
     assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
         ("Do not: lift more than 10 lb", "none"),
@@ -126,28 +118,20 @@ def test_line_says_what_the_patient_has_to_do(
     ]
 
 
-def test_line_shows_on_the_days_its_words_give(
-    client: TestClient, fake_model: FakeModel
-):
+def test_line_shows_on_the_days_its_words_give(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Do not:\n• drive for 2 weeks"))
     assert [(line["firstDay"], line["lastDay"]) for line in guide["lines"]] == [(0, 13)]
 
 
-def test_line_says_whether_its_time_is_in_hours(
-    client: TestClient, fake_model: FakeModel
-):
-    guide = review(
-        client, paste(client, "• Rest for 24 hours\n• Do not drive for 2 weeks")
-    )
+def test_line_says_whether_its_time_is_in_hours(client: TestClient, fake_model: FakeModel):
+    guide = review(client, paste(client, "• Rest for 24 hours\n• Do not drive for 2 weeks"))
     assert [line["isTimedInHours"] for line in guide["lines"]] == [True, False]
 
 
 def test_sentence_that_sends_for_help_is_filed_under_call_us(
     client: TestClient, fake_model: FakeModel
 ):
-    guide = review(
-        client, paste(client, "Get help if you feel faint.\nCome back in 2 weeks.")
-    )
+    guide = review(client, paste(client, "Get help if you feel faint.\nCome back in 2 weeks."))
     assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
         ("Get help if you feel faint.", "call_clinic"),
         ("Come back in 2 weeks.", "none"),
@@ -157,9 +141,7 @@ def test_sentence_that_sends_for_help_is_filed_under_call_us(
 def test_line_that_names_emergency_care_is_filed_under_911(
     client: TestClient, fake_model: FakeModel
 ):
-    sheet = (
-        "Have someone drive you to the ER if you faint.\nDo not call 911 for refills."
-    )
+    sheet = "Have someone drive you to the ER if you faint.\nDo not call 911 for refills."
     guide = review(client, paste(client, sheet))
     assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
         ("Have someone drive you to the ER if you faint.", "call_911"),
@@ -167,9 +149,7 @@ def test_line_that_names_emergency_care_is_filed_under_911(
     ]
 
 
-def test_warning_signs_are_filed_under_call_us(
-    client: TestClient, fake_model: FakeModel
-):
+def test_warning_signs_are_filed_under_call_us(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Warning signs:\n• Yellow skin or eyes"))
     assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
         ("Warning signs: Yellow skin or eyes", "call_clinic")
@@ -178,15 +158,11 @@ def test_warning_signs_are_filed_under_call_us(
 
 def test_blank_on_the_sheet_is_a_problem(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Follow-up: See Dr. ____ on ____."))
-    [blank] = [
-        problem for problem in guide["problems"] if problem["kind"] == Kind.blank
-    ]
+    [blank] = [problem for problem in guide["problems"] if problem["kind"] == Kind.blank]
     assert blank["needs"] == [{"id": "blank", "text": "what goes in the blank"}]
 
 
-def test_draft_keeps_the_pasted_sheet_as_its_source(
-    client: TestClient, fake_model: FakeModel
-):
+def test_draft_keeps_the_pasted_sheet_as_its_source(client: TestClient, fake_model: FakeModel):
     draft = stored_draft(paste(client))
     [pasted] = draft.sources
     assert (pasted.licence, pasted.text) == ("clinic", SHEET)
@@ -195,9 +171,7 @@ def test_draft_keeps_the_pasted_sheet_as_its_source(
     }
 
 
-def test_draft_records_the_model_and_the_prompt(
-    client: TestClient, fake_model: FakeModel
-):
+def test_draft_records_the_model_and_the_prompt(client: TestClient, fake_model: FakeModel):
     fake_model.queue(
         Reply(
             content='{"lines":[{"pieces":[1],"topic":"other","action_level":"none"}],"left_out":[]}',
@@ -205,10 +179,7 @@ def test_draft_records_the_model_and_the_prompt(
         )
     )
     draft = stored_draft(paste(client))
-    assert (draft.model_version, draft.prompt_version) == (
-        "dated-model",
-        sorter.PROMPT_VERSION,
-    )
+    assert (draft.model_version, draft.prompt_version) == ("dated-model", sorter.PROMPT_VERSION)
 
 
 @pytest.mark.parametrize("surgery", ["Knee replacement", " knee  REPLACEMENT "])
@@ -220,9 +191,7 @@ def test_surgery_with_published_sources_gets_them(
     assert len(draft.sources) > 1
 
 
-def test_surgery_keeps_the_name_the_clinic_gives_it(
-    client: TestClient, fake_model: FakeModel
-):
+def test_surgery_keeps_the_name_the_clinic_gives_it(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, surgery="Total knee replacement"))
     assert guide["operationName"] == "Total knee replacement"
 
@@ -254,9 +223,7 @@ def test_person_is_told_which_sources_the_sheet_is_compared_with(
 ):
     guide = review(client, paste(client, surgery="Total knee replacement"))
     [note] = [note for note in guide["notes"] if note["kind"] == "compared_with"]
-    assert note["message"].startswith(
-        "We compared your sheet with sources on knee replacement"
-    )
+    assert note["message"].startswith("We compared your sheet with sources on knee replacement")
     assert "Agency for Healthcare Research and Quality (AHRQ)" in note["message"]
 
 
@@ -270,9 +237,7 @@ def test_form_offers_the_surgeries_with_sources(client: TestClient):
     assert all("NHS website" in surgery["publishers"] for surgery in surgeries)
 
 
-def test_other_surgery_is_checked_without_sources(
-    client: TestClient, fake_model: FakeModel
-):
+def test_other_surgery_is_checked_without_sources(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "No heavy lifting.", surgery="Tonsil removal"))
     assert "no_published_source" in [note["kind"] for note in guide["notes"]]
     assert {"missing", "vague"} <= {problem["kind"] for problem in guide["problems"]}
@@ -284,17 +249,12 @@ def test_phone_numbers_can_be_left_empty(client: TestClient, fake_model: FakeMod
 
 
 def test_phone_numbers_are_kept(client: TestClient, fake_model: FakeModel):
-    phones = {
-        "daytimePhone": "(402) 555-0136 ext. 12",
-        "afterHoursPhone": "402.555.0137",
-    }
+    phones = {"daytimePhone": "(402) 555-0136 ext. 12", "afterHoursPhone": "402.555.0137"}
     guide = review(client, paste(client, **phones))
     assert {name: guide[name] for name in phones} == phones
 
 
-@pytest.mark.parametrize(
-    "phone", ["555-0100", "+1 402 555 0136", "(402) 555-0136 x12", " "]
-)
+@pytest.mark.parametrize("phone", ["555-0100", "+1 402 555 0136", "(402) 555-0136 x12", " "])
 def test_phone_number_with_enough_digits_is_taken(
     client: TestClient, fake_model: FakeModel, phone: str
 ):
@@ -302,8 +262,7 @@ def test_phone_number_with_enough_digits_is_taken(
 
 
 @pytest.mark.parametrize(
-    "phone",
-    ["-", "0", "()", "+", "ext 5", "x 12345678", "555-010", "555-010 ext. 1234"],
+    "phone", ["-", "0", "()", "+", "ext 5", "x 12345678", "555-010", "555-010 ext. 1234"]
 )
 @pytest.mark.parametrize("field", ["daytimePhone", "afterHoursPhone"])
 def test_phone_number_without_7_digits_is_refused_in_plain_words(
@@ -312,16 +271,12 @@ def test_phone_number_without_7_digits_is_refused_in_plain_words(
     refused = paste(client, **{field: phone})
     assert refused.status_code == 422
     [error] = refused.json()["detail"]
-    assert error["msg"] == (
-        "A phone number needs at least 7 digits, not counting an extension."
-    )
+    assert error["msg"] == ("A phone number needs at least 7 digits, not counting an extension.")
 
 
 def test_passage_comes_with_its_credit(client: TestClient):
     guide = review(client, client.post("/api/guides/sample"))
-    passages = [
-        passage for problem in guide["problems"] for passage in problem["passages"]
-    ]
+    passages = [passage for problem in guide["problems"] for passage in problem["passages"]]
     assert passages
     assert all(passage["text"] and passage["credit"] for passage in passages)
 
@@ -348,18 +303,13 @@ def test_unknown_address_is_not_found(client: TestClient):
     ids=lambda fields: next(iter(fields)),
 )
 def test_unusable_form_is_refused(
-    client: TestClient,
-    fake_model: FakeModel,
-    nothing_is_stored: None,
-    fields: dict[str, str],
+    client: TestClient, fake_model: FakeModel, nothing_is_stored: None, fields: dict[str, str]
 ):
     assert paste(client, **{"sheet": SHEET, **fields}).status_code == 422
     assert fake_model.requests == []
 
 
-def test_form_can_show_the_limit_the_api_enforces(
-    client: TestClient, fake_model: FakeModel
-):
+def test_form_can_show_the_limit_the_api_enforces(client: TestClient, fake_model: FakeModel):
     limit = client.get("/api/guides/options").json()["maxSheetLength"]
     longest = "Rest. ".ljust(limit, "a")
     assert paste(client, longest).status_code == 201
@@ -382,10 +332,7 @@ def test_form_can_show_the_limit_the_api_enforces(
     ids=["email", "date", "record-number", "label", "surgery", "phone"],
 )
 def test_details_stop_the_request_before_anything_is_sent_or_stored(
-    client: TestClient,
-    fake_model: FakeModel,
-    nothing_is_stored: None,
-    fields: dict[str, str],
+    client: TestClient, fake_model: FakeModel, nothing_is_stored: None, fields: dict[str, str]
 ):
     refused = paste(client, **{"sheet": SHEET, **fields})
     assert refused.status_code == 409
@@ -393,9 +340,7 @@ def test_details_stop_the_request_before_anything_is_sent_or_stored(
     assert fake_model.requests == []
 
 
-def test_confirmed_details_let_the_sheet_through(
-    client: TestClient, fake_model: FakeModel
-):
+def test_confirmed_details_let_the_sheet_through(client: TestClient, fake_model: FakeModel):
     sheet = f"{SHEET}\nRevised March 2026"
     shown = paste(client, sheet).json()["patientDetails"]
     assert paste(client, sheet, confirmedDetails=shown).status_code == 201
@@ -408,9 +353,7 @@ def test_confirmation_does_not_cover_a_detail_added_later(
     shown = paste(client, sheet).json()["patientDetails"]
     refused = paste(client, f"{sheet}\nMRN: 12345678", confirmedDetails=shown)
     assert refused.status_code == 409
-    assert [detail["text"] for detail in refused.json()["patientDetails"]] == [
-        "MRN: 12345678"
-    ]
+    assert [detail["text"] for detail in refused.json()["patientDetails"]] == ["MRN: 12345678"]
 
 
 # Failures
@@ -428,16 +371,7 @@ def test_confirmation_does_not_cover_a_detail_added_later(
         (Reply(status_code=429), 503, "busy"),
         (Reply(status_code=500), 502, "problem"),
     ],
-    ids=[
-        "refused",
-        "empty",
-        "cut-off",
-        "not-json",
-        "no-lines",
-        "bad-key",
-        "busy",
-        "server-error",
-    ],
+    ids=["refused", "empty", "cut-off", "not-json", "no-lines", "bad-key", "busy", "server-error"],
 )
 def test_failure_is_explained_and_stores_nothing(
     client: TestClient,
@@ -471,9 +405,7 @@ def test_next_try_can_work(client: TestClient, fake_model: FakeModel):
     assert [paste(client).status_code for _ in range(2)] == [502, 201]
 
 
-def test_pasting_is_off_without_a_key(
-    client: TestClient, nothing_is_stored: None, no_key: None
-):
+def test_pasting_is_off_without_a_key(client: TestClient, nothing_is_stored: None, no_key: None):
     assert client.get("/api/guides/options").json()["canPaste"] is False
     assert paste(client).status_code == 503
 
@@ -482,9 +414,7 @@ def test_pasted_text_is_never_logged(
     client: TestClient, fake_model: FakeModel, caplog: pytest.LogCaptureFixture
 ):
     caplog.set_level(logging.INFO)
-    fake_model.queue(
-        Reply(), REFUSAL, Reply(content=json.dumps({"lines": MARKED_SHEET}))
-    )
+    fake_model.queue(Reply(), REFUSAL, Reply(content=json.dumps({"lines": MARKED_SHEET})))
     outcomes = Counter(paste(client, MARKED_SHEET).status_code for _ in range(4))
     paste(client, f"{MARKED_SHEET}\nMRN: 12345678")
     assert outcomes == {502: 3, 201: 1}

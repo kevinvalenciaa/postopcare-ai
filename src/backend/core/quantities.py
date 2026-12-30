@@ -45,11 +45,7 @@ class Quantity:
     is_rate: bool = False  # "3 times a day", "every 4 hours", "6 caplets in 24 hours"
 
     def same_amount(self, other: Quantity) -> bool:
-        return (self.measure, self.low, self.high) == (
-            other.measure,
-            other.low,
-            other.high,
-        )
+        return (self.measure, self.low, self.high) == (other.measure, other.low, other.high)
 
     def overlaps(self, other: Quantity) -> bool:
         return self.low <= other.high and other.low <= self.high
@@ -82,8 +78,7 @@ _NUMBER_WORDS = {
 _ORDINALS = {
     word: value
     for value, word in enumerate(
-        "first second third fourth fifth sixth seventh eighth ninth tenth".split(),
-        start=1,
+        "first second third fourth fifth sixth seventh eighth ninth tenth".split(), start=1
     )
 }
 
@@ -101,23 +96,22 @@ _UNITS = rf"""
         |tablets?|tabs?|pills?|caplets?|capsules?|drops?)\b
 """
 _AMOUNT = re.compile(
-    rf"(?<![\w.]){_RANGE}(?:[\s-]*(?:more\s+)?(?:{_UNITS}))?",
-    re.IGNORECASE | re.VERBOSE,
+    rf"(?<![\w.]){_RANGE}(?:[\s-]*(?:more\s+)?(?:{_UNITS}))?", re.IGNORECASE | re.VERBOSE
 )
 
-_BEFORE_A_UNIT = r"(?:for|after|in|within|about|around|least|than|over|wait|nearly|almost|up\ to|first|until|x)"
+_BEFORE_A_UNIT = (
+    r"(?:for|after|in|within|about|around|least|than|over|wait|nearly|almost|up\ to|first|until|x)"
+)
 _ONE_UNIT = re.compile(
     rf"\b{_BEFORE_A_UNIT}\s+(?P<amount>(?:(?:an?|the\ first)\s+)?(?P<unit>{_TIME_UNIT})"
     rf"(?P<or_two>\s+or\s+(?:two|so))?)\b",
     re.IGNORECASE | re.VERBOSE,
 )
 _ONE_UNIT_AFTER = re.compile(
-    rf"\b(?P<amount>an?\s+(?P<unit>{_TIME_UNIT}))\s+(?:after|following)\b",
-    re.IGNORECASE,
+    rf"\b(?P<amount>an?\s+(?P<unit>{_TIME_UNIT}))\s+(?:after|following)\b", re.IGNORECASE
 )
 _DAY_NUMBER = re.compile(
-    rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b(?!\s*(?:{_TIME_UNIT}|times))",
-    re.IGNORECASE,
+    rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b(?!\s*(?:{_TIME_UNIT}|times))", re.IGNORECASE
 )
 _ORDINAL_DAY = re.compile(
     rf"\b(?P<ordinal>{'|'.join(_ORDINALS)}|\d+(?:st|nd|rd|th))\s+(?P<unit>day|week|month)\b",
@@ -140,9 +134,7 @@ _NOT_AMOUNTS = re.compile(
     re.IGNORECASE,
 )
 
-_AT_LEAST = (
-    r"at least|no less than|not less than|minimum of|more than|over|above|longer than"
-)
+_AT_LEAST = r"at least|no less than|not less than|minimum of|more than|over|above|longer than"
 _AT_MOST = (
     r"at most|up to|no more than|not more than|never more than|maximum of|less than|under|below"
     r"|within|no longer than|no later than"
@@ -205,10 +197,7 @@ def quantities(text: str) -> tuple[Quantity, ...]:
         found += [
             quantity
             for quantity in read(text)
-            if not any(
-                quantity.start < other.end and other.start < quantity.end
-                for other in found
-            )
+            if not any(quantity.start < other.end and other.start < quantity.end for other in found)
         ]
     return tuple(sorted(found, key=lambda quantity: quantity.start))
 
@@ -246,9 +235,7 @@ def _read_amounts(text: str) -> list[Quantity]:
             found.append(_quantity(text, span, Measure.weight, low * 2.2, high * 2.2))
         elif match["celsius"]:
             found.append(
-                _quantity(
-                    text, span, Measure.temperature, low * 1.8 + 32, high * 1.8 + 32
-                )
+                _quantity(text, span, Measure.temperature, low * 1.8 + 32, high * 1.8 + 32)
             )
         elif match["fahrenheit"] or _is_bare_temperature(text, match, low):
             found.append(_quantity(text, span, Measure.temperature, low, high))
@@ -275,9 +262,7 @@ def _read_single_units(text: str) -> list[Quantity]:
 def _is_bare_temperature(text: str, match: re.Match, value: float) -> bool:
     """ "fever over 101" has no unit, but only a temperature fits."""
     before = text[max(0, match.start() - 60) : match.start()]
-    is_beside_fever = re.search(
-        r"\b(?:fever|temp(?:erature)?)\b", before, re.IGNORECASE
-    )
+    is_beside_fever = re.search(r"\b(?:fever|temp(?:erature)?)\b", before, re.IGNORECASE)
     return bool(is_beside_fever) and FEVER_RANGE[0] <= value <= FEVER_RANGE[1]
 
 
@@ -292,9 +277,7 @@ def number_value(number: str) -> float:
     return _NUMBER_WORDS.get(number.lower()) or float(number.replace(",", ""))
 
 
-def _time(
-    text: str, span: tuple[int, int], low: float, high: float, unit: str
-) -> Quantity:
+def _time(text: str, span: tuple[int, int], low: float, high: float, unit: str) -> Quantity:
     unit = unit.lower()
     if unit.startswith("min"):
         hours = (1 / 60, 1 / 60)
@@ -325,9 +308,7 @@ def _quantity(
         end=end,
         bound=_bound(before, after),
         is_rate=bool(
-            _RATE_BEFORE.search(before)
-            or _RATE_AFTER.search(after)
-            or _AMOUNT_IN.search(before)
+            _RATE_BEFORE.search(before) or _RATE_AFTER.search(after) or _AMOUNT_IN.search(before)
         ),
     )
 

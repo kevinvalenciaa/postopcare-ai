@@ -19,9 +19,7 @@ def excerpt(passage: str, is_about_it: Callable[[str], bool]) -> tuple[str, ...]
     on_subject = [number for number, row in enumerate(rows) if is_about_it(row)]
     if not on_subject:
         return (passage,)
-    shown = {
-        number for row in on_subject for number in (*_introductions(rows, row), row)
-    }
+    shown = {number for row in on_subject for number in (*_introductions(rows, row), row)}
     parts: list[list[str]] = []
     for number in sorted(shown):
         if number - 1 in shown:

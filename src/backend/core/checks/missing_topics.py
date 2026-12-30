@@ -26,9 +26,7 @@ TOPICS = {
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
-    covered = {
-        topic for line in guide.lines if line.is_for_everyone for topic in line.topics
-    }
+    covered = {topic for line in guide.lines if line.is_for_everyone for topic in line.topics}
     for topic, name in TOPICS.items():
         if topic not in covered:
             yield Problem(

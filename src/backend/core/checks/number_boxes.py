@@ -25,9 +25,7 @@ _MARK_OF = {amount: mark for mark, amount in _MARKS.items()}
 _POUNDS, _TIME = _MARK_OF[Amount.pounds], _MARK_OF[Amount.time]
 _TEMPERATURE = _MARK_OF[Amount.temperature]
 
-_THINGS = (
-    r"(?:objects?|things?|items?|loads?|bags?|boxes|weights?|groceries|stuff|furniture)"
-)
+_THINGS = r"(?:objects?|things?|items?|loads?|bags?|boxes|weights?|groceries|stuff|furniture)"
 # The first one that fits is used.
 _WEIGHT_WORDINGS = [
     (re.compile(pattern, re.IGNORECASE), wording)
@@ -102,16 +100,12 @@ def boxes_for_gaps(line: Statement, gaps: dict[Need, str]) -> FillIn:
 
 def boxes_for_a_limit(line: Statement) -> FillIn:
     """The blanks of a line in core/drafting/fixed_lines.py. "More than ____" is a weight."""
-    text = line.text.replace(f"more than {BLANK}", f"more than {_POUNDS}").replace(
-        BLANK, _TIME
-    )
+    text = line.text.replace(f"more than {BLANK}", f"more than {_POUNDS}").replace(BLANK, _TIME)
     return FillIn(lines=(_split(line, text),))
 
 
 def boxes_for_a_fever(lines: Iterable[Statement]) -> FillIn:
-    return FillIn(
-        lines=tuple(_split(line, _with_a_temperature(line.text)) for line in lines)
-    )
+    return FillIn(lines=tuple(_split(line, _with_a_temperature(line.text)) for line in lines))
 
 
 def boxes_for_one_answer(places: Iterable[Place]) -> Optional[FillIn]:
@@ -122,9 +116,7 @@ def boxes_for_one_answer(places: Iterable[Place]) -> Optional[FillIn]:
     lines = dict.fromkeys(place.line for place in places)
     return FillIn(
         lines=tuple(
-            _split(
-                line, _with_boxes_at(line.text, [p for p in places if p.line is line])
-            )
+            _split(line, _with_boxes_at(line.text, [p for p in places if p.line is line]))
             for line in lines
         ),
         choices=tuple(dict.fromkeys(place.words for place in places)),
@@ -132,9 +124,7 @@ def boxes_for_one_answer(places: Iterable[Place]) -> Optional[FillIn]:
 
 
 def _can_be_swapped(place: Place) -> bool:
-    return place.amount is not Amount.time or bool(
-        _FITS_ANYWHERE.fullmatch(place.words)
-    )
+    return place.amount is not Amount.time or bool(_FITS_ANYWHERE.fullmatch(place.words))
 
 
 def _with_boxes_at(text: str, places: list[Place]) -> str:
@@ -147,11 +137,7 @@ def _with_a_weight(sentence: str) -> str:
     for pattern, wording in _WEIGHT_WORDINGS:
         reworded, count = pattern.subn(wording, sentence, count=1)
         if count:
-            return (
-                reworded[0].upper() + reworded[1:]
-                if sentence[0].isupper()
-                else reworded
-            )
+            return reworded[0].upper() + reworded[1:] if sentence[0].isupper() else reworded
     return _followed_by(sentence, _MOST_WEIGHT)
 
 

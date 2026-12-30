@@ -25,8 +25,7 @@ _RESTRICTS = re.compile(
 )
 # A "not" with the word or two after it, as in "do not need to be removed" and "doesn't stop."
 _NEGATED = re.compile(
-    r"(?:\bnot|n't|\bnever)\s+(?!to\b)([a-z]+(?:\s+[a-z]+|(?=\s*(?:[.,;\n]|$))))",
-    re.IGNORECASE,
+    r"(?:\bnot|n't|\bnever)\s+(?!to\b)([a-z]+(?:\s+[a-z]+|(?=\s*(?:[.,;\n]|$))))", re.IGNORECASE
 )
 _NOT_NEGATED = r"(?<!\bnot )(?<!n't )(?<!\bnever )(?<!\bno )\b"
 _TOLD_NOT_TO = re.compile(r"\b(?:advised|told|asked) you not to\b", re.IGNORECASE)
@@ -53,17 +52,13 @@ def _lost_donts(text: str, quote: str) -> list[str]:
     lost = [
         dont
         for dont in donts(quote)
-        if not (
-            bans and not content_words(dont)
-        )  # "It's not safe" goes with the one before it
+        if not (bans and not content_words(dont))  # "It's not safe" goes with the one before it
         and not any(content_words(dont) & content_words(own) for own in kept)
     ]
     if len(bans) < len(donts(quote)):
         return lost
     # None is gone, so one may only use other words: "don't drink alcohol" and "avoid beer".
-    return [
-        d for d in lost if not any(subjects_in(d) & subjects_in(own) for own in bans)
-    ]
+    return [d for d in lost if not any(subjects_in(d) & subjects_in(own) for own in bans)]
 
 
 def _held_back(text: str) -> list[str]:
@@ -116,9 +111,7 @@ def _short(dont: str) -> str:
 def _problem(line: Line, guide: CheckedGuide, dont: str, message: str) -> Problem:
     can_reword = may_reword(line.statement.source.licence)
     return Problem(
-        key=key_for(
-            Kind.dropped_dont, words_key(line.statement.quote), words_key(dont)
-        ),
+        key=key_for(Kind.dropped_dont, words_key(line.statement.quote), words_key(dont)),
         kind=Kind.dropped_dont,
         message=message,
         needs=(Need.source_wording if can_reword else Need.exact_words,),

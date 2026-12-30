@@ -240,13 +240,9 @@ DOES_NOT = [
 ]
 
 
-@pytest.mark.parametrize(
-    "suggested", [ActionLevel.none, ActionLevel.normal, ActionLevel.call_911]
-)
+@pytest.mark.parametrize("suggested", [ActionLevel.none, ActionLevel.normal, ActionLevel.call_911])
 @pytest.mark.parametrize("text", SENDS_FOR_HELP)
-def test_sentence_that_sends_for_help_goes_under_call_us(
-    text: str, suggested: ActionLevel
-):
+def test_sentence_that_sends_for_help_goes_under_call_us(text: str, suggested: ActionLevel):
     assert action_level_of(text, suggested) is ActionLevel.call_clinic
 
 

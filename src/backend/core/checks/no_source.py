@@ -71,9 +71,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 def _passages_about(text: str, guide: CheckedGuide) -> tuple[SourcePassage, ...]:
     """Without the body parts: a passage on belly pain says nothing about a belly binder."""
     without_body_parts = _BODY_PARTS.sub("", text)
-    return guide.passages_about(without_body_parts) or guide.passages_on(
-        subjects_in(text)
-    )
+    return guide.passages_about(without_body_parts) or guide.passages_on(subjects_in(text))
 
 
 def _unsupported_part(line: Line, guide: CheckedGuide) -> Optional[str]:
@@ -91,15 +89,9 @@ def _unsupported_part(line: Line, guide: CheckedGuide) -> Optional[str]:
 
 
 def _is_an_arrangement(line: Line) -> bool:
-    is_only_about_the_visit = line.subjects <= {
-        Subject.visit,
-        Subject.stitches,
-        Subject.work,
-    }
+    is_only_about_the_visit = line.subjects <= {Subject.visit, Subject.stitches, Subject.work}
     has_no_subject = not line.subjects and _ARRANGEMENT.search(line.text)
-    return bool(has_no_subject) or (
-        Subject.visit in line.subjects and is_only_about_the_visit
-    )
+    return bool(has_no_subject) or (Subject.visit in line.subjects and is_only_about_the_visit)
 
 
 def _is_supported(sentence: str, guide: CheckedGuide) -> bool:
@@ -117,9 +109,7 @@ def _has_a_limit_for_each_subject(sentence: str, guide: CheckedGuide) -> bool:
         return True
     limited = {_LIMITED[subject] for subject in subjects if subject in _LIMITED}
     if not limited:
-        return any(
-            sets_a_limit(passage.text) for passage in _passages_about(sentence, guide)
-        )
+        return any(sets_a_limit(passage.text) for passage in _passages_about(sentence, guide))
     return all(
         any(sets_a_limit(passage.text) for passage in guide.passages_on([subject]))
         for subject in limited

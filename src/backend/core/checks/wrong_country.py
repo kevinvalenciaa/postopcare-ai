@@ -18,12 +18,7 @@ _US_TERMS = (
     (re.compile(r"\bphysiotherap(?:y|ists?)\b", re.IGNORECASE), "“physical therapy”"),
     (re.compile(r"\bparacetamol\b|\bco-codamol\b", re.IGNORECASE), "acetaminophen"),
     (re.compile(r"\b(?:\d+ ?)?(?:kgs?|kilos?|kilograms?)\b", re.IGNORECASE), "pounds"),
-    (
-        re.compile(
-            r"(?:°|\bdegrees?) ?C\b|\bcelsius\b|\b(?:3[5-9]|4[0-2])(?:\.\d)? ?C\b"
-        ),
-        "°F",
-    ),
+    (re.compile(r"(?:°|\bdegrees?) ?C\b|\bcelsius\b|\b(?:3[5-9]|4[0-2])(?:\.\d)? ?C\b"), "°F"),
     # No unit, but 38 can only be °C. The words before it keep out "bend your knee 40 degrees".
     (
         re.compile(
@@ -41,9 +36,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
         for sentence in line.sentences:
             for term, us_term in uk_terms(sentence):
                 yield Problem(
-                    key=key_for(
-                        Kind.wrong_country, words_key(term), words_key(sentence)
-                    ),
+                    key=key_for(Kind.wrong_country, words_key(term), words_key(sentence)),
                     kind=Kind.wrong_country,
                     message=f"“{term}” is a UK term. US patients need {us_term}.",
                     needs=(Need.us_term,),

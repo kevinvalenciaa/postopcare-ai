@@ -15,7 +15,9 @@ from core.wording import donts, straight_quotes
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
 _HAS_AN_END = re.compile(r"[.!?:][)\"'”’]*$")
 
-_DO_NOT = r"(?:(?:you\s+)?(?:do|should|must|may)\s+not|(?:you\s+)?(?:don't|shouldn't|mustn't)|never)"
+_DO_NOT = (
+    r"(?:(?:you\s+)?(?:do|should|must|may)\s+not|(?:you\s+)?(?:don't|shouldn't|mustn't)|never)"
+)
 # Nobody stops after "Do not take". After "Do not drive", a sentence can be over.
 _NEEDS_AN_OBJECT = (
     r"(?:take|taking|use|using|put|putting|apply|applying|place|get|getting|let|make|give|have"
@@ -33,8 +35,7 @@ _OPENS_A_DONT = (
 )
 _NEEDS_A_VERB = re.compile(rf"{_OPENS_A_DONT}$", re.IGNORECASE)
 _NEEDS_A_NAME = re.compile(
-    rf"{_OPENS_A_DONT}\s+(?:(?:ever|also|just|even)\s+)?{_NEEDS_AN_OBJECT}$",
-    re.IGNORECASE,
+    rf"{_OPENS_A_DONT}\s+(?:(?:ever|also|just|even)\s+)?{_NEEDS_AN_OBJECT}$", re.IGNORECASE
 )
 _STOPS_LATER = re.compile(
     rf"(?:{_OPENS_A_DONT}|{_AT_THE_START}{LEAD_IN}no)\s+"
@@ -45,15 +46,11 @@ _STOPS_LATER = re.compile(
 )
 
 _MIN_WORDS_OF_A_REST = 3
-_MAX_LENGTH_OF_A_SENTENCE = (
-    500  # a paste of rows without a full stop would take minutes
-)
-_STATES_SOMETHING = (
-    re.compile(  # "Pain medicine can make you sleepy", unlike "Aleve if you are"
-        r"(?:(?!(?:if|when|while|until|unless|that|or|and)\b)[\w'-]+\s+){1,4}"
-        r"(?:is|are|can|may|will|should|must|has|have|helps?|makes?)\b",
-        re.IGNORECASE,
-    )
+_MAX_LENGTH_OF_A_SENTENCE = 500  # a paste of rows without a full stop would take minutes
+_STATES_SOMETHING = re.compile(  # "Pain medicine can make you sleepy", unlike "Aleve if you are"
+    r"(?:(?!(?:if|when|while|until|unless|that|or|and)\b)[\w'-]+\s+){1,4}"
+    r"(?:is|are|can|may|will|should|must|has|have|helps?|makes?)\b",
+    re.IGNORECASE,
 )
 _STEP = re.compile(STEP, re.IGNORECASE)
 
@@ -64,24 +61,18 @@ def stops_in_a_dont(text: str) -> bool:
     is_no_answer = is_in_a_paragraph(text) and "?" not in text
     if sentence.lower() == "no":
         return is_no_answer
-    return any(
-        end.search(sentence) for end in (_NEEDS_A_VERB, _NEEDS_A_NAME, _STOPS_LATER)
-    )
+    return any(end.search(sentence) for end in (_NEEDS_A_VERB, _NEEDS_A_NAME, _STOPS_LATER))
 
 
 def needs_a_verb(text: str) -> bool:
     """ "Do not" and "Never", which no name can follow."""
     sentence = _last_sentence(text)
-    return _NEEDS_A_VERB.search(sentence) is not None and not sentence.lower().endswith(
-        "avoid"
-    )
+    return _NEEDS_A_VERB.search(sentence) is not None and not sentence.lower().endswith("avoid")
 
 
 def can_head_a_list(text: str) -> bool:
     """ "Do not" and "Never take" on a row of their own, unlike "Keep it dry. Do not"."""
-    is_half = (
-        stops_in_a_dont(text) and _STOPS_LATER.search(straight_quotes(text)) is None
-    )
+    is_half = stops_in_a_dont(text) and _STOPS_LATER.search(straight_quotes(text)) is None
     return is_half and not is_in_a_paragraph(text)
 
 
@@ -93,9 +84,7 @@ def is_in_a_paragraph(text: str) -> bool:
 def leaves_a_dont_open(text: str) -> bool:
     """Whether a don't has no full stop: "Do not take Advil, Motrin". It may go on below."""
     is_open = _HAS_AN_END.search(text) is None
-    return is_open and (
-        stops_in_a_dont(text) or bool(donts(f"{_last_sentence(text)}."))
-    )
+    return is_open and (stops_in_a_dont(text) or bool(donts(f"{_last_sentence(text)}.")))
 
 
 def could_be_the_rest(row: str) -> bool:
@@ -137,6 +126,4 @@ def _changes_its_style(rows: list[str]) -> bool:
 
 
 def _last_sentence(text: str) -> str:
-    return _SENTENCE_BREAK.split(
-        straight_quotes(text[-_MAX_LENGTH_OF_A_SENTENCE:]).strip()
-    )[-1]
+    return _SENTENCE_BREAK.split(straight_quotes(text[-_MAX_LENGTH_OF_A_SENTENCE:]).strip())[-1]

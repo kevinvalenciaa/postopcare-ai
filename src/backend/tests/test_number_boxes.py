@@ -21,8 +21,7 @@ TYPED = {
 
 def filled(line: LineToFill, answers: dict[Amount, str] = TYPED) -> str:
     return "".join(
-        answers[part.asks_for] if isinstance(part, NumberBox) else part
-        for part in line.parts
+        answers[part.asks_for] if isinstance(part, NumberBox) else part for part in line.parts
     )
 
 
@@ -74,16 +73,11 @@ def test_one_answer_goes_into_both_lines():
         "Keep the cuts dry for 2 days.",
         answers={Amount.time: "48 hours"},
     )
-    assert lines == [
-        "You may shower after 48 hours.",
-        "Keep the cuts dry for 48 hours.",
-    ]
+    assert lines == ["You may shower after 48 hours.", "Keep the cuts dry for 48 hours."]
 
 
 def test_contradiction_offers_the_amounts_the_lines_give():
-    [problem] = problems_on(
-        "You may shower after 24 hours.", "Keep the cuts dry for 2 days."
-    )
+    [problem] = problems_on("You may shower after 24 hours.", "Keep the cuts dry for 2 days.")
     assert problem.fill_in.choices == ("24 hours", "2 days")
 
 

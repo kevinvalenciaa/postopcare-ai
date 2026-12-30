@@ -19,8 +19,7 @@ _BAN = re.compile(
     re.IGNORECASE,
 )
 _OPENS_WITH_A_BAN = re.compile(
-    rf"(?:please |also )?(?:you (?:should |must |may |can |will )?)?{_BAN.pattern}",
-    re.IGNORECASE,
+    rf"(?:please |also )?(?:you (?:should |must |may |can |will )?)?{_BAN.pattern}", re.IGNORECASE
 )
 
 # A condition, an exception or a next step, and the marks that set one apart.
@@ -187,9 +186,7 @@ def _without_question(text: str) -> str:
 
 
 def _only_introduces(label: str) -> bool:
-    is_bare = (
-        read_through_introduction(f"{label}: x") != f"{label}: x"
-    )  # "Things to avoid"
+    is_bare = read_through_introduction(f"{label}: x") != f"{label}: x"  # "Things to avoid"
     return is_bare or (_SUBJECT.fullmatch(label) is not None and not _BAN.search(label))
 
 
@@ -201,6 +198,4 @@ def _is_one_list(ban: str) -> bool:
     if _AND.search(ban) or not _OR.search(ban):
         return bool(_AND.search(ban)) and all(map(_NAMES_AN_ACTIVITY.match, others))
     *middle, _ = others
-    return all(
-        len(other.split()) == 1 or _NAMES_AN_ACTIVITY.match(other) for other in middle
-    )
+    return all(len(other.split()) == 1 or _NAMES_AN_ACTIVITY.match(other) for other in middle)

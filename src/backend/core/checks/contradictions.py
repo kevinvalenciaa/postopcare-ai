@@ -58,13 +58,9 @@ _ONLY_SOMETIMES = re.compile(
     re.IGNORECASE,
 )
 # "6 weeks after a total knee replacement, or 3 weeks after a partial one"
-_GIVES_CHOICES = re.compile(
-    r"\b(?:or|if|then|after that|depending|unless)\b", re.IGNORECASE
-)
+_GIVES_CHOICES = re.compile(r"\b(?:or|if|then|after that|depending|unless)\b", re.IGNORECASE)
 # "Nothing heavier until week 4" is about the weight in another sentence.
-_NAMES_THE_SAME_WEIGHT = re.compile(
-    r"\b(?:heavier|more than (?:that|this))\b", re.IGNORECASE
-)
+_NAMES_THE_SAME_WEIGHT = re.compile(r"\b(?:heavier|more than (?:that|this))\b", re.IGNORECASE)
 _CHANGES_IT = re.compile(r"\bchang(?:e|es|ing)\b", re.IGNORECASE)
 _AT_ONCE = re.compile(r"\b(?:right away|immediately|the same day)\b", re.IGNORECASE)
 # "3 days after the stitches come out" doesn't count from the surgery.
@@ -75,8 +71,7 @@ _AFTER_SOMETHING_ELSE = re.compile(
 )
 # "Don't drive for 2 weeks or until you see your surgeon". "Or" and "for" start another part.
 _UP_TO_SOMETHING = re.compile(
-    r"\b(?:until|till|unless|before|after|once)\b(?:(?!\b(?:or|and|for)\b)[^,.;:])*",
-    re.IGNORECASE,
+    r"\b(?:until|till|unless|before|after|once)\b(?:(?!\b(?:or|and|for)\b)[^,.;:])*", re.IGNORECASE
 )
 _WHICH_VISIT = re.compile(
     r"\b(first|second|third|another|other|next|final|last|also)\b", re.IGNORECASE
@@ -95,9 +90,7 @@ class _Limit:
     weight: Optional[Quantity] = None
 
     def differs_from(self, other: _Limit) -> bool:
-        return self._differs_in(Measure.time, other) or self._differs_in(
-            Measure.weight, other
-        )
+        return self._differs_in(Measure.time, other) or self._differs_in(Measure.weight, other)
 
     def is_a_stage_before(self, other: _Limit) -> bool:
         """ "Nothing for 2 weeks", then "up to 10 lb for 6 weeks"."""
@@ -137,9 +130,7 @@ def _conflict(
             continue
         if _sentences_clash(one, other, limits):
             clashing += [one, other]
-            measures |= {
-                m for m in (Measure.time, Measure.weight) if one._differs_in(m, other)
-            }
+            measures |= {m for m in (Measure.time, Measure.weight) if one._differs_in(m, other)}
     if not clashing:
         return
     measure = Measure.time if Measure.time in measures else Measure.weight
@@ -149,9 +140,7 @@ def _conflict(
         subject,
         f"different {'times' if measure is Measure.time else 'weights'} for {name}",
         given,
-        None
-        if _gives_choices(found)
-        else boxes_for_one_answer([place for _, place in given]),
+        None if _gives_choices(found) else boxes_for_one_answer([place for _, place in given]),
         guide,
     )
 
@@ -206,9 +195,7 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
             time = times[0] if times else _no_wait(part)
             weight = next((q for q in amounts if q.measure is Measure.weight), None)
             if time or weight:
-                start = line.text.index(sentence) + _start_of(
-                    [unlabelled, clause, part]
-                )
+                start = line.text.index(sentence) + _start_of([unlabelled, clause, part])
                 limits.append(_Limit(line, sentence, clause, start, time, weight))
         # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
         covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)
@@ -234,10 +221,7 @@ def _start_of(nested: list[str]) -> int:
 
 def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
     return Place(
-        line.statement,
-        start + amount.start,
-        start + amount.end,
-        _BOX_FOR[amount.measure],
+        line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure]
     )
 
 
@@ -284,9 +268,7 @@ def _parts_of(clause: str) -> list[str]:
     subjects = [place for subject in _COMPARED for place in places_of(subject, clause)]
     if len(times) < 2 or not subjects:
         return [clause]
-    if times[0].start < min(
-        subjects
-    ):  # "For 2 days don't shower, for 2 weeks don't swim"
+    if times[0].start < min(subjects):  # "For 2 days don't shower, for 2 weeks don't swim"
         cuts = [0, *(time.start for time in times[1:]), len(clause)]
     else:
         cuts = [0, *(time.end for time in times[:-1]), len(clause)]
@@ -303,17 +285,10 @@ def _different_fevers(guide: CheckedGuide) -> Iterator[Problem]:
     clashing = [
         (line, amounts)
         for line, amounts in found
-        if any(
-            not any(a.overlaps(b) for a in amounts for b in others)
-            for _, others in found
-        )
+        if any(not any(a.overlaps(b) for a in amounts for b in others) for _, others in found)
     ]
     if clashing:
-        given = [
-            (amount, _place(line, amount))
-            for line, amounts in clashing
-            for amount in amounts
-        ]
+        given = [(amount, _place(line, amount)) for line, amounts in clashing for amount in amounts]
         yield _problem(
             Subject.fever,
             "different temperatures for a fever",
@@ -332,18 +307,12 @@ def _problem(
 ) -> Problem:
     amounts = [amount for amount, _ in given]
     statements = tuple(dict.fromkeys(place.line for _, place in given))
-    said = {
-        (amount.low, amount.high): f"“{amount.words}”" for amount in reversed(amounts)
-    }
+    said = {(amount.low, amount.high): f"“{amount.words}”" for amount in reversed(amounts)}
     in_order = list(dict.fromkeys(said[amount.low, amount.high] for amount in amounts))
-    opening = (
-        "This line gives" if len(statements) == 1 else f"{len(statements)} lines give"
-    )
+    opening = "This line gives" if len(statements) == 1 else f"{len(statements)} lines give"
     return Problem(
         key=key_for(
-            Kind.contradiction,
-            subject,
-            *(f"{low:g}-{high:g}" for low, high in sorted(said)),
+            Kind.contradiction, subject, *(f"{low:g}-{high:g}" for low, high in sorted(said))
         ),
         kind=Kind.contradiction,
         message=f"{opening} {difference}: {' and '.join(in_order)}.",

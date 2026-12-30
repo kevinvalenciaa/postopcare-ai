@@ -31,10 +31,6 @@ def is_avoid_line(text: str) -> bool:
 
 
 def _only_says_donts(text: str) -> bool:
-    parts = [
-        part
-        for sentence in _SENTENCE_END.split(text)
-        for part in instructions(sentence)
-    ]
+    parts = [part for sentence in _SENTENCE_END.split(text) for part in instructions(sentence)]
     advice = [part for part in parts if not is_heading(part)]
     return bool(advice) and all(map(is_only_a_dont, advice))

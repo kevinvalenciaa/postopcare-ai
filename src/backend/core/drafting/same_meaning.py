@@ -45,9 +45,7 @@ _WORD_FOR = {
     for other in others.split(",")
 }
 _ANY = re.compile(
-    r"\b(?:"
-    + "|".join(sorted(map(re.escape, _WORD_FOR), key=len, reverse=True))
-    + r")\b"
+    r"\b(?:" + "|".join(sorted(map(re.escape, _WORD_FOR), key=len, reverse=True)) + r")\b"
 )
 # How many of a line's words have to be in its passage.
 _ENOUGH = 0.4

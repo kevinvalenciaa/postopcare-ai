@@ -17,9 +17,7 @@ def client() -> Iterator[TestClient]:
 
 
 @pytest.fixture
-def fake_model(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> fake_openai.FakeModel:
+def fake_model(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> fake_openai.FakeModel:
     """A fresh fake model, so queued replies and requests never leak between tests."""
     model = fake_openai.FakeModel()
     monkeypatch.setattr(fake_openai, "model", model)

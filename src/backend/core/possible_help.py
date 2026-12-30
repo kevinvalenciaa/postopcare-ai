@@ -81,16 +81,13 @@ _NO_NEED = (  # "Do not come to the clinic if you have a cold"
     rf" (?:call|see|contact|go|come){_NO_NEW_STEP}(?:us|{_CARE_TEAM})\b(?!.*\bunless\b)"
 )
 _ASKS_FOR_NOTHING = re.compile(
-    "|".join((_DOES_IT_ANYWAY, _ITS_WORDS, _WHEN_YOU_ARE_THERE, _NO_NEED)),
-    re.IGNORECASE,
+    "|".join((_DOES_IT_ANYWAY, _ITS_WORDS, _WHEN_YOU_ARE_THERE, _NO_NEED)), re.IGNORECASE
 )
 
 
 def may_send_for_help(text: str) -> bool:
     plain = straight_quotes(text)
-    return any(
-        _may_send_for_help(" ".join(sentence.split())) for sentence in sentences(plain)
-    )
+    return any(_may_send_for_help(" ".join(sentence.split())) for sentence in sentences(plain))
 
 
 def _may_send_for_help(sentence: str) -> bool:

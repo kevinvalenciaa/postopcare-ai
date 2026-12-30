@@ -44,10 +44,7 @@ def lost_limit(line: Line) -> Optional[Quantity]:
 
 def _shares_a_subject(one: str, other: str) -> bool:
     """A line may use one bullet of a passage and leave out the time in another."""
-    return bool(
-        subjects_in(one) & subjects_in(other)
-        or content_words(one) & content_words(other)
-    )
+    return bool(subjects_in(one) & subjects_in(other) or content_words(one) & content_words(other))
 
 
 def _source_text(line: Line) -> str:
@@ -60,9 +57,7 @@ def _own_amounts(line: Line) -> list[Quantity]:
     return [amount for amount in line.quantities if amount.words not in reported]
 
 
-def _difference(
-    amount: Quantity, line: Line, in_source: tuple[Quantity, ...]
-) -> Optional[str]:
+def _difference(amount: Quantity, line: Line, in_source: tuple[Quantity, ...]) -> Optional[str]:
     same = [other for other in in_source if amount.same_amount(other)]
     if not same:
         alike = [other.words for other in in_source if other.measure is amount.measure]
@@ -96,35 +91,24 @@ def _is_about_something_else(
         if other.measure is amount.measure and not other.same_amount(amount)
     ]
     return any(
-        own_words & (other_words - same_words)
-        and not own_words & (same_words - other_words)
+        own_words & (other_words - same_words) and not own_words & (same_words - other_words)
         for other_words in others
     )
 
 
-def _words_after(
-    amount: Quantity, text: str, amounts: tuple[Quantity, ...]
-) -> set[str]:
+def _words_after(amount: Quantity, text: str, amounts: tuple[Quantity, ...]) -> set[str]:
     """The words from one amount to the next one of its kind, or to the end of the sentence."""
     next_start = min(
-        (
-            q.start
-            for q in amounts
-            if q.start > amount.start and q.measure is amount.measure
-        ),
+        (q.start for q in amounts if q.start > amount.start and q.measure is amount.measure),
         default=len(text),
     )
-    return content_words(
-        re.split(r"[.!?](?:\s|$)|\n", text[amount.end : next_start])[0]
-    )
+    return content_words(re.split(r"[.!?](?:\s|$)|\n", text[amount.end : next_start])[0])
 
 
 def _problem(line: Line, guide: CheckedGuide, amount: str, message: str) -> Problem:
     can_reword = may_reword(line.statement.source.licence)
     return Problem(
-        key=key_for(
-            Kind.changed_number, words_key(line.statement.quote), words_key(amount)
-        ),
+        key=key_for(Kind.changed_number, words_key(line.statement.quote), words_key(amount)),
         kind=Kind.changed_number,
         message=message,
         needs=(Need.source_wording if can_reword else Need.exact_words,),

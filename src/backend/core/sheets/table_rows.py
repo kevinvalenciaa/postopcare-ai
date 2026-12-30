@@ -76,9 +76,7 @@ _AFTER_SURGERY = re.compile(
     r"\d+\s+(?:day|week|month)s?\s+after\s+(?:(?:your|the)\s+)?(?:surgery|operation|procedure)$",
     re.IGNORECASE,
 )
-_CLOCK_TIME = re.compile(
-    r"\b\d{1,2}(?::\d\d)?\s*[ap]\.?m\b|\b\d{1,2}:\d\d\b", re.IGNORECASE
-)
+_CLOCK_TIME = re.compile(r"\b\d{1,2}(?::\d\d)?\s*[ap]\.?m\b|\b\d{1,2}:\d\d\b", re.IGNORECASE)
 _VISIT = re.compile(
     r"\b(?:dr|doctor|surgeon|nurse|clinic|visits?|appointments?|check(?:-?up)?|follow-?up"
     r"|therap(?:y|ist)|x-?rays?|scans?|tests?|removal)\b",
@@ -96,12 +94,9 @@ _MOMENT_OF_THE_DAY = re.compile(
     re.IGNORECASE,
 )
 _MAX_WORDS_OF_A_NAME = 2
-_ONLY_NUMBERS = re.compile(
-    r"\d[\d.,]*(?:\s*(?:-|–|to|or)\s*\d+)?(?:\s*(?:\+|and up))?", re.I
-)
+_ONLY_NUMBERS = re.compile(r"\d[\d.,]*(?:\s*(?:-|–|to|or)\s*\d+)?(?:\s*(?:\+|and up))?", re.I)
 _ASKS_HOW_MANY = re.compile(
-    r"\b(?:how (?:many|much)|number|amount|repetitions?|reps|sets|times|minutes)\b",
-    re.IGNORECASE,
+    r"\b(?:how (?:many|much)|number|amount|repetitions?|reps|sets|times|minutes)\b", re.IGNORECASE
 )
 _STARTS_LIKE_A_TIME = re.compile(
     r"(?:(?:the\s+)?(?:first|next|same|second|third)|(?:day|night|week|month|hour)s?\s+\d|after|from"
@@ -110,12 +105,9 @@ _STARTS_LIKE_A_TIME = re.compile(
 )
 _STARTS_WITH_A_MARK = re.compile(r"[^\w(]")
 # What the first column of a table can list, if nobody would ask whether it is allowed.
-_MEDICINE = re.compile(
-    r"(?:.*\s)?(?:medicines?|medications?|drugs?|pills?)$", re.IGNORECASE
-)
+_MEDICINE = re.compile(r"(?:.*\s)?(?:medicines?|medications?|drugs?|pills?)$", re.IGNORECASE)
 _HAS_A_DATE = re.compile(
-    r"(?:.*\s)?(?:appointments?|visits?|follow-?ups?|doctors?|tests?|exams?)$",
-    re.IGNORECASE,
+    r"(?:.*\s)?(?:appointments?|visits?|follow-?ups?|doctors?|tests?|exams?)$", re.IGNORECASE
 )
 _THING = re.compile(
     rf"{_MEDICINE.pattern}|(?:.*\s)?(?:drops|suppl(?:y|ies)|equipment|meals?|food group|zone"
@@ -126,13 +118,10 @@ _THING = re.compile(
 )
 _EXERCISE = re.compile(r"(?:.*\s)?(?:exercises?|stretch(?:es)?)$", re.IGNORECASE)
 _HOW_TO_DO_IT = re.compile(
-    r"(?:where|with|how|hold|sets|reps|repetitions|repeat|times|purpose|helps)\b",
-    re.IGNORECASE,
+    r"(?:where|with|how|hold|sets|reps|repetitions|repeat|times|purpose|helps)\b", re.IGNORECASE
 )
 # "Ibuprofen<tab>Bleeding" below "Medicine<tab>Why" can be why not to take it.
-_CAN_SAY_ANYTHING = re.compile(
-    r"(?:notes?|comments?|details?|why|reasons?|status)$", re.I
-)
+_CAN_SAY_ANYTHING = re.compile(r"(?:notes?|comments?|details?|why|reasons?|status)$", re.I)
 # Headings with a word that could ban something elsewhere: "Foods that cause gas".
 _NAMES_A_FACT = re.compile(
     r"(?:(?:possible|likely|common)\s+)?causes?$|(?:last|next)\s+(?:dose|taken|given)(?:\s+due)?$"
@@ -141,9 +130,7 @@ _NAMES_A_FACT = re.compile(
     re.IGNORECASE,
 )
 _HOLD = re.compile(r"hold(?:\s+(?:for|time))?$", re.IGNORECASE)
-_SECONDS = re.compile(
-    r"\d+\s*(?:s|secs?|seconds?|min|minutes?)$|[-–—]?$", re.IGNORECASE
-)
+_SECONDS = re.compile(r"\d+\s*(?:s|secs?|seconds?|min|minutes?)$|[-–—]?$", re.IGNORECASE)
 _ACTIVITY = re.compile(
     rf"\b{ACTIVITIES}\b|\b(?:walk|rest)|^(?:\w+\s+)?{ACTIVITY_VERBS}\b|\b{ACTIVITY_VERBS}$",
     re.IGNORECASE,
@@ -153,9 +140,7 @@ _ACTIVITY = re.compile(
 def bans_nothing(headings: list[str], rows: list[list[str]]) -> bool:
     """Whether the headings only name what is in their columns. "OK?" asks for a yes or a no."""
     first_heading = headings[0]
-    is_a_time = (
-        gives_a_time(first_heading) or _CLOCK_TIME.match(first_heading) is not None
-    )
+    is_a_time = gives_a_time(first_heading) or _CLOCK_TIME.match(first_heading) is not None
     is_a_row = is_a_time or not all(headings[1:])  # "Week 1<tab>Drive"
     return not is_a_row and all(
         not _may_ban(heading) or _is_held_for_seconds(heading, cells)
@@ -165,22 +150,14 @@ def bans_nothing(headings: list[str], rows: list[list[str]]) -> bool:
 
 def _is_held_for_seconds(heading: str, cells: list[str]) -> bool:
     """ "Hold" is how long to keep a stretch, and in "Ibuprofen<tab>Until day 5" it is a ban."""
-    return (
-        _HOLD.match(heading) is not None
-        and all(map(_SECONDS.match, cells))
-        and any(cells)
-    )
+    return _HOLD.match(heading) is not None and all(map(_SECONDS.match, cells)) and any(cells)
 
 
 def _may_ban(heading: str) -> bool:
     if _NAMES_A_FACT.match(heading):
         return False
-    is_a_name = not (
-        "?" in heading or ends_sentence(heading) or _STARTS_WITH_A_MARK.match(heading)
-    )
-    return not (
-        is_a_name and (_is_needless(heading) or has_only_harmless_words(heading))
-    )
+    is_a_name = not ("?" in heading or ends_sentence(heading) or _STARTS_WITH_A_MARK.match(heading))
+    return not (is_a_name and (_is_needless(heading) or has_only_harmless_words(heading)))
 
 
 def is_surely_a_row(cells: list[str]) -> bool:
@@ -211,9 +188,7 @@ def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
     """Whether a row reads right as one line, with those of its headings that it needs."""
     label, *others = row
     rest = list(filter(None, others))
-    if not (label and rest) or (
-        len(rest) < len(others) and _drops_an_empty_cell(row, headings)
-    ):
+    if not (label and rest) or (len(rest) < len(others) and _drops_an_empty_cell(row, headings)):
         return False
     if len(row) == 2 and (has_its_own_ban(rest[0]) or _NOT.match(rest[0])):
         return len(rest[0].split()) > 1 and is_avoid_line(f"{label}: {rest[0]}")
@@ -223,13 +198,10 @@ def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
         return not _only_names_an_activity(row, headings)
     if only_gives_a_time(label):
         return False
-    if len(row) == 2 and (
-        _SAYS_WHEN.match(rest[0]) or is_a_sentence_of_advice(rest[0])
-    ):
+    if len(row) == 2 and (_SAYS_WHEN.match(rest[0]) or is_a_sentence_of_advice(rest[0])):
         return True
     return _gives_a_fact(row, headings) or (
-        headings is not None
-        and (_says_what_to_do(row) or _describes_a_thing(row, headings))
+        headings is not None and (_says_what_to_do(row) or _describes_a_thing(row, headings))
     )
 
 
@@ -249,11 +221,7 @@ def _with_headings(row: list[str], headings: list[str]) -> Iterator[str]:
         yield label if _is_needless(first_heading) else f"{label} ({first_heading})"
     for cell, heading in zip(row[1:], headings[1:]):
         if cell:
-            yield (
-                cell
-                if cell == heading or _is_needless(heading)
-                else f"{cell} ({heading})"
-            )
+            yield cell if cell == heading or _is_needless(heading) else f"{cell} ({heading})"
 
 
 def _is_needless(heading: str) -> bool:
@@ -264,9 +232,7 @@ def _is_needless(heading: str) -> bool:
 def _drops_an_empty_cell(row: list[str], headings: Optional[list[str]]) -> bool:
     """An empty cell counts for nothing only if the headings of the others stay in the line."""
     return headings is None or any(
-        _is_needless(heading)
-        for cell, heading in zip(row[1:], headings[1:])
-        if not cell
+        _is_needless(heading) for cell, heading in zip(row[1:], headings[1:]) if not cell
     )
 
 
@@ -285,13 +251,10 @@ def _says_when(label: str) -> bool:
     "6 weeks<tab>Lift a child" can mean from then on or until then, so it isn't one.
     """
     has_a_name = any(
-        name.match(label)
-        for name in (_CLOCK_TIME, _DATE, _NAME_OF_A_TIME, _MOMENT_OF_THE_DAY)
+        name.match(label) for name in (_CLOCK_TIME, _DATE, _NAME_OF_A_TIME, _MOMENT_OF_THE_DAY)
     )
     is_a_time = _STARTS_LIKE_A_TIME.match(label) is not None and gives_a_time(label)
-    is_a_fever = any(
-        amount.measure is Measure.temperature for amount in quantities(label)
-    )
+    is_a_fever = any(amount.measure is Measure.temperature for amount in quantities(label))
     return has_a_name or is_a_time or is_a_fever
 
 
@@ -311,9 +274,7 @@ def _only_names_an_activity(row: list[str], headings: Optional[list[str]]) -> bo
 def _is_only_an_activity(cell: str, heading: str) -> bool:
     if is_often_banned(cell):
         return not sets_a_goal(heading)
-    is_one = (
-        len(cell.split()) <= _MAX_WORDS_OF_A_NAME and _ACTIVITY.search(cell) is not None
-    )
+    is_one = len(cell.split()) <= _MAX_WORDS_OF_A_NAME and _ACTIVITY.search(cell) is not None
     return is_one and not _SAYS_WHEN.match(cell) and _is_needless(heading)
 
 
@@ -321,9 +282,7 @@ def _says_what_to_do(row: list[str]) -> bool:
     """ "Mild swelling<tab>Raise your leg". Two things to do may be a "do" and a "don't"."""
     label, *rest = row
     is_a_thing_to_do = _ACTIVITY.search(label) is not None or is_a_command(label)
-    return not is_a_thing_to_do and all(
-        is_a_command(cell) or sends_for_help(cell) for cell in rest
-    )
+    return not is_a_thing_to_do and all(is_a_command(cell) or sends_for_help(cell) for cell in rest)
 
 
 def _gives_a_fact(row: list[str], headings: Optional[list[str]]) -> bool:
@@ -332,9 +291,7 @@ def _gives_a_fact(row: list[str], headings: Optional[list[str]]) -> bool:
         _ONLY_NUMBERS.fullmatch(cell) and _ASKS_HOW_MANY.search(heading)
         for cell, heading in zip(rest, headings[1:])
     )
-    is_a_count = (
-        counts and _ACTIVITY.search(label) is None or _counts_pills(row, headings)
-    )
+    is_a_count = counts and _ACTIVITY.search(label) is None or _counts_pills(row, headings)
     return any(map(_says_how_much, rest)) or is_a_count or _gives_an_appointment(row)
 
 
@@ -346,8 +303,7 @@ def _counts_pills(row: list[str], headings: Optional[list[str]]) -> bool:
     if headings is None or not _MEDICINE.match(headings[0]):
         return False
     return all(
-        _NAME_OF_A_TIME.match(heading)
-        and (cell in ("", heading) or _ONLY_NUMBERS.fullmatch(cell))
+        _NAME_OF_A_TIME.match(heading) and (cell in ("", heading) or _ONLY_NUMBERS.fullmatch(cell))
         for cell, heading in zip(row[1:], headings[1:])
     )
 
@@ -358,9 +314,7 @@ def _describes_a_thing(row: list[str], headings: list[str]) -> bool:
     if _HAS_A_DATE.match(first_heading):
         return True
     if _EXERCISE.match(first_heading):
-        return all(map(_HOW_TO_DO_IT.match, others)) and not any(
-            map(only_gives_a_time, row[1:])
-        )
+        return all(map(_HOW_TO_DO_IT.match, others)) and not any(map(only_gives_a_time, row[1:]))
     says_what_it_is = not any(map(_CAN_SAY_ANYTHING.match, others))
     return (
         _THING.match(first_heading) is not None

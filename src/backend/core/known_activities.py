@@ -46,9 +46,7 @@ _FRAMES_A_RULE = _any_of(
     " also only just wait go going usually plan"
 )
 # "Activity restrictions:", "Don'ts:", "When can I drive?"
-_INTRODUCES_A_RULE = _any_of(
-    "dos don'ts wound cut home care restrictions? instructions when yes"
-)
+_INTRODUCES_A_RULE = _any_of("dos don'ts wound cut home care restrictions? instructions when yes")
 _SAYS_HOW = _any_of(
     "and or for to in into on onto at from by up down over under above below past between around"
     " behind out off with w than more less most least much too heavier lighter higher lower that"
@@ -115,7 +113,9 @@ _HANDLING = (
     rf"|{_THINGS} (?:(?:can|may|should|must) )?(?:stays?|remains?)"
     r"|(?:stay|call|remain) (?:home|out|off))"
 )
-_ACTIVITY = rf"(?:{_HANDLING}|{_WEIGHT_LIMIT}|{_MOVING}|{_RESTING}|{_BATHING}|{_EATING}|{_LIVING})"
+_ACTIVITY = (
+    rf"(?:{_HANDLING}|{_WEIGHT_LIMIT}|{_MOVING}|{_RESTING}|{_BATHING}|{_EATING}|{_LIVING})"
+)
 _LEADS_TO_AN_ACTIVITY = (
     r"(?:(?:continue|keep|have|take|play|follow|use|operate|operating|stay on|return)(?: to)? "
     rf"(?:{_DESCRIBES} )*(?={_ACTIVITY}\b)"
@@ -127,17 +127,13 @@ _HAS_ONLY_KNOWN_WORDS = re.compile(
     rf"[^\w']*(?>{_LEADS_TO_AN_ACTIVITY}|(?:{_ACTIVITY}|{_OTHER_WORD})(?![\w'])[^\w']*)*+",
     re.IGNORECASE,
 )
-_EVERY_NEW_ONE = re.compile(
-    rf"\b(?:each|every|new) (?:{_DESCRIBES} )*{_THINGS}\b", re.IGNORECASE
-)
+_EVERY_NEW_ONE = re.compile(rf"\b(?:each|every|new) (?:{_DESCRIBES} )*{_THINGS}\b", re.IGNORECASE)
 _HOW_OFTEN = re.compile(
-    r"\b(?:(?:each|every) (?:other )?(?:day|night|\d+)|daily|once|twice|times)\b",
-    re.IGNORECASE,
+    r"\b(?:(?:each|every) (?:other )?(?:day|night|\d+)|daily|once|twice|times)\b", re.IGNORECASE
 )
 # "One at every meal" and "Twice daily in the shower" may be about a medicine named elsewhere.
 _OPENS_LIKE_A_DOSE = re.compile(
-    rf"(?!{_WEIGHT_LIMIT})(?:{NUMBER} |once\b|twice\b|daily\b|every\b|each\b)",
-    re.IGNORECASE,
+    rf"(?!{_WEIGHT_LIMIT})(?:{NUMBER} |once\b|twice\b|daily\b|every\b|each\b)", re.IGNORECASE
 )
 
 

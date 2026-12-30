@@ -19,7 +19,9 @@ _ALARMING = (
 _LOOK_OUT = r"(?:watch(?: out| closely| carefully)?|look(?: out)?|be alert|be on the lookout) for"
 _HELP = r"(?:help(?! with)|care|attention|treatment)"
 _AT_ONCE = r"(?:right away|immediately|at once|now|fast|quickly|urgently)"
-_YOU_SHOULD = r"(?:to|(?:should|do|must|can) (?:i|you|we)(?: need to)?|(?:i|you) (?:should|must|need to))"
+_YOU_SHOULD = (
+    r"(?:to|(?:should|do|must|can) (?:i|you|we)(?: need to)?|(?:i|you) (?:should|must|need to))"
+)
 
 _LISTS_WARNINGS = re.compile(
     "|".join(
@@ -89,9 +91,7 @@ def _lists_warnings(heading: str) -> bool:
     plain = _plain(heading)
     if len(plain.split()) > _MAX_HEADING_WORDS:
         return False
-    return bool(_LISTS_WARNINGS.fullmatch(plain)) and not _LISTS_NO_WARNINGS.search(
-        plain
-    )
+    return bool(_LISTS_WARNINGS.fullmatch(plain)) and not _LISTS_NO_WARNINGS.search(plain)
 
 
 def _plain(heading: str) -> str:

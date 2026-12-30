@@ -69,14 +69,10 @@ def test_confirmed_detail_is_no_longer_listed():
 def test_confirmation_covers_only_the_detail_that_was_shown():
     shown = find_patient_details("Revised March 2026")
     found = find_patient_details("Revised March 2026\nYour visit is on March 14, 2026")
-    assert [detail.text for detail in without_confirmed(found, shown)] == [
-        "March 14, 2026"
-    ]
+    assert [detail.text for detail in without_confirmed(found, shown)] == ["March 14, 2026"]
 
 
 def test_same_date_in_another_place_needs_its_own_confirmation():
     shown = find_patient_details("Revised March 2026")
     found = find_patient_details("Revised March 2026\nSurgery in March 2026")
-    assert [detail.before for detail in without_confirmed(found, shown)] == [
-        "Surgery in "
-    ]
+    assert [detail.before for detail in without_confirmed(found, shown)] == ["Surgery in "]

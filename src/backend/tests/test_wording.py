@@ -36,9 +36,7 @@ def test_punctuation_changes_the_words():
     assert not same_words("Keep the cuts dry", "Keep the cuts dry.")
 
 
-@pytest.mark.parametrize(
-    "line", ["No BATH yet.", "Avoid baths, or a hot tub.", "(bath)"]
-)
+@pytest.mark.parametrize("line", ["No BATH yet.", "Avoid baths, or a hot tub.", "(bath)"])
 def test_phrase_is_found_in_any_case(line: str):
     assert mentions_any(line, ["bath", "hot tub"])
 
@@ -175,10 +173,7 @@ def test_each_bullet_is_a_sentence():
 
 def test_answer_stays_with_its_question():
     text = "How long will I be off work? Three weeks. Then come back."
-    assert sentences(text) == [
-        "How long will I be off work? Three weeks.",
-        "Then come back.",
-    ]
+    assert sentences(text) == ["How long will I be off work? Three weeks.", "Then come back."]
 
 
 def test_endings_do_not_change_the_subject():

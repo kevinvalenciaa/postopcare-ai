@@ -26,22 +26,12 @@ from tests.fake_openai import (
 RECOMMENDED_ROOM_FOR_REASONING = 25_000
 TASK_MODEL = "model-for-this-task"
 
-SCHEMA = {
-    "type": "object",
-    "properties": {},
-    "required": [],
-    "additionalProperties": False,
-}
+SCHEMA = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 
 
 def ask(timeout_seconds: float = 5) -> ModelReply:
     return generate_json(
-        "Any prompt",
-        "Any role",
-        "answer",
-        SCHEMA,
-        timeout_seconds,
-        default_model=TASK_MODEL,
+        "Any prompt", "Any role", "answer", SCHEMA, timeout_seconds, default_model=TASK_MODEL
     )
 
 
@@ -105,9 +95,7 @@ def test_reply_names_the_model_that_answered(fake_model: FakeModel):
 
 
 @pytest.mark.parametrize(
-    "reply",
-    [EMPTY_REPLY, Reply(content=None), Reply(content=" \n")],
-    ids=["empty", "null", "blank"],
+    "reply", [EMPTY_REPLY, Reply(content=None), Reply(content=" \n")], ids=["empty", "null", "blank"]
 )
 def test_empty_reply_is_an_error(fake_model: FakeModel, reply: Reply):
     fake_model.queue(reply)
@@ -128,9 +116,7 @@ def test_empty_reply_is_an_error(fake_model: FakeModel, reply: Reply):
 def test_cut_off_reply_is_an_error(fake_model: FakeModel, reply: Reply):
     fake_model.queue(reply)
 
-    with pytest.raises(
-        UnusableReplyError, match=f"did not finish.*{reply.finish_reason}"
-    ):
+    with pytest.raises(UnusableReplyError, match=f"did not finish.*{reply.finish_reason}"):
         ask()
 
 

@@ -27,9 +27,7 @@ from db.models import ActionLevel, Topic
 class Fault(StrEnum):
     no_such_piece = auto()
     several_pages = auto()  # a line has one source, so it can credit only one
-    exact_words = (
-        auto()
-    )  # new wording, or a shortened quote, where the terms don't allow it
+    exact_words = auto()  # new wording, or a shortened quote, where the terms don't allow it
     wrong_country = auto()
     medicine = auto()
     surgeons_limit = auto()
@@ -42,11 +40,7 @@ class Fault(StrEnum):
 def fault_in(line: Line, guide: CheckedGuide) -> Optional[Fault]:
     """The first rule that a line breaks. Its passage is already known to be on the page."""
     broken = (fault for fault, breaks in _RULES if breaks(line))
-    return (
-        next(broken, None)
-        or _difference_from_source(line, guide)
-        or _about_something_else(line)
-    )
+    return next(broken, None) or _difference_from_source(line, guide) or _about_something_else(line)
 
 
 _FAULT_OF = {
@@ -59,9 +53,7 @@ _FAULT_OF = {
 
 
 def _difference_from_source(line: Line, guide: CheckedGuide) -> Optional[Fault]:
-    return next(
-        (_FAULT_OF[each.kind] for each in differences_from_source(line, guide)), None
-    )
+    return next((_FAULT_OF[each.kind] for each in differences_from_source(line, guide)), None)
 
 
 def _has_a_uk_term(line: Line) -> bool:
@@ -112,11 +104,7 @@ def _sets_the_surgeons_limit(line: Line) -> bool:
         return False
     if Subject.visit in line.subjects and sets_a_limit(line.text):
         return True
-    is_a_rule = (
-        donts(line.text)
-        or sets_a_limit(line.text)
-        or _ALLOWS_OR_DELAYS.search(line.text)
-    )
+    is_a_rule = donts(line.text) or sets_a_limit(line.text) or _ALLOWS_OR_DELAYS.search(line.text)
     return bool(line.subjects & _SET_BY_THE_SURGEON and is_a_rule)
 
 
@@ -145,8 +133,7 @@ _EMERGENCY_NUMBER = re.compile(r"\b(?:911|999|111)\b")
 def _has_a_number_of_its_own(line: Line) -> bool:
     """Any number, even one that core/checks can't read as an amount, and "a few weeks"."""
     text, passage = (
-        _EMERGENCY_NUMBER.sub("", words.lower())
-        for words in (line.text, line.statement.quote)
+        _EMERGENCY_NUMBER.sub("", words.lower()) for words in (line.text, line.statement.quote)
     )
     return any(
         set(pattern.findall(text)) - set(pattern.findall(passage))
@@ -159,9 +146,7 @@ def _units(lengths: list[str]) -> set[str]:
 
 
 def _about_something_else(line: Line) -> Optional[Fault]:
-    return (
-        None if shared_words(line.text, line.statement.quote) else Fault.other_subject
-    )
+    return None if shared_words(line.text, line.statement.quote) else Fault.other_subject
 
 
 _RULES: tuple[tuple[Fault, Callable[[Line], bool]], ...] = (

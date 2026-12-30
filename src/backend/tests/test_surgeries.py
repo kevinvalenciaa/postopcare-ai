@@ -38,9 +38,7 @@ def test_every_surgery_is_found_by_each_of_its_names():
 
 
 def test_every_surgery_is_found_by_its_id():
-    assert [found(surgery.id) for surgery in SURGERIES] == [
-        surgery.id for surgery in SURGERIES
-    ]
+    assert [found(surgery.id) for surgery in SURGERIES] == [surgery.id for surgery in SURGERIES]
 
 
 @pytest.mark.parametrize(
@@ -52,12 +50,7 @@ def test_no_treatment_without_an_operation_is_listed(name: str):
 
 def small_catalog(**changes) -> Catalog:
     surgeries = [
-        {
-            "id": part,
-            "name": f"{part} repair",
-            "medical_names": [f"{part}plasty"],
-            "specialty": "X",
-        }
+        {"id": part, "name": f"{part} repair", "medical_names": [f"{part}plasty"], "specialty": "X"}
         for part in ("toe", "nail")
     ]
     parts = {
@@ -118,10 +111,7 @@ def test_case_order_and_words_that_change_nothing_are_forgiven(typed: str):
 @pytest.mark.parametrize(
     ("typed", "meant"),
     [
-        (
-            "galbladder removal",
-            ["keyhole-gallbladder-removal", "open-gallbladder-removal"],
-        ),
+        ("galbladder removal", ["keyhole-gallbladder-removal", "open-gallbladder-removal"]),
         ("lap cholecystecomy", "keyhole-gallbladder-removal"),
         ("tonsilectomy", "tonsil-removal"),
         ("cesarian section", "c-section"),
@@ -201,9 +191,7 @@ def test_spine_level_says_which_part_of_the_back(typed: str, meant: str | None):
         ("Concussion (mTBI)", "not_an_operation"),
     ],
 )
-def test_every_part_of_a_name_with_brackets_counts(
-    typed: str, meant: str | list[str] | None
-):
+def test_every_part_of_a_name_with_brackets_counts(typed: str, meant: str | list[str] | None):
     assert found(typed) == meant
 
 
@@ -220,10 +208,7 @@ def test_fracture_is_no_operation(typed: str):
 
 
 def test_misspelled_name_is_not_surely_a_surgery():
-    assert (surely_named("TKR").id, surely_named("knee replacment")) == (
-        "knee-replacement",
-        None,
-    )
+    assert (surely_named("TKR").id, surely_named("knee replacment")) == ("knee-replacement", None)
 
 
 # Names that had published sources before there was one list
@@ -282,9 +267,7 @@ def test_name_that_may_mean_another_surgery_has_no_sources(name: str):
 
 
 def test_every_surgery_with_sources_is_listed():
-    assert {packet.name for packet in load_packets().values()} <= {
-        each.name for each in SURGERIES
-    }
+    assert {packet.name for packet in load_packets().values()} <= {each.name for each in SURGERIES}
 
 
 def test_every_unclear_name_asks():

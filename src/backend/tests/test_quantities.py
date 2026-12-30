@@ -60,9 +60,7 @@ def test_bound_says_which_way_a_limit_runs(text: str, bound: Bound | None):
     assert quantities(text)[0].bound is bound
 
 
-@pytest.mark.parametrize(
-    "text", ["Walk every 4 hours.", "Walk for 10 minutes.", "3 times a day"]
-)
+@pytest.mark.parametrize("text", ["Walk every 4 hours.", "Walk for 10 minutes.", "3 times a day"])
 def test_schedule_is_not_a_limit(text: str):
     assert not sets_a_limit(text)
 

@@ -14,7 +14,9 @@ from core.wording import sentences, straight_quotes
 
 _HELP = r"(?:help|care|attention|treatment)"
 CLINICIAN = r"(?:doctor|surgeon|nurse|provider|physician|specialist|dentist|team)"
-_THE_CLINICIAN = rf"(?:us|Dr\.? [\w'-]+|(?:a|an|the|your|our|any|another) (?:\w+ ){{0,2}}?{CLINICIAN})"
+_THE_CLINICIAN = (
+    rf"(?:us|Dr\.? [\w'-]+|(?:a|an|the|your|our|any|another) (?:\w+ ){{0,2}}?{CLINICIAN})"
+)
 _THE_CLINIC = (
     r"(?:the |our |an? |your |any )?"
     r"(?:(?:nearest|closest|local|walk-in|urgent care|doctor's|surgeon's|surgery) )*"
@@ -62,16 +64,14 @@ _ORDERS_NOTHING = re.compile(
 )
 
 _AT_ONCE_PATTERN = re.compile(
-    rf"\b(?:{_AT_ONCE}|(?:do not|don't) (?:wait|delay|hesitate|put off))\b",
-    re.IGNORECASE,
+    rf"\b(?:{_AT_ONCE}|(?:do not|don't) (?:wait|delay|hesitate|put off))\b", re.IGNORECASE
 )
 _CONDITION = re.compile(
     r"\b(?:if|whenever|should you|at the first)\b|\bwhen you (?:feel|have|notice|see|faint)\b",
     re.IGNORECASE,
 )
 _ASKS_WHETHER = re.compile(
-    r"\b(?:ask(?! for\b| to be\b)(?: \w+){0,6}|find out|to see|check) if\b",
-    re.IGNORECASE,
+    r"\b(?:ask(?! for\b| to be\b)(?: \w+){0,6}|find out|to see|check) if\b", re.IGNORECASE
 )
 # "Get help if you need it", "See us if you have questions", "Talk to us if you take insulin".
 _IS_NO_REASON = re.compile(
@@ -88,9 +88,7 @@ _IS_NO_REASON = re.compile(
     r"(?! \w))\b",
     re.IGNORECASE,
 )
-_TOO_MUCH = re.compile(
-    r"\b(?:more|too (?:much|many)|extra|double|worse)\b", re.IGNORECASE
-)
+_TOO_MUCH = re.compile(r"\b(?:more|too (?:much|many)|extra|double|worse)\b", re.IGNORECASE)
 _IS_PLANNED = re.compile(
     r"\s*(?:in|on|at|after|within) (?:about )?"
     r"(?:\d|an?\b|one|two|three|four|five|six|eight|ten|twelve|your|the)",
@@ -100,23 +98,18 @@ _IS_PLANNED = re.compile(
 
 def sends_for_help(text: str) -> bool:
     plain = straight_quotes(text)
-    return any(
-        _sends_for_help(" ".join(sentence.split())) for sentence in sentences(plain)
-    )
+    return any(_sends_for_help(" ".join(sentence.split())) for sentence in sentences(plain))
 
 
 def _sends_for_help(sentence: str) -> bool:
     if any(_is_an_order(match, sentence) for match in _SEEKS_CARE.finditer(sentence)):
         return True
     for match in _REPORTS.finditer(sentence):
-        is_symptom = match["reported"] is None or opens_with_a_symptom(
-            match["reported"]
-        )
+        is_symptom = match["reported"] is None or opens_with_a_symptom(match["reported"])
         if is_symptom and _is_an_order(match, sentence):
             return True
     return any(
-        _is_an_order(match, sentence)
-        and _gives_a_reason(sentence, after=sentence[match.end() :])
+        _is_an_order(match, sentence) and _gives_a_reason(sentence, after=sentence[match.end() :])
         for match in _WAYS_TO_GET_HELP.finditer(sentence)
     )
 

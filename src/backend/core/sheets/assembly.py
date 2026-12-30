@@ -105,9 +105,7 @@ class _Sheet:
             for introduction in piece.introductions
         )
         needs_a_look = "\n" in piece.text or stops_in_a_dont(piece.text)
-        is_advice = reads_like_advice(piece.text) and not only_names_a_subject(
-            piece.text
-        )
+        is_advice = reads_like_advice(piece.text) and not only_names_a_subject(piece.text)
         has_to_stay = is_in_a_list or needs_a_look or is_advice
         return piece.number in self._not_wanted and not has_to_stay
 
@@ -129,18 +127,14 @@ class _Sheet:
         claimed = self._claimed_with(group)
         applied = []
         for introduction in first.introductions:
-            if introduction.number not in claimed and self._only_ends_a_ban(
-                introduction, claimed
-            ):
+            if introduction.number not in claimed and self._only_ends_a_ban(introduction, claimed):
                 continue
             match self._verdict(introduction, introduction.number in claimed):
                 case Certainty.sure:
                     applied.append(introduction.number)
                 case Certainty.likely | Certainty.unclear:
                     return self._list_kept_whole(introduction.number, last.number)
-        if first.heading and (
-            first.heading in claimed or self._lacks_a_heading(group, applied)
-        ):
+        if first.heading and (first.heading in claimed or self._lacks_a_heading(group, applied)):
             applied.append(first.heading)
         return _Part(tuple(sorted(applied)), tuple(piece.number for piece in group))
 
@@ -153,9 +147,7 @@ class _Sheet:
         """Whether "Weeks 1 to 6" may be above "Do not:". Without it, the don't lasts longer."""
         is_in_doubt = introduction.certainty is Certainty.likely
         is_a_time = only_gives_a_time(self._text(introduction.number))
-        return (
-            is_in_doubt and is_a_time and any(is_a_ban(self._text(n)) for n in claimed)
-        )
+        return is_in_doubt and is_a_time and any(is_a_ban(self._text(n)) for n in claimed)
 
     def _verdict(self, introduction: Introduction, is_claimed: bool) -> Certainty:
         """Sure if the layout and the model agree, and only likely if they don't."""
@@ -175,22 +167,14 @@ class _Sheet:
     def _list_kept_whole(self, first: int, last: int) -> _Part:
         around = self._pieces[first].introductions
         return _Part(
-            introductions=tuple(
-                i.number for i in around if i.certainty is Certainty.sure
-            ),
-            body=tuple(
-                n
-                for n in range(first, last + 1)
-                if not self._stays_out(self._pieces[n])
-            ),
+            introductions=tuple(i.number for i in around if i.certainty is Certainty.sure),
+            body=tuple(n for n in range(first, last + 1) if not self._stays_out(self._pieces[n])),
             is_kept_whole=True,
         )
 
     def headings_the_model_calls_lines(self, besides: list[_Part]) -> list[_Part]:
         """ "Clear Liquids Only" is set like a heading, and it may be advice."""
-        used = {
-            number for part in besides for number in (*part.introductions, *part.body)
-        }
+        used = {number for part in besides for number in (*part.introductions, *part.body)}
         return [
             _Part((), (number,))
             for number, claim in self._claims.items()
@@ -241,7 +225,5 @@ def _without_overlaps(parts: list[_Part]) -> list[_Part]:
     taken = {number for part in whole for number in part.body}
     taken.update(number for part in parts for number in part.introductions)
     return whole + [
-        part
-        for part in parts
-        if not part.is_kept_whole and not taken.issuperset(part.body)
+        part for part in parts if not part.is_kept_whole and not taken.issuperset(part.body)
     ]

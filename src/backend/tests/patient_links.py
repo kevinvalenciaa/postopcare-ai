@@ -14,25 +14,19 @@ PACKETS = load_packets()
 
 # e2e/patient-guide.spec.ts reads this file too, and adds the same packet.
 GALLBLADDER_SHEET = json.loads(
-    (Path(__file__).parent / "fixtures" / "gallbladder_sheet.json").read_text(
-        encoding="utf-8"
-    )
+    (Path(__file__).parent / "fixtures" / "gallbladder_sheet.json").read_text(encoding="utf-8")
 )
 GALLBLADDER_GUIDE = GALLBLADDER_SHEET | {"packet": "keyhole_gallbladder_removal"}
 APPROVER = {"name": "Dr. Ada Okafor", "role": "Surgeon"}
 
 
 def draft_guide(session: Session, content: dict) -> GuideVersion:
-    guide = Guide(
-        operation_name=content["operation_name"], surgery_id=content.get("surgery_id")
-    )
+    guide = Guide(operation_name=content["operation_name"], surgery_id=content.get("surgery_id"))
     draft = start_draft(session, guide)
     draft.daytime_phone = content["daytime_phone"]
     draft.after_hours_phone = content["after_hours_phone"]
     sources = {
-        name: Source(
-            **{"text": fields["title"], "fetched_on": date(2026, 12, 25)} | fields
-        )
+        name: Source(**{"text": fields["title"], "fetched_on": date(2026, 12, 25)} | fields)
         for name, fields in content.get("sources", {}).items()
     }
     draft.sources = list(sources.values())
@@ -78,9 +72,7 @@ def _statement(line: dict, sources: dict[str, Source]) -> Statement:
     return Statement(source=sources[source] if source else None, **fields)
 
 
-def _source_statements(
-    lines: list[SuggestedLine], sources: list[Source]
-) -> list[Statement]:
+def _source_statements(lines: list[SuggestedLine], sources: list[Source]) -> list[Statement]:
     pages = {source.url: source for source in sources}
     return [
         Statement(

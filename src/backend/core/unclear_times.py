@@ -25,8 +25,7 @@ _ACTIVITY_AND_LENGTH = re.compile(
 _ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b{ACTIVITIES}$", re.IGNORECASE)
 # "Off work: 2 weeks", "Stay home from school: 3 days" and what is good to do from the start
 _IS_CLEAR = re.compile(
-    r"\b(?:off|out|from|miss(?:ed)?|walking|eating|drinking|food|exercises)\b",
-    re.IGNORECASE,
+    r"\b(?:off|out|from|miss(?:ed)?|walking|eating|drinking|food|exercises)\b", re.IGNORECASE
 )
 
 
@@ -36,7 +35,5 @@ def leaves_the_time_open(sentence: str) -> bool:
     if parts is None or is_clear_about_it(parts["heading"] or ""):
         return False
     activity = parts["activity"]
-    is_one = (
-        is_often_banned(activity) or _ENDS_WITH_AN_ACTIVITY.search(activity) is not None
-    )
+    is_one = is_often_banned(activity) or _ENDS_WITH_AN_ACTIVITY.search(activity) is not None
     return is_one and _IS_CLEAR.search(activity) is None

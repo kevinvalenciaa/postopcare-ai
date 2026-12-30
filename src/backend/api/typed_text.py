@@ -43,14 +43,9 @@ PhoneNumber = Annotated[
     AfterValidator(_with_enough_digits),
 ]
 TypedText = Annotated[
-    str,
-    StringConstraints(
-        max_length=MAX_TEXT_LENGTH, pattern=r"[A-Za-z]"
-    ),  # not only symbols
+    str, StringConstraints(max_length=MAX_TEXT_LENGTH, pattern=r"[A-Za-z]")  # not only symbols
 ]
-SurgeryName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
-]
+SurgeryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 ConfirmedDetails = tuple[PatientDetail, ...]  # each one shown, and not about a patient
 
 
@@ -65,9 +60,7 @@ class PatientDetailsFound(Exception):
         self.details = details
 
 
-def refuse_patient_details(
-    texts: Iterable[str], confirmed: Iterable[PatientDetail]
-) -> None:
+def refuse_patient_details(texts: Iterable[str], confirmed: Iterable[PatientDetail]) -> None:
     """Stop at the first sign of a patient, unless a person has said that it isn't one."""
     found = [detail for text in texts for detail in find_patient_details(text)]
     unconfirmed = without_confirmed(found, confirmed)
@@ -75,13 +68,9 @@ def refuse_patient_details(
         raise PatientDetailsFound(unconfirmed)
 
 
-def report_patient_details(
-    _request: Request, found: PatientDetailsFound
-) -> JSONResponse:
+def report_patient_details(_request: Request, found: PatientDetailsFound) -> JSONResponse:
     content = PatientDetailsOut(
         detail="This may be about a patient. Nothing was sent or saved.",
         patient_details=found.details,
     )
-    return JSONResponse(
-        status_code=409, content=content.model_dump(mode="json", by_alias=True)
-    )
+    return JSONResponse(status_code=409, content=content.model_dump(mode="json", by_alias=True))

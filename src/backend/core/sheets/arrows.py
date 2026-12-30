@@ -21,9 +21,7 @@ from core.sides import Side
 def without_arrows(blocks: list[Block]) -> list[Block]:
     lists = list(_lists(blocks))
     return [
-        block_of(_without_arrows_in_cells(block.table), block.follows_gap)
-        if block.table
-        else block
+        block_of(_without_arrows_in_cells(block.table), block.follows_gap) if block.table else block
         for blocks_of_list, below in zip(lists, [*lists[1:], []])
         for block in _without_arrows_in_list(blocks_of_list, below[:1])
     ]
@@ -58,10 +56,7 @@ def _without_arrows_in_list(blocks: list[Block], below: list[Block]) -> list[Blo
     plain_heading = replace(heading, text=without_null_sign(heading.text))
     if side_of_items_below(plain_heading.text) is Side.dont:  # "Ø Do not:"
         heading = plain_heading
-    may_be_items = [
-        *items,
-        *(block for block in below if _may_be_an_item_too(block, blocks[-1])),
-    ]
+    may_be_items = [*items, *(block for block in below if _may_be_an_item_too(block, blocks[-1]))]
     if not _are_arrows(heading.text, [item.text for item in may_be_items]):
         return [heading, *items]
     plain_items = (replace(item, text=without_null_sign(item.text)) for item in items)
@@ -70,9 +65,7 @@ def _without_arrows_in_list(blocks: list[Block], below: list[Block]) -> list[Blo
 
 def _may_be_an_item_too(block: Block, last_item: Block) -> bool:
     """ "✓ Walk" or "Walk daily" below "Ø drive", also after an empty line."""
-    is_alike = is_written_like(block.text, last_item.text) and not sends_for_help(
-        block.text
-    )
+    is_alike = is_written_like(block.text, last_item.text) and not sends_for_help(block.text)
     return (block.is_item or is_alike) and not _is_a_heading(block)
 
 
@@ -80,9 +73,7 @@ def _without_arrows_in_cells(table: Table) -> Table:
     columns_with_arrows = {
         column
         for column, heading in enumerate(table.headings)
-        if _are_arrows(
-            heading, [cell.text for cell in table.cells if cell.column == column]
-        )
+        if _are_arrows(heading, [cell.text for cell in table.cells if cell.column == column])
     }
     cells = tuple(
         cell._replace(text=without_null_sign(cell.text))
@@ -96,9 +87,7 @@ def _without_arrows_in_cells(table: Table) -> Table:
 def _are_arrows(heading: str, items: list[str]) -> bool:
     """Whether each "Ø" only marks an item. In front of some of what is OK, it can mean "no"."""
     side = side_of_items_below(heading)
-    return side is Side.dont or (
-        side is Side.do and all(map(starts_with_a_null_sign, items))
-    )
+    return side is Side.dont or (side is Side.do and all(map(starts_with_a_null_sign, items)))
 
 
 def _has_a_sign(block: Block) -> bool:

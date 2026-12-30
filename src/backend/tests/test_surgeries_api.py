@@ -13,10 +13,7 @@ from db.models import GuideVersion, get_session
 from tests.patient_links import GALLBLADDER_GUIDE, approved_guide, demo_guide, withdraw
 
 # No other test makes a guide for these, and the whole run shares one database.
-APPROVED = {
-    "operation_name": "Carpal tunnel surgery, left",
-    "surgery_id": "carpal-tunnel-release",
-}
+APPROVED = {"operation_name": "Carpal tunnel surgery, left", "surgery_id": "carpal-tunnel-release"}
 DEMO = {"operation_name": "Bunion surgery", "surgery_id": "bunion-removal"}
 
 
@@ -32,9 +29,7 @@ def app_session(client: TestClient):
         yield session
 
 
-def publish(
-    session: Session, make: Callable, surgery: dict[str, str | None]
-) -> GuideVersion:
+def publish(session: Session, make: Callable, surgery: dict[str, str | None]) -> GuideVersion:
     version = make(session, GALLBLADDER_GUIDE | surgery)
     session.commit()
     return version
@@ -57,18 +52,13 @@ def test_surgery_without_sources_needs_the_clinics_sheet(client: TestClient):
 
 
 def test_concussion_is_not_an_operation(client: TestClient):
-    assert search(client, "concussion") == {
-        "result": "not_an_operation",
-        "name": "Concussion",
-    }
+    assert search(client, "concussion") == {"result": "not_an_operation", "name": "Concussion"}
 
 
 def test_unclear_name_offers_each_surgery_with_its_own_answer(client: TestClient):
     answer = search(client, "hernia repair")
     assert answer["result"] == "ask_which"
-    assert [
-        (each["surgery"]["name"], each["result"]) for each in answer["choices"]
-    ] == [
+    assert [(each["surgery"]["name"], each["result"]) for each in answer["choices"]] == [
         ("Inguinal hernia repair", "can_be_drafted"),
         ("Umbilical hernia repair", "needs_your_sheet"),
         ("Incisional hernia repair", "needs_your_sheet"),
@@ -85,9 +75,7 @@ def test_unusable_name_is_refused(client: TestClient, name: str):
     assert client.post("/api/surgeries/search", json={"name": name}).status_code == 422
 
 
-def test_typed_name_is_never_logged(
-    client: TestClient, caplog: pytest.LogCaptureFixture
-):
+def test_typed_name_is_never_logged(client: TestClient, caplog: pytest.LogCaptureFixture):
     caplog.set_level(logging.INFO)
     search(client, "xylophone repair")
     assert "xylophone" not in caplog.text
@@ -123,9 +111,7 @@ def test_answer_never_gives_the_address_of_the_review_page(
     assert version.guide.public_id not in response.text
 
 
-def test_guide_that_a_demo_visitor_made_is_never_ready(
-    client: TestClient, app_session: Session
-):
+def test_guide_that_a_demo_visitor_made_is_never_ready(client: TestClient, app_session: Session):
     publish(app_session, demo_guide, DEMO)
     assert search(client, "bunionectomy")["result"] == "needs_your_sheet"
 

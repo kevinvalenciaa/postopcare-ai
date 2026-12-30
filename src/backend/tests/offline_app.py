@@ -44,9 +44,7 @@ def add_browser_test_helpers(app: FastAPI) -> None:
     from tests.patient_links import approved_guide, demo_guide, withdraw
 
     @app.post(PUBLISH_PATH)
-    def publish_guide(
-        content: dict, approved: bool = False, withdrawn: bool = False
-    ) -> str:
+    def publish_guide(content: dict, approved: bool = False, withdrawn: bool = False) -> str:
         publish = approved_guide if approved else demo_guide
         with get_session() as session:
             version = publish(session, content)

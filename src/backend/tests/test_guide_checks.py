@@ -73,9 +73,7 @@ def test_sample_sheet_has_exactly_its_four_problems(sheet: dict[str, Any]):
 
 
 def test_sample_sheet_problems_name_their_lines(sheet: dict[str, Any]):
-    lines = [
-        [line.position for line in problem.lines] for problem in check(sheet).problems
-    ]
+    lines = [[line.position for line in problem.lines] for problem in check(sheet).problems]
     assert lines == [[], [1, 5], [2], [3]]
 
 
@@ -94,9 +92,7 @@ def test_contradiction_shows_the_sources_that_disagree(sheet: dict[str, Any]):
     assert "first 24 hours" in shown and "48 hours after surgery" in shown
 
 
-def test_problem_on_a_question_sources_answer_differently_shows_them_first(
-    sheet: dict[str, Any],
-):
+def test_problem_on_a_question_sources_answer_differently_shows_them_first(sheet: dict[str, Any]):
     contradiction = check(sheet).problems[1]
     [disagreement] = [
         each
@@ -114,9 +110,7 @@ def test_problem_on_another_topic_mentions_no_disagreement(sheet: dict[str, Any]
 
 
 def test_excerpts_are_the_passages_exact_words(sheet: dict[str, Any]):
-    passages = [
-        passage for problem in check(sheet).problems for passage in problem.passages
-    ]
+    passages = [passage for problem in check(sheet).problems for passage in problem.passages]
     assert all(part in passage.text for passage in passages for part in passage.excerpt)
 
 
@@ -159,9 +153,7 @@ def test_editing_one_line_keeps_the_other_keys(sheet: dict[str, Any]):
     assert set(before) - set(keys(sheet)) == settled
 
 
-def test_copying_a_guide_to_a_new_version_keeps_every_key(
-    session: Session, sheet: dict[str, Any]
-):
+def test_copying_a_guide_to_a_new_version_keeps_every_key(session: Session, sheet: dict[str, Any]):
     version, packet = build_guide(sheet)
     version.guide = Guide(operation_name=sheet["operation_name"])
     version.number = 1
@@ -172,9 +164,7 @@ def test_copying_a_guide_to_a_new_version_keeps_every_key(
     draft = copy_to_draft(session, version)
     session.commit()
 
-    assert [
-        problem.key for problem in check_guide(draft, packet, TODAY).problems
-    ] == before
+    assert [problem.key for problem in check_guide(draft, packet, TODAY).problems] == before
 
 
 def test_every_problem_has_its_own_key(sheet: dict[str, Any]):
@@ -188,11 +178,7 @@ def test_riskiest_problems_come_first(settled_sheet: dict[str, Any]):
         {"topic": "other", "text": "Questions? Call 555-0142."},
         {"topic": "lifting", "text": "No heavy lifting."},
         {"topic": "medicines", "text": "Take your medicine for a few days."},
-        *(
-            line
-            for line in settled_sheet["lines"]
-            if line["topic"] not in ("lifting", "bleeding")
-        ),
+        *(line for line in settled_sheet["lines"] if line["topic"] not in ("lifting", "bleeding")),
     ]
     problems = check(settled_sheet).problems
     assert [problem.kind for problem in problems] == [
@@ -237,9 +223,7 @@ def test_suggested_line_raises_no_problem(packet: Packet, line: SuggestedLine):
 
 @pytest.mark.parametrize("packet", PACKETS.values(), ids=PACKETS)
 def test_suggested_lines_raise_no_problem_together(packet: Packet):
-    problems = check_guide(
-        add_line(packet, *packet.suggested_lines), packet, TODAY
-    ).problems
+    problems = check_guide(add_line(packet, *packet.suggested_lines), packet, TODAY).problems
     assert [problem.message for problem in problems if problem.lines] == []
 
 
@@ -250,8 +234,7 @@ def test_adding_the_offered_lines_settles_each_problem_that_had_one(packet: Pack
     added = [line for lines in offered.values() for line in lines]
 
     left = {
-        problem.key
-        for problem in check_guide(add_line(packet, *added), packet, TODAY).problems
+        problem.key for problem in check_guide(add_line(packet, *added), packet, TODAY).problems
     }
 
     assert [key for key, lines in offered.items() if lines and key in left] == []
@@ -265,9 +248,7 @@ def test_guide_without_a_packet_is_told_once(sheet: dict[str, Any]):
     assert [note.kind for note in notes].count(NoteKind.no_published_source) == 1
 
 
-def test_guide_without_a_packet_still_gets_the_checks_that_need_no_source(
-    sheet: dict[str, Any],
-):
+def test_guide_without_a_packet_still_gets_the_checks_that_need_no_source(sheet: dict[str, Any]):
     kinds = [problem.kind for problem in check(sheet | {"packet": None}).problems]
     assert kinds == [Kind.missing, Kind.contradiction, Kind.vague]
 
@@ -288,11 +269,7 @@ def test_line_from_an_overdue_source_is_a_note(settled_sheet: dict[str, Any]):
             "text": "Don’t smoke. It can take your body longer to heal.",
         }
     )
-    overdue = [
-        note
-        for note in check(settled_sheet).notes
-        if note.kind is NoteKind.source_overdue
-    ]
+    overdue = [note for note in check(settled_sheet).notes if note.kind is NoteKind.source_overdue]
     assert [note.message for note in overdue] == [
         "“Laparoscopy (keyhole surgery)” was due for review by its publisher on December 20, 2026."
     ]

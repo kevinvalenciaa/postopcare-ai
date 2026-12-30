@@ -56,12 +56,8 @@ def _cuts_a_sentence(above: list[str], below: str) -> bool:
 
 def _asks_for_questions(row: str) -> bool:
     """ "Questions? Call 402-555-0136" and "Call us with questions."."""
-    is_short = len(row.split()) <= _MAX_WORDS_OF_A_FOOTER and not row.rstrip().endswith(
-        ":"
-    )
-    asks = (
-        is_short and _ASKS_FOR_QUESTIONS.search(row) is not None and sends_for_help(row)
-    )
+    is_short = len(row.split()) <= _MAX_WORDS_OF_A_FOOTER and not row.rstrip().endswith(":")
+    asks = is_short and _ASKS_FOR_QUESTIONS.search(row) is not None and sends_for_help(row)
     return asks and not read_row(row).is_item
 
 

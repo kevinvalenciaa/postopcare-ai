@@ -33,9 +33,7 @@ class _Frequency:
     high: float
 
     def clashes_with(self, other: _Frequency) -> bool:
-        return self._is_about_the_same(other) and (
-            self.low > other.high or other.low > self.high
-        )
+        return self._is_about_the_same(other) and (self.low > other.high or other.low > self.high)
 
     def _is_about_the_same(self, other: _Frequency) -> bool:
         """ "Walk" and "do your leg exercises" are both activity, but not the same."""
@@ -51,8 +49,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
         if one.clashes_with(other):
             yield Problem(
                 key=key_for(
-                    Kind.contradiction,
-                    *sorted(words_key(f.sentence) for f in (one, other)),
+                    Kind.contradiction, *sorted(words_key(f.sentence) for f in (one, other))
                 ),
                 kind=Kind.contradiction,
                 message=(
@@ -72,10 +69,7 @@ def _frequencies(line: Line) -> Iterator[_Frequency]:
         start = line.text.index(sentence)
         for match in _TIMES_A_DAY.finditer(sentence):
             place = Place(
-                line.statement,
-                start + match.start(),
-                start + match.end(),
-                Amount.times_a_day,
+                line.statement, start + match.start(), start + match.end(), Amount.times_a_day
             )
             yield _Frequency(line, sentence, place, *_times(match))
 

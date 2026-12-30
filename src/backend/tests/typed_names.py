@@ -52,9 +52,7 @@ def best_outcome(means: str | list[str] | None) -> Outcome:
 
 if __name__ == "__main__":
     for name, typed_names in SETS.items():
-        outcomes = [
-            (each, outcome_of(each["typed"], each["means"])) for each in typed_names
-        ]
+        outcomes = [(each, outcome_of(each["typed"], each["means"])) for each in typed_names]
         counts = Counter(outcome for _, outcome in outcomes)
         print(f"{name}: " + ", ".join(f"{counts[each]} {each}" for each in Outcome))
         for each, outcome in outcomes:

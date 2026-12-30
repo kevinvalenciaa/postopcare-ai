@@ -88,31 +88,19 @@ _RULES_FOR_EVERY_LINE = (
     no_source.check,
     wrong_country.check,
 )
-_COMPARISONS_WITH_THE_SOURCE = (
-    changed_numbers.check,
-    dropped_donts.check,
-    medicines.check,
-)
+_COMPARISONS_WITH_THE_SOURCE = (changed_numbers.check, dropped_donts.check, medicines.check)
 
 
-def check_guide(
-    version: GuideVersion, packet: Optional[Packet], today: date
-) -> Findings:
+def check_guide(version: GuideVersion, packet: Optional[Packet], today: date) -> Findings:
     """Check a guide, with the published sources for its surgery if there are any."""
     guide = CheckedGuide(version, packet, today)
     problems = [
-        *(
-            each
-            for line in guide.source_lines
-            for each in differences_from_source(line, guide)
-        ),
+        *(each for line in guide.source_lines for each in differences_from_source(line, guide)),
         *(problem for rule in _RULES_FOR_EVERY_LINE for problem in rule(guide)),
     ]
     in_order = riskiest_first(_one_for_each_key(problems))
     return Findings(
-        problems=tuple(
-            disagreements.with_disagreement(problem, packet) for problem in in_order
-        ),
+        problems=tuple(disagreements.with_disagreement(problem, packet) for problem in in_order),
         notes=tuple(_notes(guide)),
     )
 
@@ -122,16 +110,12 @@ def differences_from_source(line: Line, guide: CheckedGuide) -> list[Problem]:
 
     It stops at the first step that fails: the next ones would only report the same gap again.
     """
-    no_basis = [*source_rights.check_licence(line, guide)] or [
-        *quotes.check(line, guide)
-    ]
+    no_basis = [*source_rights.check_licence(line, guide)] or [*quotes.check(line, guide)]
     if no_basis:
         return no_basis
     if is_unchanged(line.statement.source, line.text, line.statement.quote):
         return []
-    differences = [
-        p for compare in _COMPARISONS_WITH_THE_SOURCE for p in compare(line, guide)
-    ]
+    differences = [p for compare in _COMPARISONS_WITH_THE_SOURCE for p in compare(line, guide)]
     return differences or [*source_rights.check_exact_words(line, guide)]
 
 

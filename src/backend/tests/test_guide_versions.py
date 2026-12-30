@@ -77,9 +77,7 @@ def make_edit() -> StatementEdit:
 
 def make_decision() -> ReviewDecision:
     return ReviewDecision(
-        key="missing:work",
-        choice=Choice.not_needed,
-        about="No line is about going back to work.",
+        key="missing:work", choice=Choice.not_needed, about="No line is about going back to work."
     )
 
 
@@ -106,9 +104,7 @@ def approver(session: Session) -> Approver:
 @pytest.fixture
 def draft(session: Session) -> GuideVersion:
     guide = Guide(operation_name="Gallbladder removal")
-    draft = start_draft(
-        session, guide, model_version="model-1", prompt_version="prompt-1"
-    )
+    draft = start_draft(session, guide, model_version="model-1", prompt_version="prompt-1")
     draft.daytime_phone = "555-0100"
     draft.after_hours_phone = "555-0199"
     draft.sources = [make_source()]
@@ -122,10 +118,7 @@ def draft(session: Session) -> GuideVersion:
 
 @pytest.fixture(params=["demo", "approved"])
 def published(
-    request: pytest.FixtureRequest,
-    session: Session,
-    draft: GuideVersion,
-    approver: Approver,
+    request: pytest.FixtureRequest, session: Session, draft: GuideVersion, approver: Approver
 ) -> GuideVersion:
     if request.param == "demo":
         publish_demo(session, draft)
@@ -142,18 +135,12 @@ def test_new_version_starts_as_a_draft(draft: GuideVersion):
 
 
 @pytest.mark.parametrize("state", ["demo", "approved", "withdrawn"])
-def test_version_cannot_be_created_past_draft(
-    session: Session, draft: GuideVersion, state: str
-):
+def test_version_cannot_be_created_past_draft(session: Session, draft: GuideVersion, state: str):
     with pytest.raises(IntegrityError, match="must start as a draft"):
-        session.execute(
-            insert(GuideVersion).values(guide_id=draft.guide_id, number=2, state=state)
-        )
+        session.execute(insert(GuideVersion).values(guide_id=draft.guide_id, number=2, state=state))
 
 
-def test_versions_are_numbered_within_their_guide(
-    session: Session, draft: GuideVersion
-):
+def test_versions_are_numbered_within_their_guide(session: Session, draft: GuideVersion):
     assert (draft.number, start_draft(session, draft.guide).number) == (1, 2)
 
 
@@ -180,17 +167,13 @@ def test_statement_cannot_quote_a_source_from_another_version(
 
 def test_unknown_topic_is_refused(session: Session, draft: GuideVersion):
     draft.statements[0].topic = "gardening"
-    with pytest.raises(
-        StatementError, match="'gardening' is not among the defined enum values"
-    ):
+    with pytest.raises(StatementError, match="'gardening' is not among the defined enum values"):
         session.flush()
 
 
 def test_unknown_option_is_refused(session: Session, draft: GuideVersion):
     draft.statements[0].option = "crutches"
-    with pytest.raises(
-        StatementError, match="'crutches' is not among the defined enum values"
-    ):
+    with pytest.raises(StatementError, match="'crutches' is not among the defined enum values"):
         session.flush()
 
 
@@ -232,16 +215,12 @@ def test_approval_needs_an_approver_on_record(session: Session, draft: GuideVers
         approve(session, draft, approver_id=1)
 
 
-def test_database_refuses_approval_without_an_approver(
-    session: Session, draft: GuideVersion
-):
+def test_database_refuses_approval_without_an_approver(session: Session, draft: GuideVersion):
     with pytest.raises(IntegrityError, match="approved_needs_an_approver"):
         session.execute(update(GuideVersion).values(approval_by(None)))
 
 
-def test_database_refuses_approval_by_an_unknown_approver(
-    session: Session, draft: GuideVersion
-):
+def test_database_refuses_approval_by_an_unknown_approver(session: Session, draft: GuideVersion):
     with pytest.raises(IntegrityError, match="FOREIGN KEY"):
         session.execute(update(GuideVersion).values(approval_by(1)))
 
@@ -250,17 +229,11 @@ def test_database_refuses_approval_by_an_unknown_approver(
 def test_database_refuses_approval_with_part_of_the_signature_missing(
     session: Session, draft: GuideVersion, approver: Approver, missing: str
 ):
-    with pytest.raises(
-        IntegrityError, match="only_drafts_are_unsigned|approver_has_a_role"
-    ):
-        session.execute(
-            update(GuideVersion).values({**approval_by(approver.id), missing: None})
-        )
+    with pytest.raises(IntegrityError, match="only_drafts_are_unsigned|approver_has_a_role"):
+        session.execute(update(GuideVersion).values({**approval_by(approver.id), missing: None}))
 
 
-def test_demo_cannot_become_approved(
-    session: Session, draft: GuideVersion, approver: Approver
-):
+def test_demo_cannot_become_approved(session: Session, draft: GuideVersion, approver: Approver):
     publish_demo(session, draft)
     with pytest.raises(IntegrityError, match="A published version|change of state"):
         approve(session, draft, approver.id)
@@ -319,9 +292,7 @@ def test_approval_keeps_the_name_it_was_signed_with(
 
 
 @pytest.mark.parametrize("column", FROZEN_COLUMNS)
-def test_published_version_cannot_be_edited(
-    session: Session, published: GuideVersion, column: str
-):
+def test_published_version_cannot_be_edited(session: Session, published: GuideVersion, column: str):
     with pytest.raises(IntegrityError, match="cannot be edited"):
         session.execute(update(GuideVersion).values({column: CHANGED}))
 
@@ -334,18 +305,14 @@ def test_withdrawal_cannot_edit_anything_else(
         session.execute(update(GuideVersion).values({column: CHANGED, **WITHDRAWAL}))
 
 
-def test_record_of_a_withdrawal_cannot_be_edited(
-    session: Session, published: GuideVersion
-):
+def test_record_of_a_withdrawal_cannot_be_edited(session: Session, published: GuideVersion):
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
     published.withdrawn_by = "Someone else"
     with pytest.raises(IntegrityError, match="cannot be edited"):
         session.flush()
 
 
-def test_published_version_cannot_return_to_draft(
-    session: Session, published: GuideVersion
-):
+def test_published_version_cannot_return_to_draft(session: Session, published: GuideVersion):
     published.state = VersionState.draft
     with pytest.raises(IntegrityError, match="cannot make this change of state"):
         session.flush()
@@ -364,18 +331,14 @@ def test_published_guide_cannot_be_linked_to_another_surgery(
         session.flush()
 
 
-def test_published_operation_cannot_be_renamed(
-    session: Session, published: GuideVersion
-):
+def test_published_operation_cannot_be_renamed(session: Session, published: GuideVersion):
     published.guide.operation_name = "Hernia repair"
     with pytest.raises(IntegrityError, match="operation of a published guide"):
         session.flush()
 
 
 @pytest.mark.parametrize("table", CONTENT_TABLES)
-def test_published_content_cannot_be_edited(
-    session: Session, published: GuideVersion, table: type
-):
+def test_published_content_cannot_be_edited(session: Session, published: GuideVersion, table: type):
     with pytest.raises(IntegrityError, match="cannot be edited"):
         session.execute(update(table).values(version_id=published.id))
 
@@ -388,15 +351,8 @@ def test_published_content_cannot_be_deleted(
         session.execute(delete(table))
 
 
-def test_published_version_cannot_be_replaced(
-    session: Session, published: GuideVersion
-):
-    draft = {
-        "id": published.id,
-        "guide_id": published.guide_id,
-        "number": 2,
-        "state": "draft",
-    }
+def test_published_version_cannot_be_replaced(session: Session, published: GuideVersion):
+    draft = {"id": published.id, "guide_id": published.guide_id, "number": 2, "state": "draft"}
     with pytest.raises(IntegrityError, match="cannot be deleted"):
         session.execute(insert(GuideVersion).prefix_with("OR REPLACE").values(draft))
 
@@ -416,9 +372,7 @@ def test_published_content_cannot_be_replaced_by_draft_content(
         session.execute(insert(table).prefix_with("OR REPLACE").values(values))
 
 
-@pytest.mark.parametrize(
-    "make_row", [make_source, make_statement, make_edit, make_decision]
-)
+@pytest.mark.parametrize("make_row", [make_source, make_statement, make_edit, make_decision])
 def test_content_cannot_be_added_to_a_published_version(
     session: Session, published: GuideVersion, make_row: Callable
 ):
@@ -438,25 +392,19 @@ def test_draft_content_cannot_be_moved_into_a_published_version(
     session.flush()
     with pytest.raises(IntegrityError, match="cannot be edited"):
         session.execute(
-            update(table)
-            .where(table.version_id == draft.id)
-            .values(version_id=published.id)
+            update(table).where(table.version_id == draft.id).values(version_id=published.id)
         )
 
 
 # Changing a published guide
 
 
-def test_copy_of_a_published_version_is_a_draft(
-    session: Session, published: GuideVersion
-):
+def test_copy_of_a_published_version_is_a_draft(session: Session, published: GuideVersion):
     copy = copy_to_draft(session, published)
     assert (copy.state, copy.number, copy.patient_slug) == (VersionState.draft, 2, None)
 
 
-def test_copied_statement_quotes_the_copied_source(
-    session: Session, published: GuideVersion
-):
+def test_copied_statement_quotes_the_copied_source(session: Session, published: GuideVersion):
     copy = copy_to_draft(session, published)
     assert copy.statements[0].source is copy.sources[0]
     assert copy.sources[0] is not published.sources[0]
@@ -481,9 +429,7 @@ def test_copy_keeps_what_stayed_out_of_the_sheet(session: Session, draft: GuideV
     assert copy_to_draft(session, draft).sources[0].left_out == ["Page 1 of 2"]
 
 
-def test_copy_keeps_what_the_reviewer_decided(
-    session: Session, published: GuideVersion
-):
+def test_copy_keeps_what_the_reviewer_decided(session: Session, published: GuideVersion):
     [decision] = copy_to_draft(session, published).decisions
     assert (decision.key, decision.choice) == ("missing:work", Choice.not_needed)
 
@@ -496,9 +442,7 @@ def test_address_finds_the_published_version(session: Session, published: GuideV
     assert latest_version(session, published.guide.public_id) is published
 
 
-def test_address_finds_the_draft_of_a_published_guide(
-    session: Session, published: GuideVersion
-):
+def test_address_finds_the_draft_of_a_published_guide(session: Session, published: GuideVersion):
     draft = copy_to_draft(session, published)
     assert latest_version(session, published.guide.public_id) is draft
 
@@ -525,17 +469,12 @@ def test_draft_is_not_open_to_patients(draft: GuideVersion):
 def test_withdrawal_is_recorded(session: Session, published: GuideVersion):
     before = utc_now()
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
-    assert (published.state, published.withdrawn_by) == (
-        VersionState.withdrawn,
-        "Dr. Ada Okafor",
-    )
+    assert (published.state, published.withdrawn_by) == (VersionState.withdrawn, "Dr. Ada Okafor")
     assert before <= published.withdrawn_at <= utc_now()
 
 
 @pytest.mark.parametrize("missing", ["withdrawn_by", "withdrawn_at"])
-def test_withdrawal_cannot_go_unrecorded(
-    session: Session, published: GuideVersion, missing: str
-):
+def test_withdrawal_cannot_go_unrecorded(session: Session, published: GuideVersion, missing: str):
     with pytest.raises(IntegrityError, match="withdrawal_is_recorded"):
         session.execute(update(GuideVersion).values({**WITHDRAWAL, missing: None}))
 
@@ -551,14 +490,10 @@ def test_withdrawn_link_shows_no_content(session: Session, published: GuideVersi
     )
 
 
-def test_closed_link_ignores_the_numbers_of_a_draft(
-    session: Session, published: GuideVersion
-):
+def test_closed_link_ignores_the_numbers_of_a_draft(session: Session, published: GuideVersion):
     copy_to_draft(session, published).daytime_phone = "555-0142"
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
-    assert (
-        open_patient_link(session, published.patient_slug).daytime_phone == "555-0100"
-    )
+    assert open_patient_link(session, published.patient_slug).daytime_phone == "555-0100"
 
 
 def test_version_signed_before_its_day_was_kept_shows_the_utc_day():
@@ -567,28 +502,16 @@ def test_version_signed_before_its_day_was_kept_shows_the_utc_day():
 
 
 def test_withdrawal_keeps_the_signature(session: Session, published: GuideVersion):
-    signature = (
-        published.signed_by_name,
-        published.signed_by_role,
-        published.signed_at,
-    )
+    signature = (published.signed_by_name, published.signed_by_role, published.signed_at)
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
     session.commit()
-    assert (
-        published.signed_by_name,
-        published.signed_by_role,
-        published.signed_at,
-    ) == signature
+    assert (published.signed_by_name, published.signed_by_role, published.signed_at) == signature
 
 
-def test_withdrawal_closes_older_versions_too(
-    session: Session, published: GuideVersion
-):
+def test_withdrawal_closes_older_versions_too(session: Session, published: GuideVersion):
     publish_demo(session, copy_to_draft(session, published))
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
-    assert {version.state for version in published.guide.versions} == {
-        VersionState.withdrawn
-    }
+    assert {version.state for version in published.guide.versions} == {VersionState.withdrawn}
 
 
 def test_withdrawal_leaves_drafts_alone(session: Session, published: GuideVersion):
@@ -597,9 +520,7 @@ def test_withdrawal_leaves_drafts_alone(session: Session, published: GuideVersio
     assert draft.state is VersionState.draft
 
 
-def test_withdrawing_a_guide_with_no_open_link_fails(
-    session: Session, draft: GuideVersion
-):
+def test_withdrawing_a_guide_with_no_open_link_fails(session: Session, draft: GuideVersion):
     with pytest.raises(ValueError, match="no open patient link"):
         withdraw_guide(session, draft.guide, withdrawn_by="Dr. Ada Okafor")
 
@@ -610,9 +531,7 @@ def test_draft_cannot_be_withdrawn(session: Session, draft: GuideVersion):
         session.flush()
 
 
-def test_withdrawn_version_cannot_be_reopened(
-    session: Session, published: GuideVersion
-):
+def test_withdrawn_version_cannot_be_reopened(session: Session, published: GuideVersion):
     reopened = published.state
     withdraw_guide(session, published.guide, withdrawn_by="Dr. Ada Okafor")
     published.state = reopened

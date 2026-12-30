@@ -75,11 +75,7 @@ def _sorted_by_layout(numbered_sheet: str) -> dict:
         elif "introduces" not in notes:
             introductions = [int(under) for under in re.findall(r"under (\d+)", notes)]
             lines.append(
-                {
-                    "pieces": [*introductions, number],
-                    "topic": "other",
-                    "action_level": "none",
-                }
+                {"pieces": [*introductions, number], "topic": "other", "action_level": "none"}
             )
     return {"lines": lines, "left_out": left_out}
 

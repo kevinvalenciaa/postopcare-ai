@@ -16,13 +16,9 @@ from ingestion.source_importer import SuggestedLine
 
 class Kind(StrEnum):
     missing = auto()
-    left_out_sign = (
-        auto()
-    )  # a drafted guide's pages name a warning sign that no line has
+    left_out_sign = auto()  # a drafted guide's pages name a warning sign that no line has
     blank = auto()  # "See Dr. ____ on ____"
-    mixed_sides = (
-        auto()
-    )  # what is OK and what isn't in one line, as in a table without columns
+    mixed_sides = auto()  # what is OK and what isn't in one line, as in a table without columns
     other_number = auto()  # a phone number that isn't one of the clinic's two
     warning_level = auto()  # a warning sign with the wrong action, or none
     contradiction = auto()
@@ -73,9 +69,7 @@ class SourcePassage:
 
     text: str
     source: LicensedSource
-    excerpt: tuple[
-        str, ...
-    ]  # the parts about the subject, in order. All of it if it's short
+    excerpt: tuple[str, ...]  # the parts about the subject, in order. All of it if it's short
 
 
 class Amount(StrEnum):
@@ -103,9 +97,7 @@ class FillIn:
     """The lines a number settles. The same number goes into every box that asks for it."""
 
     lines: tuple[LineToFill, ...]
-    choices: tuple[
-        str, ...
-    ] = ()  # the amounts the lines give now, when they contradict
+    choices: tuple[str, ...] = ()  # the amounts the lines give now, when they contradict
 
 
 @dataclass(frozen=True)
@@ -115,20 +107,12 @@ class Problem:
     message: str
     needs: tuple[Need, ...]
     lines: tuple[Statement, ...] = ()
-    missing: Optional[str] = (
-        None  # the topic, or "phone_numbers", when there is no line
-    )
-    missing_level: ActionLevel = (
-        ActionLevel.none
-    )  # what the missing line tells patients to do
+    missing: Optional[str] = None  # the topic, or "phone_numbers", when there is no line
+    missing_level: ActionLevel = ActionLevel.none  # what the missing line tells patients to do
     passages: tuple[SourcePassage, ...] = ()
-    suggested_lines: tuple[
-        SuggestedLine, ...
-    ] = ()  # sourced lines that would settle it
+    suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
     fill_in: Optional[FillIn] = None  # set when a number settles it
-    disagreement: Optional[str] = (
-        None  # the question that published sources answer differently
-    )
+    disagreement: Optional[str] = None  # the question that published sources answer differently
 
 
 @dataclass(frozen=True)
@@ -155,7 +139,5 @@ def key_for(kind: Kind, *subject: str) -> str:
 
 def words_key(text: str) -> str:
     """A short key for some wording. Capitals and punctuation don't change it."""
-    words = re.findall(
-        r"[a-z0-9.]*[a-z0-9]", straight_quotes(text).lower().replace("'", "")
-    )
+    words = re.findall(r"[a-z0-9.]*[a-z0-9]", straight_quotes(text).lower().replace("'", ""))
     return hashlib.sha256(" ".join(words).encode()).hexdigest()[:12]

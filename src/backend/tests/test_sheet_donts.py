@@ -25,16 +25,11 @@ def test_items_after_an_empty_line_stay_under_do_not():
     assert lines == [f"Do not: {item}" for item in items]
 
 
+@pytest.mark.parametrize("mark", ["", "• ", "- ", "1. ", "✗ ", "❌️ ", "o\t", "§ ", "Ø\t", "û\t"])
 @pytest.mark.parametrize(
-    "mark", ["", "• ", "- ", "1. ", "✗ ", "❌️ ", "o\t", "§ ", "Ø\t", "û\t"]
+    "heading", ["Do not:", "DON'T", "✗ NO", "NOT OK", "Never", "Avoid", "Things to avoid", "✗"]
 )
-@pytest.mark.parametrize(
-    "heading",
-    ["Do not:", "DON'T", "✗ NO", "NOT OK", "Never", "Avoid", "Things to avoid", "✗"],
-)
-def test_no_item_of_a_list_with_an_empty_line_is_shown_as_advice(
-    heading: str, mark: str
-):
+def test_no_item_of_a_list_with_an_empty_line_is_shown_as_advice(heading: str, mark: str):
     items = ["Drive", "Swim in a pool", "", "Soak in a tub", "Kneel"]
     lines = lines_of("\n".join([heading, *(item and mark + item for item in items)]))
     assert all(map(is_avoid_line, lines))
@@ -61,8 +56,7 @@ def test_parts_of_a_dont_are_donts_too(bullet: str):
 
 
 @pytest.mark.parametrize(
-    "after",
-    ["Wound care\nKeep it dry", "WALKING\nTwice a day", "Oakwood Surgical Center"],
+    "after", ["Wound care\nKeep it dry", "WALKING\nTwice a day", "Oakwood Surgical Center"]
 )
 def test_a_heading_after_an_empty_line_ends_the_list(after: str):
     lines = lines_of(f"Do not:\nDrive\nLift\n\n{after}")
@@ -71,10 +65,7 @@ def test_a_heading_after_an_empty_line_ends_the_list(after: str):
 
 def test_an_empty_line_below_do_not_do_any_of_these_keeps_the_list():
     sheet = "Do not do any of these:\n\n• Drive\n• Swim"
-    assert lines_of(sheet) == [
-        "Do not do any of these: Drive",
-        "Do not do any of these: Swim",
-    ]
+    assert lines_of(sheet) == ["Do not do any of these: Drive", "Do not do any of these: Swim"]
 
 
 def test_an_empty_line_in_a_table_without_tabs_does_not_end_it():
@@ -133,10 +124,7 @@ def test_a_cross_from_word_is_a_cross(cross: str, space: str):
 @in_both_spacings
 @pytest.mark.parametrize("tick", WORD_TICKS)
 def test_a_tick_from_word_is_a_tick(tick: str, space: str):
-    assert lines_of(f"Do not:\n✗ Drive\n{tick}{space}Walk") == [
-        "Do not: ✗ Drive",
-        "Walk",
-    ]
+    assert lines_of(f"Do not:\n✗ Drive\n{tick}{space}Walk") == ["Do not: ✗ Drive", "Walk"]
 
 
 @in_both_spacings
@@ -152,9 +140,7 @@ def test_marks_from_word_show_the_columns_of_a_table(space: str):
     assert lines_of(sheet) == ["Walk", "DON'T: ✗ Drive", "DO: Shower", "DON'T: ✗ Swim"]
 
 
-@pytest.mark.parametrize(
-    "text", ["Señor Müller may drive.", "Ask for form 12 § 3.", "ünder 5 lb"]
-)
+@pytest.mark.parametrize("text", ["Señor Müller may drive.", "Ask for form 12 § 3.", "ünder 5 lb"])
 def test_the_same_letters_inside_a_text_are_no_marks(text: str):
     assert lines_of(text) == [text]
 
@@ -173,18 +159,14 @@ def test_an_arrow_is_a_bullet_below_what_is_allowed(heading: str, space: str):
     assert len(lines) == 2 and not any(map(has_a_null_sign, lines))
 
 
-@pytest.mark.parametrize(
-    "after", ["Call us with questions.", "Wound care\nKeep it dry."]
-)
+@pytest.mark.parametrize("after", ["Call us with questions.", "Wound care\nKeep it dry."])
 def test_what_comes_after_a_list_of_arrows_does_not_change_them(after: str):
     lines = lines_of(f"You may:\nØ Walk.\nØ Shower.\n\n{after}")
     assert not any(map(has_a_null_sign, lines))
 
 
 @in_both_spacings
-@pytest.mark.parametrize(
-    "heading", ["Do not:", "Avoid", "Things to avoid:", "Ø Do not:"]
-)
+@pytest.mark.parametrize("heading", ["Do not:", "Avoid", "Things to avoid:", "Ø Do not:"])
 def test_an_arrow_is_a_bullet_below_a_ban(heading: str, space: str):
     lines = lines_of(f"{heading}\nØ{space}Drive\nØ{space}Swim")
     assert all(map(is_avoid_line, lines)) and not any(map(has_a_null_sign, lines))
@@ -196,9 +178,7 @@ def test_arrows_are_bullets_in_the_columns_of_a_table():
 
 
 @pytest.mark.parametrize("sign", ["Ø ", "ø ", "∅ ", "∅"])
-@pytest.mark.parametrize(
-    "heading", ["Activity:", "Restrictions:", "First 2 weeks:", "Call us if:"]
-)
+@pytest.mark.parametrize("heading", ["Activity:", "Restrictions:", "First 2 weeks:", "Call us if:"])
 def test_a_no_stays_in_the_line_below_any_other_heading(heading: str, sign: str):
     lines = lines_of(f"{heading}\n{sign}driving\n{sign}lifting")
     assert len(lines) == 2 and all(map(has_a_null_sign, lines))
@@ -233,9 +213,7 @@ def test_a_no_in_front_of_some_of_what_is_allowed_stays(items: str):
     assert any(map(has_a_null_sign, lines_of(f"You may:\n{items}")))
 
 
-@pytest.mark.parametrize(
-    "sheet", ["Ø Allowed\n- Drive\n- Swim", "Allowed Ø:\n- Drive\n- Swim"]
-)
+@pytest.mark.parametrize("sheet", ["Ø Allowed\n- Drive\n- Swim", "Allowed Ø:\n- Drive\n- Swim"])
 def test_a_no_in_a_heading_stays_with_its_items(sheet: str):
     assert all(map(has_a_null_sign, lines_of(sheet)))
 

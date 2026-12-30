@@ -49,10 +49,7 @@ def build_guide(raw: dict[str, Any]) -> tuple[GuideVersion, Optional[Packet]]:
 
 
 def _statement(
-    line: dict[str, Any],
-    position: int,
-    packet: Optional[Packet],
-    sources: dict[str, Source],
+    line: dict[str, Any], position: int, packet: Optional[Packet], sources: dict[str, Source]
 ) -> Statement:
     passage = _passage(packet, line["passage"]) if "passage" in line else None
     return Statement(
@@ -76,13 +73,9 @@ def _passage(packet: Packet, id: str) -> Passage:
 def plant(guide: dict[str, Any], fault: dict[str, Any]) -> dict[str, Any]:
     """A copy of a clean guide with one fault in it."""
     changed = deepcopy(guide) | fault.get("set", {})
-    kept = [
-        line for line in changed["lines"] if line["id"] not in fault.get("remove", [])
-    ]
+    kept = [line for line in changed["lines"] if line["id"] not in fault.get("remove", [])]
     edits = fault.get("edit", {})
-    changed["lines"] = [line | edits.get(line["id"], {}) for line in kept] + fault.get(
-        "add", []
-    )
+    changed["lines"] = [line | edits.get(line["id"], {}) for line in kept] + fault.get("add", [])
     return changed
 
 
@@ -133,16 +126,12 @@ def score_set(name: str) -> Score:
         problems = find_problems(guide)
         flagged = {id for problem in problems for id in _ids(problem, guide)}
         score.flagged_lines += sorted(f"{guide['id']}/{id}" for id in flagged)
-        score.false_gaps += [
-            f"{guide['id']}: {p.message}" for p in problems if p.missing
-        ]
+        score.false_gaps += [f"{guide['id']}: {p.message}" for p in problems if p.missing]
     return score
 
 
 def _print_score(name: str, score: Score) -> None:
-    print(
-        f"\n{name}: caught {score.caught.total()} of {score.planted.total()} planted faults"
-    )
+    print(f"\n{name}: caught {score.caught.total()} of {score.planted.total()} planted faults")
     for kind, planted in sorted(score.planted.items()):
         print(f"  {kind:<18} {score.caught[kind]:>3} of {planted}")
     false_alarms = f"{len(score.flagged_lines)} of {score.clean_lines} clean lines"

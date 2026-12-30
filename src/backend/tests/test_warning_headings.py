@@ -66,17 +66,13 @@ def lines_the_model_calls_advice(sheet: str) -> list[SheetLine]:
     """The lines when the model misses every warning."""
     pieces = split_into_pieces(sheet)
     lines = [
-        SortedLine(
-            pieces=[piece.number], topic=Topic.other, action_level=ActionLevel.none
-        )
+        SortedLine(pieces=[piece.number], topic=Topic.other, action_level=ActionLevel.none)
         for piece in pieces
     ]
     return list(assemble(pieces, SortReply(lines=lines, left_out=[])).lines)
 
 
-@pytest.mark.parametrize(
-    "suggested", [ActionLevel.none, ActionLevel.normal, ActionLevel.call_911]
-)
+@pytest.mark.parametrize("suggested", [ActionLevel.none, ActionLevel.normal, ActionLevel.call_911])
 @pytest.mark.parametrize("heading", WARNING_HEADINGS)
 def test_listed_warning_says_to_call_the_clinic(heading: str, suggested: ActionLevel):
     line = f"{with_a_colon(heading)} Yellow skin or eyes"

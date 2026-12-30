@@ -27,9 +27,7 @@ _OTHER_TOPICS = (
     r"|control|relief|safety|sleep(?:ing)?|positions?|ice|important|note|warning|caution"
     r"|remember|reminder)"
 )
-_QUALIFIERS = (
-    r"(?:heavy|hard|strenuous|sexual|physical|home|your|the|to|of|returning|return)"
-)
+_QUALIFIERS = r"(?:heavy|hard|strenuous|sexual|physical|home|your|the|to|of|returning|return)"
 _BETWEEN_NAMES = r"(?:\s*[/&,+]\s*|\s+)(?:(?:and|or)\s+)?"
 _WORD_BEFORE = rf"(?:{_QUALIFIERS}\s+)*"
 
@@ -46,7 +44,9 @@ _AROUND_A_TIME = (
     r"|post-?op|home|surgery|operation|procedure|discharge|anesthesia|midnight|visit)"
 )
 # Any words about time, in any order: "24 hours after surgery", "DAYS 2 TO 10", "tonight".
-TIME_WORDS = rf"(?:(?:{_UNIT}|{_NUMBER}|{_AROUND_A_TIME}|today|tonight|tomorrow)\b\s*|[-–+&(),]\s*)+"
+TIME_WORDS = (
+    rf"(?:(?:{_UNIT}|{_NUMBER}|{_AROUND_A_TIME}|today|tonight|tomorrow)\b\s*|[-–+&(),]\s*)+"
+)
 _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WORDS}"
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"
 
@@ -59,9 +59,7 @@ _BANS_ITS_HEADING = re.compile(
     r"(?=\W*$|\s+(?:for|x|until|before|during|while|yet|allowed|permitted|recommended|safe)\b)",
     re.IGNORECASE,
 )
-_ONLY_A_TOPIC = re.compile(
-    _made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE
-)
+_ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE)
 
 
 def read_without_heading(sentence: str) -> str:
@@ -71,7 +69,4 @@ def read_without_heading(sentence: str) -> str:
 
 def is_heading(sentence: str) -> bool:
     """Whether a sentence is only a heading, as the first one in "LIFTING. Nothing over 10 lb."."""
-    return (
-        sentence.isupper()
-        and _ONLY_A_TOPIC.fullmatch(sentence.rstrip(" .")) is not None
-    )
+    return sentence.isupper() and _ONLY_A_TOPIC.fullmatch(sentence.rstrip(" .")) is not None

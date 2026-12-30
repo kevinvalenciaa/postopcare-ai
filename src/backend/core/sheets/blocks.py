@@ -45,8 +45,7 @@ _MARK = re.compile(
     rf"(?P<mark>{_BULLET}+|(?:[-–—+o§]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
 )
 _TAB_BEHIND_A_MARK = re.compile(
-    rf"(?P<mark>(?:^|\t)[ ]*(?:{_BULLET}|[-–—+o§Ø{CROSSES}]|\d{{1,2}}[.)]))\t(?=\w)",
-    re.MULTILINE,
+    rf"(?P<mark>(?:^|\t)[ ]*(?:{_BULLET}|[-–—+o§Ø{CROSSES}]|\d{{1,2}}[.)]))\t(?=\w)", re.MULTILINE
 )
 # Word's arrow "➢" is pasted as "Ø" and a tab. A "no" has a space behind it, unless the sheet
 # has a column of signs: "✓", a tab and "Walk" above "Ø", a tab and "Drive".
@@ -55,14 +54,10 @@ _ARROW = re.compile(r"(?P<start>^[ \t]*|\t[ ]*)Ø[ ]*\t[ ]*(?=\S)")
 _COLUMN_OF_SIGNS = re.compile(rf"^[ \t]*[{TICKS}{CROSSES}][ ]*\t", re.MULTILINE)
 _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
 # These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
-_KEPT_MARK = re.compile(
-    rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)"
-)
+_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)")
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _MAX_WORDS_OF_AN_ITEM = 6
-_NEARLY_FULL = (
-    0.75  # of the longest row. Letters differ in width, so a full row can be shorter
-)
+_NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
 
 
 def read_blocks(text: str) -> list[Block]:
@@ -83,9 +78,7 @@ def _with_openings_marked(blocks: list[Block]) -> list[Block]:
     """ "Avoid the following." opens the list right below it, as "Avoid the following:" does."""
     marked = list(blocks)
     for index, (block, first) in enumerate(zip(blocks, blocks[1:])):
-        follows_a_list = (
-            index > 0 and blocks[index - 1].is_item and not block.follows_gap
-        )
+        follows_a_list = index > 0 and blocks[index - 1].is_item and not block.follows_gap
         can_open = not (block.table or block.is_item or follows_a_list)
         if can_open and says_what_follows(block.text) and _is_opened_by(block, first):
             marked[index] = replace(block, text=_opening(block))
@@ -99,9 +92,7 @@ def _opening(sentence: Block) -> str:
 def _is_opened_by(sentence: Block, first: Block) -> bool:
     if first.table or first.is_item:
         return True
-    is_bare = len(first.text.split()) <= _MAX_WORDS_OF_AN_ITEM and not ends_sentence(
-        first.text
-    )
+    is_bare = len(first.text.split()) <= _MAX_WORDS_OF_AN_ITEM and not ends_sentence(first.text)
     is_a_ban = side_of_items_below(_opening(sentence)) is Side.dont
     return is_bare and (is_a_ban or not first.follows_gap)
 
@@ -163,11 +154,7 @@ def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
             index += table.length
             continue
         is_first = index == 0 or not lines[index - 1].strip()
-        if (
-            is_first
-            and index >= read_for_signs
-            and (block := read_lone_signs(lines[index:]))
-        ):
+        if is_first and index >= read_for_signs and (block := read_lone_signs(lines[index:])):
             read_for_signs = index + block.length
             if block.rows:
                 yield from block.rows
@@ -222,18 +209,14 @@ def read_row(line: str, follows_gap: bool = False) -> Block:
     mark = _MARK.match(content + " ")
     kept_mark = _KEPT_MARK.match(content)
     row = Block(
-        text=" ".join(content[mark.end() :].split())
-        if mark
-        else " ".join(content.split()),
+        text=" ".join(content[mark.end() :].split()) if mark else " ".join(content.split()),
         mark=(mark or kept_mark)["mark"] if mark or kept_mark else "",
         indent=len(line) - len(line.lstrip()),
         follows_gap=follows_gap,
         last_row_length=len(line.rstrip()),
     )
     is_marked_heading = row.text and side_of_heading(content)  # "✓ OK to do" is no item
-    return (
-        replace(row, text=without_marks(content), mark="") if is_marked_heading else row
-    )
+    return replace(row, text=without_marks(content), mark="") if is_marked_heading else row
 
 
 def _continues(blocks: list[Block], below: list[Block], full_length: float) -> bool:
@@ -292,7 +275,5 @@ def _joined(block: Block, row: Block) -> Block:
     is_cut_word = block.text.endswith("-") and not block.text.endswith(" -")
     space = "" if is_cut_word else " "
     return replace(
-        block,
-        text=f"{block.text}{space}{row.text}",
-        last_row_length=row.last_row_length,
+        block, text=f"{block.text}{space}{row.text}", last_row_length=row.last_row_length
     )

@@ -92,15 +92,11 @@ _RULE_OF_ITS_OWN = re.compile(_SPEAKS_FOR_ITSELF, re.IGNORECASE)
 _CROSS_ONLY = re.compile(rf"{_CROSS}(?={_SPEAKS_FOR_ITSELF})", re.IGNORECASE)
 _CROSSED_OUT = re.compile(rf"{_CROSS}(?=\w)")
 
-_BEFORE_ITEMS = re.compile(
-    rf"(?:{_DONT.pattern})|(?:{_RESTRICTIONS})", re.IGNORECASE | re.VERBOSE
-)
+_BEFORE_ITEMS = re.compile(rf"(?:{_DONT.pattern})|(?:{_RESTRICTIONS})", re.IGNORECASE | re.VERBOSE)
 _ANY_ACTIVITY = re.compile(r"\b(?:activit(?:y|ies)|exercises?)\b", re.IGNORECASE)
 
 # "Call 911 if you have: chest pain", "Call us if your leg: is swollen", "Watch for: a fever".
-_THE_FOLLOWING = (
-    r"(?:any\s+of\s+)?(?:the\s+following|these|signs|symptoms)(?:\s+\w+){0,2}"
-)
+_THE_FOLLOWING = r"(?:any\s+of\s+)?(?:the\s+following|these|signs|symptoms)(?:\s+\w+){0,2}"
 _SIGNS = re.compile(
     r"\b(?:"
     r"(?:if|when)(?:\s+(?:you|your\s+\w+(?:\s+\w+)?))?"
@@ -166,8 +162,6 @@ def words_it_is_about(text: str) -> str:
     """
     text = _SIGNS.sub(lambda signs: f"{signs[0][:-1]} ", text)
     return _BEFORE_ITEMS.sub(
-        lambda introduction: _ANY_ACTIVITY.sub(
-            lambda word: "_" * len(word[0]), introduction[0]
-        ),
+        lambda introduction: _ANY_ACTIVITY.sub(lambda word: "_" * len(word[0]), introduction[0]),
         text,
     )

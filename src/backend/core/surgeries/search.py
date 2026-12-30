@@ -12,13 +12,7 @@ from functools import lru_cache
 from typing import Callable, Iterable, Iterator, Optional
 
 from core.surgeries.catalog import Catalog, NotAnOperation, Surgery, load_catalog
-from core.surgeries.names import (
-    IGNORED_WORDS,
-    SameWords,
-    parts_of,
-    split_words,
-    telling_words,
-)
+from core.surgeries.names import IGNORED_WORDS, SameWords, parts_of, split_words, telling_words
 from core.surgeries.spelling import Spelling
 
 SURGERY = "surgery"  # what "operation" and "procedure" are read as, too
@@ -45,8 +39,7 @@ class SurgerySearch:
         self._same_words = SameWords(catalog.same_words)
         self._answers = self._index(catalog)
         self._spelling = Spelling(
-            known_words=self._words_in(catalog),
-            not_misspellings=catalog.not_misspellings,
+            known_words=self._words_in(catalog), not_misspellings=catalog.not_misspellings
         )
 
     def find(self, typed: str) -> Optional[Answer]:
@@ -61,11 +54,7 @@ class SurgerySearch:
         if whole:
             return whole
         parts = [words for part in parts_of(typed) if (words := words_in(part))]
-        return (
-            _agreed([self._answer_to(words) for words in parts])
-            if len(parts) > 1
-            else None
-        )
+        return _agreed([self._answer_to(words) for words in parts]) if len(parts) > 1 else None
 
     def _answer_to(self, words: Words) -> Optional[Answer]:
         if words in self._answers:
@@ -75,9 +64,7 @@ class SurgerySearch:
         return None if isinstance(without_surgery, NotAnOperation) else without_surgery
 
     def _corrected_words(self, name: str) -> Words:
-        return self._read_words(
-            self._spelling.corrected(word) for word in split_words(name)
-        )
+        return self._read_words(self._spelling.corrected(word) for word in split_words(name))
 
     def _telling_words(self, name: str) -> Words:
         return self._read_words(split_words(name))
@@ -113,9 +100,7 @@ def _names_and_answers(
     for surgery in catalog.surgeries:
         for name in surgery.all_names:
             yield name, Match(surgery)
-            yield from (
-                (f"{name} {part}", Match(surgery)) for part in surgery.body_parts
-            )
+            yield from ((f"{name} {part}", Match(surgery)) for part in surgery.body_parts)
     for unclear in catalog.unclear_names:
         choices = tuple(surgeries[id] for id in unclear.could_be)
         yield from ((name, AskWhich(choices)) for name in unclear.names)
@@ -128,9 +113,7 @@ def _agreed(answers: list[Optional[Answer]]) -> Optional[Answer]:
     if all(answer == answers[0] for answer in answers):
         return answers[0]
     possible = [_possible(answer) for answer in answers]
-    shared = tuple(
-        each for each in possible[0] if all(each in others for others in possible)
-    )
+    shared = tuple(each for each in possible[0] if all(each in others for others in possible))
     if not shared:
         return None
     is_sure = any(isinstance(answer, Match) for answer in answers)

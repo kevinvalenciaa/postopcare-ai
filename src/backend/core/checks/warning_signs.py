@@ -27,32 +27,13 @@ class Sign:
 
 SIGNS = (
     Sign(Subject.chest_pain, Topic.clot_signs, ActionLevel.call_911, "chest pain"),
-    Sign(
-        Subject.breathing, Topic.clot_signs, ActionLevel.call_911, "trouble breathing"
-    ),
-    Sign(
-        Subject.leg,
-        Topic.clot_signs,
-        ActionLevel.call_clinic,
-        "a painful or swollen leg",
-    ),
+    Sign(Subject.breathing, Topic.clot_signs, ActionLevel.call_911, "trouble breathing"),
+    Sign(Subject.leg, Topic.clot_signs, ActionLevel.call_clinic, "a painful or swollen leg"),
     Sign(Subject.bleeding, Topic.bleeding, ActionLevel.call_clinic, "bleeding"),
     Sign(Subject.fever, Topic.infection, ActionLevel.call_clinic, "a fever"),
-    Sign(
-        Subject.infection,
-        Topic.infection,
-        ActionLevel.call_clinic,
-        "a cut that looks infected",
-    ),
-    Sign(
-        Subject.nausea,
-        Topic.nausea,
-        ActionLevel.call_clinic,
-        "throwing up that won’t stop",
-    ),
-    Sign(
-        Subject.worse_pain, Topic.pain, ActionLevel.call_clinic, "pain that gets worse"
-    ),
+    Sign(Subject.infection, Topic.infection, ActionLevel.call_clinic, "a cut that looks infected"),
+    Sign(Subject.nausea, Topic.nausea, ActionLevel.call_clinic, "throwing up that won’t stop"),
+    Sign(Subject.worse_pain, Topic.pain, ActionLevel.call_clinic, "pain that gets worse"),
 )
 TOPICS_WITH_SIGNS = frozenset(sign.topic for sign in SIGNS)
 
@@ -89,26 +70,18 @@ def names_a_sign(text: str) -> bool:
 
 
 def needs_911(text: str) -> bool:
-    return any(
-        mentions(sign.subject, text)
-        for sign in SIGNS
-        if sign.level is ActionLevel.call_911
-    )
+    return any(mentions(sign.subject, text) for sign in SIGNS if sign.level is ActionLevel.call_911)
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     too_weak = {
-        line: signs
-        for line in guide.lines
-        if (signs := _signs_with_the_wrong_action(line, guide))
+        line: signs for line in guide.lines if (signs := _signs_with_the_wrong_action(line, guide))
     }
     for line, signs in too_weak.items():
         yield _wrong_action(line, signs, guide)
 
     reported = {sign for signs in too_weak.values() for sign in signs}
-    absent = [
-        sign for sign in SIGNS if sign not in reported and not _is_covered(sign, guide)
-    ]
+    absent = [sign for sign in SIGNS if sign not in reported and not _is_covered(sign, guide)]
     for topic in dict.fromkeys(sign.topic for sign in absent):
         yield _missing(topic, [sign for sign in absent if sign.topic == topic], guide)
 
@@ -167,10 +140,7 @@ def _needs_a_call(line: Line) -> bool:
         or _IS_A_WARNING.search(line.text) is not None
         or _is_severe(line)
         or _MAY_BE_SERIOUS.search(line.text) is not None
-        or any(
-            q.measure is Measure.temperature and q.high >= LOWEST_FEVER
-            for q in line.quantities
-        )
+        or any(q.measure is Measure.temperature and q.high >= LOWEST_FEVER for q in line.quantities)
     )
 
 
@@ -220,9 +190,7 @@ def _missing(topic: Topic, signs: list[Sign], guide: CheckedGuide) -> Problem:
         suggested_lines=tuple(
             line
             for line in guide.suggested_lines(topic)
-            if any(
-                _gives_action_for(sign, line.text, line.action_level) for sign in signs
-            )
+            if any(_gives_action_for(sign, line.text, line.action_level) for sign in signs)
         ),
     )
 

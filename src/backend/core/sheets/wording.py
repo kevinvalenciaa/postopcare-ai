@@ -35,8 +35,7 @@ _MAX_LABEL_WORDS = 3
 
 _SENTENCE_END = re.compile(r"[.!?][)\"'”’]*$")
 _ABBREVIATION = re.compile(
-    r"\b(?:dr|mr|mrs|ms|st|no|vs|approx|appt|ext|tel|e\.g|i\.e|a\.m|p\.m)\.$",
-    re.IGNORECASE,
+    r"\b(?:dr|mr|mrs|ms|st|no|vs|approx|appt|ext|tel|e\.g|i\.e|a\.m|p\.m)\.$", re.IGNORECASE
 )
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])([)\"”’]*)\s+(?=[^a-z\s])")
 _LEANS_BACK = re.compile(
@@ -199,12 +198,7 @@ def opens_a_list(text: str) -> bool:
     if is_an_answer(text):
         return False
     text = straight_quotes(_last_sentence(text))
-    if (
-        _points_ahead(text)
-        or text.endswith("?")
-        or is_only_a_sign(text)
-        or is_only_a_yes(text)
-    ):
+    if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True
     text = without_null_sign(text)
     if ends_sentence(text):
@@ -213,16 +207,12 @@ def opens_a_list(text: str) -> bool:
         return True
     if len(text.split()) > _MAX_HEADING_WORDS:
         return False
-    if names_warnings(
-        text
-    ):  # before the titles: "Danger signs after surgery" isn't one
+    if names_warnings(text):  # before the titles: "Danger signs after surgery" isn't one
         return True
     if is_section_name(text) or is_title(text):
         return False
     return bool(
-        _CUT_SHORT.search(text)
-        or _HEADING_THAT_COUNTS.fullmatch(text)
-        or only_gives_a_time(text)
+        _CUT_SHORT.search(text) or _HEADING_THAT_COUNTS.fullmatch(text) or only_gives_a_time(text)
     )
 
 
@@ -241,9 +231,9 @@ def only_gives_a_time(text: str) -> bool:
 
 
 def gives_a_time(text: str) -> bool:
-    return any(
-        quantity.measure is Measure.time for quantity in quantities(text)
-    ) or bool(vague_lengths(text))
+    return any(quantity.measure is Measure.time for quantity in quantities(text)) or bool(
+        vague_lengths(text)
+    )
 
 
 def _last_sentence(text: str) -> str:
@@ -259,10 +249,7 @@ _OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
 
 
 def is_a_ban(text: str) -> bool:
-    return (
-        _BAN.search(straight_quotes(text)) is not None
-        or side_of_items_below(text) is Side.dont
-    )
+    return _BAN.search(straight_quotes(text)) is not None or side_of_items_below(text) is Side.dont
 
 
 def has_its_own_ban(text: str) -> bool:
@@ -304,9 +291,7 @@ _CONDITION = re.compile(r"(?:if|when)\b", re.IGNORECASE)
 
 def starts_a_new_rule(text: str, opener: str) -> bool:
     text = straight_quotes(text)
-    return bool(_NEW_RULE.match(text)) or (
-        is_a_ban(opener) and bool(_CONDITION.match(text))
-    )
+    return bool(_NEW_RULE.match(text)) or (is_a_ban(opener) and bool(_CONDITION.match(text)))
 
 
 def sends_for_help(text: str) -> bool:
@@ -354,12 +339,9 @@ def is_section_name(text: str) -> bool:
 
 
 _NAMES_A_SUBJECT = (_SECTION_WORDS | _CAN_BE_BANNED | _TROUBLES) - _CAN_BE_ADVICE
-_WHAT_TO_EXPECT = re.compile(
-    r"what(?:'s| is| to) (?:normal|common|expect(?:ed)?)\b", re.IGNORECASE
-)
+_WHAT_TO_EXPECT = re.compile(r"what(?:'s| is| to) (?:normal|common|expect(?:ed)?)\b", re.IGNORECASE)
 _IN_A_CERTAIN_WEEK = re.compile(
-    r"\b(?:in|of) (?:the|your) (?:first|second|third|fourth) (?:day|week|month)s?\b",
-    re.IGNORECASE,
+    r"\b(?:in|of) (?:the|your) (?:first|second|third|fourth) (?:day|week|month)s?\b", re.IGNORECASE
 )
 
 
@@ -400,21 +382,15 @@ def may_be_page_header(repeated: str) -> bool:
 def is_label(text: str, following: str) -> bool:
     """ "Drain" above "Empty it twice a day.", and "Driving" above "No driving for 2 weeks." """
     is_short = len(text.split()) <= _MAX_LABEL_WORDS and text[0].isupper()
-    is_name = is_short and not (
-        ends_sentence(text) or is_unfinished(text) or _gives_advice(text)
-    )
-    is_about_it = needs_its_heading(following) or subjects_in(text) & subjects_in(
-        following
-    )
+    is_name = is_short and not (ends_sentence(text) or is_unfinished(text) or _gives_advice(text))
+    is_about_it = needs_its_heading(following) or subjects_in(text) & subjects_in(following)
     return is_name and ends_sentence(following) and bool(is_about_it)
 
 
 def _is_made_of(text: str, known: frozenset[str]) -> bool:
     plain = straight_quotes(text).lower().strip(" :")
     words = re.findall(r"[a-z][a-z'-]*|\d+", plain)
-    return (
-        bool(_DOS_AND_DONTS.fullmatch(plain)) or bool(words) and known.issuperset(words)
-    )
+    return bool(_DOS_AND_DONTS.fullmatch(plain)) or bool(words) and known.issuperset(words)
 
 
 def is_title(text: str) -> bool:
@@ -428,23 +404,14 @@ def is_title(text: str) -> bool:
 
 def is_written_like(text: str, item: str) -> bool:
     """Whether a text can be one more item of a list: "Swimming" after "Drive", not "Wound care"."""
-    has_same_style = (text.isupper(), ends_sentence(text)) == (
-        item.isupper(),
-        ends_sentence(item),
-    )
+    has_same_style = (text.isupper(), ends_sentence(text)) == (item.isupper(), ends_sentence(item))
     is_new_heading = is_set_like_a_heading(text) and not is_set_like_a_heading(item)
-    return has_same_style and not (
-        is_new_heading or is_section_name(text) or is_title(text)
-    )
+    return has_same_style and not (is_new_heading or is_section_name(text) or is_title(text))
 
 
 def is_set_like_a_heading(text: str) -> bool:
-    long_words = [
-        word for word in re.findall(r"[^\W\d_][\w'’-]*", text) if len(word) > 3
-    ]
-    is_title_case = len(long_words) > 1 and all(
-        word[0].isupper() for word in long_words
-    )
+    long_words = [word for word in re.findall(r"[^\W\d_][\w'’-]*", text) if len(word) > 3]
+    is_title_case = len(long_words) > 1 and all(word[0].isupper() for word in long_words)
     return text.isupper() or is_title_case
 
 
@@ -467,18 +434,12 @@ _SPEAKS_TO_THE_PATIENT = re.compile(
 )
 
 
-_LEAVES_NOTHING_ELSE = re.compile(
-    r"(?<!\buse) only\W*$", re.IGNORECASE
-)  # "Clear liquids only"
+_LEAVES_NOTHING_ELSE = re.compile(r"(?<!\buse) only\W*$", re.IGNORECASE)  # "Clear liquids only"
 _PART_BREAK = re.compile(r"(?<=[.:!?])\s+")
 
 
 def reads_like_a_sentence(text: str) -> bool:
-    return (
-        ends_sentence(text)
-        or has_its_own_ban(text)
-        or bool(_SPEAKS_TO_THE_PATIENT.search(text))
-    )
+    return ends_sentence(text) or has_its_own_ban(text) or bool(_SPEAKS_TO_THE_PATIENT.search(text))
 
 
 def reads_like_advice(text: str) -> bool:
@@ -524,9 +485,7 @@ _MAX_WORDS_WITHOUT_A_VERB = 4
 def needs_its_heading(text: str) -> bool:
     """ "None for 2 weeks" and "Clear liquids" don't say what they are about."""
     first = split_sentences(text)[0]
-    is_bare = len(first.split()) <= _MAX_WORDS_WITHOUT_A_VERB and not reads_like_advice(
-        first
-    )
+    is_bare = len(first.split()) <= _MAX_WORDS_WITHOUT_A_VERB and not reads_like_advice(first)
     return is_bare or _ANSWER.match(first) is not None or points_back(first)
 
 
@@ -548,9 +507,7 @@ def is_next_step(text: str) -> bool:
     return _NEXT_STEP.match(text) is not None
 
 
-_ASKS_OR_NAMES = re.compile(
-    r"(?:when|who|where|how|what|why|things|signs?)\b", re.IGNORECASE
-)
+_ASKS_OR_NAMES = re.compile(r"(?:when|who|where|how|what|why|things|signs?)\b", re.IGNORECASE)
 
 
 def stands_alone(heading: str) -> bool:
@@ -580,7 +537,5 @@ def introduction_of(text: str) -> Optional[str]:
         return None
     introduction = f"{before}:"
     nearest = straight_quotes(introduction).rpartition(": ")[2]
-    is_unclear_ban = is_a_ban(nearest) and nearest in read_through_introduction(
-        f"{nearest} {item}"
-    )
+    is_unclear_ban = is_a_ban(nearest) and nearest in read_through_introduction(f"{nearest} {item}")
     return None if is_unclear_ban else introduction

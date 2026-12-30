@@ -10,11 +10,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from core.harmless_words import (
-    HINTS_AT_A_LIMIT,
-    SOMETHING_GOOD,
-    has_only_harmless_words,
-)
+from core.harmless_words import HINTS_AT_A_LIMIT, SOMETHING_GOOD, has_only_harmless_words
 from core.heading_words import (
     ASKS_FOR_HELP,
     GIVES_A_PURPOSE,
@@ -62,9 +58,7 @@ _NAMES_A_CONDITION = re.compile(r"(?:what\s+to\s+do\s+)?if\b[^,]*", re.IGNORECAS
 _SENDS_FOR_HELP = re.compile(  # unlike "Call our office before"
     rf"(?!.*\bbefore\b)(?:.*,\s*)?{ASKS_FOR_HELP}", re.IGNORECASE
 )
-_NAMES_RULES = re.compile(
-    r"\b(?:restrictions?|precautions?|limits?|limitations?|rules?)\b", re.I
-)
+_NAMES_RULES = re.compile(r"\b(?:restrictions?|precautions?|limits?|limitations?|rules?)\b", re.I)
 _POINTS_AT_ITEMS = re.compile(  # "If you do any of these"
     r"\b(?:do(?:ing)?|try)\s+(?:any|one|these|this|the\s+following)\b", re.IGNORECASE
 )
@@ -82,9 +76,7 @@ _NAMES_A_TASK = re.compile(  # "Rinse with salt water"
 _POINTS_BELOW = re.compile(
     r"\b(?:these|the\s+following(?!\s+(?:day|morning|week|month)))\b", re.IGNORECASE
 )
-_POINTS_BACK = re.compile(
-    r"\b(?:if|when|above)\b", re.IGNORECASE
-)  # "If these get worse, call us."
+_POINTS_BACK = re.compile(r"\b(?:if|when|above)\b", re.IGNORECASE)  # "If these get worse, call us."
 # "Take these with you", unlike "Keep these out of your routine", in harmless words
 _TELLS_TO_DO_THEM = re.compile(
     r"(?:(?:please|always|how\s+to|when\s+to)\s+)*(?:(?:do\s+not|don['’]t)\s+(?:skip|miss|forget)|do|try|take|eat|use|bring|follow|practice"
@@ -143,9 +135,7 @@ _NAMES_A_GROUP = re.compile(
     r"(?:how|what|when|things|ways|tips|jobs|chores|activit(?:y|ies)|exercises?|movements?|sports)\s+\w",
     re.IGNORECASE,
 )
-_ENDS_WITH_AN_ACTIVITY = re.compile(
-    rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE
-)
+_ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE)
 
 
 def side_of_items_below(heading: str) -> Optional[Side]:
@@ -191,9 +181,7 @@ def points_below(text: str) -> bool:
 def says_what_follows(text: str) -> bool:
     """ "Avoid the following." and "Skip these for now!", which could end with a colon."""
     last_sentence = _SENTENCE_BREAK.split(text)[-1]
-    points_ahead = points_below(last_sentence) and not _POINTS_BACK.search(
-        last_sentence
-    )
+    points_ahead = points_below(last_sentence) and not _POINTS_BACK.search(last_sentence)
     return points_ahead and _ENDS_A_SENTENCE.search(last_sentence) is not None
 
 
@@ -220,19 +208,14 @@ def _nearest(heading: str) -> str:
 
 def _bans_nothing(heading: str) -> bool:
     names_them = points_below(heading) and not _TELLS_TO_DO_THEM.match(heading)
-    if _SAYS_WHAT_IT_DOES.match(heading) or (
-        names_them and not _is_about_a_moment(heading)
-    ):
+    if _SAYS_WHAT_IT_DOES.match(heading) or (names_them and not _is_about_a_moment(heading)):
         return _SENDS_FOR_HELP.match(heading) is not None or names_warnings(heading)
     return bool(
         has_only_harmless_words(heading)
         or _ONLY_A_TIME.fullmatch(heading)
         or _HAS_A_PURPOSE.match(heading)
         or _REASSURES.match(heading)
-        or (
-            is_surely_good(heading)
-            and not (says_no(heading) or _PUTS_IT_OFF.search(heading))
-        )
+        or (is_surely_good(heading) and not (says_no(heading) or _PUTS_IT_OFF.search(heading)))
         or (_is_about_a_moment(heading) and not _POINTS_AT_ITEMS.search(heading))
         or _SENDS_FOR_HELP.match(heading)
         or names_warnings(heading)
@@ -243,16 +226,12 @@ def _is_about_a_moment(heading: str) -> bool:
     """ "If you can't sleep", unlike "When not driving" and "If you smoke, your cut may open"."""
     names_a_moment = _NAMES_A_MOMENT.fullmatch(heading) is not None
     is_now = not (says_no(heading) or _PUTS_IT_OFF.search(heading.partition(" ")[2]))
-    return (names_a_moment and is_now) or _NAMES_A_CONDITION.fullmatch(
-        heading
-    ) is not None
+    return (names_a_moment and is_now) or _NAMES_A_CONDITION.fullmatch(heading) is not None
 
 
 def needs_a_clear_yes(item: str, heading: str) -> bool:
     """Whether "Drive" stands below a heading that doesn't allow it, such as "For your safety"."""
-    return is_often_banned(item) and not (
-        _has_its_own_side(item) or is_clear_about_it(heading)
-    )
+    return is_often_banned(item) and not (_has_its_own_side(item) or is_clear_about_it(heading))
 
 
 def is_clear_about_it(heading: str) -> bool:
@@ -273,9 +252,7 @@ def _has_no_side(item: str, heading: str) -> bool:
         return False
     if says_no(heading):
         return True
-    return not (
-        is_surely_good(item) or _STATES_SOMETHING.match(item) or _gives_a_dose(item)
-    )
+    return not (is_surely_good(item) or _STATES_SOMETHING.match(item) or _gives_a_dose(item))
 
 
 def _gives_a_dose(item: str) -> bool:
@@ -289,9 +266,7 @@ def says_no(heading: str) -> bool:
 
 def hints_at_a_limit(heading: str) -> bool:
     """ "Problem positions", "Medicines with aspirin" and "Best avoided"."""
-    names_a_risk = _HINTS_AT_A_RISK.search(heading) or HINTS_AT_A_LIMIT.search(
-        heading.lower()
-    )
+    names_a_risk = _HINTS_AT_A_RISK.search(heading) or HINTS_AT_A_LIMIT.search(heading.lower())
     return says_no(heading) or names_a_risk is not None
 
 
@@ -325,12 +300,7 @@ def unclear_heading_of(text: str) -> Optional[str]:
         return heading.rstrip(" :") if has_one else None
     *headings, item = heading.split(": ")
     unclear = next(filter(is_unclear, headings), None)
-    if (
-        items
-        or unclear is None
-        or _has_its_own_side(item)
-        or _reads_as_a_dont(item, unclear)
-    ):
+    if items or unclear is None or _has_its_own_side(item) or _reads_as_a_dont(item, unclear):
         return None
     could_be_a_dont = names_an_activity(item) and may_be_banned(item, unclear)
     return unclear if says_no(unclear) or could_be_a_dont else None

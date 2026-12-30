@@ -31,9 +31,7 @@ class ClinicSheet:
 
 
 def add_pasted_sheet(session: Session, sheet: ClinicSheet, result: SortResult) -> Guide:
-    draft = start_draft(
-        session, _guide(sheet), result.model_version, result.prompt_version
-    )
+    draft = start_draft(session, _guide(sheet), result.model_version, result.prompt_version)
     return _fill(session, draft, sheet, result.sheet)
 
 
@@ -97,8 +95,7 @@ def _fill(
     )
     draft.sources = [pasted]
     draft.statements = [
-        _statement(line, position, pasted)
-        for position, line in enumerate(sorted_sheet.lines)
+        _statement(line, position, pasted) for position, line in enumerate(sorted_sheet.lines)
     ]
     packet = packet_for(draft.guide.surgery_id)
     if packet:

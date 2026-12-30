@@ -7,12 +7,12 @@ import re
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 
 _NO = r"(?:no|never|avoid|not(?:\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))?)"
-_WAIT = r"(?:wait|skip|hold\s+off)"  # "Wait 2 weeks" on its own is clearer than "Avoid: Wait 2 weeks"
+_WAIT = (
+    r"(?:wait|skip|hold\s+off)"  # "Wait 2 weeks" on its own is clearer than "Avoid: Wait 2 weeks"
+)
 _YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
 _BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
-_NO_BEHIND_A_SPACE = (
-    r"\s+(?:no|never|not\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))"
-)
+_NO_BEHIND_A_SPACE = r"\s+(?:no|never|not\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))"
 _ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
 _ITEM = (
     rf"(?:(?:{ACTIVITY_VERBS}|(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES})\b[^:;.?!=(\n]*?"
@@ -39,9 +39,7 @@ _ENDS_WITH_A_NO = re.compile(
     r"[).]?",
     re.IGNORECASE,
 )
-_LOST_ITS_COLUMNS = re.compile(
-    r".*\w\s+(?:yes|no|ok)\s+(?:yes|no|ok)\W*", re.IGNORECASE
-)
+_LOST_ITS_COLUMNS = re.compile(r".*\w\s+(?:yes|no|ok)\s+(?:yes|no|ok)\W*", re.IGNORECASE)
 # "Drain: No" and "Allergies: No" forbid nothing.
 _ASKED_ON_A_FORM = frozenset(
     """
@@ -51,9 +49,7 @@ _ASKED_ON_A_FORM = frozenset(
     tests walker weight you your
     """.split()
 )
-_ANSWER_IN_FRONT = re.compile(
-    r"(?:^|(?<=[:.]\s))(yes|no):\s", re.IGNORECASE | re.MULTILINE
-)
+_ANSWER_IN_FRONT = re.compile(r"(?:^|(?<=[:.]\s))(yes|no):\s", re.IGNORECASE | re.MULTILINE)
 _POINTS_BACK = re.compile(r"(?:it|this|that)(?:['’]s|\s+is)\b", re.IGNORECASE)
 _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 

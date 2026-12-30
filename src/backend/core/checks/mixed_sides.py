@@ -20,12 +20,7 @@ from core.checks.guide import CheckedGuide, Line
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
-from core.introductions import (
-    WORD_CROSSES,
-    WORD_TICKS,
-    crosses_out_something,
-    has_a_null_sign,
-)
+from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import unclear_heading_of
 from core.sides import (
     has_a_tick_in_between,
@@ -45,7 +40,9 @@ _LOST_ITS_COLUMNS = (
     "This table lost its columns when it was pasted. Write out what is OK and what isn’t, "
     "or paste it again one column at a time."
 )
-_BOTH_MARKS = "This line has both a ✓ and a ✗. Write out what is OK and what isn’t in lines of their own."
+_BOTH_MARKS = (
+    "This line has both a ✓ and a ✗. Write out what is OK and what isn’t in lines of their own."
+)
 _UNCLEAR_TICK = (
     "It isn’t clear which words the ✓ in this line belongs to. Write out what is OK and what "
     "isn’t in lines of their own."
@@ -84,10 +81,7 @@ _UNREAD_MARK = (
     "what is OK and what isn’t in lines of their own."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
-_SIGNS_CAN_BE_CROSSED = {
-    ActionLevel.call_911,
-    ActionLevel.call_clinic,
-}  # "Call 911 for: ✗ Fever"
+_SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
@@ -115,8 +109,7 @@ def _is_a_sign(row: str) -> bool:
 def _has_an_unclear_no(line: Line) -> bool:
     """ "Pets in bed: No", unlike the reason in "Do not drink alcohol. It’s not safe."."""
     return any(
-        rules_something_out(sentence)
-        and not (is_avoid_line(before) and points_back(sentence))
+        rules_something_out(sentence) and not (is_avoid_line(before) and points_back(sentence))
         for before, sentence in zip(["", *line.sentences], line.sentences)
     )
 
@@ -149,8 +142,4 @@ def _what_is_mixed(line: Line) -> Optional[str]:
     if any(map(leaves_the_time_open, line.sentences)):
         return _UNCLEAR_TIME
     has_unclear_cross = any(map(crosses_out_something, line.sentences))
-    return (
-        _UNCLEAR_CROSS
-        if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED
-        else None
-    )
+    return _UNCLEAR_CROSS if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED else None

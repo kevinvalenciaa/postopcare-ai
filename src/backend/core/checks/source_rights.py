@@ -21,14 +21,10 @@ def check_licence(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
     source = line.statement.source
     if source is None:
         return  # reported as a line without a quote
-    if source.licence not in set(Licence) or not covers_page(
-        source.licence, source.url or ""
-    ):
+    if source.licence not in set(Licence) or not covers_page(source.licence, source.url or ""):
         yield _problem(line, guide, f"We have no licence to use “{source.title}”.")
     elif not source.credit:
-        yield _problem(
-            line, guide, f"“{source.title}” has no credit to show with this line."
-        )
+        yield _problem(line, guide, f"“{source.title}” has no credit to show with this line.")
 
 
 def check_exact_words(line: Line, guide: CheckedGuide) -> Iterator[Problem]:

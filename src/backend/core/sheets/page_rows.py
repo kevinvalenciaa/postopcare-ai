@@ -48,27 +48,16 @@ _TAKES_A_NUMBER = re.compile(
 
 def find_page_numbers(rows: list[str]) -> set[int]:
     """The rows with a page number. A bare "2" is one only if it is in line with the others."""
-    named = {
-        index: number
-        for index, row in enumerate(rows)
-        if (number := _named_number(row))
-    }
+    named = {index: number for index, row in enumerate(rows) if (number := _named_number(row))}
     bare = {
         index: number
         for index, row in enumerate(rows)
-        if (number := _number_in(_BARE_NUMBER.fullmatch(row)))
-        and is_a_bare_number(rows, index)
+        if (number := _number_in(_BARE_NUMBER.fullmatch(row))) and is_a_bare_number(rows, index)
     }
     in_order = [number for _, number in sorted({**named, **bare}.items())]
-    counts_up = all(
-        after == before + 1 for before, after in zip(in_order, in_order[1:])
-    )
+    counts_up = all(after == before + 1 for before, after in zip(in_order, in_order[1:]))
     has_others = len(in_order) > 1
-    is_one = {
-        index
-        for index in bare
-        if counts_up and (has_others or _stands_apart(rows, index))
-    }
+    is_one = {index for index in bare if counts_up and (has_others or _stands_apart(rows, index))}
     return named.keys() | is_one
 
 
@@ -98,9 +87,7 @@ def is_a_bare_number(rows: list[str], index: int) -> bool:
     is_an_amount = rows[index].strip().isdigit() and splits_an_amount(rows[index], rest)
     has_a_number_below = bool(below) and _BARE_NUMBER.fullmatch(below[0]) is not None
     has_its_page_number_below = has_a_number_below and takes_a_number(above)
-    return above.rstrip()[-1:].isdigit() or not (
-        is_an_amount or has_its_page_number_below
-    )
+    return above.rstrip()[-1:].isdigit() or not (is_an_amount or has_its_page_number_below)
 
 
 def takes_a_number(text: str) -> bool:
@@ -110,9 +97,7 @@ def takes_a_number(text: str) -> bool:
 
 def _stands_apart(rows: list[str], index: int) -> bool:
     around = [rows[near] for near in (index - 1, index + 1) if 0 <= near < len(rows)]
-    return len(around) < 2 or any(
-        not row.strip() or is_letterhead(row) for row in around
-    )
+    return len(around) < 2 or any(not row.strip() or is_letterhead(row) for row in around)
 
 
 # Names, addresses and dates
@@ -178,9 +163,7 @@ def is_surely_letterhead(row: str) -> bool:
 
 def is_a_contact(row: str) -> bool:
     """ "Office: 402-555-0190", and "Phone: ____"."""
-    return _IS_A_CONTACT.match(row) is not None and (
-        names_a_phone(row) or bool(blanks(row))
-    )
+    return _IS_A_CONTACT.match(row) is not None and (names_a_phone(row) or bool(blanks(row)))
 
 
 def names_a_place(row: str) -> bool:
@@ -208,17 +191,13 @@ def _is_a_name(text: str) -> bool:
 
 def _says_something(row: str) -> bool:
     row = row.strip()
-    return bool(
-        ends_sentence(row) or donts(row) or is_a_command(row) or sends_for_help(row)
-    )
+    return bool(ends_sentence(row) or donts(row) or is_a_command(row) or sends_for_help(row))
 
 
 # Rows that come back
 
 _ROWS_NEAR_AN_EDGE = 3
-_HAS_A_DOSE = re.compile(
-    r"\d\s*(?:mg|mcg|ml|g|units?|tablets?|pills?|capsules?)\b", re.IGNORECASE
-)
+_HAS_A_DOSE = re.compile(r"\d\s*(?:mg|mcg|ml|g|units?|tablets?|pills?|capsules?)\b", re.IGNORECASE)
 
 
 def find_repeated(rows: list[str]) -> set[int]:
@@ -245,18 +224,12 @@ def find_running_heads(rows: list[str], page_numbers: set[int]) -> set[int]:
     edges_of: dict[str, set[int]] = {}
     for index, edge in edges_near.items():
         edges_of.setdefault(_without_numbers(rows[index]), set()).add(edge)
-    return {
-        index
-        for index in edges_near
-        if len(edges_of[_without_numbers(rows[index])]) > 1
-    }
+    return {index for index in edges_near if len(edges_of[_without_numbers(rows[index])]) > 1}
 
 
 def _could_come_back(row: str) -> bool:
     text = " ".join(row.split())
-    is_an_item = (
-        read_row(row).is_item or names_an_activity(text) or _HAS_A_DOSE.search(text)
-    )
+    is_an_item = read_row(row).is_item or names_an_activity(text) or _HAS_A_DOSE.search(text)
     has_words = any(map(str.isalpha, text))
     return has_words and not is_an_item and may_be_page_header(text)
 
