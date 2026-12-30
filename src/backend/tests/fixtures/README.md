@@ -63,7 +63,7 @@ The set has no guide with a blank, such as "See Dr. ____", or with a phone numbe
 
 `typed_surgery_names.json` measures the search in `core/surgeries/`: names a US clinic could type for a surgery, and what each one means. About 100 of the 250 are traps, such as "tubal reversal" and "hip resurfacing".
 
-It has two sets. `tuning` was written before the list of surgeries and its search, by the same author. `held_out` was written without seeing either, by someone who only knew the ids and plain names on the list, and tried to fool the search. This is how each did when it was run for the first time:
+It has two sets. `tuning` was written before the list of surgeries and its search, by the same author. `held_out` was written to fool the search, from the ids and plain names on the list alone, without seeing its other names or the rules. This is how each did when it was run for the first time:
 
 | First look | Right | Asked which | Nothing found | Wrong |
 | --- | --- | --- | --- | --- |
