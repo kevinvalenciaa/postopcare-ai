@@ -75,7 +75,7 @@ function SurgeryDateField({ value, latest, isAfterToday, onChange }: SurgeryDate
     <PatientCard>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <label htmlFor={id} className="font-semibold text-gray-900">
-          When was your surgery?
+          When was the surgery?
         </label>
         <input
           id={id}

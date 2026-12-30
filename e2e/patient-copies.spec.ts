@@ -11,11 +11,20 @@ const APP_URL = 'http://localhost:3000';
 
 const STITCHES_LINE = 'Your stitches need to come out at a follow-up visit.';
 const ACETAMINOPHEN_LINE = 'do not take more than 6 caplets in 24 hours';
-const IBUPROFEN_LINE = 'may cause severe stomach bleeding';
+const THINNER_LINE = 'Take your blood thinner at the same time each day.';
 const IF_STITCHES = 'If you have stitches to remove:';
 /** More than either screen has places to stop at. */
 const MOST_TABS = 40;
 const HELPER_TITLE = 'Caring for someone after Gallbladder removal (laparoscopic)';
+
+/** With a line for one more choice, which its sources don't have. */
+const GUIDE_TO_FIT = {
+  ...gallbladderGuide,
+  lines: [
+    ...gallbladderGuide.lines,
+    { topic: 'medicines', text: THINNER_LINE, option: 'blood_thinner', source: 'sheet' },
+  ],
+};
 
 const fitPath = (id: string, code = '') => `/guides/${id}/fit${code && `?c=${code}`}`;
 const handOverPath = (id: string, code = '') => `/guides/${id}/hand-over${code && `?c=${code}`}`;
@@ -29,7 +38,11 @@ const qrCode = (page: Page) => page.getByAltText('QR code for this copy');
 const change = (page: Page, title: string | RegExp) =>
   changes(page).getByRole('heading', { name: title }).locator('..');
 
-async function openFit(page: Page, request: APIRequestContext, content?: object) {
+async function openFit(
+  page: Page,
+  request: APIRequestContext,
+  content: object = GUIDE_TO_FIT
+) {
   const published = await publishGuide(request, content);
   await page.goto(fitPath(published.guideId));
   return published;
@@ -71,7 +84,7 @@ async function expectFittedPage(page: Page) {
   const guide = page.locator('#guide');
   await expect(guide).toContainText(STITCHES_LINE);
   await expect(guide).not.toContainText(IF_STITCHES);
-  await expect(guide).toContainText(IBUPROFEN_LINE);
+  await expect(guide).toContainText(THINNER_LINE);
   await expect(guide).not.toContainText(ACETAMINOPHEN_LINE);
 }
 
@@ -342,7 +355,7 @@ test.describe('Fit to the patient', () => {
   });
 
   test('hands nothing over if another version was approved', async ({ page, request }) => {
-    const { guideId } = await openFit(page, request, gallbladderGuide);
+    const { guideId } = await openFit(page, request);
     await approveNextVersion(request, guideId);
     await tap(page, 'Stitches to take out').check();
     await page.getByRole('button', { name: 'Hand over this copy' }).click();

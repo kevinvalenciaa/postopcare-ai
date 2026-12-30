@@ -35,6 +35,7 @@ A suggested line:
 - Each topic a guide must cover needs a line, unless no source has a usable one or the sources contradict each other. `TOPICS_WITHOUT_A_LINE` in `tests/test_source_packets.py` lists the exceptions.
 - `covered_by` holds groups of phrases. A sheet covers the line when one of its own lines has a phrase from every group. For a drug, one group must be its names. When unsure, make it harder to match: an extra offer costs the reviewer one click, but a missing one goes unseen.
 - `option`, `action_level`, `first_day` and `last_day` mean the same as on `Statement` in `db/models.py`. Leave out the ones that don't apply.
+- `option` is for a text that speaks only to patients with that one thing. If it names anyone else, as a warning for "age 60 or older" does, leave `option` out, so that everyone gets the line. `LINES_FOR_SOME` in `tests/test_source_packets.py` lists the lines that have one.
 - Day 0 is the day of surgery. "For 24 hours" is days 0 to 1, and "after 24 hours" starts on day 2. "For 2 days" is days 0 to 1, and "after 2 days" starts on day 2. `core/guide_days.py` reads a clinic's lines the same way.
 
 ## Adding or updating a page

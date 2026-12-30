@@ -97,8 +97,7 @@
       "topic": "medicines",
       "passage": "ibuprofen-stomach-bleeding",
       "wording": null,
-      "covered_by": [["ibuprofen", "Advil", "Motrin", "NSAID", "NSAIDs", "naproxen", "Aleve", "anti-inflammatory"], ["bleed", "bleeding", "blood thinner", "blood thinners", "blood thinning"]],
-      "option": "blood_thinner"
+      "covered_by": [["ibuprofen", "Advil", "Motrin", "NSAID", "NSAIDs", "naproxen", "Aleve", "anti-inflammatory"], ["bleed", "bleeding", "blood thinner", "blood thinners", "blood thinning"]]
     }
   ]
 }

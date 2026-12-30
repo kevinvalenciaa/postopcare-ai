@@ -930,8 +930,7 @@
       "topic": "wound_care",
       "passage": "stitches-out",
       "wording": "A nurse will take out your stitches or staples about 10 days after surgery.",
-      "covered_by": [["stitch", "stitches", "staples", "sutures"], ["come out", "taken out", "take out", "remove", "removed"]],
-      "option": "stitches"
+      "covered_by": [["stitch", "stitches", "staples", "sutures"], ["come out", "taken out", "take out", "remove", "removed"]]
     },
     {
       "topic": "bleeding",

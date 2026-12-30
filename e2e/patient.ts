@@ -59,5 +59,5 @@ export function lineWith(page: Page, text: string | RegExp) {
 }
 
 export async function pickSurgeryDate(page: Page, date: string) {
-  await page.getByLabel('When was your surgery?').fill(date);
+  await page.getByLabel('When was the surgery?').fill(date);
 }

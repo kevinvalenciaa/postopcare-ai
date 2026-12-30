@@ -209,7 +209,7 @@ A clinician approves one guide for each surgery, but patients differ. A line can
 | Nothing | shows with its condition, as before |
 
 - **Taps only.** There are three questions: what the patient goes home with, which medicines they take, and who will read the guide. No field takes text, so nobody can type a name.
-- **A choice only switches approved lines on or off.** No AI model is asked, and nothing is written. A choice without a line of its own is grey and says so. Only a suggested line can be for some patients, and no source has one for a drain or an opioid yet, so both are always grey. What a guide says about them in other lines, everyone sees.
+- **A choice only switches approved lines on or off.** No AI model is asked, and nothing is written. A choice without a line of its own is grey and says so. Only a suggested line can be for some patients, and no source has one for a drain or an opioid yet, so both are always grey. What a guide says about them in other lines, everyone sees. A source's text that names other patients too, such as the stomach bleeding warning for ibuprofen, is for everyone.
 - **A question nobody answered hides nothing.** Tapping one choice answers its whole question: what isn't tapped then doesn't apply. The page lists every line that this adds, leaves out or keeps, before anything is handed over. If another version is approved in the meantime, the page asks staff to open that one and choose again.
 - **"Someone who helps them" changes the title,** such as "Caring for someone after Knee replacement". The lines stay the same.
 - **The follow-up visit is the guide's own line.** Another time would be a text that nobody approved.

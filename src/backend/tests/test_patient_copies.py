@@ -23,6 +23,7 @@ from tests.fake_openai import FakeModel
 from tests.patient_links import (
     GALLBLADDER_GUIDE,
     GALLBLADDER_SHEET,
+    PACKETS,
     demo_guide,
     draft_guide,
     withdraw,
@@ -194,8 +195,17 @@ def test_the_link_of_a_copy_carries_its_code(client: TestClient, version: GuideV
 def test_a_source_of_no_line_in_the_copy_is_not_credited(client: TestClient, session: Session):
     version = published(session, GALLBLADDER_GUIDE)
     guide = patient_page(client, version, code=code_for(version.patient_slug, NO_MEDICINES))
-    assert any("ibuprofen" in credit.lower() for credit in patient_page(client, version)["credits"])
-    assert not any("ibuprofen" in credit.lower() for credit in guide["credits"])
+    assert "acetaminophen" in " ".join(patient_page(client, version)["credits"]).lower()
+    assert "acetaminophen" not in " ".join(guide["credits"]).lower()
+
+
+@pytest.mark.parametrize("surgery", PACKETS)
+def test_the_ibuprofen_warning_is_in_every_copy(client: TestClient, session: Session, surgery: str):
+    """Its text also warns patients aged 60 or older, and others who take no blood thinner."""
+    version = published(session, GALLBLADDER_SHEET | {"packet": surgery})
+    guide = patient_page(client, version, code=code_for(version.patient_slug, NO_MEDICINES))
+    [warning] = [line for line in guide["lines"] if "are age 60 or older" in line["text"]]
+    assert warning["condition"] is None
 
 
 def test_a_closed_link_stays_closed_with_a_code(client: TestClient, session: Session):
