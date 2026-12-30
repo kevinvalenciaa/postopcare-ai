@@ -31,7 +31,7 @@ The passages in `real_guides` come from the [source packets](../../ingestion/sou
 
 December 2026, `check_guide@e8ae11c9e05e`, low effort. Dollars are at [OpenAI's prices](https://developers.openai.com/api/docs/pricing), without the discount for cached input.
 
-The columns for the rules alone are newer than the ones for the models: they include the rules that compare a pasted sheet with its guide. So "with the rules" can only be more by now.
+The columns for the rules alone are newer than the ones for the models: they include the rules that compare a pasted sheet with its guide, and no longer call it a contradiction to walk 4 times a day in week 1 and 3 times a day in week 2. So "with the rules" can only be more by now.
 
 **The app asks `gpt-6.1-terra` twice.** The aim is at most one false alarm by the AI in each real guide, and among the settings that manage that, the one that catches the most. Somebody who clicks away five pointless findings clicks away the sixth too, and that one may be real.
 
@@ -42,18 +42,17 @@ Every finding on the 35 guides of `real_guides` was judged one by one, right or 
 | | Rules | `gpt-6.1-terra` once | `gpt-6.1-terra` twice | `gpt-6.2-sol` once |
 | --- | --- | --- | --- | --- |
 | Right findings | 19 | 22 and 25 | 27 | 42 and 40 |
-| False alarms | 26 | 4 and 6 | 7 | 28 and 34 |
-| False alarms per guide | 0.7 | 0.1 and 0.2 | **0.2** | 0.8 and 1.0 |
+| False alarms | 12 | 4 and 6 | 7 | 28 and 34 |
+| False alarms per guide | 0.3 | 0.1 and 0.2 | **0.2** | 0.8 and 1.0 |
 | Guides with more than one | 2 | 0 and 0 | **0** | 7 and 7 |
-| Most in one guide | 12 | 1 and 1 | **1** | 5 and 9 |
+| Most in one guide | 5 | 1 and 1 | **1** | 5 and 9 |
 | Seconds per guide, middle and slowest | – | 5 and 25 | 6 and 25 | 5 and 31 |
 | Dollars per guide | – | 0.006 | 0.011 | 0.012 |
 
 - **`gpt-6.2-sol` keeps to one false alarm on average, but not in each guide.** At least two of every five findings are false alarms, and a long sheet got nine in one run.
 - **It also finds more.** Asked twice, `gpt-6.1-terra` has about a third fewer right findings here. That is the price of the quieter setting.
 - **The verdicts are close calls in places,** above all on what is vague. They were made a second time without knowing which model had found what. 73 of 88 were the same, and the picture was too: 0.3 false alarms per guide and never more than one for `gpt-6.1-terra` twice, 0.8 and 0.9 with up to nine in one guide for `gpt-6.2-sol`.
-- **The rules' false alarms are mostly one mistake:** 14 of the 26 call it a contradiction that patients walk or nap a different number of times a day in different weeks ("Week 1: 4 times a day", "Week 2: 3 times a day"). They are on two versions of the same long sheet.
-
+- **The rules' false alarms are mostly on one sheet:** 8 of the 12 are on two versions of the same long sheet.
 - **The rules that look for lost words found one thing in the 20 sheets,** and it was right: the "first 2 weeks" above a table is in no line.
 
 The command marks a problem as a false alarm if it touches no line with a known mistake, so its counts can differ by one from those above.
