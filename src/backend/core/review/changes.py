@@ -8,6 +8,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from core.guide_days import days_in
+from core.review.audiences import Audience, option_after_edit, option_for
 from core.review.line_groups import group_after_edit, group_for
 from core.wording import same_words
 from db.guides import require_allowed_wording
@@ -34,11 +35,13 @@ class WrittenLine:
     text: str
     topic: Topic
     action_level: Optional[ActionLevel]  # empty: nobody chose a group
+    audience: Optional[Audience] = None  # empty: nobody chose whom it is for
 
 
 def add_line(session: Session, draft: GuideVersion, written: WrittenLine) -> Statement:
     group = group_for(written.text, written.action_level)
-    line = Statement(origin=Origin.clinician, action_level=group)
+    option = option_for(written.text, written.audience)
+    line = Statement(origin=Origin.clinician, action_level=group, option=option)
     _write(line, written)
     return _add(session, draft, line)
 
@@ -67,7 +70,9 @@ def change_line(session: Session, line: Statement, written: WrittenLine) -> None
     same = next((each for each in (first, before) if same_words(each["text"], written.text)), None)
     _credit(line, same or {"origin": Origin.clinician, "source_id": None, "quote": None})
     line.action_level = _group_after(line, written)
-    _write(line, written)
+    line.option = _option_after(line, written)
+    if (line.text, line.topic) != (written.text, written.topic):
+        _write(line, written)
     require_allowed_wording(line)
     _keep_record(line, before)
     session.flush()
@@ -114,6 +119,12 @@ def _group_after(line: Statement, written: WrittenLine) -> ActionLevel:
     if written.action_level is None:
         return group_after_edit(line.text, line.action_level, written.text)
     return group_for(written.text, written.action_level)
+
+
+def _option_after(line: Statement, written: WrittenLine) -> Optional[Option]:
+    if written.audience is None:
+        return option_after_edit(line.text, line.option, written.text)
+    return option_for(written.text, written.audience)
 
 
 def _write(line: Statement, written: WrittenLine) -> None:

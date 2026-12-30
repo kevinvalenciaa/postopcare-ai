@@ -6,12 +6,14 @@ import { deleteLine } from '@/lib/guideChanges';
 import { whenLabel } from '@/lib/guideDays';
 import { cn } from '@/lib/utils';
 import { Problem } from '@/types/clinicGuide';
+import { Tag } from '../Tag';
+import { audienceLabel } from '../audiences';
 import { ChangeButton } from './ChangeButton';
 import { EditLineForm } from './LineForm';
 import { LineText } from './LineText';
 import { FocusAfter, useDraft } from './ReviewContext';
 import { lineAnchor, NumberedLine } from './anchors';
-import { filedUnder, OPTION_LABELS, PROBLEM_KINDS } from './labels';
+import { filedUnder, PROBLEM_KINDS } from './labels';
 import { editOf, isInSheet } from './useTypedText';
 
 interface LineItemProps {
@@ -62,7 +64,7 @@ interface LineToReadProps {
 
 function LineToRead({ line, problems, onEdit, focusAfterDelete }: LineToReadProps) {
   const { chooseProblem } = useDraft();
-  const details = [filedUnder(line), whenLabel(line), line.option && OPTION_LABELS[line.option]];
+  const details = [filedUnder(line), whenLabel(line)];
 
   return (
     <div className="flex flex-wrap gap-x-3">
@@ -73,7 +75,10 @@ function LineToRead({ line, problems, onEdit, focusAfterDelete }: LineToReadProp
         <div className="wrap-anywhere">
           <LineText text={line.text} />
         </div>
-        <p className="text-sm text-gray-700">{details.filter(Boolean).join(' · ')}</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
+          {line.option && <Tag tone="blue">{audienceLabel(line.option)}</Tag>}
+          {details.filter(Boolean).join(' · ')}
+        </p>
         {problems.map((problem) => (
           <button
             key={problem.key}

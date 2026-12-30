@@ -95,13 +95,17 @@ export async function changeGuide(
   return response.json();
 }
 
-/** Where a line with this text would go. `before` is the line it changes, if any. */
+/** Where a line with this text would go, and whom it is for. `before` is the line it changes. */
 export async function loadLineGroup(
   text: string,
   before: SheetLine | null,
   signal: AbortSignal
 ): Promise<LineGroup> {
-  const lineBefore = before && { text: before.text, actionLevel: before.actionLevel };
+  const lineBefore = before && {
+    text: before.text,
+    actionLevel: before.actionLevel,
+    option: before.option,
+  };
   const response = await request('/guides/line-group', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

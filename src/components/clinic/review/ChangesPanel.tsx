@@ -1,6 +1,7 @@
 import { undoDecision, undoEdit } from '@/lib/guideChanges';
 import { Decision, Edit } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
+import { audienceOf, forWhom } from '../audiences';
 import { ChangeButton } from './ChangeButton';
 import { LineText } from './LineText';
 import { useReview } from './ReviewContext';
@@ -66,22 +67,27 @@ function ChangeItem({ undo, children }: ChangeItemProps) {
 function EditDetails({ edit: { before, after } }: { edit: Edit }) {
   if (!before) return <Described tag="Added" text={after!.text} />;
   if (!after) return <Described tag="Deleted" text={before.text} />;
-  if (before.text === after.text) {
-    return (
-      <>
-        <Described tag="Moved" text={after.text} />
+  const isReworded = before.text !== after.text;
+  const isMoved = filedUnder(before) !== filedUnder(after);
+  const isMarked = before.option !== after.option;
+  return (
+    <>
+      <Described tag={isReworded ? 'Changed' : isMoved ? 'Moved' : 'Marked'} text={after.text} />
+      {isReworded && (
+        <div className="text-sm text-gray-700 wrap-anywhere">
+          It said: <LineText text={before.text} />
+        </div>
+      )}
+      {isMoved && !isReworded && (
         <p className="text-sm text-gray-700">
           From {filedUnder(before)} to {filedUnder(after)}
         </p>
-      </>
-    );
-  }
-  return (
-    <>
-      <Described tag="Changed" text={after.text} />
-      <div className="text-sm text-gray-700 wrap-anywhere">
-        It said: <LineText text={before.text} />
-      </div>
+      )}
+      {isMarked && (
+        <p className="text-sm text-gray-700">
+          Now {forWhom(audienceOf(after.option))}. It was {forWhom(audienceOf(before.option))}.
+        </p>
+      )}
     </>
   );
 }

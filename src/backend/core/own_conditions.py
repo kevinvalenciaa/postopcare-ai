@@ -1,0 +1,173 @@
+"""The condition that a line says itself, as "If you have a drain, empty it twice a day" does.
+
+A line that is marked for some patients is left out of the copy for anyone else. So a line is
+only marked by its words if they speak to nobody else: one condition at the start, then one
+sentence that it clearly governs. Anything less clear stays for everyone, and a clinician can
+still mark it.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Optional
+
+from core.commands import starts_with_a_command
+from core.sheets.wording import ends_sentence
+from core.wording import straight_quotes
+from db.models import Option
+
+_WHEN = r"(?:if|when|whenever|while|as long as)"
+_HAVE = (
+    rf"{_WHEN} you(?: (?:still )?have"
+    r"|(?: go home| leave|(?: are|'re)(?: going home| leaving| sent home)| were sent home) with)"
+)
+_TAKE = (
+    rf"(?:{_WHEN} you(?: (?:still )?(?:take|use)|(?: are|'re)(?: still)? (?:taking|using|on))"
+    r"|(?:if|when|while) (?:taking|using|on))"
+)
+_COME_OUT = r"(?:come out|be (?:taken out|removed))"
+_MEDICINE = r"(?:medicines?|medications?|pills?|drugs?)"
+
+# Only what the choice on "Fit to the patient" means, word for word. "Stitches" alone is not
+# enough: that choice is about stitches to take out, and other patients have ones that dissolve.
+_CONDITIONS = {
+    Option.drain: (
+        rf"{_HAVE} (?:(?:a|an|any|one or more) )?(?:(?:surgical|wound|bulb|jp|jackson[- ]pratt) )?"
+        r"drains?(?: tubes?)?(?: in place)?"
+    ),
+    Option.stitches: (
+        rf"{_HAVE} (?:any )?(?:(?:stitches|sutures) (?:to (?:take out|remove|{_COME_OUT})"
+        rf"|(?:that|which) (?:(?:need|have) to|must) {_COME_OUT}"
+        r"|(?:that|which) (?:do not|don't) dissolve)|non-?dissolving (?:stitches|sutures))"
+    ),
+    Option.blood_thinner: (
+        rf"{_TAKE} (?:(?:a|any) )?(?:blood[- ]thinners?|blood[- ]thinning {_MEDICINE}"
+        r"|(?:an )?anticoagulants?)"
+    ),
+    Option.opioid: (
+        rf"{_TAKE} (?:(?:a|an|any) )?(?:opioids?|narcotics?)"
+        rf"(?: (?:pain )?(?:{_MEDICINE}|painkillers?|relievers?))?"
+    ),
+    Option.acetaminophen: (
+        rf"{_TAKE} (?:acetaminophen(?: \(tylenol\))?|tylenol(?: \(acetaminophen\))?)"
+    ),
+}
+_OPENINGS = {
+    option: re.compile(
+        rf"\W*{condition}(?:\s*(?P<colon>:)|\s*,|\s*—|\s+[-–])\s*(?P<rest>\S.*)", re.IGNORECASE
+    )
+    for option, condition in _CONDITIONS.items()
+}
+
+
+def option_opening(text: str) -> Optional[Option]:
+    """The option that a line is only for, by its first words. None if that isn't sure."""
+    if "\n" in text.strip():  # a list whose end is unclear, so its last items may be for everyone
+        return None
+    text = " ".join(straight_quotes(text).split())
+    for option, opening in _OPENINGS.items():
+        found = opening.fullmatch(text)
+        if found:
+            is_governed = _is_one_statement(found["rest"]) and (
+                found["colon"] or _is_a_clause(found["rest"])
+            )
+            return option if is_governed else None
+    return None
+
+
+_GOES_ON_WITH_A_CONDITION = re.compile(
+    r"(?:and|or|but|nor|plus|if|unless|except|not)\b|[&/+]", re.IGNORECASE
+)
+_BREAK = re.compile(r"[;•·*—]|\s[-–]\s(?!\d)")
+_SPEAKS_TO_OTHERS = re.compile(
+    r"\b(?:otherwise|or else|every(?:one|body)|any(?:one|body) else|patients|people (?:who|with)"
+    r"|others|regardless|either way|in any case|if not|whether (?:or not|you (?:have|take))"
+    r"|(?:if|when|unless) you (?:(?:do not|don't)(?= (?:have|take|use)\b|[,.)]|$)"
+    r"|(?:are not|aren't) (?:on|taking)|have no|never|also)"
+    r"|(?:and|or) if you (?:have|take|are)"
+    r"|without one|(?:no|without (?:a|any)) (?:drain|stitches|blood[- ]thinner|opioid))(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def _is_one_statement(rest: str) -> bool:
+    """Whether nothing in it can be meant for the patients that the condition leaves out."""
+    has_another_sentence = any(map(ends_sentence, rest.split()[:-1]))
+    return any(map(str.isalpha, rest)) and not (
+        has_another_sentence
+        or _GOES_ON_WITH_A_CONDITION.match(rest)
+        or _BREAK.search(rest)
+        or _SPEAKS_TO_OTHERS.search(rest)
+    )
+
+
+_MORE_COMMANDS = re.compile(
+    r"(?:be|call|contact|flush|hold|measure|note|pin|record|secure|squeeze|strip|talk)\s+\w",
+    re.IGNORECASE,
+)
+_VERB = (
+    r"(?:\b(?:may|might|can|cannot|can't|could|should|shouldn't|must|will|won't|needs?|have|has"
+    r"|is|isn't|are|aren't|do|does)\b|'ll\b|'re\b)"
+)
+_SUBJECT_AND_VERB = re.compile(
+    rf"(?:you|we|it|they|this|that|there|the|your|our|a|an|any|some)\b.*?{_VERB}", re.IGNORECASE
+)
+_ANY_CLAUSE = re.compile(rf"(?!(?:and|or|but|so)\b)\w.*?\s{_VERB}", re.IGNORECASE)
+_BAN = re.compile(r"(?:do not|don't|never|no|avoid|stop)\s+\w", re.IGNORECASE)
+_THING_OR = re.compile(r"(?:splint|ice|cover|help|shower)(?: \w+)? (?:or|and)\b", re.IGNORECASE)
+
+
+def _is_a_clause(rest: str) -> bool:
+    """Whether the advice starts here, and doesn't start again after a later comma.
+
+    In "If you have a drain, a cast or both, keep it dry", and in "If you take a blood thinner,
+    drink alcohol or smoke, call us", the condition goes on.
+    """
+    first, *later = [part.strip().removeprefix("then ") for part in rest.split(",")]
+    return (
+        _starts_a_clause(first)
+        and not _THING_OR.match(first)
+        and not any(_starts_a_clause(part) or _ANY_CLAUSE.match(part) for part in later)
+    )
+
+
+def _starts_a_clause(text: str) -> bool:
+    return bool(
+        starts_with_a_command(text)
+        or _MORE_COMMANDS.match(text)
+        or _SUBJECT_AND_VERB.match(text)
+        or _BAN.match(text)
+    )
+
+
+_THINGS = {
+    Option.drain: r"drains?",
+    Option.stitches: r"(?:stitches|sutures|staples)",
+    Option.blood_thinner: r"(?:blood[- ]thinn(?:ers?|ing)|anticoagulants?)",
+    Option.opioid: r"(?:opioids?|narcotics?)",
+    Option.acetaminophen: r"(?:acetaminophen|tylenol)",
+}
+_NAMES_WHOM = (
+    r"\b(?:(?:if|when|whenever|while|as long as|unless|until|once|after)"
+    r"|(?:patients?|people|those|anyone) (?:who|with|on)|with (?:a|an|any|your)|taking)\b"
+    r"[^.,;:\n]*?\b"
+)
+_CONDITION_ABOUT = {
+    option: re.compile(_NAMES_WHOM + thing + r"\b", re.IGNORECASE)
+    for option, thing in _THINGS.items()
+}
+# "If you take warfarin, ..." names the medicine itself. "If you take it with food" doesn't.
+_OPENS_WITH_A_MEDICINE = re.compile(
+    rf"\W*{_TAKE} (?!(?:it|them|this|these|more|too)\b)", re.IGNORECASE
+)
+_MEDICINES = {Option.blood_thinner, Option.opioid, Option.acetaminophen}
+
+
+def says_whom_it_is_for(text: str, option: Option) -> bool:
+    """Whether a marked line needs no condition in front, because its own words have one.
+
+    They can have it anywhere: "Don't drive while you take opioids."
+    """
+    text = straight_quotes(text)
+    names_a_medicine = option in _MEDICINES and _OPENS_WITH_A_MEDICINE.match(text) is not None
+    return names_a_medicine or _CONDITION_ABOUT[option].search(text) is not None

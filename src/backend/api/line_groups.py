@@ -1,4 +1,4 @@
-"""Show which group a line will go in, before it is saved.
+"""Show which group a line will go in and whom it will be for, before it is saved.
 
 POST /api/guides/line-group
 
@@ -13,8 +13,9 @@ from fastapi import APIRouter
 
 from api.shared import CamelModel
 from api.typed_text import TypedText
+from core.review.audiences import Audience, audience_of, option_after_edit, option_for
 from core.review.line_groups import group_after_edit, group_for, groups_to_choose_from
-from db.models import ActionLevel
+from db.models import ActionLevel, Option
 
 router = APIRouter()
 
@@ -22,6 +23,7 @@ router = APIRouter()
 class LineBefore(CamelModel):
     text: str
     action_level: ActionLevel
+    option: Optional[Option] = None
 
 
 class TypedLineIn(CamelModel):
@@ -32,14 +34,25 @@ class TypedLineIn(CamelModel):
 class LineGroupOut(CamelModel):
     group: ActionLevel  # if the reviewer leaves it alone
     choices: list[ActionLevel]
+    audience: Audience  # if the reviewer leaves it alone
 
 
 @router.post("/api/guides/line-group", response_model=LineGroupOut)
 def show_line_group(line: TypedLineIn) -> LineGroupOut:
-    return LineGroupOut(group=_untouched_group(line), choices=groups_to_choose_from(line.text))
+    return LineGroupOut(
+        group=_untouched_group(line),
+        choices=groups_to_choose_from(line.text),
+        audience=audience_of(_untouched_option(line)),
+    )
 
 
 def _untouched_group(line: TypedLineIn) -> ActionLevel:
     if line.before is None:
         return group_for(line.text, chosen=None)
     return group_after_edit(line.before.text, line.before.action_level, line.text)
+
+
+def _untouched_option(line: TypedLineIn) -> Optional[Option]:
+    if line.before is None:
+        return option_for(line.text, chosen=None)
+    return option_after_edit(line.before.text, line.before.option, line.text)
