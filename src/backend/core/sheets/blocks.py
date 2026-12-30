@@ -20,6 +20,7 @@ from core.list_headings import (
     says_what_follows,
     side_of_items_below,
 )
+from core.often_banned import is_often_banned
 from core.sheets.block import Block
 from core.sheets.cut_rows import Seam
 from core.sheets.lone_signs import read_lone_signs
@@ -118,7 +119,8 @@ def _bare_items(below: list[Block]) -> list[Block]:
 def _is_a_bare_activity(row: Block) -> bool:
     is_bare = not (row.table or row.is_item or row.follows_gap)
     is_short = len(row.text.split()) <= _MAX_WORDS_OF_AN_ITEM
-    return is_bare and is_short and names_an_activity(row.text.rstrip("."))
+    text = row.text.rstrip(".")
+    return is_bare and is_short and (names_an_activity(text) or is_often_banned(text))
 
 
 def _rows(text: str) -> list[Block]:

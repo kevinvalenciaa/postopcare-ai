@@ -14,7 +14,7 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.answers import has_an_answer
-from core.cut_donts import says_enough, stops_in_a_dont
+from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.list_headings import side_of_items_below
 from core.sheets.arrows import without_arrows
@@ -486,7 +486,7 @@ def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
 
 def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     if not scope.followers and _has_to_go_on(scope.piece.text, block):
-        is_the_rest = block.text[0].islower() or not says_enough(block.text)
+        is_the_rest = is_surely_the_rest(block.text, scope.piece.text.rstrip(" :"))
         return Certainty.sure if is_the_rest else Certainty.unclear
     is_new_rule = not scope.only_gives_a_time and (
         starts_a_new_rule(block.text, scope.piece.text)

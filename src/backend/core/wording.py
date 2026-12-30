@@ -127,11 +127,13 @@ _COMMAND = (
 _HOW_IT_FEELS = (
     r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
 )
+_YOU_SHOULD = r"you\s+(?:should|must)\s+"
 # The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
 _ADVICE = (
-    r"(?:\byou\s+(?:should|must)\s+|(?<!\bto\s)\b)avoid(?:ing)?\s+"
-    r"|\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
-    r"|(?:\b(?:it\s+is|it's|be|make)\s+)?\b(?:try|best|important|sure|careful)\s+not\s+to\s+"
+    rf"(?:\b{_YOU_SHOULD}|(?<!\bto\s)\b)avoid(?:ing)?\s+"
+    rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
+    rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
+    r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that

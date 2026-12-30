@@ -10,7 +10,7 @@ import re
 from itertools import takewhile
 from typing import Callable, NamedTuple, Optional
 
-from core.cut_donts import stops_in_a_dont
+from core.cut_donts import could_be_banned, is_a_lone_no, stops_in_a_dont
 from core.list_headings import names_an_activity
 from core.sheets.tables import Cell, Table
 from core.sheets.wording import (
@@ -60,7 +60,15 @@ def read_lone_signs(lines: list[str]) -> Optional[SignedRows]:
 def _is_a_cut_sentence(rows: list[str], below: list[str]) -> bool:
     """ "Do not", a clinic's name and "put cream on it.", or "Keep it dry. Do NOT" and "stop"."""
     goes_on = bool(below) and below[0].lstrip()[0].islower()
-    return goes_on and any(map(stops_in_a_dont, rows))
+    return goes_on and (_starts_with_a_cut_no(rows) or any(map(stops_in_a_dont, rows)))
+
+
+def _starts_with_a_cut_no(rows: list[str]) -> bool:
+    """ "No" above "Rivertown Ortho", unlike "No" above "Driving or"."""
+    no, *others = rows
+    return is_a_lone_no(no) and not any(
+        _is_a_sign(row) or could_be_banned(row.strip()) for row in others
+    )
 
 
 def _is_the_heading_of_a_list(rows: list[str], below: list[str]) -> bool:

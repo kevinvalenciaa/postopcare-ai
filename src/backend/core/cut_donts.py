@@ -9,14 +9,15 @@ from __future__ import annotations
 import re
 
 from core.introductions import LEAD_IN, STEP, speaks_for_itself
-from core.list_headings import is_surely_good
+from core.list_headings import is_surely_good, names_an_activity
 from core.wording import donts, straight_quotes
 
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
 _HAS_AN_END = re.compile(r"[.!?:][)\"'”’]*$")
 
 _DO_NOT = (
-    r"(?:(?:you\s+)?(?:do|should|must|may)\s+not|(?:you\s+)?(?:don't|shouldn't|mustn't)|never)"
+    r"(?:(?:you\s+)?(?:do|should|must|may)\s+not|(?:you\s+)?(?:don't|shouldn't|mustn't)|never"
+    r"|(?:you\s+(?:should|must)\s+)?(?:try|be\s+(?:careful|sure)|make\s+sure|take\s+care)\s+not\s+to)"
 )
 # Nobody stops after "Do not take". After "Do not drive", a sentence can be over.
 _NEEDS_AN_OBJECT = (
@@ -31,7 +32,7 @@ _LEADS_ON = (
 _AT_THE_START = r"^\W*(?:\d{1,2}[.)]\s+)?"
 _OPENS_A_DONT = (
     rf"(?:(?:{_AT_THE_START}{LEAD_IN}|\b(?:and|but|or|so|then)\s+|[,;]\s+){_DO_NOT}"
-    rf"|{_AT_THE_START}{LEAD_IN}avoid)"
+    rf"|{_AT_THE_START}{LEAD_IN}(?:(?:you\s+(?:should|must)\s+)?try\s+to\s+)?avoid)"
 )
 _NEEDS_A_VERB = re.compile(rf"{_OPENS_A_DONT}$", re.IGNORECASE)
 _NEEDS_A_NAME = re.compile(
@@ -53,14 +54,15 @@ _STATES_SOMETHING = re.compile(  # "Pain medicine can make you sleepy", unlike "
     re.IGNORECASE,
 )
 _STEP = re.compile(STEP, re.IGNORECASE)
+_GOES_ON_WITH_ONE_MORE = re.compile(r"(?:,|\b(?:and|or|nor))$", re.IGNORECASE)
+_DO_ABOVE_A_NOT = re.compile(r"\b(?:do|should|must|may|can):\s+not\b", re.IGNORECASE)
 
 
 def stops_in_a_dont(text: str) -> bool:
     """Whether the last words are half a don't: "Keep it dry. Do not", "Never take", "Avoid the"."""
+    if is_a_lone_no(text):
+        return is_in_a_paragraph(text) and "?" not in text
     sentence = _last_sentence(text)
-    is_no_answer = is_in_a_paragraph(text) and "?" not in text
-    if sentence.lower() == "no":
-        return is_no_answer
     return any(end.search(sentence) for end in (_NEEDS_A_VERB, _NEEDS_A_NAME, _STOPS_LATER))
 
 
@@ -68,6 +70,10 @@ def needs_a_verb(text: str) -> bool:
     """ "Do not" and "Never", which no name can follow."""
     sentence = _last_sentence(text)
     return _NEEDS_A_VERB.search(sentence) is not None and not sentence.lower().endswith("avoid")
+
+
+def is_a_lone_no(text: str) -> bool:
+    return _last_sentence(text).lower() == "no"
 
 
 def can_head_a_list(text: str) -> bool:
@@ -93,25 +99,46 @@ def could_be_the_rest(row: str) -> bool:
     return is_long_enough and row.endswith(".") and not says_enough(row)
 
 
+def could_be_banned(row: str) -> bool:
+    """ "Drive a car", or "Tampons or" with more to come, unlike "Rivertown Ortho"."""
+    goes_on = row[0].islower() or _GOES_ON_WITH_ONE_MORE.search(row) is not None
+    return goes_on or names_an_activity(row)
+
+
 def says_enough(row: str) -> bool:
     """Whether it reads like advice of its own."""
+    return _STEP.match(row) is not None or _is_surely_advice(row)
+
+
+def _is_surely_advice(row: str) -> bool:
     plain = straight_quotes(row)
     return bool(
         speaks_for_itself(plain)
-        or _STEP.match(plain)
         or _STATES_SOMETHING.match(plain)
         or is_surely_good(plain)
         or donts(plain)
     )
 
 
+def is_surely_the_rest(row: str, opening: str) -> bool:
+    """ "Put weight on your leg." below "Try not to", though not below "Do not"."""
+    if row[0].islower():
+        return True
+    takes_a_step = _last_sentence(opening).lower().endswith(" to")
+    return not (_is_surely_advice(row) if takes_a_step else says_enough(row))
+
+
 def is_cut_in_two(text: str) -> bool:
     """Whether a line holds half a don't, or two halves that may not belong together."""
     rows = list(filter(str.strip, text.split("\n")))
-    return any(_is_cut(row, rows[index + 1 :]) for index, row in enumerate(rows))
+    return _DO_ABOVE_A_NOT.search(text) is not None or any(
+        _is_cut(row, rows[index + 1 :]) for index, row in enumerate(rows)
+    )
 
 
 def _is_cut(row: str, below: list[str]) -> bool:
+    if is_a_lone_no(row) and below:
+        return _changes_its_style(below)
     if stops_in_a_dont(row):
         return not (below and can_head_a_list(row)) or _changes_its_style(below)
     if not below or not leaves_a_dont_open(row):
