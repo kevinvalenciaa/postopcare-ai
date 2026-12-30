@@ -18,7 +18,7 @@ SURGERIES = tuple(path.stem.replace("_", "-") for path in sorted(_FOLDER.glob("*
 class KeptAnswer:
     model: str
     prompt_version: str
-    sent_sha256: str  # of the pages as the model saw them
+    pages_sha256: str  # of the pages as the model saw them
     answer: dict[str, Any]
 
     @property
@@ -35,8 +35,13 @@ def kept_answer(surgery_id: str) -> KeptAnswer:
 
 def answer_about(sent: str) -> str:
     """The kept answer to the same pages. Numbers would point elsewhere on any others."""
-    digest = hashlib.sha256(sent.encode()).hexdigest()
+    digest = hashlib.sha256(_pages_in(sent).encode()).hexdigest()
     for surgery_id in SURGERIES:
-        if kept_answer(surgery_id).sent_sha256 == digest:
+        if kept_answer(surgery_id).pages_sha256 == digest:
             return json.dumps(kept_answer(surgery_id).answer)
     raise LookupError("The pages have changed since the answers in fixtures/drafts were kept.")
+
+
+def _pages_in(sent: str) -> str:
+    """Without the surgery's name in the first paragraph. Another name moves no number."""
+    return sent.partition("\n\n")[2]

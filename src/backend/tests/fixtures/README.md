@@ -61,9 +61,9 @@ The set has no guide with a blank, such as "See Dr. ____", or with a phone numbe
 
 # Typed surgery names
 
-`typed_surgery_names.json` measures the search in `core/surgeries/`: names a US clinic could type for a surgery, and what each one means. About 100 of the 250 are traps, such as "tubal reversal" and "hip resurfacing".
+`typed_surgery_names.json` measures the search in `core/surgeries/`: names a US clinic could type for a surgery, and what each one means. About 110 of the 350 are traps, such as "tubal reversal" and "hip resurfacing".
 
-It has two sets. `tuning` was written before the list of surgeries and its search, by the same author. `held_out` was written to fool the search, from the ids and plain names on the list alone, without seeing its other names or the rules. This is how each did when it was run for the first time:
+It has three sets. `tuning` was written before the list of surgeries and its search, by the same author. `held_out` was written to fool the search, from the ids and plain names on the list alone, without seeing its other names or the rules. This is how each did when it was run for the first time:
 
 | First look | Right | Asked which | Nothing found | Wrong |
 | --- | --- | --- | --- | --- |
@@ -71,6 +71,8 @@ It has two sets. `tuning` was written before the list of surgeries and its searc
 | `held_out`, 150 names, 66 traps | 87 | 10 | 53 | 0 |
 
 The names that weren't found are mostly notes with details the list doesn't know, such as "CABG x4, LIMA to LAD". Some words and names were added after that, so a run today is no longer a first look.
+
+`body_parts` has the parts of the body that a surgery on the list is done on, which have to ask which one, and a few that none is done on. Its traps are words such as "knee pain" and "heart transplant". It was written together with the rule for them, so it is no fair measure of it.
 
 ```sh
 cd src/backend
@@ -93,4 +95,4 @@ No clinician has checked the names or what they mean.
 
 `drafts/` has one real answer of the model for each surgery with published sources, so the tests for drafting need no key. Each is the first of the five that `gpt-6.1-terra` gave with low reasoning effort, unedited. The browser tests draft from them too.
 
-`sent_sha256` is a hash of the pages as the model saw them. The numbers in an answer point into those pages, so if a source packet or the way it is cut changes, the fake model refuses to use the answer. Ask the real model again then.
+`pages_sha256` is a hash of the pages as the model saw them, without the name of the surgery above them. The numbers in an answer point into those pages, so if a source packet or the way it is cut changes, the fake model refuses to use the answer. Ask the real model again then.

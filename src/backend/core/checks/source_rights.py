@@ -22,7 +22,7 @@ def check_licence(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
     if source is None:
         return  # reported as a line without a quote
     if source.licence not in set(Licence) or not covers_page(source.licence, source.url or ""):
-        yield _problem(line, guide, f"We have no licence to use “{source.title}”.")
+        yield _problem(line, guide, f"We have no license to use “{source.title}”.")
     elif not source.credit:
         yield _problem(line, guide, f"“{source.title}” has no credit to show with this line.")
 

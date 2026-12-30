@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
@@ -21,6 +22,8 @@ from ingestion.source_importer import PacketSource, to_row
 
 
 FIRST_EXACT_NUMBER = 1001  # for the pieces that have to stay word for word
+# The NHS says it, and the model repeats it. US clinics say "laparoscopic surgery".
+_KEYHOLE = re.compile(r"\bkeyhole\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -131,7 +134,7 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
     indexes = {piece.index for _, piece in places}
     if page.may_be_reworded:
         quote = page.quote(indexes)
-        text = proposal.wording or quote
+        text = _in_us_words(proposal.wording or quote)
     else:
         quote = page.quote(numbered.whole_list_around(page, indexes))
         text = quote
@@ -146,6 +149,12 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
         action_level=group_for(text, proposal.action_level),
         source=page.source,
         quote=quote,
+    )
+
+
+def _in_us_words(wording: str) -> str:
+    return _KEYHOLE.sub(
+        lambda word: "Laparoscopic" if word[0][0].isupper() else "laparoscopic", wording
     )
 
 

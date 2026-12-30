@@ -66,6 +66,15 @@ def test_unclear_name_offers_each_surgery_with_its_own_answer(client: TestClient
     ]
 
 
+def test_body_part_offers_each_surgery_on_it(client: TestClient):
+    answer = search(client, "hip")
+    assert answer["result"] == "ask_which"
+    assert [each["surgery"]["name"] for each in answer["choices"]] == [
+        "Hip replacement",
+        "Hip fracture repair",
+    ]
+
+
 def test_name_that_is_not_listed_is_unknown(client: TestClient):
     assert search(client, "hip resurfacing") == {"result": "unknown"}
 

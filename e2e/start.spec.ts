@@ -57,7 +57,7 @@ test.describe('An answer', () => {
 
   test('that it can be drafted names the publishers and leads to a draft', async ({ page }) => {
     await search(page, 'lap chole');
-    await expect(answer(page)).toContainText('Keyhole gallbladder removal');
+    await expect(answer(page)).toContainText('Laparoscopic gallbladder removal');
     await expect(answer(page)).toContainText('NHS website; Agency for Healthcare Research');
     await step(page, 'Start this guide').click();
     await page.getByRole('radio', { name: 'Published sources' }).check();
@@ -109,6 +109,16 @@ test.describe('An answer', () => {
     ).toBeVisible();
   });
 
+  test('to a body part asks which surgery on it was meant', async ({ page }) => {
+    await search(page, 'hip');
+    const choices = answer(page).getByRole('group', { name: 'Which one was it?' });
+    await expect(choices.getByRole('button')).toHaveText([
+      'Hip replacement',
+      'Hip fracture repair',
+      'None of these',
+    ]);
+  });
+
   test('that asks which one also lets none of them be right', async ({ page }) => {
     await search(page, 'hernia repair');
     await answer(page).getByRole('button', { name: 'None of these' }).click();
@@ -148,7 +158,7 @@ test.describe('The search', () => {
 
   test('announces each answer', async ({ page }) => {
     await search(page, 'lap chole');
-    await expect(announced(page)).toHaveText(/^Keyhole gallbladder removal: Can be drafted\./);
+    await expect(announced(page)).toHaveText(/^Laparoscopic gallbladder removal: Can be drafted\./);
     await search(page, 'hernia repair');
     await expect(announced(page)).toHaveText(/^Which one was it\? Inguinal hernia repair, /);
     await answer(page).getByRole('button', { name: 'Umbilical hernia repair' }).click();
@@ -234,7 +244,7 @@ test.describe('The guides made on this computer', () => {
     await page.goto('/');
     await expect(list(page)).toContainText('Draft');
     await expect(list(page)).toContainText(String(new Date().getFullYear()));
-    await list(page).getByRole('link', { name: 'Keyhole gallbladder removal' }).click();
+    await list(page).getByRole('link', { name: 'Laparoscopic gallbladder removal' }).click();
     await expect(page).toHaveURL(address);
   });
 
@@ -252,7 +262,7 @@ test.describe('The guides made on this computer', () => {
     await openSample(page);
     await page.goto('/');
     await expect(list(page).getByRole('listitem')).toHaveCount(10);
-    await expect(list(page).getByRole('listitem').first()).toContainText('Keyhole gallbladder');
+    await expect(list(page).getByRole('listitem').first()).toContainText('Laparoscopic gallbladder');
     await expect(list(page)).toContainText('Guide 0');
     await expect(list(page)).toContainText('Approved');
     await expect(list(page)).not.toContainText('Guide 9');
@@ -262,7 +272,7 @@ test.describe('The guides made on this computer', () => {
     await openSample(page);
     await openSample(page);
     await page.goto('/');
-    const remove = page.getByRole('button', { name: /^Remove Keyhole gallbladder removal/ });
+    const remove = page.getByRole('button', { name: /^Remove Laparoscopic gallbladder removal/ });
     await remove.first().click();
     await expect(list(page).getByRole('listitem')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Guides made on' })).toBeFocused();
@@ -336,7 +346,7 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         await expectGoodPage(page);
       }
       await search(page, 'spine surgery');
-      await answer(page).getByRole('button', { name: 'Lower back fusion' }).click();
+      await answer(page).getByRole('button', { name: 'Lumbar fusion' }).click();
       await expectGoodPage(page);
     });
 

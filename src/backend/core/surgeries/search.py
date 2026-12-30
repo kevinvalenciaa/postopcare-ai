@@ -101,11 +101,21 @@ def _names_and_answers(
         for name in surgery.all_names:
             yield name, Match(surgery)
             yield from ((f"{name} {part}", Match(surgery)) for part in surgery.body_parts)
+    for part, choices in _surgeries_by_body_part(catalog).items():
+        yield part, AskWhich(tuple(choices))
     for unclear in catalog.unclear_names:
         choices = tuple(surgeries[id] for id in unclear.could_be)
         yield from ((name, AskWhich(choices)) for name in unclear.names)
     for not_an_operation in catalog.not_operations:
         yield from ((name, not_an_operation) for name in not_an_operation.all_names)
+
+
+def _surgeries_by_body_part(catalog: Catalog) -> dict[str, list[Surgery]]:
+    by_part: dict[str, list[Surgery]] = {}
+    for surgery in catalog.surgeries:
+        for part in surgery.body_parts:
+            by_part.setdefault(part, []).append(surgery)
+    return by_part
 
 
 def _agreed(answers: list[Optional[Answer]]) -> Optional[Answer]:
