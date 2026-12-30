@@ -9,11 +9,12 @@ It starts with one question: what surgery did the patient have? A clinic pastes 
 ## Try it
 
 1. Follow [Getting started](#getting-started). You don't need any API key.
-2. Open `http://localhost:3000` and click **Try the sample sheet**.
+2. Open `http://localhost:3000` and click **Try the sample sheet**. A slim bar at the top of each page leads you through six steps. Close it if you'd rather look around by yourself.
 3. You get a gallbladder surgery sheet with four problems: one missing line, one contradiction, one vague limit and one rule that no source covers. Settle each one. No AI model is used.
 4. Add or skip the suggested lines. You can also leave them. Add some below "For some patients only" to try step 6.
-5. Click **Approve**, then **Open the patient page**. Your answers are on the page and on its printout.
-6. Go back, click **Fit to a patient** and tap what applies. **Hand over this copy** shows its QR code, the print button and the link.
+5. Click **Approve**. From here on, nobody can change this version.
+6. Click **Fit to a patient** and tap what applies. **Hand over this copy** shows its QR code, the print button and the link.
+7. Click **Open the patient page**. Your answers are on the page and on its printout.
 
 To see finished guides, search for "lap chole", "inguinal hernia repair" or "knee replacement" and click **Open the guide**. They are examples that come with the app. **See how it was checked** shows what was changed and kept in each.
 
