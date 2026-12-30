@@ -44,7 +44,7 @@ def test_somebody_it_is_for_is_a_limit(heading: str):
 @pytest.mark.parametrize(
     "heading",
     ["Bathing", "Activity", "Diet", "Wound care", "Pain control", "When to call us"]
-    + ["Recovery after surgery", "Care at home", "Your next visit", "Every day", "What to do next"]
+    + ["Recovery after surgery", "Care at home", "Your next visit", "Every day", "Next steps"]
     + ["Ankle pumps", "Dos and don'ts", "Harbor Joint Institute", "Dr. Osei and team"],
 )
 def test_harmless_heading_limits_nothing(heading: str):

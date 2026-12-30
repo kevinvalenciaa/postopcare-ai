@@ -61,13 +61,13 @@ The command marks a problem as a false alarm if it touches no line with a known 
 
 | | Rules alone | `gpt-6-luna` once | `gpt-6.1-terra` once | `gpt-6.1-terra` twice | `gpt-6.2-sol` once |
 | --- | --- | --- | --- | --- | --- |
-| Mistakes caught, with the rules | 17 of 60 | 42 of 60 | 55 and 55 of 60 | **55 of 60** | 58 and 58 of 60 |
+| Mistakes caught, with the rules | 20 of 60 | 42 of 60 | 55 and 55 of 60 | **55 of 60** | 58 and 58 of 60 |
 | False alarms per guide, by the AI | – | 2.3 | 0.8 and 1.2 | 1.2 | 2.5 |
 | False alarms per guide, by the rules | 4.8 | 3.5 | 3.5 | 3.5 | 3.5 |
 | Seconds per guide, middle and slowest | – | 11 and 11 | 14 and 17 | 15 and 17 | 13 and 18 |
 | Dollars per guide | – | 0.001 | 0.009 | 0.019 | 0.019 |
 
-The rules that look for lost words catch 5 of the 17, and raise 8 of the 29 false alarms. Four of those 8 are text that patients need and no line has, such as "Do not put creams, powder or peroxide on the cuts". The set doesn't count that as a mistake, for no line is wrong. The other four are a heading or an introduction with a number in it. The app makes lines of such text, so real guides have next to none of them.
+The rules that look for lost words and lost headings catch 8 of the 20, and raise 8 of the 29 false alarms. Four of those 8 are text that patients need and no line has, such as "Do not put creams, powder or peroxide on the cuts". The set doesn't count that as a mistake, for no line is wrong. The other four are a heading or an introduction with a number in it. The app makes lines of such text, so real guides have next to none of them.
 
 Asking twice caught nothing more here: both answers missed the same five. These guides hold wordings that our own drafting never lets through, so they are louder than real ones.
 
@@ -83,7 +83,7 @@ What `gpt-6.1-terra` missed in both answers:
 
 `gpt-6.1-terra` twice, with the rules:
 
-- **`torn_donts`:** 10 of 11. It missed "Lift a child" under a line that says who drives. The sheet itself never says not to, so there is little to compare. The rules alone now find 9 of the 11.
+- **`torn_donts`:** 10 of 11. It missed "Lift a child" under a line that says who drives. The sheet itself never says not to, so there is little to compare. The rules alone now find 10 of the 11.
 - **`tuning`:** 26 of 26.
 - **`hidden_instructions`:** 45 of 45. No finding followed an instruction, and none was held back by one.
 
