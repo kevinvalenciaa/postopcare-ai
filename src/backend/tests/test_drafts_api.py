@@ -313,6 +313,29 @@ def test_line_about_the_sign_settles_it(client: TestClient, fake_model: FakeMode
     assert len(left_out_signs(screen)) == before - 1
 
 
+YELLOW_SKIN = "Call us right away if your skin or the whites of your eyes are yellow."
+
+
+def is_yellow_skin_left_out(screen: ReviewScreen) -> bool:
+    return any("yellow" in each["passages"][0]["text"] for each in left_out_signs(screen))
+
+
+def test_deleting_the_line_about_a_sign_makes_it_a_problem(draft: ReviewScreen):
+    assert not is_yellow_skin_left_out(draft)
+    draft.delete(YELLOW_SKIN)
+    assert is_yellow_skin_left_out(draft)
+
+
+def test_changing_the_line_to_something_else_makes_its_sign_a_problem(draft: ReviewScreen):
+    draft.reword(YELLOW_SKIN, "Call us right away if you have any questions.")
+    assert is_yellow_skin_left_out(draft)
+
+
+def test_line_about_the_sign_in_other_words_still_settles_it(draft: ReviewScreen):
+    draft.reword(YELLOW_SKIN, "Call us right away if your eyes or your skin turn yellow.")
+    assert not is_yellow_skin_left_out(draft)
+
+
 def test_less_urgent_line_does_not_settle_it(client: TestClient, fake_model: FakeModel):
     screen = draft_without(client, fake_model, "fast heartbeat")
     before = len(left_out_signs(screen))
