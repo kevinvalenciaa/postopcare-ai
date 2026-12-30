@@ -96,7 +96,10 @@ def test_a_row_in_a_list_is_never_taken_for_a_header(opening: str, row: str, gap
 
 
 def test_a_row_in_a_list_that_goes_on_after_a_page_break_stays():
-    sheet = "Call us if:\nGolf\n\nPage 1 of 3\n\nArm goes limp\nPage 2 of 3\nArm goes limp\nPage 3 of 3"
+    sheet = (
+        "Call us if:\nGolf\n\nPage 1 of 3\n\nArm goes limp\n"
+        "Page 2 of 3\nArm goes limp\nPage 3 of 3"
+    )
     assert taken_out_of(sheet) == set()
 
 

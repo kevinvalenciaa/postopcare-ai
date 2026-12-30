@@ -229,8 +229,14 @@ def find_running_heads(rows: list[str], page_numbers: set[int]) -> set[int]:
     A list can also start or end the text, so the ends of the text don't make a row a header. They
     only have more copies of one that stands beside page numbers.
     """
-    repeated = {index for index in find_repeated(rows) if _can_be_a_header(rows, index)}
-    of_a_page = repeated | page_numbers | {i for i, row in enumerate(rows) if is_letterhead(row)}
+    near_an_edge = {
+        index
+        for edge in (*page_numbers, _BEFORE_THE_TEXT, len(rows))
+        for index in range(edge - _ROWS_NEAR_AN_EDGE, edge + _ROWS_NEAR_AN_EDGE + 1)
+        if 0 <= index < len(rows)
+    }
+    repeated = {i for i in near_an_edge & find_repeated(rows) if _can_be_a_header(rows, i)}
+    of_a_page = repeated | page_numbers | {i for i in near_an_edge if is_letterhead(rows[i])}
     edges = {index: _edge_beside(rows, index, page_numbers, of_a_page) for index in repeated}
     edges_of: dict[str, set[int]] = {}
     for index, edge in edges.items():
@@ -269,7 +275,7 @@ def _edge_beside(
 
 
 def _can_be_a_header(rows: list[str], index: int) -> bool:
-    """ "Rivertown Ortho", unlike "Arm goes limp" in a list and a date below "Do not drive until"."""
+    """ "Rivertown Ortho", unlike "Arm goes limp" in a list or a date below "Do not drive until"."""
     if is_surely_letterhead(rows[index]) and _is_what_the_row_above_needs(rows, index):
         return False
     return _is_set_as_a_name(rows[index]) or not is_in_a_list(rows, index)

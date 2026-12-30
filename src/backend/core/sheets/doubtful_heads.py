@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.list_headings import hints_at_a_limit
 from core.sheets.page_breaks import on_one_page
@@ -21,7 +22,8 @@ _LIMITS = re.compile(
 )
 
 
-def doubtful_heads(text: str) -> list[str]:
+@lru_cache(maxsize=32)  # the checks run again after each edit, and the sheet stays the same
+def doubtful_heads(text: str) -> tuple[str, ...]:
     """ "Racing Heart" below "Call us if:", unlike "Rivertown Ortho" above it."""
     rows = text.splitlines()
     taken = set(on_one_page(text).page_furniture)
@@ -30,7 +32,7 @@ def doubtful_heads(text: str) -> list[str]:
         for index, row in enumerate(rows)
         if " ".join(row.split()) in taken and _may_be_advice(rows, index)
     ]
-    return list(dict.fromkeys(doubtful))
+    return tuple(dict.fromkeys(doubtful))
 
 
 def _may_be_advice(rows: list[str], index: int) -> bool:
