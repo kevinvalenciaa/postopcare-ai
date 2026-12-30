@@ -29,6 +29,7 @@ from tests.fake_openai import FakeModel
 from tests.patient_links import draft_guide
 
 BLEEDING_LINE = "Call us right away if there is bleeding around your cuts."
+UNCLEAR_REASON = "The office will want to know about hives."
 PHONES = {"daytime_phone": "555-0100", "after_hours_phone": "555-0199"}
 
 
@@ -194,6 +195,19 @@ def test_contradiction_is_settled_by_one_answer_in_both_lines(sample: ReviewScre
     assert "You may shower after 48 hours." in sample.texts
     assert "Keep the cuts dry for 48 hours." in sample.texts
     assert Kind.contradiction not in sample.kinds()
+
+
+def test_unclear_reason_to_call_is_settled_by_moving_the_line(settled: ReviewScreen):
+    settled.settle("POST", "/lines", written(UNCLEAR_REASON))
+    assert settled.kinds() == [Kind.warning_level]
+    settled.reword(UNCLEAR_REASON, UNCLEAR_REASON, actionLevel="call_clinic")
+    assert settled.kinds() == []
+
+
+def test_unclear_reason_to_call_can_be_kept(settled: ReviewScreen):
+    settled.settle("POST", "/lines", written(UNCLEAR_REASON))
+    settled.keep(Kind.warning_level)
+    assert settled.kinds() == []
 
 
 def test_blank_is_settled_by_filling_it_in(client: TestClient):
