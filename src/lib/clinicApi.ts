@@ -8,6 +8,7 @@ import {
   PatientDetail,
   SheetLine,
 } from '@/types/clinicGuide';
+import { SurgeryAnswer } from '@/types/surgery';
 
 const OPTIONS_TIMEOUT_MS = 10_000;
 // The API gives the model a minute. This only ends a request that will never be answered.
@@ -32,13 +33,13 @@ export class GuideHasChanged extends Error {
 
 /** Every function here rejects with an Error whose message can be shown to the clinician. */
 export async function loadPasteOptions(): Promise<PasteOptions> {
-  const response = await request('/options', { signal: AbortSignal.timeout(OPTIONS_TIMEOUT_MS) });
+  const response = await request('/guides/options', { signal: AbortSignal.timeout(OPTIONS_TIMEOUT_MS) });
   return response.json();
 }
 
 /** Returns the new guide's id. */
 export async function createSampleGuide(): Promise<string> {
-  return idOf(await post('/sample'));
+  return idOf(await post('/guides/sample'));
 }
 
 /** Returns the new guide's id. `confirmed` holds the details that aren't about a patient. */
@@ -46,7 +47,7 @@ export async function createGuide(
   pasted: PastedSheet,
   confirmed: PatientDetail[]
 ): Promise<string> {
-  return idOf(await post('', { ...pasted, confirmedDetails: confirmed }));
+  return idOf(await post('/guides', { ...pasted, confirmedDetails: confirmed }));
 }
 
 /** Makes one change to the guide as it was at `revision`, and returns the guide after it. */
@@ -55,7 +56,7 @@ export async function changeGuide(
   revision: string,
   { method, path, body }: GuideChange
 ): Promise<GuideReview> {
-  const response = await request(`/${encodeURIComponent(id)}${path}`, {
+  const response = await request(`/guides/${encodeURIComponent(id)}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', 'If-Match': revision },
     body: body && JSON.stringify(body),
@@ -71,10 +72,21 @@ export async function loadLineGroup(
   signal: AbortSignal
 ): Promise<LineGroup> {
   const lineBefore = before && { text: before.text, actionLevel: before.actionLevel };
-  const response = await request('/line-group', {
+  const response = await request('/guides/line-group', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, before: lineBefore }),
+    signal,
+  });
+  return response.json();
+}
+
+/** What the list of surgeries has for a typed name. */
+export async function searchSurgeries(name: string, signal: AbortSignal): Promise<SurgeryAnswer> {
+  const response = await request('/surgeries/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
     signal,
   });
   return response.json();
@@ -95,7 +107,7 @@ function post(path: string, body?: object): Promise<Response> {
 }
 
 async function request(path: string, init: RequestInit): Promise<Response> {
-  const response = await fetch(`${API_URL}/api/guides${path}`, init).catch(() => {
+  const response = await fetch(`${API_URL}/api${path}`, init).catch(() => {
     // The browser hides why a request got no answer, so say only what is known.
     throw new Error('The app’s server didn’t answer.');
   });

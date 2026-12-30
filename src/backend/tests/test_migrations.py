@@ -8,11 +8,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection, Engine, inspect
 from sqlalchemy.orm import Session
 
-from db.models import Base, Guide, Procedure, get_engine, make_engine, migrate
+from db.models import Base, Guide, get_engine, make_engine, migrate
 
 LAST_VERSION_WITH_HANDOUTS = "0005"
 OLD_TABLES = {"citations", "handout_sections", "handouts", "chunks", "documents"}
 GUIDE_TABLES = ["guides", "guide_versions", "sources", "statements"]
+LAST_VERSION_WITH_PROCEDURES = "0006"
 
 
 @pytest.fixture
@@ -129,12 +130,6 @@ def test_older_database_gets_the_new_tables(engine_from_before_migrations: Engin
     assert _differences_from_models(engine_from_before_migrations) == []
 
 
-def test_older_database_keeps_its_procedures(engine_from_before_migrations: Engine):
-    migrate(engine_from_before_migrations)
-    with Session(engine_from_before_migrations) as session:
-        assert session.query(Procedure).one().slug == "hernia"
-
-
 def test_old_handouts_are_dropped(engine_with_guides_and_handouts: Engine):
     migrate(engine_with_guides_and_handouts)
     assert OLD_TABLES.isdisjoint(inspect(engine_with_guides_and_handouts).get_table_names())
@@ -154,6 +149,56 @@ def test_patients_can_still_open_an_older_guide(app_on_older_database: TestClien
 def test_a_reviewer_can_still_open_an_older_guide(app_on_older_database: TestClient):
     review = app_on_older_database.get("/api/guides/hernia-guide/review").json()
     assert (review["operationName"], review["status"]) == ("Hernia repair", "published")
+
+
+@pytest.fixture
+def engine_with_named_guides(engine: Engine) -> Engine:
+    """Drafts from before guides were linked to surgeries, and one published guide."""
+    migrate(engine, to=LAST_VERSION_WITH_PROCEDURES)
+    names = ["Right total knee replacement (TKR)", "Knee replacment", "Hernia repair", "Concussion"]
+    with engine.begin() as connection:
+        _insert(connection, "procedures", id=1, slug="hip", name="Hip", specialty="Orthopedic")
+        _add_published_guide(connection)
+        for id, name in enumerate(names, start=2):
+            _insert(
+                connection, "guides",
+                id=id, public_id=f"guide-{id}", operation_name=name, created_at="2026-12-01",
+            )
+    return engine
+
+
+def test_older_guides_are_linked_only_where_the_name_is_sure(engine_with_named_guides: Engine):
+    migrate(engine_with_named_guides)
+    with Session(engine_with_named_guides) as session:
+        links = {guide.operation_name: guide.surgery_id for guide in session.query(Guide)}
+    assert links == {
+        "Right total knee replacement (TKR)": "knee-replacement",
+        "Knee replacment": None,
+        "Hernia repair": None,
+        "Concussion": None,
+    }
+
+
+def test_published_guide_is_linked_too(engine_with_named_guides: Engine):
+    with engine_with_named_guides.begin() as connection:
+        connection.exec_driver_sql("DROP TRIGGER published_operation_is_frozen")
+        connection.exec_driver_sql("UPDATE guides SET operation_name = 'Lap chole' WHERE id = 1")
+    migrate(engine_with_named_guides)
+    with Session(engine_with_named_guides) as session:
+        assert session.get_one(Guide, 1).surgery_id == "keyhole-gallbladder-removal"
+
+
+def test_linking_changes_nothing_else_in_older_guides(engine_with_named_guides: Engine):
+    stored = _stored_guides(engine_with_named_guides)
+    migrate(engine_with_named_guides)
+    linked = _stored_guides(engine_with_named_guides)
+    linked["guides"] = [guide[:-1] for guide in linked["guides"]]  # the link is the last column
+    assert linked == stored
+
+
+def test_old_list_of_procedures_is_dropped(engine_with_named_guides: Engine):
+    migrate(engine_with_named_guides)
+    assert "procedures" not in inspect(engine_with_named_guides).get_table_names()
 
 
 def test_failed_migration_leaves_the_database_as_it_was(engine: Engine):

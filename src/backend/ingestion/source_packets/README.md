@@ -1,6 +1,6 @@
 # Source packets
 
-Published patient advice the app may use, saved with its licence and dates. There is one file per surgery. The files in `drug_labels/` have the same shape and are added to every surgery.
+Published patient advice the app may use, saved with its licence and dates. There is one file per surgery, named after its `id` in `core/surgeries/surgeries.json`: `knee_replacement.json` for `knee-replacement`. That list has the surgery's names. The files in `drug_labels/` have the same shape and are added to every surgery.
 
 `ingestion/source_importer.py` reads these files and refuses any that break the rules below. `core/licences.py` lists the allowed licences and the credit each one needs.
 
@@ -10,7 +10,6 @@ Published patient advice the app may use, saved with its licence and dates. Ther
 
 | Part | What it is |
 | --- | --- |
-| `name`, `other_names` | What clinics call the surgery. Leave out any name that could mean another one, such as "hernia repair". A side ("right") and a short name in brackets ("(TKR)") need no entry of their own |
 | `sources` | Whole pages, one string per paragraph or bullet. For a booklet, only the pages we quote |
 | `passages` | Exact text from one source. `topics` says where it belongs. `about` holds the words a US clinic would use for the same subject |
 | `disagreements` | A question that two or more passages answer differently |

@@ -12,7 +12,6 @@ from db.models import Guide, Topic
 from ingestion.source_importer import BadPacket, Packet, add_sources, read_packet
 
 GOOD_PACKET = {
-    "name": "Toe surgery",
     "sources": [
         {
             "id": "nhs-toe",

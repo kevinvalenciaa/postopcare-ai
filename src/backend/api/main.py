@@ -2,7 +2,8 @@
 
 Endpoints:
   GET  /api/health                        — readiness probe
-  GET  /api/procedures                    — list procedures
+  GET  /api/surgeries                     — the list of surgeries (api/surgeries.py)
+  POST /api/surgeries/search              — find one by a typed name
   GET  /api/patient-guides/{slug}         — what a patient link shows (api/patient_guides.py)
   /api/guides                             — draft guides from a clinic's sheet (api/guides.py)
   /api/guides/{id}                        — review, change and approve one (api/reviews.py)
@@ -13,20 +14,19 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
 from api.guides import router as guides_router
 from api.line_groups import router as line_groups_router
 from api.patient_guides import router as patient_guides_router
 from api.reviews import ChangeRefused, report_refusal, report_wording_not_allowed
 from api.reviews import router as reviews_router
+from api.surgeries import router as surgeries_router
 from api.typed_text import PatientDetailsFound, report_patient_details
 from core.licences import RewordingNotAllowed
-from db.models import Procedure, get_session, init_db
+from db.models import init_db
 
 logging.basicConfig(level=logging.INFO)
 
@@ -44,6 +44,7 @@ app.include_router(guides_router)
 app.include_router(reviews_router)
 app.include_router(line_groups_router)
 app.include_router(patient_guides_router)
+app.include_router(surgeries_router)
 app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)
 app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
@@ -54,29 +55,9 @@ def _startup():
     init_db()
 
 
-class ProcedureOut(BaseModel):
-    id: str
-    name: str
-    specialty: str
-    description: Optional[str] = None
-
-
 @app.get("/api/health")
 def health():
     return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
-
-
-@app.get("/api/procedures", response_model=list[ProcedureOut])
-def list_procedures():
-    session = get_session()
-    try:
-        rows = session.query(Procedure).order_by(Procedure.specialty, Procedure.name).all()
-        return [
-            ProcedureOut(id=p.slug, name=p.name, specialty=p.specialty, description=p.description)
-            for p in rows
-        ]
-    finally:
-        session.close()
 
 
 if __name__ == "__main__":

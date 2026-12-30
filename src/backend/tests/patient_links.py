@@ -21,7 +21,8 @@ APPROVER = {"name": "Dr. Ada Okafor", "role": "Surgeon"}
 
 
 def draft_guide(session: Session, content: dict) -> GuideVersion:
-    draft = start_draft(session, Guide(operation_name=content["operation_name"]))
+    guide = Guide(operation_name=content["operation_name"], surgery_id=content.get("surgery_id"))
+    draft = start_draft(session, guide)
     draft.daytime_phone = content["daytime_phone"]
     draft.after_hours_phone = content["after_hours_phone"]
     sources = {

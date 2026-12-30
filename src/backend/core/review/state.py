@@ -33,7 +33,7 @@ class Review:
 
 
 def review_of(draft: GuideVersion, today: date) -> Review:
-    packet = packet_for(draft.guide.operation_name)
+    packet = packet_for(draft.guide.surgery_id)
     findings = check_guide(draft, packet, today)
     suggestions = tuple(_suggestions(draft, packet)) if packet else ()
     kept = {problem.key for problem in findings.problems if _is_kept(draft, problem)}

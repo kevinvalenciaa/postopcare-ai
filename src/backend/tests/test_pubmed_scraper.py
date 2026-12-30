@@ -40,16 +40,40 @@ def searches(monkeypatch):
     return terms
 
 
+def ask_for(procedure, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["pubmed_scraper", "--procedure", procedure])
+
+
 @pytest.fixture
 def hip_command(searches, monkeypatch, tmp_path):
     """Set up the command for hip replacement in an empty folder."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["pubmed_scraper", "--procedure", "total-hip-replacement"])
+    ask_for("total-hip-replacement", monkeypatch)
 
 
-def test_searches_for_the_requested_procedure(hip_command, searches):
+def test_searches_for_the_medical_name_of_a_listed_surgery(hip_command, searches):
     pubmed_scraper.main()
-    assert searches == ["total hip replacement post operative care"]
+    assert searches == ["total hip arthroplasty post operative care"]
+
+
+def test_searches_for_another_surgery_as_typed(searches, monkeypatch):
+    ask_for("hip-resurfacing", monkeypatch)
+    pubmed_scraper.main()
+    assert searches == ["hip resurfacing post operative care"]
+
+
+@pytest.mark.parametrize(
+    ("procedure", "reason"),
+    [("hernia repair", "Umbilical hernia repair"), ("concussion", "not an operation")],
+)
+def test_name_without_one_meaning_is_not_searched(
+    searches, monkeypatch, capsys, procedure, reason
+):
+    ask_for(procedure, monkeypatch)
+    with pytest.raises(SystemExit):
+        pubmed_scraper.main()
+    assert reason in capsys.readouterr().err
+    assert searches == []
 
 
 def test_prints_a_link_to_each_paper(hip_command, capsys):

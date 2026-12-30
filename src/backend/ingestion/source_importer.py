@@ -7,7 +7,6 @@ refused whole, so a bad page, passage or line never reaches a guide.
 from __future__ import annotations
 
 import json
-import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -33,6 +32,7 @@ from core.licences import (
     may_reword,
     product_on_label,
 )
+from core.surgeries import Surgery, surgery_by_id
 from core.wording import is_word_for_word, mentions_any
 from db.models import ActionLevel, GuideVersion, Option, Source, Topic
 
@@ -143,8 +143,8 @@ class SuggestedLine(_Part):
 
 
 class Packet(_Part):
-    name: Text
-    other_names: tuple[Text, ...] = ()  # only those that can't mean another surgery
+    """What one file holds."""
+
     sources: Annotated[tuple[PacketSource, ...], Field(min_length=1)]
     passages: Annotated[tuple[Passage, ...], Field(min_length=1)]
     disagreements: tuple[Disagreement, ...]
@@ -166,13 +166,6 @@ class Packet(_Part):
     def publishers(self) -> list[str]:
         return list(dict.fromkeys(source.publisher for source in self.sources))
 
-    def is_for(self, operation_name: str) -> bool:
-        """Whether each part of a name, such as "Total knee replacement (TKR)", is one of ours."""
-        ours = {_plain(name) for name in (self.name, *self.other_names)}
-        ours |= {f"{name}s" for name in ours}  # "Both knee replacements"
-        parts = _parts_without_side(operation_name)
-        return bool(parts) and ours.issuperset(parts)
-
     def passages_on(self, topic: Topic) -> list[Passage]:
         """What the sources say on a topic, such as beside a limit the surgeon has to set."""
         return [passage for passage in self.passages if topic in passage.topics]
@@ -191,41 +184,35 @@ class Packet(_Part):
         ]
 
 
+class SurgeryPacket(Packet):
+    """A surgery's file together with the drug labels."""
+
+    name: Text  # the surgery's, from the list of surgeries
+
+
 @lru_cache
-def load_packets() -> dict[str, Packet]:
+def load_packets() -> dict[str, SurgeryPacket]:
     """Every surgery's packet by file name, such as "knee_replacement".
 
-    Each one includes the drug labels. A surgery with no packet has no published source.
+    A file is named after the surgery's id. A surgery with no file has no published source.
     """
     labels = [read_packet(path) for path in sorted(DRUG_LABELS_DIR.glob("*.json"))]
     return {
-        path.stem: _merge(read_packet(path), labels) for path in sorted(PACKETS_DIR.glob("*.json"))
+        path.stem: _merge(_surgery_of(path), [read_packet(path), *labels])
+        for path in sorted(PACKETS_DIR.glob("*.json"))
     }
 
 
-def packet_for(operation_name: str) -> Optional[Packet]:
-    """The packet for a surgery, by any of its names. None if we have no published source."""
-    return next((each for each in load_packets().values() if each.is_for(operation_name)), None)
+def packet_for(surgery_id: Optional[str]) -> Optional[SurgeryPacket]:
+    """None if we have no published source on the surgery, or don't know which one it is."""
+    return load_packets().get(surgery_id.replace("-", "_")) if surgery_id else None
 
 
-def is_same_name(one: str, other: str) -> bool:
-    return _plain(one) == _plain(other)
-
-
-# surgeryNames.ts reads a name in the same way.
-_IN_BRACKETS = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
-_SIDE = re.compile(r"\b(?:left|right|both|bilateral)(?: sided?)?\b")
-
-
-def _parts_without_side(name: str) -> list[str]:
-    """ "Right total knee replacement (TKR)" as "total knee replacement" and "tkr"."""
-    parts = [_IN_BRACKETS.sub(" ", name), *_IN_BRACKETS.findall(name)]
-    return [part for part in (_plain(_SIDE.sub(" ", _plain(each))) for each in parts) if part]
-
-
-def _plain(name: str) -> str:
-    """Without capitals, commas, hyphens and extra spaces."""
-    return " ".join(re.sub(r"[\s,-]+", " ", name).split()).casefold()
+def _surgery_of(path: Path) -> Surgery:
+    surgery = surgery_by_id(path.stem.replace("_", "-"))
+    if surgery is None:
+        raise BadPacket(f"{path.name} was refused: no listed surgery has this id")
+    return surgery
 
 
 def read_packet(path: Path) -> Packet:
@@ -246,11 +233,9 @@ def to_row(source: PacketSource) -> Source:
     return Source(**source.model_dump(exclude={"id"}), credit=str(credit_to_store(source)))
 
 
-def _merge(packet: Packet, others: list[Packet]) -> Packet:
-    packets = [packet, *others]
-    return Packet(
-        name=packet.name,
-        other_names=packet.other_names,
+def _merge(surgery: Surgery, packets: list[Packet]) -> SurgeryPacket:
+    return SurgeryPacket(
+        name=surgery.name,
         sources=[source for each in packets for source in each.sources],
         passages=[passage for each in packets for passage in each.passages],
         disagreements=[item for each in packets for item in each.disagreements],

@@ -3,8 +3,6 @@
 /** A surgery we have published sources for. */
 export interface CoveredSurgery {
   name: string;
-  /** Such as "TKR". Leaves out names that could mean another surgery. */
-  otherNames: string[];
   publishers: string[];
 }
 
