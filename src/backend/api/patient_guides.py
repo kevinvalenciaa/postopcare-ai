@@ -1,6 +1,6 @@
 """What a patient link shows: the approved lines, sorted for the patient page.
 
-GET /api/patient-guides/{slug}
+GET /api/patient-guides/{slug}?code=   the code is for the copy that staff fitted to one patient
 """
 
 from __future__ import annotations
@@ -19,6 +19,15 @@ from pydantic import Field
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.licences import credit_for_line
+from core.patient_copies import (
+    NO_CHOICES,
+    Applies,
+    Choices,
+    Reader,
+    choices_behind,
+    code_for,
+    lines_in_copy,
+)
 from core.patient_groups import LineGroup, group_of
 from core.sheets.wording import introduction_of
 from db.guides import WithdrawnGuide, open_patient_link
@@ -71,7 +80,8 @@ CONDITION_OF_OPTION = {
 
 class LineOut(DatedLine):
     introduction: Optional[str]  # the start of the text, if it introduces one item of a list
-    condition: Optional[str]  # set when the line is for some patients only
+    # Set when the line is for some patients only, and nobody said whether this is one of them.
+    condition: Optional[str]
     group: LineGroup
     section: GuideSection
 
@@ -80,6 +90,7 @@ class OpenGuideOut(CamelModel):
     status: Literal["open"] = "open"
     is_demo: bool
     operation_name: str
+    reader: Reader
     version_number: int
     daytime_phone: str
     after_hours_phone: str
@@ -104,13 +115,15 @@ PatientGuideOut = Annotated[Union[OpenGuideOut, WithdrawnGuideOut], Field(discri
 
 
 @router.get("/api/patient-guides/{slug}", response_model=PatientGuideOut)
-def get_patient_guide(slug: str, session: DatabaseSession) -> OpenGuideOut | WithdrawnGuideOut:
+def get_patient_guide(
+    slug: str, session: DatabaseSession, code: str = ""
+) -> OpenGuideOut | WithdrawnGuideOut:
     opened = open_patient_link(session, slug)
     if opened is None:
         raise HTTPException(status_code=404, detail="No guide has this link")
     if isinstance(opened, WithdrawnGuide):
         return _withdrawn_guide(opened)
-    return _open_guide(opened)
+    return open_guide(opened, choices_behind(slug, code) or NO_CHOICES)
 
 
 def _withdrawn_guide(withdrawn: WithdrawnGuide) -> WithdrawnGuideOut:
@@ -121,16 +134,18 @@ def _withdrawn_guide(withdrawn: WithdrawnGuide) -> WithdrawnGuideOut:
     )
 
 
-def _open_guide(version: GuideVersion) -> OpenGuideOut:
-    patient_url = _patient_url(version.patient_slug)
+def open_guide(version: GuideVersion, choices: Choices) -> OpenGuideOut:
+    lines = lines_in_copy(version.statements, choices)
+    patient_url = _patient_url(patient_path(version, choices))
     return OpenGuideOut(
         is_demo=version.state is VersionState.demo,
         operation_name=version.guide.operation_name,
+        reader=choices.reader,
         version_number=version.number,
         daytime_phone=version.daytime_phone,
         after_hours_phone=version.after_hours_phone,
-        lines=[_line(statement) for statement in version.statements],
-        credits=credits_of(version),
+        lines=[line_out(line, choices) for line in lines],
+        credits=credits_of(lines),
         is_drafted_by_ai=version.drafting is not None,
         signed_by_name=version.signed_by_name,
         signed_by_role=version.signed_by_role,
@@ -140,16 +155,28 @@ def _open_guide(version: GuideVersion) -> OpenGuideOut:
     )
 
 
-def _line(statement: Statement) -> LineOut:
+def patient_path(version: GuideVersion, choices: Choices) -> str:
+    """The page that reads the code is src/app/h/[slug]/page.tsx."""
+    code = code_for(version.patient_slug, choices)
+    return f"/h/{version.patient_slug}" + (f"?c={code}" if code else "")
+
+
+def line_out(statement: Statement, choices: Choices) -> LineOut:
     return LineOut(
         text=statement.text,
         introduction=introduction_of(statement.text),
-        condition=CONDITION_OF_OPTION[statement.option] if statement.option else None,
+        condition=_condition(statement.option, choices),
         group=group_of(statement),
         section=_section(statement),
         first_day=statement.first_day,
         last_day=statement.last_day,
     )
+
+
+def _condition(option: Optional[Option], choices: Choices) -> Optional[str]:
+    if option is None or choices.applies(option) is Applies.yes:
+        return None
+    return CONDITION_OF_OPTION[option]
 
 
 def _section(statement: Statement) -> GuideSection:
@@ -158,14 +185,13 @@ def _section(statement: Statement) -> GuideSection:
     return SECTION_OF_TOPIC[statement.topic]
 
 
-def credits_of(version: GuideVersion) -> list[str]:
+def credits_of(lines: list[Statement]) -> list[str]:
     """The credits the lines need, each once.
 
     Never adds a publisher's name: some licences forbid naming the publisher of
     reworded text, so only the credit itself may say whose text it is.
     """
-    sourced = [statement for statement in version.statements if statement.source]
-    return list(dict.fromkeys(_credit(statement) for statement in sourced))
+    return list(dict.fromkeys(_credit(line) for line in lines if line.source))
 
 
 def _credit(statement: Statement) -> str:
@@ -178,9 +204,9 @@ def _credit(statement: Statement) -> str:
         return source.credit
 
 
-def _patient_url(slug: str) -> str:
+def _patient_url(path: str) -> str:
     base_url = os.getenv("PUBLIC_BASE_URL", "http://localhost:3000")
-    return f"{base_url.rstrip('/')}/h/{slug}"
+    return base_url.rstrip("/") + path
 
 
 def _qr_code(url: str) -> str:
