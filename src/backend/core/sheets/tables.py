@@ -8,16 +8,16 @@ hand, but nobody notices a "don't" that turned into a "do".
 from __future__ import annotations
 
 import re
-from itertools import groupby
+from itertools import dropwhile, groupby, takewhile
 from operator import itemgetter
 from typing import Iterable, Iterator, NamedTuple, Optional
 
 from core.introductions import CROSSES, TICKS
 from core.sheets.wording import (
-    ends_sentence,
     is_a_sentence_of_advice,
     is_section_name,
     is_unfinished,
+    is_written_like,
     only_gives_a_time,
     opens_a_list,
     says_what_to_do,
@@ -39,6 +39,7 @@ class Table(NamedTuple):
     is_row_by_row: bool = False  # every cell is a whole row that says it all
 
 
+_CAPITAL_INSIDE = re.compile(r"[a-z] (?=[A-Z][a-z])")  # "Use a walker Climb ladders"
 _NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell)$", re.IGNORECASE)  # "until you see / Dr. Lee"
 _BEFORE_A_MARK = re.compile(rf"(?<=\S)\s*(?=[{TICKS}{CROSSES}])")
 
@@ -118,7 +119,7 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     rows: list[str] = []
     for index, line in enumerate(below):
         is_gap = _is_empty(line) and _next_row(rows) != ""
-        if is_gap and not _goes_on(header, rows, _next_row(below[index:])):
+        if is_gap and not _goes_on(rows, _next_paragraph(below[index:])):
             break
         if _is_next_heading(line, header, rows):
             break
@@ -128,18 +129,30 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
     return rows
 
 
-def _goes_on(header: _Header, rows: list[str], row: str) -> bool:
-    """Whether a row after an empty line has the same tabs, or all rows have such a line between."""
-    if header.tabs:
-        return row.count("\t") == header.tabs
-    is_spaced = _is_empty(rows[0]) and not any(map(_are_close, rows, rows[1:]))
-    is_like_the_first = ends_sentence(_next_row(rows))
-    is_paragraph = sends_for_help(row) or (is_a_sentence_of_advice(row) and not is_like_the_first)
-    return is_spaced and (side_of_mark(row) is not None or not is_paragraph)
+def _goes_on(rows: list[str], paragraph: list[str]) -> bool:
+    """Whether the rows after an empty line are more of the table, going by the rows before it."""
+    if not paragraph:
+        return False
+    first = paragraph[0]
+    tabbed = next((row for row in paragraph if "\t" in row), None)
+    if tabbed and tabbed.partition("\t")[0].rstrip().endswith(":"):  # "Daytime phone:<tab>555-0100"
+        return False
+    may_have_lost_its_tab = tabbed or _CAPITAL_INSIDE.search(first)
+    comparable = [row for row in rows if may_have_lost_its_tab or "\t" not in row]
+    return first == tabbed or any(_is_one_more_like(row, first) for row in comparable)
 
 
-def _are_close(row: str, following: str) -> bool:
-    return not (_is_empty(row) or _is_empty(following))
+def _is_one_more_like(row: str, following: str) -> bool:
+    is_marked = side_of_mark(following) is not None
+    if _is_empty(row) or (side_of_mark(row) is not None) != is_marked:
+        return False
+    is_for_the_table = is_marked or not sends_for_help(following)
+    return is_for_the_table and is_written_like(following, _plain(row))
+
+
+def _next_paragraph(lines: list[str]) -> list[str]:
+    from_its_start = dropwhile(_is_empty, lines)
+    return list(takewhile(lambda line: not _is_empty(line), from_its_start))
 
 
 def _next_row(lines: list[str]) -> str:

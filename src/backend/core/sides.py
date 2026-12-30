@@ -6,7 +6,8 @@ import re
 from enum import StrEnum, auto
 from typing import Optional
 
-from core.introductions import CROSSES, TICKS
+from core.heading_words import ALLOWS_ITEMS, BANS_ITEMS
+from core.introductions import CROSSES, NULL_SIGNS, TICKS
 from core.wording import straight_quotes
 
 
@@ -15,17 +16,6 @@ class Side(StrEnum):
     dont = auto()
 
 
-_DO = (
-    r"(?:do'?s?|(?:ok(?:ay)?|allowed|permitted|safe|recommended)(?: to do)?"
-    r"|(?:(?:what|things|activities) )?you (?:may|can)(?: do)?"
-    r"|(?:what|things|activities) to do|(?:safe|allowed) activities)"
-)
-_DONT = (
-    r"(?:don'?t'?s?(?: do)?|dont's|do not(?: do)?|never|avoid"
-    r"|not (?:ok(?:ay)?|allowed|permitted|safe|recommended)(?: to do)?|not yet|off limits|forbidden"
-    r"|(?:(?:what|things|activities) )?you (?:may not|cannot|can not|can't|should not|shouldn't)"
-    r"(?: do)?|(?:what|things|activities) (?:to avoid|not to do))"
-)
 _MARK = rf"[{TICKS}{CROSSES}]"
 
 
@@ -38,8 +28,8 @@ def _heading(words: str, words_with_a_mark: str, mark: str) -> str:
     )
 
 
-_DO_HEADING = _heading(_DO, "yes", TICKS)
-_DONT_HEADING = _heading(_DONT, "no", CROSSES)
+_DO_HEADING = _heading(ALLOWS_ITEMS, "yes", TICKS)
+_DONT_HEADING = _heading(rf"(?:{BANS_ITEMS}|don'?t'?s?|dont's)(?: do)?", "no", CROSSES)
 _HEADING_OF = {
     Side.do: re.compile(_DO_HEADING, re.IGNORECASE),
     Side.dont: re.compile(_DONT_HEADING, re.IGNORECASE),
@@ -50,6 +40,8 @@ _BOTH_HEADINGS = [
     for one, other in ((_DO_HEADING, _DONT_HEADING), (_DONT_HEADING, _DO_HEADING))
 ]
 
+_TICK_IN_BETWEEN = re.compile(rf"(?:.*:\s)?[^{TICKS}:]*\w[^{TICKS}:]*[{TICKS}].*\w[^{TICKS}\w]*")
+_LONE_SIGN = re.compile(rf"\s*(?:[{TICKS}{CROSSES}{NULL_SIGNS}]|yes|no)\s*", re.IGNORECASE)
 _ALLOWED = r"ok(?:ay)?|allowed|permitted|safe|recommended"
 # A table in one row: "DO DON'T Rest Lift". Only a heading and its opposite, so that
 # "You can avoid this by resting" is not a table.
@@ -76,13 +68,19 @@ def side_of_mark(text: str) -> Optional[Side]:
     return Side.do if mark in TICKS else Side.dont
 
 
+def is_a_lone_sign(row: str) -> bool:
+    """A "✗", "Ø" or "No" on a row of its own, which may belong to the row above or below it."""
+    return _LONE_SIGN.fullmatch(row) is not None
+
+
 def has_a_cross(text: str) -> bool:
     return any(mark in text for mark in CROSSES)
 
 
 def without_marks(heading: str) -> str:
-    """ "OK to do" from "✓ OK to do". A heading that is only a mark stays."""
-    return heading.strip(f" {TICKS}{CROSSES}") or heading.strip()
+    """ "OK to do" from "✓ OK to do". "✓ YES" and "✓" say nothing without their mark."""
+    words = heading.strip(f" {TICKS}{CROSSES}")
+    return words if side_of_heading(words) else heading.strip()
 
 
 def both_headings_in(row: str) -> Optional[tuple[str, str]]:
@@ -107,3 +105,8 @@ def is_below_both_headings(text: str) -> bool:
 
 def has_both_marks(text: str) -> bool:
     return has_a_cross(text) and any(mark in text for mark in TICKS)
+
+
+def has_a_tick_in_between(text: str) -> bool:
+    """ "Drive ✓ Walk", unlike "✓ Drive ✓ Walk" and "Drive ✓ Walk ✓"."""
+    return any(map(_TICK_IN_BETWEEN.fullmatch, text.split("\n")))
