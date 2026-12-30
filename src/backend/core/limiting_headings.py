@@ -26,17 +26,18 @@ from core.sides import Side
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
 
-# "Recovery after surgery" is all of it, and "When to call us" asks for a time.
 _ONE_KIND = (
     r"(?:laparoscopic|open|robotic|anterior|posterior|upper|lower|left|right|partial|total"
     r"|emergency)"
 )
+# "Recovery after surgery" is all of it, and "When to call us" asks for a time.
 _LIMITS_NOTHING = re.compile(
     rf"\bafter\s+(?:(?!{_ONE_KIND}\b)[\w'-]+\s+){{0,3}}?{AN_OPERATION}"
     r"|\bwhen\s+(?:to|can|should|will|may|do|does|is|are)\b"
     r"|\b(?:at|from)\s+home\b|\b(?:day[\s-]to[\s-]day|early\s+signs?|ankle\s+pumps)\b"
     r"|\b(?:first|next)(?=\s+(?:steps?|visits?|appointments?|check-?ups?|aid)\b)"
-    r"|\b(?:information|instructions|advice|guide|tips|care)\s+for\s+(?:(?:all|our)\s+)?patients$",
+    r"|\b(?:information|instructions|advice|guide|tips|care)\s+for\s+(?:(?:all|our)\s+)?patients$"
+    r"|\b(?:every|each)\s+day\b|\bpartners?\s+in\b|\bnext\W*$",
     re.IGNORECASE,
 )
 _A_TIME = (

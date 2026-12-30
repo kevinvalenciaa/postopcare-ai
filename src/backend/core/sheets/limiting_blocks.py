@@ -36,7 +36,12 @@ def _is_a_heading(block: Block, above: Optional[Block], below: Block) -> bool:
     has_other_capitals = block.text.isupper() and not below.text.isupper()
     is_no_item = starts_a_part or below.is_item or has_other_capitals
     is_one = not block.text[:1].islower() and reads_as_a_heading(block.text)
-    return is_right_above and is_no_item and is_one and not opens_a_list(block.text)
+    return is_right_above and is_no_item and is_one and not _is_read_as_one_already(block, below)
+
+
+def _is_read_as_one_already(block: Block, below: Block) -> bool:
+    """ "If you have a drain:" above "Empty it", unlike above "Do not:", which would replace it."""
+    return opens_a_list(block.text) and not opens_a_list(below.text)
 
 
 def _limits_its_rows(block: Block, above: Optional[Block]) -> bool:

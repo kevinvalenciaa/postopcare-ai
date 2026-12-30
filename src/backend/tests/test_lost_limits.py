@@ -1,0 +1,146 @@
+"""A row that lost the heading that says when, in which case or for whom it counts is a problem.
+
+The guides here are written by hand, for the check must not rely on how a sheet was sorted.
+"""
+
+from __future__ import annotations
+
+from typing import Iterable
+
+import pytest
+
+from core.checks import Kind, Problem
+from core.checks.findings import Need
+from db.models import GuideVersion, Origin
+from tests.pasted_sheets import pasted, problems_in
+
+
+def guide_from(sheet: str, *lines: str) -> GuideVersion:
+    return pasted(sheet, [{"topic": "other", "text": text} for text in lines])
+
+
+def limits_lost_in(version: GuideVersion) -> list[Problem]:
+    return [each for each in problems_in(version) if Need.limit in each.needs]
+
+
+def lost(sheet: str, *lines: str) -> list[Problem]:
+    return limits_lost_in(guide_from(sheet, *lines))
+
+
+def only(problems: Iterable[Problem]) -> Problem:
+    [problem] = problems
+    return problem
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["SIX WEEKS AFTER SURGERY", "Goals for your third month", "If you have a drain:"]
+    + ["Constipation", "Open repair", "For your family", "Questions to ask at your visit"],
+)
+@pytest.mark.parametrize("heading_line", [[], ["{}"]], ids=["nowhere", "a line of its own"])
+def test_row_without_its_heading_is_a_problem(heading: str, heading_line: list[str]):
+    lines = [each.format(heading) for each in heading_line]
+    sheet = f"Keep the bandage clean.\n\n{heading}\n• Take a bath."
+    assert lost(sheet, "Keep the bandage clean.", *lines, "Take a bath.")
+
+
+def test_row_with_its_heading_is_no_problem():
+    assert not lost("SECOND WEEK\n• Take a bath.", "SECOND WEEK: Take a bath.")
+
+
+@pytest.mark.parametrize("heading", ["Bathing", "ACTIVITY", "Wound care:", "Follow-up visits"])
+def test_harmless_heading_can_stay_behind(heading: str):
+    assert not lost(f"{heading}\n• Take a bath.", "Take a bath.")
+
+
+def test_rows_below_one_heading_are_one_problem():
+    sheet = "SECOND WEEK\n• Take a bath.\n• Drive.\n• Swim."
+    problem = only(lost(sheet, "Take a bath.", "Drive.", "Swim."))
+    assert len(problem.lines) == 3
+
+
+def test_only_the_rows_that_lost_the_heading_are_named():
+    problem = only(
+        lost("SECOND WEEK\n• Take a bath.\n• Drive.", "SECOND WEEK: Drive.", "Take a bath.")
+    )
+    assert [line.text for line in problem.lines] == ["Take a bath."]
+
+
+def test_problem_says_which_row_and_which_heading():
+    problem = only(lost("SECOND WEEK\n• Take a bath.\n• Drive.", "Take a bath.", "Drive."))
+    assert problem.kind is Kind.lost_words
+    assert problem.message == (
+        "“Take a bath.” and 1 more are below “SECOND WEEK” in your sheet, "
+        "but the guide doesn’t say so."
+    )
+    assert problem.sheet_rows == "SECOND WEEK\n• Take a bath.\n• Drive."
+
+
+# What a heading reaches
+
+
+def test_next_heading_ends_the_list():
+    sheet = "SECOND WEEK\n• Take a bath.\n\nDIET\n• Eat slowly."
+    assert not lost(sheet, "SECOND WEEK: Take a bath.", "Eat slowly.")
+
+
+def test_smaller_heading_does_not_end_the_list():
+    sheet = "SECOND WEEK\nBathing:\n• Take a bath."
+    assert lost(sheet, "Bathing: Take a bath.")
+
+
+def test_empty_row_below_the_heading_does_not_end_the_list():
+    assert lost("SECOND WEEK\n\n• Take a bath.", "Take a bath.")
+
+
+def test_columns_of_a_table_are_each_below_their_own_heading():
+    sheet = "First week\tSecond week\nRest often.\tTake a bath."
+    problem = only(lost(sheet, "First week: Rest often.", "Take a bath."))
+    assert "“Second week”" in problem.message
+
+
+# Rows that don't need the heading
+
+
+@pytest.mark.parametrize("row", ["Do not drive for 24 hours.", "You may feel sleepy."])
+def test_row_with_an_end_of_its_own_can_lose_today(row: str):
+    assert not lost(f"TODAY\n• {row}", row)
+
+
+def test_row_without_an_end_needs_today():
+    assert lost("TODAY\n• Do not drive.", "Do not drive.")
+
+
+def test_call_for_help_counts_at_any_time():
+    assert not lost("SECOND WEEK\n• Call us if you have a fever.", "Call us if you have a fever.")
+
+
+@pytest.mark.parametrize("title", ["Rivertown Ortho", "Caring for your child after tonsil surgery"])
+def test_title_of_the_sheet_is_no_limit(title: str):
+    assert not lost(f"{title}\n• Eat slowly.", "Eat slowly.")
+
+
+# What a reviewer does about it
+
+
+def bath_rewritten_as(text: str) -> GuideVersion:
+    version = guide_from("SECOND WEEK\n• Take a bath.", text)
+    [line] = version.statements
+    line.origin = Origin.clinician
+    return version
+
+
+@pytest.mark.parametrize(
+    "after",
+    ["Second week: take a bath.", "Take a bath from week 2 on.", "Take a bath after 7 days."],
+)
+def test_limit_that_a_reviewer_adds_settles_it(after: str):
+    assert not limits_lost_in(bath_rewritten_as(after))
+
+
+def test_other_change_by_a_reviewer_does_not_settle_it():
+    assert limits_lost_in(bath_rewritten_as("Take a bath. Enjoy it."))
+
+
+def test_row_that_a_reviewer_deleted_needs_no_limit():
+    assert not lost("SECOND WEEK\n• Take a bath.\n\nDIET\n• Eat slowly.", "Eat slowly.")
