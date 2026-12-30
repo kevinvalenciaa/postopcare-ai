@@ -32,8 +32,12 @@ def mistake(
     }
 
 
-def reply_with(mistakes: dict[int, list[dict[str, Any]]]) -> str:
-    """An answer with these mistakes, by the number of their line."""
+def reply_with(mistakes: dict[int, list[dict[str, Any]]], line_count: int) -> str:
+    """An answer about every line, with these mistakes by the number of their line."""
+    return reply_about_some_lines({**dict.fromkeys(range(1, line_count + 1), []), **mistakes})
+
+
+def reply_about_some_lines(mistakes: dict[int, list[dict[str, Any]]]) -> str:
     return json.dumps(
         {"lines": [{"line": number, "mistakes": found} for number, found in mistakes.items()]}
     )
@@ -45,7 +49,8 @@ def lines_in(sent: str) -> dict[int, str]:
 
 def answer_about(sent: str) -> str:
     lines = lines_in(sent)
-    return reply_with({number: list(_mistakes_in(text, lines)) for number, text in lines.items()})
+    mistakes = {number: list(_mistakes_in(text, lines)) for number, text in lines.items()}
+    return reply_with(mistakes, len(lines))
 
 
 def _mistakes_in(text: str, lines: dict[int, str]) -> Iterator[dict[str, Any]]:
