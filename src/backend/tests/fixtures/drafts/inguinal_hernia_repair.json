@@ -1,0 +1,178 @@
+{
+  "model": "gpt-6-luna",
+  "prompt_version": "draft_guide@0ec55970d077",
+  "sent_sha256": "65568bff25c49eb0b5b63a48a319d8cdb29f2f72600069bafc8c683db75e2ab8",
+  "answer": {
+    "lines": [
+      {
+        "pieces": [
+          60,
+          63
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your tummy is swollen or painful and getting worse."
+      },
+      {
+        "pieces": [
+          60,
+          65
+        ],
+        "topic": "nausea",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you still feel sick or are throwing up 24 hours after surgery."
+      },
+      {
+        "pieces": [
+          60,
+          68
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you cough up a few small spots, flecks or streaks of blood."
+      },
+      {
+        "pieces": [
+          70,
+          73
+        ],
+        "topic": "other",
+        "action_level": "call_911",
+        "wording": "Call 911 if you cough up more than a few spots, flecks or streaks of blood."
+      },
+      {
+        "pieces": [
+          70,
+          74
+        ],
+        "topic": "other",
+        "action_level": "call_911",
+        "wording": "Call 911 if your heart feels like it is racing or beating very fast, going too slowly or skipping a beat."
+      },
+      {
+        "pieces": [
+          93,
+          95,
+          96,
+          98
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if the skin on your leg feels hot or discolored, or the veins near the surface of your leg look larger than normal."
+      },
+      {
+        "pieces": [
+          151,
+          153,
+          154,
+          155
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your hernia bulge suddenly gets larger, or if a bulge that used to go back inside your abdomen no longer does."
+      },
+      {
+        "pieces": [
+          227,
+          235
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have problems urinating."
+      },
+      {
+        "pieces": [
+          30,
+          31
+        ],
+        "topic": "bleeding",
+        "action_level": "normal",
+        "wording": "Some bleeding from your wound for a couple of days is normal after surgery."
+      },
+      {
+        "pieces": [
+          30,
+          32
+        ],
+        "topic": "pain",
+        "action_level": "normal",
+        "wording": "Pain around your wound for a few days is normal after surgery."
+      },
+      {
+        "pieces": [
+          30,
+          33
+        ],
+        "topic": "pain",
+        "action_level": "normal",
+        "wording": "Bruising or swelling around your wound or genitals for a couple of weeks is normal after surgery."
+      },
+      {
+        "pieces": [
+          30,
+          34
+        ],
+        "topic": "pain",
+        "action_level": "normal",
+        "wording": "If you had keyhole surgery, bloating or shoulder pain for a couple of days is normal."
+      },
+      {
+        "pieces": [
+          30,
+          35
+        ],
+        "topic": "other",
+        "action_level": "normal",
+        "wording": "Numbness below your wound is normal; the feeling usually slowly comes back, but sometimes a small area stays numb."
+      },
+      {
+        "pieces": [
+          81
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Do only as much as you feel able to in the days after surgery."
+      },
+      {
+        "pieces": [
+          82
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Try to move around as soon as possible and follow your doctor's advice on getting active again."
+      },
+      {
+        "pieces": [
+          85
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "Try to eat a healthy diet."
+      },
+      {
+        "pieces": [
+          85
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "Quit smoking if you smoke."
+      },
+      {
+        "pieces": [
+          43
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
+        "wording": "Keep your wound covered, clean and dry while it heals."
+      },
+      {
+        "pieces": [
+          44
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
+        "wording": "Place your hand over your wound when you cough or sneeze to help ease any pain."
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-"""The only place that talks to OpenAI. core/sheets/sorter.py uses it to sort a pasted sheet."""
+"""The only place that talks to OpenAI, for core/sheets/sorter.py and core/drafting/drafter.py."""
 
 from __future__ import annotations
 
@@ -23,7 +23,8 @@ DEFAULT_TEXT_MODEL = "gpt-6-luna"
 MAX_COMPLETION_TOKENS = 25_000
 
 # Don't lower this to save time. On our test sheets, "low" kept every reason to get help and every
-# don't, in less than half the time of the model's default. "none" lost warnings.
+# don't, in less than half the time of the model's default. "none" lost warnings. For drafts, "low"
+# was as faithful to the sources as "medium", and more than three times as fast.
 REASONING_EFFORT = "low"
 
 

@@ -1,0 +1,212 @@
+{
+  "model": "gpt-6-luna",
+  "prompt_version": "draft_guide@0ec55970d077",
+  "sent_sha256": "442aa90f452ebeb44d8bf5914542ba41cafaf48e79ee96b83307698c69311368",
+  "answer": {
+    "lines": [
+      {
+        "pieces": [
+          49,
+          45
+        ],
+        "topic": "infection",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your skin or the whites of your eyes are yellow."
+      },
+      {
+        "pieces": [
+          134,
+          129,
+          130
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your tummy is bloated after laparoscopy."
+      },
+      {
+        "pieces": [
+          136,
+          129,
+          130
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have any unusual bleeding or discharge from your vagina, penis, or bottom after laparoscopy."
+      },
+      {
+        "pieces": [
+          138,
+          129,
+          130
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you cough up blood after laparoscopy."
+      },
+      {
+        "pieces": [
+          143,
+          141,
+          142
+        ],
+        "topic": "other",
+        "action_level": "call_911",
+        "wording": "Call 911 if you have a very fast heartbeat after laparoscopy."
+      },
+      {
+        "pieces": [
+          162,
+          160,
+          165
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if the skin on your leg feels hot or discolored after surgery."
+      },
+      {
+        "pieces": [
+          163,
+          160,
+          165
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if the veins near the surface of your leg look larger than normal after surgery."
+      },
+      {
+        "pieces": [
+          96,
+          94
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "You may feel more tired than normal after laparoscopy."
+      },
+      {
+        "pieces": [
+          98,
+          94
+        ],
+        "topic": "pain",
+        "action_level": "none",
+        "wording": "You may have bloating, cramps, or pain and discomfort in your tummy after laparoscopy."
+      },
+      {
+        "pieces": [
+          99,
+          94
+        ],
+        "topic": "pain",
+        "action_level": "none",
+        "wording": "You may have shoulder pain after laparoscopy."
+      },
+      {
+        "pieces": [
+          100,
+          94
+        ],
+        "topic": "bleeding",
+        "action_level": "none",
+        "wording": "You may have bruises around your wounds after laparoscopy."
+      },
+      {
+        "pieces": [
+          16
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days."
+      },
+      {
+        "pieces": [
+          109
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "Drink lots of fluids and have a healthy diet."
+      },
+      {
+        "pieces": [
+          17
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Start doing some light activity, build up gradually, and avoid strenuous exercise."
+      },
+      {
+        "pieces": [
+          111
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Move around as much as you can."
+      },
+      {
+        "pieces": [
+          112
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "While you’re resting, do foot and leg exercises, such as moving your ankles in circles."
+      },
+      {
+        "pieces": [
+          18
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
+        "wording": "Follow the advice your care team gave you about caring for your wound."
+      },
+      {
+        "pieces": [
+          115
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
+        "wording": "Do not have a bath for the first 2 weeks, or until your wound has healed."
+      },
+      {
+        "pieces": [
+          118
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "Do not drink alcohol for 48 hours after laparoscopy."
+      },
+      {
+        "pieces": [
+          119
+        ],
+        "topic": "other",
+        "action_level": "none",
+        "wording": "Do not smoke, as it can make your body take longer to heal."
+      },
+      {
+        "pieces": [
+          202,
+          203
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": "You may have softer and more frequent stools after gallbladder removal. Changes in your bowel habits are usually temporary; discuss them with your doctor."
+      },
+      {
+        "pieces": [
+          1062
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1112,
+          1104
+        ],
+        "topic": "food",
+        "action_level": "call_clinic",
+        "wording": null
+      }
+    ]
+  }
+}

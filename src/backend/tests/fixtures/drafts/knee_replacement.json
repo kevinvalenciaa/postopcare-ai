@@ -1,0 +1,155 @@
+{
+  "model": "gpt-6-luna",
+  "prompt_version": "draft_guide@0ec55970d077",
+  "sent_sha256": "0bb6cea14a2c7232fe8156dda2df8d1a84a17fb35e8eaaf2be95bcfff91a6f82",
+  "answer": {
+    "lines": [
+      {
+        "pieces": [
+          98,
+          99,
+          101
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if the skin of your leg feels hot or discolored, or the veins near the surface of your leg look larger than normal."
+      },
+      {
+        "pieces": [
+          1107,
+          1111
+        ],
+        "topic": "wound_care",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1107,
+          1113
+        ],
+        "topic": "wound_care",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1107,
+          1117
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1107,
+          1119
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1107,
+          1118
+        ],
+        "topic": "infection",
+        "action_level": "call_clinic",
+        "wording": null
+      },
+      {
+        "pieces": [
+          84
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Only do as much as you feel able to in the days after surgery."
+      },
+      {
+        "pieces": [
+          85
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Try to move around as soon as possible and follow your doctor's advice on getting active again."
+      },
+      {
+        "pieces": [
+          90
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
+        "wording": "If you have a bandage on the area operated on, follow the instructions your nurse gave you to care for your wound at home."
+      },
+      {
+        "pieces": [
+          1094
+        ],
+        "topic": "food",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1096
+        ],
+        "topic": "other",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1074
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1080
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1085,
+          1084
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1086,
+          1084
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1087,
+          1084
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": null
+      },
+      {
+        "pieces": [
+          1098
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": null
+      }
+    ]
+  }
+}

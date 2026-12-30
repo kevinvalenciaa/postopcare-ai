@@ -6,7 +6,7 @@ from typing import Iterator
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
-from core.wording import is_word_for_word
+from core.wording import is_quoted_from
 
 
 def check(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
@@ -26,9 +26,9 @@ def _what_is_wrong(line: Line, guide: CheckedGuide) -> str | None:
     quote, source = line.statement.quote, line.statement.source
     if source is None or not (quote or "").strip():
         return "This line is marked as coming from a source, but it quotes none."
-    if not is_word_for_word(quote, source.text):
+    if not is_quoted_from(quote, source.text):
         return f"The quote for this line isn't in its source, “{source.title}”."
     # Shortening a quote can turn "do not drive" into "drive", so part of a passage won't do.
-    if guide.packet and not guide.is_a_passage(quote, source.url):
+    if guide.packet and not guide.is_a_passage(quote, source):
         return f"The quote for this line isn't a whole passage of its source, “{source.title}”."
     return None
