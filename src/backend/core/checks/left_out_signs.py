@@ -51,10 +51,10 @@ def _signs_not_quoted(page: Page, guide: CheckedGuide) -> list[Piece]:
         if line.has_quote and line.statement.source is page.source
         for piece in page.pieces_in(line.statement.quote)
     }
-    return [piece for piece in page.pieces if piece.index not in quoted and _is_a_sign(piece, page)]
+    return [piece for piece in page.pieces if piece.index not in quoted and is_a_sign(piece, page)]
 
 
-def _is_a_sign(piece: Piece, page: Page) -> bool:
+def is_a_sign(piece: Piece, page: Page) -> bool:
     if piece.is_heading or piece.speaks_to_a_model or words_of(piece.text) <= _SAYS_NO_MORE:
         return False
     about_its_list = filter(page.is_about_a_list, piece.context)

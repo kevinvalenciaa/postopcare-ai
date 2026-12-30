@@ -8,9 +8,11 @@ DELETE /api/guides/{id}/lines/{line}
 POST   /api/guides/{id}/problems/keep      settle a problem without a change
 POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
 POST   /api/guides/{id}/suggestions/skip
+POST   /api/guides/{id}/left-out/add       put a passage that no line covers in the guide
+POST   /api/guides/{id}/left-out/confirm   leave it out on purpose
 POST   /api/guides/{id}/topics/confirm     say that the drafted lines on a topic match their sources
 DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
-DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept, line skipped or topic confirmed
+DELETE /api/guides/{id}/decisions/{decision}  undo any answer that changed no line
 POST   /api/guides/{id}/ai-check           let the AI model check the guide again
 POST   /api/guides/{id}/approval           lock the draft and open its patient page
 POST   /api/guides/{id}/draft              start a draft from the approved version, but not from
@@ -36,6 +38,7 @@ from api.shared import CamelModel, DatabaseSession
 from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
 from core.ai_check.checker import check_lines
 from core.ai_check.shown import shown_guide
+from core.checks.findings import LeftOut
 from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
@@ -246,6 +249,18 @@ def skip_suggested_line(
     return _saved(session, review.draft)
 
 
+@router.post("/left-out/add", response_model=ReviewOut)
+def add_left_out(added: KeyIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    changes.add_left_out(session, review.draft, _left_out(review, added.key))
+    return _saved(session, review.draft)
+
+
+@router.post("/left-out/confirm", response_model=ReviewOut)
+def leave_out(kept_out: KeyIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    decisions.leave_out(review.draft, _left_out(review, kept_out.key))
+    return _saved(session, review.draft)
+
+
 @router.post("/topics/confirm", response_model=ReviewOut)
 def confirm_topic(
     confirmed: TopicIn, review: ReviewOnScreen, session: DatabaseSession
@@ -325,6 +340,11 @@ def _refuse_new_patient_details(
     """What the guide already said was looked at when the sheet came in."""
     known = [detail for text in replaced for detail in find_patient_details(text)]
     refuse_patient_details(typed, [*confirmed, *known])
+
+
+def _left_out(review: Review, key: str) -> LeftOut:
+    asked = (each for problem in review.open_problems for each in problem.left_out)
+    return _found(next((each for each in asked if decisions.left_out_key(each) == key), None))
 
 
 def _row(rows: Iterable, id: int):

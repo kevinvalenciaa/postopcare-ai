@@ -10,7 +10,14 @@ from core.ai_check.problems import problems_found_by_ai
 from core.checks import Findings, Problem, check_guide
 from core.checks.ranking import riskiest_first
 from core.review.confirmations import TopicStep, steps_of
-from core.review.decisions import decision_on, kept_as, suggestion_key
+from core.review.decisions import (
+    decision_on,
+    is_left_out,
+    kept_as,
+    left_out_key,
+    suggestion_key,
+    with_the_unanswered,
+)
 from core.wording import same_words
 from db.models import Choice, GuideVersion, ReviewDecision, Statement
 from ingestion.source_importer import Packet, SuggestedLine, packet_for
@@ -49,7 +56,10 @@ def review_of(draft: GuideVersion, today: date) -> Review:
     )
     kept = {problem.key for problem in problems if _is_kept(draft, problem)}
     skipped = {suggestion.key for suggestion in suggestions if suggestion.skipped}
-    open_problems = tuple(each for each in problems if each.key not in kept)
+    left_out = {left_out_key(each) for problem in problems for each in problem.left_out}
+    open_problems = tuple(
+        with_the_unanswered(problem, draft) for problem in problems if problem.key not in kept
+    )
     steps = steps_of(draft, open_problems)
     confirmed = {step.confirmed.key for step in steps if step.confirmed}
     return Review(
@@ -59,12 +69,14 @@ def review_of(draft: GuideVersion, today: date) -> Review:
         suggestions=suggestions,
         steps=steps,
         decisions=tuple(
-            each for each in draft.decisions if each.key in kept | skipped | confirmed
+            each for each in draft.decisions if each.key in kept | skipped | left_out | confirmed
         ),
     )
 
 
 def _is_kept(draft: GuideVersion, problem: Problem) -> bool:
+    if problem.left_out:
+        return all(is_left_out(draft, passage) for passage in problem.left_out)
     decision, choice = decision_on(draft, problem.key), kept_as(problem)
     return decision is not None and choice is not None and decision.choice is choice
 

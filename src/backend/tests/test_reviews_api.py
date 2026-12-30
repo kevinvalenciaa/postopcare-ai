@@ -919,6 +919,8 @@ def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
         ("POST", "/problems/keep", {"key": decision.key}),
         ("POST", "/suggestions/add", suggestion),
         ("POST", "/suggestions/skip", suggestion),
+        ("POST", "/left-out/add", {"key": "left_out:any"}),
+        ("POST", "/left-out/confirm", {"key": "left_out:any"}),
         ("POST", "/topics/confirm", {"topic": line.topic}),
         ("DELETE", f"/edits/{edit.id}", None),
         ("DELETE", f"/decisions/{decision.id}", None),

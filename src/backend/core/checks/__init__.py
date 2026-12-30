@@ -23,6 +23,7 @@ from core.checks import (
     disagreements,
     dropped_donts,
     frequencies,
+    left_out_limits,
     left_out_signs,
     lost_limits,
     lost_words,
@@ -80,6 +81,7 @@ __all__ = [
 _RULES_FOR_EVERY_LINE = (
     warning_signs.check,
     left_out_signs.check,
+    left_out_limits.check,
     lost_words.check,
     lost_limits.check,
     parted_sentences.check,

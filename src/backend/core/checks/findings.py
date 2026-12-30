@@ -10,7 +10,7 @@ from typing import Optional
 
 from core.licences import LicensedSource
 from core.wording import straight_quotes
-from db.models import ActionLevel, Statement
+from db.models import ActionLevel, Statement, Topic
 from ingestion.source_importer import SuggestedLine
 
 
@@ -18,6 +18,7 @@ class Kind(StrEnum):
     missing = auto()
     lost_words = auto()  # a "not", a limit or a number of the pasted sheet that is in no line
     left_out_sign = auto()  # a drafted guide's pages name a warning sign that no line has
+    left_out_limit = auto()  # they forbid something or give it a time, and no line says so
     blank = auto()  # "See Dr. ____ on ____"
     mixed_sides = auto()  # what is OK and what isn't in one line, as in a table without columns
     other_number = auto()  # a phone number that isn't one of the clinic's two
@@ -118,6 +119,15 @@ class AiFinding:
 
 
 @dataclass(frozen=True)
+class LeftOut:
+    """What a page forbids or gives a time. The reviewer adds it as a line, or leaves it out."""
+
+    topic: Topic
+    text: str  # the line, in the passage's own words
+    passages: tuple[SourcePassage, ...]  # the line quotes the first. The others say the same.
+
+
+@dataclass(frozen=True)
 class Problem:
     key: str  # the same after any edit that leaves this problem as it was
     kind: Kind
@@ -129,6 +139,7 @@ class Problem:
     passages: tuple[SourcePassage, ...] = ()
     sheet_rows: Optional[str] = None  # what the clinic's own sheet says there
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
+    left_out: tuple[LeftOut, ...] = ()  # it is settled once each of these has an answer
     fill_in: Optional[FillIn] = None  # set when a number settles it
     disagreement: Optional[str] = None  # the question that published sources answer differently
     ai_finding: Optional[AiFinding] = None  # empty: a rule found it

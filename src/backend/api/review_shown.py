@@ -24,6 +24,7 @@ from core.checks import (
     Problem,
     SourcePassage,
 )
+from core.checks.findings import LeftOut
 from core.checks.guide import source_passage
 from core.checks.subjects import subjects_of_topic
 from core.drafting.faults import Fault
@@ -32,7 +33,7 @@ from core.drafting.record import drafting_of
 from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue_for_review
 from core.llm_client import has_api_key
 from core.review.confirmations import TopicStep
-from core.review.decisions import kept_as, suggestion_key
+from core.review.decisions import kept_as, left_out_key, suggestion_key
 from core.review.state import Review, Suggestion, review_of
 from core.wording import quoted_parts
 from db.example_addresses import is_example
@@ -111,6 +112,14 @@ class AiFindingOut(CamelModel):
     is_from_the_sheet: bool  # and not from a published page
 
 
+class LeftOutOut(CamelModel):
+    """A passage that no line covers, to add as a line or to leave out."""
+
+    key: str
+    text: str  # what patients would read
+    passages: list[PassageOut]  # the line quotes the first. The others say the same.
+
+
 class ProblemOut(CamelModel):
     key: str
     kind: Kind
@@ -122,6 +131,7 @@ class ProblemOut(CamelModel):
     passages: list[PassageOut]
     sheet_rows: Optional[str]  # of the clinic's own sheet, if a rule compared them
     suggestion_keys: list[str]
+    left_out: list[LeftOutOut]  # each needs an answer
     fill_in: Optional[FillInOut]
     disagreement: Optional[str]
     ai_finding: Optional[AiFindingOut]  # empty: a rule found it
@@ -391,10 +401,19 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         passages=[_passage(passage, today) for passage in problem.passages],
         sheet_rows=problem.sheet_rows,
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
+        left_out=[_left_out(each, today) for each in problem.left_out],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
         disagreement=problem.disagreement,
         ai_finding=_ai_finding(problem),
         keep_as=kept_as(problem),
+    )
+
+
+def _left_out(left_out: LeftOut, today: date) -> LeftOutOut:
+    return LeftOutOut(
+        key=left_out_key(left_out),
+        text=left_out.text,
+        passages=[_passage(passage, today) for passage in left_out.passages],
     )
 
 

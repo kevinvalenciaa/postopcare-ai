@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from functools import lru_cache
+from itertools import chain
 from pathlib import Path
 from typing import Annotated, Any, Iterable, Optional, Self
 
@@ -23,6 +24,7 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session
 
+from core.drafting.pieces import cut
 from core.licences import (
     Licence,
     covers_page,
@@ -57,6 +59,23 @@ class _Part(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class NotAsked(_Part):
+    """What says "not" or gives a time on a page, and is no rule for this patient at home.
+
+    Whole sentences, or whole rows of a page that may only be quoted. A draft's reviewer is asked
+    about every other one that no line has.
+    """
+
+    other_surgery: tuple[Text, ...] = ()
+    before_surgery: tuple[Text, ...] = ()
+    in_hospital: tuple[Text, ...] = ()
+    no_rule: tuple[Text, ...] = ()  # it says what is normal, or how something works
+
+    @property
+    def texts(self) -> frozenset[str]:
+        return frozenset(chain(*(texts for _, texts in self)))
+
+
 class PacketSource(_Part):
     """A whole page, or the pages we quote from a booklet."""
 
@@ -73,6 +92,7 @@ class PacketSource(_Part):
     # Rows that are only for patients who had another surgery, such as hip advice in a booklet on
     # hips and knees. No line may stand on them.
     for_others: tuple[Text, ...] = ()
+    not_asked: NotAsked = NotAsked()
 
     @model_validator(mode="after")
     def _licence_covers_the_page(self) -> Self:
@@ -86,6 +106,14 @@ class PacketSource(_Part):
         for row in self.for_others:
             if row not in rows:
                 raise ValueError(f"not a whole row of “{self.title}”: {row}")
+        return self
+
+    @model_validator(mode="after")
+    def _what_is_not_asked_is_on_the_page(self) -> Self:
+        pieces = {piece.text for piece in cut(self).pieces}
+        for text in self.not_asked.texts:
+            if text not in pieces:
+                raise ValueError(f"not a whole sentence or row of “{self.title}”: {text}")
         return self
 
     @model_validator(mode="after")
@@ -177,6 +205,12 @@ class Packet(_Part):
         """The rows of a page that are only for patients who had another surgery."""
         return next((source.for_others for source in self.sources if source.url == url), ())
 
+    def not_asked(self, url: str) -> frozenset[str]:
+        """The sentences and rows of a page that no reviewer is asked about."""
+        return next(
+            (source.not_asked.texts for source in self.sources if source.url == url), frozenset()
+        )
+
     @property
     def publishers(self) -> list[str]:
         return list(dict.fromkeys(source.publisher for source in self.sources))
@@ -245,7 +279,7 @@ def add_sources(session: Session, draft: GuideVersion, packet: Packet) -> None:
 
 def to_row(source: PacketSource) -> Source:
     """A draft's own copy of a page, not yet saved."""
-    page = source.model_dump(exclude={"id", "for_others"})
+    page = source.model_dump(exclude={"id", "for_others", "not_asked"})
     return Source(**page, credit=str(credit_to_store(source)))
 
 

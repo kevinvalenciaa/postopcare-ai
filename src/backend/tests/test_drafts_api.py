@@ -61,6 +61,18 @@ def confirm_all(screen: ReviewScreen) -> None:
             assert confirm(screen, topic).status_code == 200
 
 
+def leave_out(screen: ReviewScreen, problem: dict[str, Any]) -> None:
+    for passage in problem["leftOut"]:
+        screen.settle("POST", "/left-out/confirm", {"key": passage["key"]})
+
+
+def keep(screen: ReviewScreen, problem: dict[str, Any]) -> None:
+    if problem["leftOut"]:
+        return leave_out(screen, problem)
+    assert problem["keepAs"], problem["message"]
+    screen.settle("POST", "/problems/keep", {"key": problem["key"]})
+
+
 def settle_all(screen: ReviewScreen) -> None:
     """Set each limit, give the fever a number and the guide its phones, and keep the rest."""
     screen.settle("PUT", "/phones", {"daytimePhone": "555-0100", "afterHoursPhone": "555-0199"})
@@ -72,9 +84,7 @@ def settle_all(screen: ReviewScreen) -> None:
     fever = "Call us right away if you have a fever."
     assert screen.reword(fever, f"{fever[:-1]} over 101°F.").status_code == 200
     while screen.shown["problems"]:
-        problem = screen.shown["problems"][0]
-        assert problem["keepAs"], problem["message"]
-        screen.settle("POST", "/problems/keep", {"key": problem["key"]})
+        keep(screen, screen.shown["problems"][0])
 
 
 @pytest.fixture

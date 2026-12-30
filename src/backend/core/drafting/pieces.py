@@ -15,7 +15,13 @@ from itertools import groupby, takewhile
 from typing import Collection, Iterable, Iterator, Optional
 
 from core.licences import LicensedSource, may_reword
-from core.wording import LEFT_OUT_HERE, is_quoted_from, quoted_parts
+from core.wording import (
+    LEFT_OUT_HERE,
+    instructions,
+    is_quoted_from,
+    is_word_for_word,
+    quoted_parts,
+)
 
 _LIST_MARK = "- "
 _SENTENCE_BREAK = re.compile(r"(?<=[.!])(?<!\bDr\.)\s+(?=[A-Z“])")
@@ -111,6 +117,10 @@ class Page:
         """The places of the pieces that some whole rows were cut into."""
         on_page = self.source.text.splitlines()
         return frozenset(piece.index for piece in self.pieces if on_page[piece.row] in rows)
+
+    def pieces_with(self, texts: Collection[str]) -> frozenset[int]:
+        """The places of some pieces, by their whole text."""
+        return frozenset(piece.index for piece in self.pieces if piece.text in texts)
 
     def around(self, quote: str) -> str:
         """The whole rows of the page from the first part of a quote to its last."""
@@ -222,3 +232,10 @@ def _with_heading_of_the_row(pieces: Iterable[Piece]) -> Iterator[Piece]:
 
 def is_made_of_whole_pieces(quote: str, source: LicensedSource) -> bool:
     return is_quoted_from(quote, source.text) and bool(cut(source).pieces_in(quote))
+
+
+def is_a_whole_instruction(quote: str, source: LicensedSource) -> bool:
+    """ "make sure the water is not too hot", in a sentence that also says when to shower."""
+    page = cut(source)
+    is_one = any(quote in instructions(piece.text) for piece in page.pieces)
+    return page.may_be_reworded and is_one and is_word_for_word(quote, source.text)

@@ -7,6 +7,7 @@ one word here, and so do "being sick" and "throwing up".
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.wording import content_words, straight_quotes
 
@@ -62,6 +63,7 @@ def share_of_words(line: str, passage: str) -> float:
     return len(own & words_of(passage)) / len(own) if own else 1.0
 
 
+@lru_cache(maxsize=4096)
 def words_of(text: str) -> frozenset[str]:
     plain = straight_quotes(text).lower()
     return content_words(_ANY.sub(lambda match: _WORD_FOR[match[0]], plain))
