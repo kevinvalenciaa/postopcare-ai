@@ -41,8 +41,8 @@ function SheetRows({ rows }: { rows: string }) {
 }
 
 function Sources({ problem }: { problem: Problem }) {
-  const { kind, passages, sheetRows, disagreement } = problem;
-  if (isAboutPhones(problem) || sheetRows) return null;
+  const { kind, passages, sheetRows, disagreement, leftOut } = problem;
+  if (isAboutPhones(problem) || sheetRows || leftOut.length > 0) return null;
   if (passages.length === 0) {
     if (kind === 'mixed_sides') return null; // no source could say which column an item was in
     return <p className="mt-5 text-sm text-gray-700">No published source we have covers this.</p>;

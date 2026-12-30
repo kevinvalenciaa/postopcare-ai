@@ -11,7 +11,9 @@ export function UnusedPanel({ unused }: { unused: UnusedPieces[] }) {
         Not used in the draft
       </h2>
       <p className="mt-1 text-sm text-gray-700">
-        No line uses these parts of the pages. If one belongs in the guide, add a line for it.
+        No line uses these parts of the pages. A “do not” or a time that is for these patients is
+        also a question above, until you answer it. If anything else belongs in the guide, add a line
+        for it.
       </p>
       <div className="mt-3 divide-y">
         {unused.map((page) => (
