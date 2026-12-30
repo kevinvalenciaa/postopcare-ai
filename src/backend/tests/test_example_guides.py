@@ -65,6 +65,14 @@ def test_every_topic_of_an_example_is_confirmed(
 
 
 @pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_every_decision_in_an_example_still_settles_something(
+    examples: dict[str, GuideVersion], surgery_id: str
+):
+    version = examples[surgery_id]
+    assert list(review_of(version, version.signing_date).decisions) == version.decisions
+
+
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
 def test_ai_check_of_an_example_covers_every_line(client: TestClient, surgery_id: str):
     copy = start_copy(client, EXAMPLE_ADDRESSES[surgery_id])
     assert (copy["aiCheck"]["outcome"], copy["aiCheck"]["changedLines"]) == ("done", 0)
