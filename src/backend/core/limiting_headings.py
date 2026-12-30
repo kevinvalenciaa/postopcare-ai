@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from core.cases import is_advice_for_a_case
 from core.commands import starts_with_a_command
 from core.harmless_words import AN_OPERATION
 from core.heading_words import ASKS_FOR_HELP
@@ -139,6 +140,8 @@ def reads_as_a_heading(text: str) -> bool:
 
 
 def _is_advice(text: str) -> bool:
+    if is_advice_for_a_case(text):
+        return True
     if text.endswith(":") or points_below(text) or _is_only_a_case(text):
         return False
     tells_something = _TELLS_SOMETHING.search(text) is not None or bool(donts(text))
