@@ -7,11 +7,14 @@ import { joined, printedPages, withoutSpaces } from './printout';
 
 const GUIDES_URL = 'http://127.0.0.1:8000/api/guides';
 const GALLBLADDER = 'keyhole-gallbladder-removal';
+const KNEE = 'knee-replacement';
 /** How many published pages each surgery's draft stands on. */
-const SURGERIES = { [GALLBLADDER]: 6, 'knee-replacement': 5, 'inguinal-hernia-repair': 3 };
+const SURGERIES = { [GALLBLADDER]: 6, [KNEE]: 5, 'inguinal-hernia-repair': 3 };
 
-const REWORDED_LINE = 'Drink lots of fluids and have a healthy diet.';
-const ITS_PASSAGE = '“make sure you drink lots of fluids and have a healthy diet”';
+const REWORDED_LINE =
+  'Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days.';
+const ITS_PASSAGE =
+  '“eat a normal, healthy diet – you may find it easier to eat small meals for the first few days”';
 const OPEN_GOVERNMENT_LICENCE =
   'Contains public sector information licensed under the Open Government Licence v3.0.';
 const AI_HELPED = 'AI helped to write this guide from the sources listed below.';
@@ -169,9 +172,9 @@ test.describe('A topic', () => {
   });
 
   test('can only be confirmed once nothing on it is open', async ({ page, request }) => {
-    await openDraft(page, request);
+    await openDraft(page, request, KNEE);
     const activity = topic(page, 'Activity');
-    await expect(activity).toContainText('These 3 lines say what their sources say.');
+    await expect(activity).toContainText('These 8 lines say what their sources say.');
     await expect(confirmButton(activity)).toBeHidden();
 
     await activity.getByRole('button', { name: 'Problem: Blank' }).click();
@@ -225,8 +228,8 @@ test.describe('What is not in the draft', () => {
 
     const notice = page.getByRole('region', { name: 'About this draft' });
 
-    await expect(notice).toContainText('2 lines were dropped before you saw them');
-    await expect(notice).toContainText('a limit that only the surgeon can set (2)');
+    await expect(notice).toContainText('1 line was dropped before you saw it');
+    await expect(notice).toContainText('a change in how soon to get help (1)');
   });
 
   test('is listed by page when no line uses it, closed at first', async ({ page, request }) => {
@@ -244,18 +247,21 @@ test.describe('What is not in the draft', () => {
     page,
     request,
   }) => {
-    await openDraft(page, request);
-    const other = topic(page, 'Other');
-    await other.getByRole('button', { name: /^A warning sign from .* is in no line\.$/ }).click();
-    await expect(openProblem(page)).toContainText('- indigestion');
+    await openDraft(page, request, KNEE);
+    const bleeding = topic(page, 'Bleeding');
+    const leftOut = /^2 warning signs from .* are in no line\.$/;
+    await bleeding.getByRole('button', { name: leftOut }).click();
+    await expect(openProblem(page)).toContainText('- Call if a bruise keeps getting bigger.');
 
     await openProblem(page).getByRole('button', { name: 'Write a line' }).click();
     const form = openProblem(page).getByRole('form', { name: 'Write a line' });
-    await form.getByLabel('What patients will read').fill('Call us if you keep having indigestion.');
+    await form
+      .getByLabel('What patients will read')
+      .fill('Call us if a cut or nosebleed doesn’t stop bleeding, or if a bruise gets bigger.');
     await form.getByRole('button', { name: 'Save' }).click();
 
-    await expect(other.getByText('Warning sign left out')).toBeHidden();
-    await expect(confirmButton(other)).toBeVisible();
+    await expect(bleeding.getByText('Warning sign left out')).toBeHidden();
+    await expect(confirmButton(bleeding)).toBeVisible();
   });
 });
 
