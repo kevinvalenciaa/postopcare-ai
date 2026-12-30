@@ -165,7 +165,7 @@ The rules in code are good with numbers and known words. They don't see that "Qu
 - **The approved version keeps which model and which prompt checked it,** and what they found.
 - **It compares texts, and doesn't judge advice.** It misses mistakes, and it reports lines that are fine. A person still has to read every line.
 
-We measured it on six made-up guides with ten mistakes each, whose author had seen neither the rules nor the prompt. The rules alone caught 12 of the 60 mistakes, and the rules and the AI together 58. For each guide there were about two false alarms by the AI and three or four by the rules, which is more than we want. [How we measure it](src/backend/tests/evals/README.md) has every number, the misses, and the command to run it again.
+We measured two things. On six made-up guides with ten mistakes each, whose author had seen neither the rules nor the prompt, the rules alone caught 12 of the 60 mistakes, and the rules and the AI together 55. On 35 guides like those the app really makes, the AI gave 34 findings: 27 were right and 7 were false alarms, never more than one in a guide. Another model caught 58 of the 60, but gave up to nine false alarms in one guide. That teaches people to click findings away. [How we measure it](src/backend/tests/evals/README.md) has every number, the misses, and the command to run it again.
 
 ## How a guide is reviewed and approved
 
