@@ -27,7 +27,21 @@ A "do not" or a time on the pages that no line has is asked about before approva
 - **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
 
-These answers came after the AI check, which has not seen the lines they added, nor the ibuprofen allergy line under "Call 911". A copy of an example says how many lines that is, and can be checked again there.
+## What the AI check found
+
+It has read every line of all three guides as they are now. It found seven things and no line had to change. Each was kept as it is:
+
+| Guide | The line | What it asks | Why it stays |
+| --- | --- | --- | --- |
+| Gallbladder | "Your stitches need to come out at a follow-up visit." | The page says "You'll be told if you need" one. | The line is marked for patients with stitches to take out. |
+| Gallbladder | "make sure the water is not too hot" | How hot? | The pages don't say. |
+| Gallbladder | "Do NOT sit for long periods of time." | How long? | The page doesn't say. |
+| Hernia | "Try to eat a healthy diet, and quit smoking if you smoke." | Does "try to" go with quitting too? | The words are the page's own, with one comma more. |
+| Knee | "Do not stand for long periods of time" | How long? | The page doesn't say. |
+| Knee | "sit for short periods of time and walk for short periods of time" | How long? | The page doesn't say. |
+| Knee | "Only drink a little coffee, tea or soda during the day." | How much? | The page doesn't say. |
+
+A number that no page gives is for the surgeon to add. The examples don't make one up.
 
 ## Making one again
 

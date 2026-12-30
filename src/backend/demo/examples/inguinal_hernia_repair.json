@@ -1,6 +1,6 @@
 {
   "operation_name": "Inguinal hernia repair",
-  "signed_at": "2026-12-30T19:54:53.393222",
+  "signed_at": "2026-12-30T20:19:03.322951",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -77,13 +77,15 @@
       "3e579ac884bd:Do",
       "333f2a3966b3:Avoid",
       "e69b697a4389:Call us",
-      "fca640e78d2b:Call us",
+      "fca640e78d2b:Call 911",
       "4336ff2e0580:Call us",
       "d01a0abe310c:Do",
       "f03928a7bb71:Avoid",
       "2f464f7cb24b:Do",
       "f01444d6f49e:Medicines",
-      "74aa773cc329:Medicines"
+      "74aa773cc329:Medicines",
+      "98cd23ffc3d8:Do",
+      "639521fc26cd:Call 911"
     ],
     "findings": [
       {

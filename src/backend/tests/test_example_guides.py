@@ -64,16 +64,10 @@ def test_every_topic_of_an_example_is_confirmed(
     assert review_of(version, version.signing_date).is_settled
 
 
-@pytest.mark.parametrize(
-    ("surgery_id", "count"),
-    [("keyhole-gallbladder-removal", 7), ("inguinal-hernia-repair", 3), ("knee-replacement", 10)],
-)
-def test_example_says_how_many_lines_the_ai_check_has_not_seen(
-    client: TestClient, surgery_id: str, count: int
-):
-    """The ones that answer the question about what a draft leaves out, and the moved allergy line."""
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_ai_check_of_an_example_covers_every_line(client: TestClient, surgery_id: str):
     copy = start_copy(client, EXAMPLE_ADDRESSES[surgery_id])
-    assert (copy["aiCheck"]["outcome"], copy["aiCheck"]["changedLines"]) == ("done", count)
+    assert (copy["aiCheck"]["outcome"], copy["aiCheck"]["changedLines"]) == ("done", 0)
 
 
 @pytest.mark.parametrize("surgery_id", SURGERY_IDS)

@@ -1,6 +1,6 @@
 {
   "operation_name": "Laparoscopic gallbladder removal",
-  "signed_at": "2026-12-30T19:54:52.876140",
+  "signed_at": "2026-12-30T20:19:02.855615",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -81,7 +81,7 @@
       "be926871cbfe:Medicines",
       "e504797d814c:Avoid",
       "8e0f53f26de6:Avoid",
-      "fca640e78d2b:Call us",
+      "fca640e78d2b:Call 911",
       "4336ff2e0580:Call us",
       "b698db6ee46c:Do",
       "94c287e52e5f:Usually normal",
@@ -89,7 +89,13 @@
       "8aa57efd6309:Do",
       "f01444d6f49e:Medicines",
       "74aa773cc329:Medicines",
-      "b43d314d68f4:Do"
+      "b43d314d68f4:Do",
+      "98cd23ffc3d8:Do",
+      "3f711fb8997a:Avoid",
+      "639521fc26cd:Call 911",
+      "8338ebded3aa:Avoid",
+      "6db3deb7dd0d:Do",
+      "ef81ea25b63e:Do"
     ],
     "findings": [
       {
@@ -109,6 +115,17 @@
           {
             "key": "b43d314d68f4:Do",
             "words": "not too hot"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "3f711fb8997a:Avoid",
+            "words": "long periods of time"
           }
         ],
         "basis_words": null,
@@ -1669,6 +1686,12 @@
       "key": "left_out:cf465de2c51a",
       "choice": "left_out",
       "about": "Follow the advice given by your care team about caring for your wound – you may be able to remove your dressing a few days after surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:3f711fb8997a:Avoid",
+      "choice": "as_it_is",
+      "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     }
   ]

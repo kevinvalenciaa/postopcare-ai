@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-30T19:54:55.599537",
+  "signed_at": "2026-12-30T20:19:04.055583",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -76,7 +76,6 @@
       "74878beba31b:Not yet",
       "6ee5991824f7:Do",
       "7da4e804c39c:Do",
-      "e7ac98cffbcf:Avoid",
       "013ecd5d8860:Avoid",
       "5544a40cfb57:Avoid",
       "d63ac4358f48:Avoid",
@@ -84,12 +83,21 @@
       "7c89b6591d21:Avoid",
       "797236ef762b:Avoid",
       "8011eeb666ab:Do",
-      "fca640e78d2b:Call us",
+      "fca640e78d2b:Call 911",
       "4336ff2e0580:Call us",
       "201938f449d7:Do",
       "7cace89e917c:Do",
       "f01444d6f49e:Medicines",
-      "74aa773cc329:Medicines"
+      "74aa773cc329:Medicines",
+      "98cd23ffc3d8:Do",
+      "ebb726a89507:Do",
+      "d5187330ea1a:Do",
+      "a676eda3081e:Do",
+      "639521fc26cd:Call 911",
+      "8338ebded3aa:Avoid",
+      "fb247b15982d:Do",
+      "a002d0d52c91:Do",
+      "2e48542c5d6f:Do"
     ],
     "findings": [
       {
@@ -98,6 +106,28 @@
           {
             "key": "66d99a4e2f7d:Avoid",
             "words": "long periods of time"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "ebb726a89507:Do",
+            "words": "sit for short periods of time and walk for short periods of time"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "fb247b15982d:Do",
+            "words": "Only drink a little coffee, tea or soda during the day"
           }
         ],
         "basis_words": null,
@@ -1671,6 +1701,18 @@
       "key": "left_out:c2a81f020b82",
       "choice": "left_out",
       "about": "Most people who follow their recovery instructions can get back to nearly all of their normal daily activities within 3 to 6 weeks after surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:ebb726a89507:Do",
+      "choice": "as_it_is",
+      "about": "“sit for short periods of time and walk for short periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:fb247b15982d:Do",
+      "choice": "as_it_is",
+      "about": "“Only drink a little coffee, tea or soda during the day” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     }
   ]
