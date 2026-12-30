@@ -18,7 +18,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
             yield Problem(
                 key=key_for(Kind.blank, words_key(line.text)),
                 kind=Kind.blank,
-                message=_LIMIT_TO_SET if is_our_limit else _not_filled_in(line),
+                message=_limit_to_set(line) if is_our_limit else _not_filled_in(line),
                 needs=(Need.blank,),
                 lines=(line.statement,),
                 passages=guide.passages_about(line.text),
@@ -26,7 +26,8 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
             )
 
 
-_LIMIT_TO_SET = "Only the surgeon can set this limit, so the app never fills one in."
+def _limit_to_set(line: Line) -> str:
+    return f"“{line.text}” is for the surgeon to fill in."
 
 
 def _not_filled_in(line: Line) -> str:

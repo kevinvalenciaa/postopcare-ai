@@ -229,6 +229,23 @@ def test_unused_pieces_are_listed_by_page(draft: ReviewScreen):
     ]
 
 
+def test_unused_pieces_have_their_pages_licence(draft: ReviewScreen):
+    [nhs] = [
+        page
+        for page in draft.shown["drafting"]["unused"]
+        if page["title"] == "Laparoscopy (keyhole surgery)"
+    ]
+    assert nhs["credit"].startswith("Information from the NHS website")
+    assert "Open Government Licence" in nhs["licenceNotice"]
+    assert nhs["licenceLink"]
+
+
+def test_two_limits_on_a_topic_have_messages_of_their_own(draft: ReviewScreen):
+    messages = [problem["message"] for problem in draft.shown["problems"]]
+    assert "“You may shower ____ after surgery.” is for the surgeon to fill in." in messages
+    assert len(set(messages)) == len(messages)
+
+
 def test_limit_has_boxes_what_the_sources_say_and_no_number(draft: ReviewScreen):
     [lifting] = [
         problem

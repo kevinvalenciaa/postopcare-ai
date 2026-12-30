@@ -150,6 +150,8 @@ class UnusedPiecesOut(CamelModel):
     title: str
     credit: str
     link: Optional[str]
+    licence_notice: Optional[str]
+    licence_link: Optional[str]
     pieces: list[str]
 
 
@@ -315,7 +317,12 @@ def _drafting(draft: GuideVersion) -> Optional[DraftingOut]:
 def _unused(source: Source) -> UnusedPiecesOut:
     credit = credit_for_quote(source)
     return UnusedPiecesOut(
-        title=source.title, credit=credit.text, link=credit.link, pieces=source.left_out
+        title=source.title,
+        credit=credit.text,
+        link=credit.link,
+        licence_notice=credit.licence_notice,
+        licence_link=credit.licence_link,
+        pieces=source.left_out,
     )
 
 
