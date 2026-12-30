@@ -148,11 +148,38 @@ def test_forgotten_piece_becomes_a_line_of_its_own():
 
 @pytest.mark.parametrize(
     "advice",
-    ["Do not smoke.", "You may shower.", "Call us with questions.", "Fever over 101", "Page ____"],
+    [
+        "Do not smoke.",
+        "No driving",
+        "Clear liquids only",
+        "You may shower.",
+        "Call us with questions.",
+        "Fever over 101",
+        "Bleeding that does not stop",
+        "Page ____",
+    ],
 )
 def test_left_out_piece_that_reads_like_advice_becomes_a_line(advice: str):
     result = assemble(split_into_pieces(advice), SortReply(lines=[], left_out=[1]))
     assert [(line.text, line.topic) for line in result.lines] == [(advice, Topic.other)]
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "Driving.",
+        "Wound care.",
+        "What is normal.",
+        "Bleeding",
+        "EMERGENCIES",
+        "A SAMPLE DAY IN YOUR SECOND WEEK",
+        "HELP WITH COSTS AND EQUIPMENT",
+    ],
+)
+def test_heading_that_the_model_leaves_out_stays_out(heading: str):
+    pieces = split_into_pieces(f"{heading}\nDo not drive for 6 weeks.")
+    result = assemble(pieces, SortReply(lines=[], left_out=[1]))
+    assert result.left_out == (heading,)
 
 
 @pytest.mark.parametrize("title", ["Lakeshore Orthopedics", "Page 1 of 2", "Form 118"])

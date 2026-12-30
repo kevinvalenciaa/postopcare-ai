@@ -22,6 +22,7 @@ from core.sheets.wording import (
     joined,
     needs_its_heading,
     only_gives_a_time,
+    only_names_a_subject,
     points_back,
     reads_like_advice,
 )
@@ -100,8 +101,9 @@ class _Sheet:
             for introduction in piece.introductions
         )
         is_kept_whole = "\n" in piece.text  # rows that lost their meaning, for the clinician
-        is_advice = is_in_a_list or is_kept_whole or reads_like_advice(piece.text)
-        return piece.number in self._not_wanted and not is_advice
+        is_advice = reads_like_advice(piece.text) and not only_names_a_subject(piece.text)
+        has_to_stay = is_in_a_list or is_kept_whole or is_advice
+        return piece.number in self._not_wanted and not has_to_stay
 
     def _go_together(self, before: Piece, piece: Piece) -> bool:
         if piece.is_next_step:
