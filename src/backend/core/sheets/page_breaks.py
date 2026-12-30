@@ -18,9 +18,10 @@ from core.cut_donts import (
     needs_a_verb,
     stops_in_a_dont,
 )
-from core.page_details import asks_for, takes_a_number
+from core.page_details import asks_for, is_a_notice, takes_a_number
 from core.sheets.blocks import read_row
 from core.sheets.cut_lists import is_in_a_list_of_donts, with_lists_of_donts_whole
+from core.sheets.cut_numbers import with_numbers_in_their_sentences
 from core.sheets.page_rows import (
     MAX_ROWS_OF_A_BREAK,
     find_page_numbers,
@@ -32,7 +33,12 @@ from core.sheets.page_rows import (
     is_surely_letterhead,
     names_a_place,
 )
-from core.sheets.wording import ends_sentence, is_heading, is_unfinished, starts_mid_sentence
+from core.sheets.wording import (
+    ends_sentence,
+    is_heading,
+    is_unfinished,
+    starts_mid_sentence,
+)
 from core.wording import donts
 
 _LOOKS_LIKE_A_TABLE = re.compile(r"\t|\S {3,}\S")
@@ -69,7 +75,8 @@ def on_one_page(text: str) -> OnePage:
                 kept.append(_IN_BETWEEN.sub(", ", rows[index]) if is_between_pages else rows[index])
             elif not goes_on:
                 kept.append(rows[index])
-    return OnePage("\n".join(with_lists_of_donts_whole(kept)), tuple(furniture))
+    whole = with_numbers_in_their_sentences(with_lists_of_donts_whole(kept))
+    return OnePage("\n".join(whole), tuple(furniture))
 
 
 def _with_do_and_not_together(rows: list[str]) -> list[str]:
@@ -91,7 +98,8 @@ def _row_that_ends_with_do(rows: list[str], below: int) -> Optional[int]:
         if _ENDS_WITH_DO.search(row):
             is_a_heading = row.strip().lower() == "do"
             return None if has_an_unknown_row and is_a_heading else index
-        if not row.strip() or is_a_page_number(rows, index) or is_letterhead(row):
+        is_of_a_page = is_a_page_number(rows, index) or is_letterhead(row) or is_a_notice(row)
+        if not row.strip() or is_of_a_page:
             continue
         if starts_mid_sentence(row.strip()) or is_unfinished(row.strip()):
             return None
@@ -113,11 +121,16 @@ class _Pages:
             or index in self._numbers | self._repeated
             or is_a_bare_number(self._rows, index)
             or is_letterhead(row)
+            or is_a_notice(row)
         )
 
     def furniture_in(self, indexes: list[int], kept: list[str]) -> set[int]:
         """The rows of a stretch that surely aren't part of the text around it."""
-        names = {index for index in indexes if self._rows[index].strip()}
+        notices = {index for index in indexes if is_a_notice(self._rows[index])}
+        return notices | self._names_in(indexes, notices, kept)
+
+    def _names_in(self, indexes: list[int], notices: set[int], kept: list[str]) -> set[int]:
+        names = {index for index in indexes if self._rows[index].strip()} - notices
         above, below = _sentence_at_the_end(kept), _sentence_at_the_start(self._below(indexes))
         is_cut = stops_in_a_dont(above) or (bool(above) and is_unfinished(above))
         goes_on = _is_open(above) and starts_mid_sentence(below)

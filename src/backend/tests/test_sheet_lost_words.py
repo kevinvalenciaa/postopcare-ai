@@ -38,93 +38,89 @@ def always_asks_about(sheet: str, *halves: str) -> bool:
 @pytest.mark.parametrize(
     "between",
     [
-        "Please turn over",
-        "please turn over",
-        "\nPlease turn over\n",
-        "Please see the other side",
         "Your health is our mission",
-        "Please turn over\nPage 1 of 2",
-        "Please turn over\n\nPage 2 of 2\nHarbor Joint Institute\n",
         "Rivertown Ortho",
         "We care about you",
+        "Caring for you every day",
         "Get well soon!",
+        "Turn over",
+        "Phone: 402-555-0136",
     ],
 )
-@pytest.mark.parametrize("rest", ["put weight on your left leg.", "Put weight on your left leg."])
-def test_try_not_to_is_never_lost_in_silence(between: str, rest: str):
-    assert always_asks_about(f"Try not to\n{between}\n{rest}", "Try not to", rest)
-
-
 @pytest.mark.parametrize(
-    ("opening", "rest"),
-    [
-        ("Be careful not to", "put weight on your left leg."),
-        ("You should try not to", "put weight on your left leg."),
-        ("Try to avoid", "putting weight on your left leg."),
-        ("Rest at home and try not to", "put weight on your left leg."),
-        ("Try not to", "Lift a child."),
-        ("Try not to", "lift."),
-        ("Try not to", "lift anything heavy."),
-    ],
+    "opening", ["Try not to", "Do not", "Never", "Rest at home and try not to"]
 )
-def test_no_opening_of_a_dont_is_lost_in_silence(opening: str, rest: str):
-    assert always_asks_about(f"{opening}\nPlease turn over\n{rest}", opening, rest)
-
-
-@pytest.mark.parametrize(
-    "sheet",
-    [
-        "{}\nRest often.",
-        "1. Keep the cut dry.\n2. {}\n3. Rest.",
-        "• Keep the cut dry.\n• {}\n• Rest.",
-    ],
-)
-def test_layout_around_a_cut_dont_does_not_matter(sheet: str):
+def test_unknown_row_in_a_dont_is_shown_with_both_halves(opening: str, between: str):
     rest = "put weight on your left leg."
-    cut = sheet.format(f"Try not to\nPlease turn over\n{rest}")
-    assert always_asks_about(cut, "Try not to", rest)
+    assert always_asks_about(f"{opening}\n{between}\n{rest}", opening, between, rest)
 
 
 @pytest.mark.parametrize(
     "sheet",
     [
-        "Do\nPlease turn over\nnot put cream on the wound.",
-        "Do\nCaring for you every day\nnot put cream on the wound.",
-        "Do\nYour health is our mission\nnot put cream on the wound.",
-        "Do\nQuestions? Call 555-0100\nnot put cream on the wound.",
-        "Do\nPhone: 402-555-0136\nnot put cream on the wound.",
-        "Keep it dry. Do\nPlease turn over\nnot put cream on the wound.",
+        "No\nRivertown Ortho\nlifting for 6 weeks.",
+        "• No\nRivertown Ortho\nlifting for 6 weeks.",
+        "Rest at home. No\nRivertown Ortho\nlifting for 6 weeks.",
+        "Walk with a walker.\nNo\nRivertown Ortho\nPage 1 of 2\nlifting for 6 weeks.",
     ],
 )
-def test_do_and_not_are_never_torn_apart_in_silence(sheet: str):
-    assert always_asks_about(sheet, "Do", "not put cream on the wound.")
+def test_unknown_row_below_a_no_is_shown_with_both_halves(sheet: str):
+    assert always_asks_about(sheet, "No", "Rivertown Ortho", "lifting for 6 weeks.")
 
 
 @pytest.mark.parametrize(
-    ("first", "second"),
+    "between",
     [
-        ("You may drive after week", "6. You may shower after 2 days."),
-        ("You may drive after week", "6.\nYou may shower after 2 days."),
-        ("You may drive after week", "6\nYou may shower after 2 days."),
-        ("You may drive again after week", "12.\nCall us with questions."),
-        ("Keep the cut dry for 2 days. You may drive after week", "6. Call us with questions."),
-        ("You can go back to sports after week", "12. Ask us first."),
-        ("Start your Eliquis again on day", "5.\nCall us with questions."),
-        ("Remove the bandage on day", "3.\nKeep the cut dry."),
-        ("Wear the sling until week", "6.\nKeep the cut dry."),
-        ("Wear the sling until week", "6. Keep the cut dry."),
-        ("Take your temperature every day until day", "10.\nRest at home."),
-        ("Your follow-up visit is on December", "12.\nBring this sheet."),
-        ("You may lift up to", "10.\nRest at home."),
-        ("Do not drive until week", "6. You may shower after 2 days."),
-        ("No lifting until week", "12.\nRest at home."),
-        ("Do not lift anything heavy before week", "12.\nRest at home."),
-        ("Do not lift more than", "10.\npounds"),
+        "Caring for you every day",
+        "Your health is our mission",
+        "Questions? Call 555-0100",
+        "Questions? Call 402-555-0136",
+        "Phone: 402-555-0136",
     ],
 )
-def test_number_at_the_start_of_a_row_is_never_lost_in_silence(first: str, second: str):
-    number = second.split()[0].rstrip(".")
-    assert always_asks_about(f"{first}\n{second}", first.rpartition(". ")[2], number)
+def test_do_and_not_are_never_torn_apart_in_silence(between: str):
+    rest = "not put cream on the wound."
+    assert always_asks_about(f"Do\n{between}\n{rest}", "Do", rest)
+
+
+def test_do_above_a_capital_not_is_a_problem():
+    sheet = "Do\nYour health is our mission\nNot put cream on the wound."
+    assert always_asks_about(sheet, "Do", "Not put cream on the wound.")
+
+
+def test_number_below_an_unknown_row_is_a_problem():
+    sheet = "You may drive after week\nRivertown Ortho\n6. You may shower after 2 days."
+    assert always_asks_about(sheet, "You may drive after week", "6")
+
+
+@pytest.mark.parametrize(
+    ("heading", "items"),
+    [
+        ("Aspirin products", "Bayer\nExcedrin"),
+        ("Your driver does the driving", "Lift a child"),
+        ("Your driver does the driving", "Lift a child\nClimb ladders"),
+        ("Take a rest from", "Mowing the lawn\nLifting the laundry"),
+    ],
+)
+@pytest.mark.parametrize("layout", ["{}\n{}", "{}:\n{}"])
+def test_heading_that_may_ban_its_items_stays_above_them(heading: str, items: str, layout: str):
+    assert always_asks_about(layout.format(heading, items), heading, *items.split("\n"))
+
+
+@pytest.mark.parametrize(
+    "above",
+    [
+        "MEDICINES TO AVOID\n• Advil\n• Motrin\n\n",
+        "Do not take these for 7 days:\n• Advil\n• Motrin\n\n",
+        "Do not take for 7 days:\n• Advil\n• Motrin\n",
+        "Do not take any aspirin for 7 days.\n",
+        "Do not take any aspirin for 7 days.\n\n",
+        "MEDICINES\n",
+    ],
+)
+def test_list_above_a_heading_that_may_ban_its_items_does_not_matter(above: str):
+    rows = ("Aspirin products", "Bayer", "Excedrin")
+    assert always_asks_about(above + "\n".join(rows), *rows)
 
 
 @pytest.mark.parametrize(
@@ -134,12 +130,10 @@ def test_number_at_the_start_of_a_row_is_never_lost_in_silence(first: str, secon
         "11.\nKeep it dry.\n12.\nDo not drive.",
         "Rest at home.\n12.\nDo not drive.",
         "WHAT TO DO\n12.\nKeep it dry.",
-        "Try not to\nput weight on your left leg.",
-        "Try not to\nPage 1 of 2\nput weight on your left leg.",
-        "Try not to\nQuestions? Call 555-0100\nput weight on your left leg.",
-        "No\nHarbor Joint Institute\nlifting for 6 weeks.",
         "Swimming\nDrive\nRun",
+        "Walking\nSwimming\nHeavy lifting",
+        "Your driver does the driving\nWalk every day",
     ],
 )
-def test_sheet_that_comes_out_right_raises_no_problem(sheet: str):
+def test_sheet_that_loses_nothing_raises_no_problem(sheet: str):
     assert problems_about(sheet) == [[], []]

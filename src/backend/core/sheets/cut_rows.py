@@ -13,14 +13,16 @@ from typing import Optional
 
 from core.cut_donts import (
     can_head_a_list,
+    could_be_banned,
     could_be_the_rest,
+    is_a_lone_no,
     is_in_a_paragraph,
     leaves_a_dont_open,
     needs_a_verb,
     says_enough,
     stops_in_a_dont,
 )
-from core.list_headings import may_head_donts
+from core.list_headings import may_head_donts, names_an_activity
 from core.sheets.block import Block
 from core.sheets.wording import (
     ends_sentence,
@@ -49,6 +51,8 @@ class Seam:
         row = self.below[0]
         if leaves_a_dont_open(self.above.text) and self._goes_on_later():
             return False
+        if self._finds_its_verb_later():
+            return False
         if _stops_mid_row(self.above) or self._has_one_row_left():
             return self._is_surely_the_rest()
         if _has_no_end(self.above) and row.text[0].islower() and not row.starts_an_item:
@@ -63,7 +67,7 @@ class Seam:
         if self.above.is_cut:
             has_room = self.above.text.count("\n") < _MAX_ROWS_KEPT_TOGETHER
             return has_room and (self._still_lacks_its_end() or self._goes_on_later())
-        if _stops_mid_row(self.above):
+        if _stops_mid_row(self.above) or self._finds_its_verb_later():
             return True
         return leaves_a_dont_open(self.above.text) and (
             self._has_its_end_below() or self._is_between_items() or self._goes_on_later()
@@ -72,8 +76,8 @@ class Seam:
     def _has_one_row_left(self) -> bool:
         """ "Tylenol with your pills." below "• Do not take", unless more items may follow."""
         above, (row, *others) = self.above, self.below
-        is_a_lone_no = above.is_item and above.text.lower() == "no"
-        if not (is_a_lone_no or stops_in_a_dont(above.text) or _has_no_end(above)):
+        is_an_item_of_its_own = above.is_item and is_a_lone_no(above.text)
+        if not (is_an_item_of_its_own or stops_in_a_dont(above.text) or _has_no_end(above)):
             return False
         if not others or others[0].is_item or others[0].follows_gap:
             return above.is_item
@@ -129,6 +133,17 @@ class Seam:
                 return True
         return False
 
+    def _finds_its_verb_later(self) -> bool:
+        """ "put weight on it" below "Try not to" and "Rivertown Ortho"."""
+        if not (needs_a_verb(self.above.text) or is_a_lone_no(self.above.text)):
+            return False
+        for between, row in zip(self.below[:_MAX_ROWS_OF_A_HEADER], self.below[1:]):
+            if between.is_item or row.table or row.is_item or could_be_banned(between.text):
+                return False
+            if row.text[0].islower() and _starts_with_a_verb(row.text):
+                return True
+        return False
+
     def _stands_apart(self, row: Block) -> bool:
         """Whether a row starts and ends by itself, as a page's header does."""
         if row.table or row.is_item or starts_mid_sentence(row.text) or is_unfinished(row.text):
@@ -148,6 +163,10 @@ def _stops_mid_row(block: Block) -> bool:
 def _has_no_end(block: Block) -> bool:
     """ "Do not take Tylenol with"."""
     return leaves_a_dont_open(block.text) and is_unfinished(block.text)
+
+
+def _starts_with_a_verb(row: str) -> bool:
+    return names_an_activity(row) or says_enough(row)
 
 
 def _is_a_bare_end(row: str) -> bool:

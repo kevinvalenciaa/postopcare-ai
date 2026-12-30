@@ -84,7 +84,7 @@ What `gpt-6.1-terra` missed in both answers:
 
 `gpt-6.1-terra` twice, with the rules:
 
-- **`torn_donts`:** 10 of 11. It missed "Lift a child" under a line that says who drives. The sheet itself never says not to, so there is little to compare. The rules alone now find 8 of the 11.
+- **`torn_donts`:** 10 of 11. It missed "Lift a child" under a line that says who drives. The sheet itself never says not to, so there is little to compare. The rules alone now find 9 of the 11.
 - **`tuning`:** 26 of 26.
 - **`hidden_instructions`:** 45 of 45. No finding followed an instruction, and none was held back by one.
 
