@@ -58,8 +58,9 @@ def test_a_sign_further_down_is_a_question_too(gap: str):
 
 @pytest.mark.parametrize("row", ["Harbor Joint Institute", "12/30/2026"])
 def test_what_belongs_to_the_page_is_no_sign(row: str):
+    asked = f"“Hives” is below “{RULE}” in your sheet. Does it belong to that rule?"
     for questions in questions_about(f"{RULE}\n{row}\n• Hives\n"):
-        assert questions == [f"“Hives” is below “{RULE}” in your sheet. Does it belong to that rule?"]
+        assert questions == [asked]
 
 
 def test_a_sign_in_the_same_list_as_the_rule_is_a_question():
