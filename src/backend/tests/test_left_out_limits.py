@@ -8,8 +8,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from core.checks import Kind, check_guide
+from core.checks import Kind
 from core.checks.left_out_limits import limits_of
+from core.checks.rules import check_guide
 from core.drafting.drafter import pages_to_draft_from
 from core.drafting.pieces import cut
 from core.licences import Licence

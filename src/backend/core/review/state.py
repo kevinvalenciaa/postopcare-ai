@@ -7,8 +7,9 @@ from datetime import date
 from typing import Iterator, Optional
 
 from core.ai_check.problems import problems_found_by_ai
-from core.checks import Findings, Problem, check_guide
+from core.checks import Findings, Problem
 from core.checks.ranking import riskiest_first
+from core.checks.rules import check_guide
 from core.review.confirmations import TopicStep, steps_of
 from core.review.decisions import (
     decision_on,

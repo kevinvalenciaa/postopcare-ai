@@ -9,7 +9,8 @@ from itertools import filterfalse
 
 from core.ai_check.problems import problems_found_by_ai
 from core.ai_check.record import AiCheck
-from core.checks import Kind, Problem, check_guide
+from core.checks import Kind, Problem
+from core.checks.rules import check_guide
 from db.models import Statement
 from tests.evals.cases import Case, Fault, Sort
 
