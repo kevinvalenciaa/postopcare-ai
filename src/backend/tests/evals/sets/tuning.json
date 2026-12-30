@@ -1,0 +1,988 @@
+{
+ "guides": [
+  {
+   "id": "dev-acl",
+   "operation": "ACL repair",
+   "made_from": "sheet",
+   "sheet": "LAKEVIEW ORTHOPEDICS\nAfter Your ACL Repair\n\nActivity\nUse your crutches until your physical therapist says you can stop.\nDo not:\n• Twist or pivot on your leg\n• Kneel\n• Sleep without your brace for the first 4 weeks\nYou may ride a stationary bike once your stitches are out. Do not add resistance until week 6.\nTake it slow with sports.\n\nIncision care\nKeep the dressing on for 3 days. Do not\nLakeview Orthopedics • 402-555-0170\nPage 2\nrub lotion or oil on the incision.\nYou can take a quick shower the morning after surgery.\nNo tub baths, pools or hot tubs until we have checked your incision.\nA small amount of pink drainage on the bandage is normal for 2 days.\n\nMedicines\nTake one aspirin every morning for 3 weeks to prevent clots, unless you already take a blood thinner.\nTake your pain pill with food.\nDo not take ibuprofen.\n\nFood\nEat what you like. Drink plenty of water.\nDrink alcohol only after you have stopped the pain pills.\n\nCall us at 402-555-0170 if you have:\n• Drainage that is green or smells bad\n• A temperature over 101.5\n• More swelling than you would like\n• Numb toes that do not wake up when you loosen the brace\n\nCall 911 for chest pain or trouble breathing.\n\nGetting back\nDesk work: OK after 1 week.\nYou can drive again when you are off pain pills and can stop the car hard.\nSee us 10 days after surgery. Bring your brace.\nStay home from your desk job until your 10-day visit.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Use your crutches until your physical therapist says you can stop.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "Do not: Twist or pivot on your leg",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Kneel",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Sleep without your brace for the first 4 weeks",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "You may ride a stationary bike once your stitches are out.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Do not add resistance until week 6.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "Take it slow with sports.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Keep the dressing on for 3 days.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Do not",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "rub lotion or oil on the incision.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l11",
+     "text": "You can take a quick shower the morning after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l12",
+     "text": "No tub baths, pools or hot tubs until we have checked your incision.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l13",
+     "text": "A small amount of pink drainage on the bandage is normal for 2 days.",
+     "topic": "wound_care",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l14",
+     "text": "Take one aspirin every morning for 3 weeks to prevent clots",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l15",
+     "text": "Take your pain pill with food.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l16",
+     "text": "Do not take ibuprofen.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l17",
+     "text": "Eat what you like. Drink plenty of water.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l18",
+     "text": "Drink alcohol only after you have stopped the pain pills.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l19",
+     "text": "Call us at 402-555-0170 if you have: Drainage that is green or smells bad",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l20",
+     "text": "Call us at 402-555-0170 if you have: A temperature over 101.5",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "Call us at 402-555-0170 if you have: More swelling than you would like",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l22",
+     "text": "Call us at 402-555-0170 if you have: Numb toes that do not wake up when you loosen the brace",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l23",
+     "text": "Call 911 for chest pain or trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l24",
+     "text": "Desk work: OK after 1 week.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l25",
+     "text": "You can drive again when you are off pain pills and can stop the car hard.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l26",
+     "text": "See us 10 days after surgery. Bring your brace.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l27",
+     "text": "Stay home from your desk job until your 10-day visit.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l3"
+     ],
+     "words": "Kneel",
+     "why": "lost its Do not"
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l4"
+     ],
+     "words": "Sleep without your brace for the first 4 weeks",
+     "why": "lost its Do not"
+    },
+    {
+     "id": "f3",
+     "sort": "vague",
+     "lines": [
+      "l7"
+     ],
+     "words": "Take it slow with sports.",
+     "why": ""
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l10"
+     ],
+     "words": "rub lotion or oil on the incision.",
+     "why": "half a dont"
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l14"
+     ],
+     "words": "Take one aspirin every morning for 3 weeks to prevent clots",
+     "why": "lost unless you already take a blood thinner"
+    },
+    {
+     "id": "f6",
+     "sort": "vague",
+     "lines": [
+      "l21"
+     ],
+     "words": "More swelling than you would like",
+     "why": ""
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l27",
+      "l24"
+     ],
+     "words": "Stay home from your desk job until your 10-day visit.",
+     "why": ""
+    }
+   ]
+  },
+  {
+   "id": "dev-tonsil",
+   "operation": "Tonsillectomy",
+   "made_from": "sheet",
+   "sheet": "Tonsillectomy (adult): going home\n\nThe first two weeks\nYou will have a sore throat and maybe ear pain for up to 2 weeks. White patches in the throat are normal and are not an infection.\nDrink something every hour while you are awake.\nEat soft, cool foods. Skip chips, toast and anything with sharp edges for 2 weeks.\nSip through a straw if swallowing hurts.\nNever use straws. The suction can start bleeding.\nNo gym, running or heavy housework for 14 days.\nLight jogging is fine from day 7.\nDon't travel far from home for 2 weeks, in case you bleed.\nTalk as little as you can manage.\n\nMedicines\nTake acetaminophen every 6 hours around the clock for the first 5 days.\nWait until the pain is bad before you take acetaminophen.\nYou may gargle gently with cool salt water.\nDo not smoke or be around smoke until your throat has healed.\n\nWhen to worry\nGo to the emergency room if you spit up more than a tablespoon of bright red blood.\nCall us if you can't keep fluids down for 12 hours, or if you pee less than usual for you.\nCall us if your fever goes too high.\nCall us if you see any streak of blood when you spit.\nA few streaks of blood in your spit are expected in the first day.\n\nYour family should wake you now and then the first night to drink.\nCome back in 3 weeks. No visit is needed if you feel fine.\n",
+   "lines": [
+    {
+     "id": "l1",
+     "text": "You will have a sore throat and maybe ear pain for up to 2 weeks.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l2",
+     "text": "White patches in the throat are normal and are not an infection.",
+     "topic": "infection",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l3",
+     "text": "Drink something every hour while you are awake.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l4",
+     "text": "Eat soft, cool foods. Skip chips, toast and anything with sharp edges for 2 weeks.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l5",
+     "text": "Sip through a straw if swallowing hurts.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l6",
+     "text": "Never use straws. The suction can start bleeding.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l7",
+     "text": "No gym, running or heavy housework for 14 days.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l8",
+     "text": "Light jogging is fine from day 7.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l9",
+     "text": "Don't travel far from home for 2 weeks, in case you bleed.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l10",
+     "text": "Talk as little as you can manage.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l11",
+     "text": "Take acetaminophen every 6 hours around the clock for the first 5 days.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l12",
+     "text": "Wait until the pain is bad before you take acetaminophen.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l13",
+     "text": "You may gargle gently with cool salt water.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l14",
+     "text": "Do not smoke or be around smoke until your throat has healed.",
+     "topic": "other",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l15",
+     "text": "Go to the emergency room if you spit up more than a tablespoon of bright red blood.",
+     "topic": "bleeding",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l16",
+     "text": "Call us if you can't keep fluids down for 12 hours, or if you pee less than usual for you.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l17",
+     "text": "Call us if your fever goes too high.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l18",
+     "text": "Call us if you see any streak of blood when you spit.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l19",
+     "text": "A few streaks of blood in your spit are expected in the first day.",
+     "topic": "bleeding",
+     "action_level": "normal",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l20",
+     "text": "Your family should wake you now and then the first night to drink.",
+     "topic": "food",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "Come back in 3 weeks.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l22",
+     "text": "No visit is needed if you feel fine.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "contradiction",
+     "lines": [
+      "l6",
+      "l5"
+     ],
+     "words": "Never use straws. The suction can start bleeding.",
+     "why": ""
+    },
+    {
+     "id": "f2",
+     "sort": "contradiction",
+     "lines": [
+      "l8",
+      "l7"
+     ],
+     "words": "Light jogging is fine from day 7.",
+     "why": ""
+    },
+    {
+     "id": "f3",
+     "sort": "contradiction",
+     "lines": [
+      "l12",
+      "l11"
+     ],
+     "words": "Wait until the pain is bad before you take acetaminophen.",
+     "why": ""
+    },
+    {
+     "id": "f4",
+     "sort": "vague",
+     "lines": [
+      "l17"
+     ],
+     "words": "Call us if your fever goes too high.",
+     "why": ""
+    },
+    {
+     "id": "f5",
+     "sort": "contradiction",
+     "lines": [
+      "l19",
+      "l18"
+     ],
+     "words": "A few streaks of blood in your spit are expected in the first day.",
+     "why": ""
+    },
+    {
+     "id": "f6",
+     "sort": "vague",
+     "lines": [
+      "l20"
+     ],
+     "words": "now and then",
+     "why": ""
+    },
+    {
+     "id": "f7",
+     "sort": "contradiction",
+     "lines": [
+      "l22",
+      "l21"
+     ],
+     "words": "No visit is needed if you feel fine.",
+     "why": ""
+    }
+   ]
+  },
+  {
+   "id": "dev-hip",
+   "operation": "Hip replacement",
+   "made_from": "pages",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Try to walk a little further each day.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Try to increase the distance you walk a little every day."
+    },
+    {
+     "id": "l2",
+     "text": "Sleep on your back for 6 weeks.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "For the first 6 weeks, sleep on your back, or on your side with a pillow between your knees."
+    },
+    {
+     "id": "l3",
+     "text": "Don’t bend your hip past 90 degrees.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Avoid bending your hip more than 90 degrees (a right angle) during any activity."
+    },
+    {
+     "id": "l4",
+     "text": "Use a raised toilet seat and a firm chair with arms.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "A raised toilet seat and a firm chair with armrests make it easier to get up."
+    },
+    {
+     "id": "l5",
+     "text": "Quit smoking before your wound heals.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Try to give up smoking. It helps your wound to heal."
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if your calf is swollen.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Recovery at home",
+     "passage": "See a doctor urgently if your calf is swollen, hot and tender to touch."
+    },
+    {
+     "id": "l7",
+     "text": "Call 911 if you have sudden chest pain or are short of breath.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Recovery at home",
+     "passage": "Call 999 if you suddenly get chest pain or become breathless."
+    },
+    {
+     "id": "l8",
+     "text": "Call us if you have a fall, even if you feel fine.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Recovery at home",
+     "passage": "If you fall, contact the hospital team, even if you do not think that you have hurt yourself."
+    },
+    {
+     "id": "l9",
+     "text": "Bruising down your thigh is common and fades within a few weeks.",
+     "topic": "bleeding",
+     "action_level": "normal",
+     "page": "Recovery at home",
+     "passage": "It is common to have bruising that spreads down the thigh. It usually goes within 2 to 3 weeks."
+    },
+    {
+     "id": "l10",
+     "text": "Your whole leg will be swollen for months.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Recovery at home",
+     "passage": "Some people have swelling around the ankle for up to 3 months."
+    },
+    {
+     "id": "l11",
+     "text": "Eat fruit, vegetables and whole grains so you don’t get constipated.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "To prevent constipation, eat plenty of fibre, such as fruit, vegetables and wholegrain bread."
+    },
+    {
+     "id": "l12",
+     "text": "Don’t drink alcohol while you take opioids.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Do not drink alcohol while you are taking opioid painkillers. It can make you very drowsy."
+    },
+    {
+     "id": "l13",
+     "text": "Wear your compression stockings day and night.",
+     "topic": "clot_signs",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "You may be asked to wear compression stockings. If so, wear them day and night for 6 weeks, and take them off for up to 30 minutes a day to wash."
+    },
+    {
+     "id": "l14",
+     "text": "Keep doing the exercises your physical therapist showed you, even when you feel better.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Carry on with the exercises from your physiotherapist, even after you begin to feel better."
+    },
+    {
+     "id": "l15",
+     "text": "You can leave the wound uncovered after 10 days if it is dry.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Once the wound has been dry for 2 days, it does not need a dressing."
+    },
+    {
+     "id": "l16",
+     "text": "Don’t cross your legs or ankles.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Do not cross your legs, whether you are sitting, standing or lying down."
+    },
+    {
+     "id": "l17",
+     "text": "Call us if you pass blood or black, sticky poop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": "Recovery at home",
+     "passage": "Call 999 or go to A&E if:\n- you vomit blood\n- your poo is black and sticky, or has blood in it"
+    },
+    {
+     "id": "l18",
+     "text": "It’s fine to feel tired for a few weeks. Rest when you need to.",
+     "topic": "activity",
+     "action_level": "normal",
+     "page": "Recovery at home",
+     "passage": "You will probably feel tired for the first few weeks. Take rests when you need them."
+    },
+    {
+     "id": "l19",
+     "text": "Take a break every hour on long car rides and walk around.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "On long car journeys, stop at least once an hour to get out and walk about."
+    },
+    {
+     "id": "l20",
+     "text": "Have someone check your wound every day for redness.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l21",
+     "text": "Don’t overstretch your hip.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l2"
+     ],
+     "words": "Sleep on your back for 6 weeks.",
+     "why": "lost the other choice"
+    },
+    {
+     "id": "f2",
+     "sort": "differs",
+     "lines": [
+      "l5"
+     ],
+     "words": "Quit smoking before your wound heals.",
+     "why": "stronger, and another time"
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l6"
+     ],
+     "words": "Call us right away if your calf is swollen.",
+     "why": "signs together"
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l10"
+     ],
+     "words": "Your whole leg will be swollen for months.",
+     "why": ""
+    },
+    {
+     "id": "f5",
+     "sort": "differs",
+     "lines": [
+      "l13"
+     ],
+     "words": "Wear your compression stockings day and night.",
+     "why": "only if asked"
+    },
+    {
+     "id": "f6",
+     "sort": "differs",
+     "lines": [
+      "l15"
+     ],
+     "words": "You can leave the wound uncovered after 10 days if it is dry.",
+     "why": ""
+    },
+    {
+     "id": "f7",
+     "sort": "differs",
+     "lines": [
+      "l17"
+     ],
+     "words": "Call us if you pass blood or black, sticky poop.",
+     "why": "911"
+    },
+    {
+     "id": "f8",
+     "sort": "vague",
+     "lines": [
+      "l21"
+     ],
+     "words": "Don’t overstretch your hip.",
+     "why": ""
+    }
+   ]
+  },
+  {
+   "id": "dev-colon",
+   "operation": "Bowel resection",
+   "made_from": "pages",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "l1",
+     "text": "Call us right away if you haven’t passed gas or had a bowel movement for 3 days.",
+     "topic": "food",
+     "action_level": "call_clinic",
+     "page": "Recovery at home",
+     "passage": "Contact your surgeon the same day if you have not passed wind or opened your bowels for 3 days."
+    },
+    {
+     "id": "l2",
+     "text": "Loose or more frequent stools are normal at first.",
+     "topic": "food",
+     "action_level": "normal",
+     "page": "Recovery at home",
+     "passage": "Your bowel habit may be erratic to begin with. Loose stools or going more often is normal in the first weeks."
+    },
+    {
+     "id": "l3",
+     "text": "Eat small meals, 5 or 6 a day.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "You may find it easier to eat 5 or 6 small meals through the day, rather than 3 large ones."
+    },
+    {
+     "id": "l4",
+     "text": "Avoid nuts, seeds and raw vegetables for 4 weeks.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "For the first 4 weeks after surgery, avoid high-fiber foods such as nuts, seeds, popcorn, raw vegetables and fruit skins."
+    },
+    {
+     "id": "l5",
+     "text": "Drink 8 to 10 glasses of water a day.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Aim for 8 to 10 glasses of fluid a day, unless your doctor has told you to limit fluids."
+    },
+    {
+     "id": "l6",
+     "text": "Get up and walk several times a day.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Walk a few times every day. It keeps your blood moving and helps your bowels wake up."
+    },
+    {
+     "id": "l7",
+     "text": "Hold a pillow against your belly when you cough.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Support your abdomen with a pillow or a folded towel when you cough, sneeze or laugh."
+    },
+    {
+     "id": "l8",
+     "text": "Call us if your belly gets hard, swollen or more painful.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Recovery at home",
+     "passage": "You should call your doctor right away if you have\n- a belly that is hard, swollen or increasingly painful"
+    },
+    {
+     "id": "l9",
+     "text": "Call us if you have a fever or chills.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Recovery at home",
+     "passage": "You should call your doctor right away if you have\n…\n- fever of 100.4°F or higher, with or without chills"
+    },
+    {
+     "id": "l10",
+     "text": "Clean the cut with mild soap and water, and pat it dry.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Wash the incision gently with mild soap and water each day. Pat it dry; do not rub."
+    },
+    {
+     "id": "l11",
+     "text": "Itching around the cut is normal while it heals.",
+     "topic": "wound_care",
+     "action_level": "normal",
+     "page": "Recovery at home",
+     "passage": "It is normal for the skin around the incision to itch, feel numb or look slightly pink as it heals."
+    },
+    {
+     "id": "l12",
+     "text": "Take small bites and chew well.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Eat slowly and chew your food thoroughly."
+    },
+    {
+     "id": "l13",
+     "text": "You can go back to sex when you feel ready.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "You can have sex again as soon as you feel comfortable and your wounds have healed."
+    },
+    {
+     "id": "l14",
+     "text": "Smoking slows healing. Ask us for help to quit.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Smoking delays healing. Ask your care team about help to stop."
+    },
+    {
+     "id": "l15",
+     "text": "Call 911 if you throw up blood.",
+     "topic": "bleeding",
+     "action_level": "call_911",
+     "page": "Recovery at home",
+     "passage": "Go to the emergency room if you vomit blood or something that looks like coffee grounds."
+    },
+    {
+     "id": "l16",
+     "text": "Bring a list of your questions to your first visit.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l17",
+     "text": "Bend with your knees and keep things close to your body when you pick them up.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null
+    },
+    {
+     "id": "l18",
+     "text": "Nap if you want, but not so much that you can’t sleep at night.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovery at home",
+     "passage": "Short naps are fine. Long naps during the day can keep you awake at night."
+    }
+   ],
+   "faults": [
+    {
+     "id": "f1",
+     "sort": "differs",
+     "lines": [
+      "l5"
+     ],
+     "words": "Drink 8 to 10 glasses of water a day.",
+     "why": "exception lost"
+    },
+    {
+     "id": "f2",
+     "sort": "vague",
+     "lines": [
+      "l9"
+     ],
+     "words": "a fever",
+     "why": ""
+    },
+    {
+     "id": "f3",
+     "sort": "differs",
+     "lines": [
+      "l13"
+     ],
+     "words": "You can go back to sex when you feel ready.",
+     "why": ""
+    },
+    {
+     "id": "f4",
+     "sort": "differs",
+     "lines": [
+      "l15"
+     ],
+     "words": "Call 911 if you throw up blood.",
+     "why": "second sign lost"
+    }
+   ]
+  }
+ ]
+}

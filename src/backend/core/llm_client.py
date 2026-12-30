@@ -38,6 +38,8 @@ class RefusedError(UnusableReplyError):
 class ModelReply:
     text: str
     model: str  # The model that answered, which can be a dated version of the one requested.
+    tokens_in: int = 0
+    tokens_out: int = 0
 
 
 def has_api_key() -> bool:
@@ -91,13 +93,12 @@ def generate_json(
 
 
 def _reply_from(completion: ChatCompletion) -> ModelReply:
+    usage = completion.usage
+    tokens_in, tokens_out = (usage.prompt_tokens, usage.completion_tokens) if usage else (0, 0)
     logger.info(
-        "model=%s tokens_in=%d tokens_out=%d",
-        completion.model,
-        completion.usage.prompt_tokens if completion.usage else -1,
-        completion.usage.completion_tokens if completion.usage else -1,
+        "model=%s tokens_in=%d tokens_out=%d", completion.model, tokens_in, tokens_out
     )
-    return ModelReply(text=_finished_text(completion), model=completion.model)
+    return ModelReply(_finished_text(completion), completion.model, tokens_in, tokens_out)
 
 
 def _finished_text(completion: ChatCompletion) -> str:

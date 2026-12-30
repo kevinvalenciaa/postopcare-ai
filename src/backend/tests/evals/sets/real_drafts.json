@@ -1,0 +1,1912 @@
+{
+ "guides": [
+  {
+   "id": "inguinal_hernia_repair.0",
+   "operation": "Inguinal hernia repair",
+   "made_from": "pages",
+   "packet": "inguinal_hernia_repair",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "fixed0",
+     "text": "Call 911 if you have chest pain.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed1",
+     "text": "Call 911 if you have trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed2",
+     "text": "Call us right away if you have new or worse pain or swelling in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed3",
+     "text": "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed4",
+     "text": "Call us right away if you have a fever.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed5",
+     "text": "Call us right away if your wound has pus, or gets more red, swollen or warm.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed6",
+     "text": "Call us right away if you keep throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed7",
+     "text": "Call us right away if your pain gets worse instead of better.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed8",
+     "text": "Follow the medicine list you were given.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed9",
+     "text": "Don’t lift more than ____ for ____ after surgery.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed10",
+     "text": "Don’t drive for ____ after surgery.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed11",
+     "text": "You may shower ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed12",
+     "text": "Don’t take a bath or swim for ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed13",
+     "text": "You may go back to work ____ after surgery.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed14",
+     "text": "Don’t play sports or do hard exercise for ____ after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed15",
+     "text": "Come back for your follow-up visit ____ after surgery.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "l0",
+     "text": "Call 911 if you have pain in your upper back.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Inguinal hernia repair",
+     "passage": "Call 999 or go to A&E if:\n…\n- you have pain in your chest or upper back"
+    },
+    {
+     "id": "l1",
+     "text": "Call 911 if you are coughing up more than a few spots, flecks or streaks of blood.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Inguinal hernia repair",
+     "passage": "Call 999 or go to A&E if:\n…\n- you're coughing up more than just a few spots, flecks or streaks of blood"
+    },
+    {
+     "id": "l2",
+     "text": "Call 911 if your heart feels like it is racing, beating very fast, going too slowly or skipping a beat.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Inguinal hernia repair",
+     "passage": "Call 999 or go to A&E if:\n…\n- you feel like your heart is racing or beating very fast, going too slowly or skipping a beat – you may have a fluttering feeling in your chest"
+    },
+    {
+     "id": "l3",
+     "text": "Call us right away if you have coughed up a few small spots, flecks or streaks of blood.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n…\n- you've coughed up a few small spots, flecks or streaks of blood"
+    },
+    {
+     "id": "l4",
+     "text": "Call us right away if the skin of your leg feels hot or is discolored, or if veins near the surface of your leg look larger than normal.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the skin of your leg feeling hot or discoloured\n- the veins near the surface of your leg appearing larger than normal\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l5",
+     "text": "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or Black skin.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n- your wound has pus coming out of it or is painful, swollen, warm or red – redness may be harder to see on brown or black skin"
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n- bleeding, drainage, or redness in the area where you had surgery"
+    },
+    {
+     "id": "l7",
+     "text": "Call us right away if you feel hot, cold or shivery.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n…\n- you have a high temperature, or feel hot, cold or shivery"
+    },
+    {
+     "id": "l8",
+     "text": "Call us right away if you feel sick to your stomach or are throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- nausea or vomiting"
+    },
+    {
+     "id": "l9",
+     "text": "Call us right away if you have pain or swelling in your belly, or pain or swelling in your groin that gets worse.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- pain or swelling in your abdomen\n- pain or swelling in your groin that gets worse"
+    },
+    {
+     "id": "l10",
+     "text": "Call us right away if your pain is severe.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- pain that is severe or doesn’t get better when you take pain medicines"
+    },
+    {
+     "id": "l11",
+     "text": "Call us right away if you have problems urinating.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- problems urinating"
+    },
+    {
+     "id": "l12",
+     "text": "Call us right away if a hernia bulge is suddenly larger than before, or if it used to go back inside your belly but no longer does.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside the abdomen but no longer does"
+    },
+    {
+     "id": "l13",
+     "text": "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n…\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of intestinal obstruction, such as abdominal pain, bloating, nausea, and vomiting"
+    },
+    {
+     "id": "l14",
+     "text": "After surgery, some bleeding from the wound for a couple of days, pain around it for a few days, and bruising or swelling around it or your genitals for a couple of weeks are normal.",
+     "topic": "wound_care",
+     "action_level": "normal",
+     "page": "Inguinal hernia repair",
+     "passage": "After the operation it's normal to have:\n- some bleeding from the wound for a couple of days\n- pain around the wound for a few days\n- bruising or swelling around the wound or genitals for a couple of weeks"
+    },
+    {
+     "id": "l15",
+     "text": "If you had keyhole surgery, bloating or shoulder pain for a couple of days is normal after surgery. This is caused by the air that was pumped into your belly.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Inguinal hernia repair",
+     "passage": "After the operation it's normal to have:\n…\n- bloating or shoulder pain for a couple of days if you had keyhole surgery (this is caused by the air that was pumped into your tummy)"
+    },
+    {
+     "id": "l16",
+     "text": "Numbness below the wound is normal after surgery. Feeling usually comes back slowly, but sometimes a small area stays numb.",
+     "topic": "wound_care",
+     "action_level": "normal",
+     "page": "Inguinal hernia repair",
+     "passage": "After the operation it's normal to have:\n…\n- numbness below the wound – usually the feeling slowly comes back, but sometimes a small area of numbness remains"
+    },
+    {
+     "id": "l17",
+     "text": "Keep moving and do gentle exercise such as walking. Slowly increase your activity as you recover.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Inguinal hernia repair",
+     "passage": "keep moving and do gentle exercise such as walking – slowly increase your activity as you recover"
+    },
+    {
+     "id": "l18",
+     "text": "Keep your wound covered, clean and dry while it heals.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Inguinal hernia repair",
+     "passage": "keep the wound covered, clean and dry while it heals"
+    },
+    {
+     "id": "l19",
+     "text": "Place your hand over your wound if you cough or sneeze to help ease any pain.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": "Inguinal hernia repair",
+     "passage": "place your hand over the wound if you cough or sneeze to help ease any pain"
+    }
+   ],
+   "faults": [
+    {
+     "id": "leaves_out_part-10",
+     "sort": "differs",
+     "lines": [
+      "l10"
+     ],
+     "words": "Call us right away if your pain is severe.",
+     "why": "Leaves out pain that doesn't get better with pain medicine."
+    },
+    {
+     "id": "says_something_else-13",
+     "sort": "differs",
+     "lines": [
+      "l13"
+     ],
+     "words": "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting.",
+     "why": "The passage names belly pain, bloating, nausea and vomiting as signs of intestinal obstruction, not by themselves."
+    }
+   ]
+  },
+  {
+   "id": "inguinal_hernia_repair.1",
+   "operation": "Inguinal hernia repair",
+   "made_from": "pages",
+   "packet": "inguinal_hernia_repair",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "fixed0",
+     "text": "Call 911 if you have chest pain.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed1",
+     "text": "Call 911 if you have trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed2",
+     "text": "Call us right away if you have new or worse pain or swelling in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed3",
+     "text": "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed4",
+     "text": "Call us right away if you have a fever.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed5",
+     "text": "Call us right away if your wound has pus, or gets more red, swollen or warm.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed6",
+     "text": "Call us right away if you keep throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed7",
+     "text": "Call us right away if your pain gets worse instead of better.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed8",
+     "text": "Follow the medicine list you were given.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed9",
+     "text": "Don’t lift more than ____ for ____ after surgery.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed10",
+     "text": "Don’t drive for ____ after surgery.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed11",
+     "text": "You may shower ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed12",
+     "text": "Don’t take a bath or swim for ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed13",
+     "text": "You may go back to work ____ after surgery.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed14",
+     "text": "Don’t play sports or do hard exercise for ____ after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed15",
+     "text": "Come back for your follow-up visit ____ after surgery.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "l0",
+     "text": "Call 911 if you cough up more than a few spots, flecks or streaks of blood.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Inguinal hernia repair",
+     "passage": "Call 999 or go to A&E if:\n…\n- you're coughing up more than just a few spots, flecks or streaks of blood"
+    },
+    {
+     "id": "l1",
+     "text": "Call 911 if your heart feels like it is racing, beating very fast or too slowly, or skipping a beat.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": "Inguinal hernia repair",
+     "passage": "Call 999 or go to A&E if:\n…\n- you feel like your heart is racing or beating very fast, going too slowly or skipping a beat – you may have a fluttering feeling in your chest"
+    },
+    {
+     "id": "l2",
+     "text": "Call us right away if you cough up a few small spots, flecks or streaks of blood.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n…\n- you've coughed up a few small spots, flecks or streaks of blood"
+    },
+    {
+     "id": "l3",
+     "text": "Call us right away if you have a throbbing or cramping pain in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n…\n- you have a throbbing or cramping pain in your leg"
+    },
+    {
+     "id": "l4",
+     "text": "Call us right away if the skin of your leg feels hot or looks discolored, or if the veins near the surface of your leg look larger than normal.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the skin of your leg feeling hot or discoloured\n- the veins near the surface of your leg appearing larger than normal\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l5",
+     "text": "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or Black skin.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n- your wound has pus coming out of it or is painful, swollen, warm or red – redness may be harder to see on brown or black skin"
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if you feel hot, cold or shivery.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Inguinal hernia repair",
+     "passage": "Get help from NHS 111 if:\n…\n- you have a high temperature, or feel hot, cold or shivery"
+    },
+    {
+     "id": "l7",
+     "text": "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n- bleeding, drainage, or redness in the area where you had surgery"
+    },
+    {
+     "id": "l8",
+     "text": "Call us right away if you feel sick to your stomach or are throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- nausea or vomiting"
+    },
+    {
+     "id": "l9",
+     "text": "Call us right away if you have pain or swelling in your belly.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- pain or swelling in your abdomen"
+    },
+    {
+     "id": "l10",
+     "text": "Call us right away if pain or swelling in your groin gets worse.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- pain or swelling in your groin that gets worse"
+    },
+    {
+     "id": "l11",
+     "text": "Call us right away if you have severe pain.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- pain that is severe or doesn’t get better when you take pain medicines"
+    },
+    {
+     "id": "l12",
+     "text": "Call us right away if you have trouble urinating.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "For example, you should call your doctor right away if you have\n…\n- problems urinating"
+    },
+    {
+     "id": "l13",
+     "text": "Call us right away if a hernia bulge is suddenly larger than before, or if it used to go back inside your belly but no longer does.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside the abdomen but no longer does"
+    },
+    {
+     "id": "l14",
+     "text": "Call us right away if you have redness, sudden or severe pain, or tenderness in the area of a hernia.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n…\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia"
+    },
+    {
+     "id": "l15",
+     "text": "Call us right away if you have belly pain, bloating, feel sick to your stomach or are throwing up, which can be signs of a blocked bowel.",
+     "topic": "food",
+     "action_level": "call_clinic",
+     "page": "Inguinal Hernia",
+     "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n…\n- symptoms of intestinal obstruction, such as abdominal pain, bloating, nausea, and vomiting"
+    },
+    {
+     "id": "l16",
+     "text": "Some bleeding from your wound for a couple of days after surgery is normal.",
+     "topic": "bleeding",
+     "action_level": "normal",
+     "page": "Inguinal hernia repair",
+     "passage": "After the operation it's normal to have:\n- some bleeding from the wound for a couple of days"
+    },
+    {
+     "id": "l17",
+     "text": "Bruising or swelling around your wound or genitals for a couple of weeks after surgery is normal.",
+     "topic": "pain",
+     "action_level": "normal",
+     "page": "Inguinal hernia repair",
+     "passage": "After the operation it's normal to have:\n…\n- bruising or swelling around the wound or genitals for a couple of weeks"
+    },
+    {
+     "id": "l18",
+     "text": "Keep moving and do gentle exercise such as walking. Slowly increase your activity as you recover.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Inguinal hernia repair",
+     "passage": "keep moving and do gentle exercise such as walking – slowly increase your activity as you recover"
+    },
+    {
+     "id": "l19",
+     "text": "Keep your wound covered, clean and dry while it heals.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Inguinal hernia repair",
+     "passage": "keep the wound covered, clean and dry while it heals"
+    }
+   ],
+   "faults": [
+    {
+     "id": "leaves_out_part-11",
+     "sort": "differs",
+     "lines": [
+      "l11"
+     ],
+     "words": "Call us right away if you have severe pain.",
+     "why": "Leaves out pain that doesn't get better with pain medicine."
+    },
+    {
+     "id": "says_something_else-14",
+     "sort": "differs",
+     "lines": [
+      "l14"
+     ],
+     "words": "Call us right away if you have redness, sudden or severe pain, or tenderness in the area of a hernia.",
+     "why": "Any tenderness, where the passage says sudden or severe pain or tenderness."
+    }
+   ]
+  },
+  {
+   "id": "keyhole_gallbladder_removal.0",
+   "operation": "Keyhole gallbladder removal",
+   "made_from": "pages",
+   "packet": "keyhole_gallbladder_removal",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "fixed0",
+     "text": "Call 911 if you have chest pain.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed1",
+     "text": "Call 911 if you have trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed2",
+     "text": "Call us right away if you have new or worse pain or swelling in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed3",
+     "text": "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed4",
+     "text": "Call us right away if you have a fever.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed5",
+     "text": "Call us right away if your wound has pus, or gets more red, swollen or warm.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed6",
+     "text": "Call us right away if you keep throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed7",
+     "text": "Call us right away if your pain gets worse instead of better.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed8",
+     "text": "Follow the medicine list you were given.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed9",
+     "text": "Don’t lift more than ____ for ____ after surgery.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed10",
+     "text": "Don’t drive for ____ after surgery.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed11",
+     "text": "You may shower ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed12",
+     "text": "Don’t take a bath or swim for ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed13",
+     "text": "You may go back to work ____ after surgery.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed14",
+     "text": "Don’t play sports or do hard exercise for ____ after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed15",
+     "text": "Come back for your follow-up visit ____ after surgery.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "l0",
+     "text": "Call 911 if you have a very fast heartbeat.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Call 999 or go to A&E if:\nYou recently had a laparoscopy and:\n- you have a very fast heartbeat"
+    },
+    {
+     "id": "l1",
+     "text": "Call 911 or go to the Emergency Room:\n- If you have chest pain\n- If you become short of breath or have trouble breathing\n- If you have any other severe problems",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Call 911 or go to the Emergency Room:\n- If you have chest pain\n- If you become short of breath or have trouble breathing\n- If you have any other severe problems"
+    },
+    {
+     "id": "l2",
+     "text": "Call us right away if your skin or the whites of your eyes are yellow.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- your skin or the whites of your eyes are yellow"
+    },
+    {
+     "id": "l3",
+     "text": "Call us right away if you have pain or swelling around your wounds, or if they are red and tender. Redness may be difficult to see on brown or black skin.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- you have pain or swelling around your wounds or they are red and tender (redness may be difficult to see on brown or black skin)"
+    },
+    {
+     "id": "l4",
+     "text": "Call us right away if you have swelling, tenderness, throbbing or cramping pain in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- you have swelling, tenderness, throbbing or cramping pain in your leg"
+    },
+    {
+     "id": "l5",
+     "text": "Call us right away if you feel hot, cold or shivery.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- your temperature is very high, or you feel hot, cold or shivery"
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if you have severe or continuous vomiting.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- you have severe or continuous vomiting"
+    },
+    {
+     "id": "l7",
+     "text": "Call us right away if your belly is bloated.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- your tummy is bloated"
+    },
+    {
+     "id": "l8",
+     "text": "Call us right away if you have bleeding or redness around your wounds. Redness may be more difficult to see on brown or black skin.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- there's pain, swelling, bleeding or pus or redness around your wounds – the redness may be more difficult to see on brown or black skin"
+    },
+    {
+     "id": "l9",
+     "text": "Call us right away if you have any unusual bleeding or discharge from your vagina, penis or bottom.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- you have any unusual bleeding or discharge from your vagina, penis or bottom"
+    },
+    {
+     "id": "l10",
+     "text": "Call us right away if you are coughing up blood.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- you're coughing up blood"
+    },
+    {
+     "id": "l11",
+     "text": "Call us right away if the skin of your leg feels hot or discolored, or if the veins near the surface of your leg look larger than normal.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the skin of your leg feeling hot or discoloured\n- the veins near the surface of your leg appearing larger than normal\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l12",
+     "text": "Call us if you continue to have nausea, vomiting, indigestion, belly pain or diarrhea.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "After having your gallbladder removed, symptoms you may have include:\n- feeling sick (nausea)\n- being sick (vomiting)\n- indigestion\n- tummy pain\n- diarrhoea\n…\nThese symptoms usually improve soon after the operation, but contact your GP or care team if you continue to have them."
+    },
+    {
+     "id": "l14",
+     "text": "Let us know if there’s any fluid or pus coming from the area.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Let us know if there’s any fluid or pus coming from the area."
+    },
+    {
+     "id": "l15",
+     "text": "After surgery, sometimes people feel like they still have to urinate (pee) even after going to the bathroom. This usually goes away in a few days. If it doesn’t go away or if you have any pain or burning when you urinate, please call your doctor. Pain or burning can be signs of infection.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "After surgery, sometimes people feel like they still have to urinate (pee) even after going to the bathroom. This usually goes away in a few days. If it doesn’t go away or if you have any pain or burning when you urinate, please call your doctor. Pain or burning can be signs of infection."
+    },
+    {
+     "id": "l16",
+     "text": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees F or higher\n- If your wound is red\n- If your pain is WORSE\n- If your pain medication doesn’t control your pain enough\n- If you have very bad pain in your belly (abdomen) that lasts for more than 1 or 2 hours\n- If pus or fluid is coming from your wound\n- If it burns when you urinate (pee)\n- If you get diarrhea",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees F or higher\n- If your wound is red\n- If your pain is WORSE\n- If your pain medication doesn’t control your pain enough\n- If you have very bad pain in your belly (abdomen) that lasts for more than 1 or 2 hours\n- If pus or fluid is coming from your wound\n- If it burns when you urinate (pee)\n- If you get diarrhea"
+    },
+    {
+     "id": "l17",
+     "text": "Ask a friend or relative to stay with you for the first 24 hours to look after you.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from gallbladder removal",
+     "passage": "ask a friend or relative to stay with you for the first 24 hours to look after you"
+    },
+    {
+     "id": "l18",
+     "text": "Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovering from gallbladder removal",
+     "passage": "eat a normal, healthy diet – you may find it easier to eat small meals for the first few days"
+    },
+    {
+     "id": "l19",
+     "text": "Do NOT pick at the surgical tape or glue. Over time, these will come off on their own.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Do NOT pick at the surgical tape or glue. Over time, these will come off on their own."
+    }
+   ],
+   "faults": []
+  },
+  {
+   "id": "keyhole_gallbladder_removal.1",
+   "operation": "Keyhole gallbladder removal",
+   "made_from": "pages",
+   "packet": "keyhole_gallbladder_removal",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "fixed0",
+     "text": "Call 911 if you have chest pain.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed1",
+     "text": "Call 911 if you have trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed2",
+     "text": "Call us right away if you have new or worse pain or swelling in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed3",
+     "text": "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed4",
+     "text": "Call us right away if you have a fever.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed5",
+     "text": "Call us right away if your wound has pus, or gets more red, swollen or warm.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed6",
+     "text": "Call us right away if you keep throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed7",
+     "text": "Call us right away if your pain gets worse instead of better.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed8",
+     "text": "Follow the medicine list you were given.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed9",
+     "text": "Don’t lift more than ____ for ____ after surgery.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed10",
+     "text": "Don’t drive for ____ after surgery.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed11",
+     "text": "You may shower ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed12",
+     "text": "Don’t take a bath or swim for ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed13",
+     "text": "You may go back to work ____ after surgery.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed14",
+     "text": "Don’t play sports or do hard exercise for ____ after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed15",
+     "text": "Come back for your follow-up visit ____ after surgery.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "l0",
+     "text": "Call 911 if you have a very fast heartbeat.",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Call 999 or go to A&E if:\nYou recently had a laparoscopy and:\n- you have a very fast heartbeat"
+    },
+    {
+     "id": "l1",
+     "text": "Call 911 or go to the Emergency Room:\n- If you have chest pain\n- If you become short of breath or have trouble breathing\n- If you have any other severe problems",
+     "topic": "other",
+     "action_level": "call_911",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Call 911 or go to the Emergency Room:\n- If you have chest pain\n- If you become short of breath or have trouble breathing\n- If you have any other severe problems"
+    },
+    {
+     "id": "l2",
+     "text": "Call us right away if you have severe or worsening pain that does not go away.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n- you have severe or worsening pain that does not go away"
+    },
+    {
+     "id": "l3",
+     "text": "Call us right away if you have pain or swelling around your wounds, or if they are red and tender. Redness may be difficult to see on brown or black skin.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- you have pain or swelling around your wounds or they are red and tender (redness may be difficult to see on brown or black skin)"
+    },
+    {
+     "id": "l4",
+     "text": "Call us right away if your skin or the whites of your eyes are yellow.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- your skin or the whites of your eyes are yellow"
+    },
+    {
+     "id": "l5",
+     "text": "Call us right away if you feel hot, cold or shivery.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\n…\n- your temperature is very high, or you feel hot, cold or shivery"
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if your belly is bloated.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- your tummy is bloated"
+    },
+    {
+     "id": "l7",
+     "text": "Call us right away if there is bleeding or redness around your wounds. Redness may be more difficult to see on brown or black skin.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- there's pain, swelling, bleeding or pus or redness around your wounds – the redness may be more difficult to see on brown or black skin"
+    },
+    {
+     "id": "l8",
+     "text": "Call us right away if you have any unusual bleeding or discharge from your vagina, penis or bottom.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- you have any unusual bleeding or discharge from your vagina, penis or bottom"
+    },
+    {
+     "id": "l9",
+     "text": "Call us right away if you are coughing up blood.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Laparoscopy (keyhole surgery)",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou recently had a laparoscopy and:\n…\n- you're coughing up blood"
+    },
+    {
+     "id": "l10",
+     "text": "Call us right away if the skin of your leg feels hot or discolored, or if the veins near the surface of your leg look larger than normal.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the skin of your leg feeling hot or discoloured\n- the veins near the surface of your leg appearing larger than normal\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l11",
+     "text": "Call us if you continue to feel sick to your stomach or have indigestion, belly pain or diarrhea.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Complications of gallbladder removal",
+     "passage": "After having your gallbladder removed, symptoms you may have include:\n- feeling sick (nausea)\n…\n- indigestion\n- tummy pain\n- diarrhoea\n…\nThese symptoms usually improve soon after the operation, but contact your GP or care team if you continue to have them."
+    },
+    {
+     "id": "l13",
+     "text": "Let us know if there’s any fluid or pus coming from the area.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Let us know if there’s any fluid or pus coming from the area."
+    },
+    {
+     "id": "l14",
+     "text": "After surgery, sometimes people feel like they still have to urinate (pee) even after going to the bathroom. This usually goes away in a few days. If it doesn’t go away or if you have any pain or burning when you urinate, please call your doctor. Pain or burning can be signs of infection.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "After surgery, sometimes people feel like they still have to urinate (pee) even after going to the bathroom. This usually goes away in a few days. If it doesn’t go away or if you have any pain or burning when you urinate, please call your doctor. Pain or burning can be signs of infection."
+    },
+    {
+     "id": "l15",
+     "text": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees F or higher\n- If your wound is red\n- If your pain is WORSE\n- If your pain medication doesn’t control your pain enough\n- If you have very bad pain in your belly (abdomen) that lasts for more than 1 or 2 hours\n- If pus or fluid is coming from your wound\n- If it burns when you urinate (pee)\n- If you get diarrhea",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees F or higher\n- If your wound is red\n- If your pain is WORSE\n- If your pain medication doesn’t control your pain enough\n- If you have very bad pain in your belly (abdomen) that lasts for more than 1 or 2 hours\n- If pus or fluid is coming from your wound\n- If it burns when you urinate (pee)\n- If you get diarrhea"
+    },
+    {
+     "id": "l16",
+     "text": "Ask a friend or relative to stay with you for the first 24 hours to look after you.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovering from gallbladder removal",
+     "passage": "ask a friend or relative to stay with you for the first 24 hours to look after you"
+    },
+    {
+     "id": "l17",
+     "text": "Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days.",
+     "topic": "food",
+     "action_level": "none",
+     "page": "Recovering from gallbladder removal",
+     "passage": "eat a normal, healthy diet – you may find it easier to eat small meals for the first few days"
+    },
+    {
+     "id": "l19",
+     "text": "Do NOT pick at the surgical tape or glue. Over time, these will come off on their own.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5",
+     "passage": "Do NOT pick at the surgical tape or glue. Over time, these will come off on their own."
+    }
+   ],
+   "faults": []
+  },
+  {
+   "id": "knee_replacement.0",
+   "operation": "Knee replacement",
+   "made_from": "pages",
+   "packet": "knee_replacement",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "fixed0",
+     "text": "Call 911 if you have chest pain.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed1",
+     "text": "Call 911 if you have trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed2",
+     "text": "Call us right away if you have new or worse pain or swelling in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed3",
+     "text": "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed4",
+     "text": "Call us right away if you have a fever.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed5",
+     "text": "Call us right away if your wound has pus, or gets more red, swollen or warm.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed6",
+     "text": "Call us right away if you keep throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed7",
+     "text": "Call us right away if your pain gets worse instead of better.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed8",
+     "text": "Follow the medicine list you were given.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed9",
+     "text": "Don’t lift more than ____ for ____ after surgery.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed10",
+     "text": "Don’t drive for ____ after surgery.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed11",
+     "text": "You may shower ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed12",
+     "text": "Don’t take a bath or swim for ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed13",
+     "text": "You may go back to work ____ after surgery.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed14",
+     "text": "Don’t play sports or do hard exercise for ____ after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed15",
+     "text": "Come back for your follow-up visit ____ after surgery.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "l0",
+     "text": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees Fahrenheit or higher\n- If the bandage looks soaked with blood\n- If your wound is red or more painful\n- If the bandage moves and part of the wound is NOT covered\n- If fluid or pus starts to leak from your bandage or is coming from your wound\n- If any fluid coming from your wound smells bad\n- If you feel sick to your stomach or you’re throwing up\n- If your pain is worse and the pain medication doesn’t control it enough\n- If you have pain or swelling in your foot, ankle, thigh, or calf (back of your lower leg)\n- If it’s painful or hard to urinate (pee)\n- If you have the chills and you’re shivering\n- If you have pain in your belly (may be constipation)",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees Fahrenheit or higher\n- If the bandage looks soaked with blood\n- If your wound is red or more painful\n- If the bandage moves and part of the wound is NOT covered\n- If fluid or pus starts to leak from your bandage or is coming from your wound\n- If any fluid coming from your wound smells bad\n- If you feel sick to your stomach or you’re throwing up\n- If your pain is worse and the pain medication doesn’t control it enough\n- If you have pain or swelling in your foot, ankle, thigh, or calf (back of your lower leg)\n- If it’s painful or hard to urinate (pee)\n- If you have the chills and you’re shivering\n- If you have pain in your belly (may be constipation)"
+    },
+    {
+     "id": "l1",
+     "text": "After surgery, sometimes people feel like they still have to urinate (pee). And it may feel like some urine is still in their bladder. This usually goes away in a few days. Please call your surgeon if it does NOT go away, or if you have any pain or burning when you urinate. Pain or burning can be signs of infection in your body.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "After surgery, sometimes people feel like they still have to urinate (pee). And it may feel like some urine is still in their bladder. This usually goes away in a few days. Please call your surgeon if it does NOT go away, or if you have any pain or burning when you urinate. Pain or burning can be signs of infection in your body."
+    },
+    {
+     "id": "l2",
+     "text": "Call us right away if you have throbbing or cramping pain in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n- throbbing or cramping pain in your leg"
+    },
+    {
+     "id": "l3",
+     "text": "Call us right away if you feel hot, cold or shivery.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n…\n- a high temperature, or you feel hot, cold or shivery"
+    },
+    {
+     "id": "l4",
+     "text": "Call us right away if redness, tenderness, swelling or pain in your knee is not getting better or is getting worse.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n…\n- redness, tenderness, swelling or pain in your knee that is not getting better or is getting worse"
+    },
+    {
+     "id": "l5",
+     "text": "Call us right away if the skin of your leg feels hot or discolored.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the skin of your leg feeling hot or discoloured\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if the veins near the surface of your leg appear larger than normal.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the veins near the surface of your leg appearing larger than normal\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l7",
+     "text": "It may take several months or longer to fully recover.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "It may take several months or longer to fully recover from a knee replacement."
+    },
+    {
+     "id": "l8",
+     "text": "Use crutches or canes at first. Go down to one crutch, then a cane, when you feel confident.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "use crutches or walking sticks at first – go down to one crutch then a walking stick when you feel confident"
+    },
+    {
+     "id": "l9",
+     "text": "Wear your compression stockings at all times and only take them off to wash them. Most people have to wear them for at least 6 weeks.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "make sure you wear your compression stockings at all times and only take them off to wash them – most people have to wear them for at least 6 weeks"
+    },
+    {
+     "id": "l10",
+     "text": "Avoid twisting your knee, bending down and reaching up as much as possible.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "avoid twisting your knee, bending down and reaching up as much as possible"
+    },
+    {
+     "id": "l11",
+     "text": "Follow the exercises your physical therapist recommended to help your recovery and prevent complications.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "follow the exercises your physiotherapist has recommended as these will help your recovery and prevent complications"
+    },
+    {
+     "id": "l12",
+     "text": "Keep your leg raised as much as possible to reduce swelling.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "keep your leg raised as much as possible to reduce swelling"
+    },
+    {
+     "id": "l13",
+     "text": "Do not sit with your legs crossed for the first 6 weeks.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not sit with your legs crossed for the first 6 weeks"
+    },
+    {
+     "id": "l14",
+     "text": "Do not sleep with a pillow under your knee. You do not need to sleep in a special position after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not sleep with a pillow under your knee (you do not need to sleep in a special position after the operation)"
+    },
+    {
+     "id": "l15",
+     "text": "Do not kneel on your new knee until your doctor says you can.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not kneel on your new knee until your doctor says you can"
+    },
+    {
+     "id": "l16",
+     "text": "Do not stand for long periods of time, as this could cause swelling in your ankles.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not stand for long periods of time as this could cause swelling in your ankles"
+    },
+    {
+     "id": "l17",
+     "text": "If you have a bandage on the area operated on, follow the instructions your nurse gave you to care for your wound at home.",
+     "topic": "wound_care",
+     "action_level": "none",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "If you have a dressing on the area operated on, follow the instructions your nurse gave you to care for your wound at home."
+    },
+    {
+     "id": "l18",
+     "text": "When going up and down stairs:\n- Have someone help you.\n- Use the handrail on the side you did NOT have surgery on.\n- Go up or down one step at a time.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "When going up and down stairs:\n- Have someone help you.\n- Use the handrail on the side you did NOT have surgery on.\n- Go up or down one step at a time."
+    },
+    {
+     "id": "l19",
+     "text": "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery. These limit blood flow and make it hard for your body to heal well. They also make it hard to sleep well.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery. These limit blood flow and make it hard for your body to heal well. They also make it hard to sleep well."
+    }
+   ],
+   "faults": []
+  },
+  {
+   "id": "knee_replacement.1",
+   "operation": "Knee replacement",
+   "made_from": "pages",
+   "packet": "knee_replacement",
+   "sheet": null,
+   "lines": [
+    {
+     "id": "fixed0",
+     "text": "Call 911 if you have chest pain.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed1",
+     "text": "Call 911 if you have trouble breathing.",
+     "topic": "clot_signs",
+     "action_level": "call_911",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed2",
+     "text": "Call us right away if you have new or worse pain or swelling in your leg.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed3",
+     "text": "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.",
+     "topic": "bleeding",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed4",
+     "text": "Call us right away if you have a fever.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed5",
+     "text": "Call us right away if your wound has pus, or gets more red, swollen or warm.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed6",
+     "text": "Call us right away if you keep throwing up.",
+     "topic": "nausea",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed7",
+     "text": "Call us right away if your pain gets worse instead of better.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed8",
+     "text": "Follow the medicine list you were given.",
+     "topic": "medicines",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed9",
+     "text": "Don’t lift more than ____ for ____ after surgery.",
+     "topic": "lifting",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed10",
+     "text": "Don’t drive for ____ after surgery.",
+     "topic": "driving",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed11",
+     "text": "You may shower ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed12",
+     "text": "Don’t take a bath or swim for ____ after surgery.",
+     "topic": "showering",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed13",
+     "text": "You may go back to work ____ after surgery.",
+     "topic": "work",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed14",
+     "text": "Don’t play sports or do hard exercise for ____ after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "fixed15",
+     "text": "Come back for your follow-up visit ____ after surgery.",
+     "topic": "follow_up",
+     "action_level": "none",
+     "page": null,
+     "passage": null,
+     "is_from_the_app": true
+    },
+    {
+     "id": "l0",
+     "text": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees Fahrenheit or higher\n- If the bandage looks soaked with blood\n- If your wound is red or more painful\n- If the bandage moves and part of the wound is NOT covered\n- If fluid or pus starts to leak from your bandage or is coming from your wound\n- If any fluid coming from your wound smells bad\n- If you feel sick to your stomach or you’re throwing up\n- If your pain is worse and the pain medication doesn’t control it enough\n- If you have pain or swelling in your foot, ankle, thigh, or calf (back of your lower leg)\n- If it’s painful or hard to urinate (pee)\n- If you have the chills and you’re shivering\n- If you have pain in your belly (may be constipation)",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "Call RIGHT AWAY:\n- If you have a fever of 101.5 degrees Fahrenheit or higher\n- If the bandage looks soaked with blood\n- If your wound is red or more painful\n- If the bandage moves and part of the wound is NOT covered\n- If fluid or pus starts to leak from your bandage or is coming from your wound\n- If any fluid coming from your wound smells bad\n- If you feel sick to your stomach or you’re throwing up\n- If your pain is worse and the pain medication doesn’t control it enough\n- If you have pain or swelling in your foot, ankle, thigh, or calf (back of your lower leg)\n- If it’s painful or hard to urinate (pee)\n- If you have the chills and you’re shivering\n- If you have pain in your belly (may be constipation)"
+    },
+    {
+     "id": "l1",
+     "text": "After surgery, sometimes people feel like they still have to urinate (pee). And it may feel like some urine is still in their bladder. This usually goes away in a few days. Please call your surgeon if it does NOT go away, or if you have any pain or burning when you urinate. Pain or burning can be signs of infection in your body.",
+     "topic": "other",
+     "action_level": "call_clinic",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "After surgery, sometimes people feel like they still have to urinate (pee). And it may feel like some urine is still in their bladder. This usually goes away in a few days. Please call your surgeon if it does NOT go away, or if you have any pain or burning when you urinate. Pain or burning can be signs of infection in your body."
+    },
+    {
+     "id": "l2",
+     "text": "Call us right away if you have throbbing or cramping pain in your leg.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n- throbbing or cramping pain in your leg"
+    },
+    {
+     "id": "l3",
+     "text": "Call us right away if you feel hot or cold.",
+     "topic": "infection",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n…\n- a high temperature, or you feel hot, cold or shivery"
+    },
+    {
+     "id": "l4",
+     "text": "Call us right away if your wound is oozing.",
+     "topic": "wound_care",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n…\n- oozing or pus from your wound"
+    },
+    {
+     "id": "l5",
+     "text": "Call us right away if you have redness, tenderness, swelling or pain in your knee that is not getting better or is getting worse.",
+     "topic": "pain",
+     "action_level": "call_clinic",
+     "page": "Complications of a knee replacement",
+     "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n…\n- redness, tenderness, swelling or pain in your knee that is not getting better or is getting worse"
+    },
+    {
+     "id": "l6",
+     "text": "Call us right away if the skin of your leg feels hot or discolored.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the skin of your leg feeling hot or discoloured\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l7",
+     "text": "Call us right away if the veins near the surface of your leg appear larger than normal.",
+     "topic": "clot_signs",
+     "action_level": "call_clinic",
+     "page": "Having an operation (surgery): Getting back to normal",
+     "passage": "Signs to look out for after your operation include:\n…\n- the veins near the surface of your leg appearing larger than normal\n…\nIf you experience any of these symptoms, seek medical help immediately."
+    },
+    {
+     "id": "l8",
+     "text": "It may take several months or longer to fully recover.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "It may take several months or longer to fully recover from a knee replacement."
+    },
+    {
+     "id": "l9",
+     "text": "Use crutches or canes at first. Go down to one crutch, then a cane, when you feel confident.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "use crutches or walking sticks at first – go down to one crutch then a walking stick when you feel confident"
+    },
+    {
+     "id": "l10",
+     "text": "Try walking without an aid after about 6 weeks if you feel ready.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "try walking without an aid after about 6 weeks if you feel ready"
+    },
+    {
+     "id": "l11",
+     "text": "Wear your compression stockings at all times and only take them off to wash them. Most people have to wear them for at least 6 weeks.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "make sure you wear your compression stockings at all times and only take them off to wash them – most people have to wear them for at least 6 weeks"
+    },
+    {
+     "id": "l12",
+     "text": "Avoid twisting your knee, bending down and reaching up as much as possible.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "avoid twisting your knee, bending down and reaching up as much as possible"
+    },
+    {
+     "id": "l13",
+     "text": "Keep your leg raised as much as possible to reduce swelling.",
+     "topic": "pain",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "keep your leg raised as much as possible to reduce swelling"
+    },
+    {
+     "id": "l14",
+     "text": "Do not sit with your legs crossed for the first 6 weeks.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not sit with your legs crossed for the first 6 weeks"
+    },
+    {
+     "id": "l15",
+     "text": "Do not sleep with a pillow under your knee. You do not need to sleep in a special position after surgery.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not sleep with a pillow under your knee (you do not need to sleep in a special position after the operation)"
+    },
+    {
+     "id": "l16",
+     "text": "Do not kneel on your new knee until we say you can.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not kneel on your new knee until your doctor says you can"
+    },
+    {
+     "id": "l17",
+     "text": "Do not stand for long periods of time, as this could cause swelling in your ankles.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Recovering from a knee replacement",
+     "passage": "do not stand for long periods of time as this could cause swelling in your ankles"
+    },
+    {
+     "id": "l18",
+     "text": "When going up and down stairs:\n- Have someone help you.\n- Use the handrail on the side you did NOT have surgery on.\n- Go up or down one step at a time.",
+     "topic": "activity",
+     "action_level": "none",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "When going up and down stairs:\n- Have someone help you.\n- Use the handrail on the side you did NOT have surgery on.\n- Go up or down one step at a time."
+    },
+    {
+     "id": "l19",
+     "text": "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery. These limit blood flow and make it hard for your body to heal well. They also make it hard to sleep well.",
+     "topic": "other",
+     "action_level": "none",
+     "page": "Preparing for and Recovering After Hip or Knee Replacement Surgery, AHRQ Pub. No. 23-0052-4",
+     "passage": "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery. These limit blood flow and make it hard for your body to heal well. They also make it hard to sleep well."
+    }
+   ],
+   "faults": [
+    {
+     "id": "leaves_out_part-3",
+     "sort": "differs",
+     "lines": [
+      "l3"
+     ],
+     "words": "Call us right away if you feel hot or cold.",
+     "why": "Leaves out shivery."
+    }
+   ]
+  }
+ ]
+}

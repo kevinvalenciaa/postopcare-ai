@@ -164,6 +164,8 @@ The rules in code are good with numbers and known words. They don't see that "Qu
 - **The approved version keeps which model and which prompt checked it,** and what they found.
 - **It compares texts, and doesn't judge advice.** It misses mistakes, and it reports lines that are fine. A person still has to read every line.
 
+We measured it on six made-up guides with ten mistakes each, whose author had seen neither the rules nor the prompt. The rules alone caught 12 of the 60 mistakes, and the rules and the AI together 58. For each guide there were about two false alarms by the AI and three or four by the rules, which is more than we want. [How we measure it](src/backend/tests/evals/README.md) has every number, the misses, and the command to run it again.
+
 ## How a guide is reviewed and approved
 
 1. **Settle the problems,** from the rules and from [the AI check](#how-ai-checks-a-guide). One is open at a time, the riskiest first, with what published sources say below it. A vague limit has empty number boxes: the app puts the number into the line's own words and shows the finished line before saving. It never proposes a number. The checks are wrong now and then, so most problems can also be kept as they are. A missing phone number, a blank, a table, a line that mixes what to do with what not to do or doesn't show which it is, and a line that its source's terms don't allow need a change.
@@ -300,7 +302,7 @@ Any name on the list of surgeries works, such as "TKR", and PubMed is asked for 
 
 ## Tests
 
-CI runs these on every pull request. None of them needs an API key: a small local server stands in for OpenAI.
+CI runs `pytest`, lint and the browser tests on every pull request. None of them needs an API key: a small local server stands in for OpenAI.
 
 Backend tests, from `src/backend` with the venv active:
 
@@ -308,6 +310,8 @@ Backend tests, from `src/backend` with the venv active:
 pip install -r requirements.lock
 pytest
 ```
+
+How well the AI check finds mistakes is measured by hand, with a key: see [`tests/evals`](src/backend/tests/evals/README.md).
 
 Lint and browser tests, from the repo root with the same venv active:
 
