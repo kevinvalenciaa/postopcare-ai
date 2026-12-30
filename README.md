@@ -75,8 +75,6 @@ Every change is listed with the old wording, and can be undone until the guide i
 
 An approved version is locked for good: the database refuses any change to it. **Change this guide** starts a new draft from it. Patients keep seeing the old version until the new one is approved. The clinician can then also close the older links. A closed link tells patients to call the clinic, at the numbers of the newest approved version.
 
-The older API endpoints that draft a handout with AI are still there, but no screen uses them. They write from general knowledge, and nothing in this repository fills the index they search.
-
 ## Tech stack
 
 **Frontend**
@@ -88,8 +86,6 @@ The older API endpoints that draft a handout with AI are still there, but no scr
 - FastAPI and Pydantic v2
 - SQLAlchemy 2.0 with SQLite for guides, and Alembic for migrations
 - OpenAI client to sort a pasted sheet
-- Pinecone or an in-memory index, for the older handout endpoints
-- PyMuPDF and pdfplumber for PDF text extraction, in a stand-alone script
 - `qrcode` for the code on the printed guide, `nanoid` for slugs
 
 ## Getting started
@@ -122,8 +118,6 @@ The backend reads these variables:
 | --- | --- | --- |
 | `OPENAI_API_KEY` | only to paste a sheet | Sorts the pasted text into lines. Without it, pasting is off |
 | `OPENAI_MODEL` | no | Model that sorts the text. Defaults to `gpt-6-luna` |
-| `PINECONE_API_KEY` | no | Vector search for the older handout endpoints. Without it, they use an in-memory index |
-| `PINECONE_INDEX_NAME` | no | Defaults to `postopcare-rag`. Created if missing |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
@@ -231,9 +225,7 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
 | `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
-| `GET` | `/api/procedures` | Older. List procedures grouped by specialty. |
-| `POST` | `/api/generate-section` | Older. Generate a single handout section for a procedure. |
-| `POST` | `/api/generate-handout` | Older. Generate a draft handout, save it, and return it. |
+| `GET` | `/api/procedures` | List procedures grouped by specialty. No screen uses it. |
 
 Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, and 409 if the guide is approved, a problem is still open or the text may hold patient details.
 
@@ -262,8 +254,8 @@ postopcare-ai/
 │       │   ├── review/            Changes, decisions and what is left to settle
 │       │   └── checks/            Rules that find gaps in a guide before approval, without AI
 │       ├── db/                    SQLAlchemy models, migrations and seed script
-│       ├── ingestion/             Licensed source packets, sheet importer, PubMed search, PDF text extraction
-│       ├── prompts/               Prompt templates
+│       ├── ingestion/             Licensed source packets, sheet importer, PubMed search
+│       ├── prompts/               What the model is told when it sorts a sheet
 │       └── tests/                 Backend test suite
 ├── public/                        Static assets
 └── package.json
