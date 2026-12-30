@@ -22,9 +22,11 @@ def group_for(text: str, chosen: Optional[ActionLevel]) -> ActionLevel:
 
 def group_after_edit(old_text: str, old_group: ActionLevel, text: str) -> ActionLevel:
     """For new words in a line whose group nobody touched. It can move up, never down."""
-    was_set_by_words = old_group is action_level_of(old_text, None)
-    chosen = None if was_set_by_words else old_group
-    return _more_urgent(old_group, group_for(text, chosen))
+    for suggested in (None, old_group):
+        was_set_by_words = old_group is action_level_of(old_text, suggested)
+        if was_set_by_words:
+            return _more_urgent(old_group, action_level_of(text, suggested))
+    return _more_urgent(old_group, group_for(text, old_group))  # a reviewer moved it
 
 
 def groups_to_choose_from(text: str) -> list[ActionLevel]:

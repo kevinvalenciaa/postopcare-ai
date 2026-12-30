@@ -10,8 +10,10 @@ from __future__ import annotations
 import re
 
 from core.checks.warning_signs import names_a_sign
-from core.help_sentences import CLINICIAN, has_a_reason
+from core.help_sentences import CLINICIAN
 from core.one_rule import SYMPTOM
+from core.reasons_for_help import has_a_reason
+from core.something_wrong import names_something_wrong
 from core.wording import sentences, straight_quotes
 
 _CARE_TEAM = rf"(?:(?:care )?{CLINICIAN}s?|office|clinic|practice|hospital|urgent care|nurse line)"
@@ -35,13 +37,22 @@ _HELPER = re.compile(
 _SAYS_TO_CONTACT = re.compile(_CONTACTS, re.IGNORECASE)
 _IS_A_REASON = re.compile(rf"\breasons? to {_CONTACTS}", re.IGNORECASE)
 
-_SYMPTOM = re.compile(rf"\b(?:{SYMPTOM}|falls?|problems?)\b", re.IGNORECASE)
+_SYMPTOM = re.compile(
+    rf"\b(?:{SYMPTOM}|falls?|problems?|hives|side effects?|reactions?)\b", re.IGNORECASE
+)
 _ALARMING = re.compile(
     r"\b(?:any|new|sudden\w*|wors\w+|severe|over|above|higher)\b", re.IGNORECASE
 )
 _IS_PAPERWORK = re.compile(
     r"\b(?:refills?|prescriptions?|appointments?|visits?|questions?|bills?|records?|medic\w+|pills?"
-    r"|drugs?|allerg\w+)\b",
+    r"|drugs?|allerg(?:y|ies))\b",
+    re.IGNORECASE,
+)
+# What stands beside the symptom: "Call us with questions or a rash", "hives from your medicine".
+_IS_BESIDE_IT = re.compile(
+    r"\bquestions?,? (?:and|or)\b|\b(?:and|or) (?:any )?questions?\b(?! (?:about|on)\b)"
+    r"|\b(?:from|to|after(?: taking)?|caused by) (?:(?:the|your|this|any|a|an|new|pain) )*"
+    r"(?:medic\w+|pills?|drugs?)\b",
     re.IGNORECASE,
 )
 
@@ -85,23 +96,84 @@ _ASKS_FOR_NOTHING = re.compile(
 )
 
 
+# Care that nobody gets at home, for "If your leg gives way, you need an X-ray that day".
+_CARE = (
+    r"(?:x-?rays?|(?:CT|MRI)(?: scans?)?|scans?|ultrasounds?|blood tests?|exams?|new (?:stitches|cast"
+    r"|splint))"
+)
+_NEEDS_CARE = re.compile(
+    rf"\b(?:needs?|requires?|should (?:have|get)|must (?:have|get)|have to (?:have|get)) (?:\w+ )?{_CARE}\b"
+    rf"|\b{_CARE}\b[^.;:]* (?:is|are) needed\b"
+    r"|\b(?:needs?|has|have|should|must)(?: to)? be (?:fixed|repaired|opened|reset|redone|drained"
+    r"|flushed|trimmed|re-?stitched|stitched|examined|seen|(?<!bandage has to be )replaced)\b",
+    re.IGNORECASE,
+)
+# Somebody who can help without a visit that was planned before.
+_THE_CLINIC = rf"(?:(?:the|our|your) (?:\w+ )?{_CARE_TEAM})"
+_OFFERS_HELP = re.compile(
+    r"\bsame[- ]day\b|\bwalk-?ins?\b|\bopenings\b|\bdoor is (?:\w+ )?open\b"
+    r"|\b(?:come|stop|drop|swing|walk) (?:see|by|in|over)\b|\b(?:see|call|text) us\b"
+    r"|\b(?:let|have) (?:us|the nurse|our nurses?|someone here) (?!know\b)\w+"
+    rf"|\b(?:{_THE_CLINIC}|we) (?:can|will|wants?|has to|have to|needs? to|is|are|takes?|keeps?) "
+    r"(?:see|help|look|fix|repair|replace|clear|loosen|reset|put on|sew|close|open|a call|to know"
+    r"|to see|to hear|on the phone|here|walk-?ins)\b"
+    rf"|\b(?:should|must|needs? to|has to|have to) (?:[\w-]+ ){{1,4}}?(?:at|by|to) (?:us\b|{_THE_CLINIC})",
+    re.IGNORECASE,
+)
+_IS_PLANNED = re.compile(
+    r"\b(?:at|to|for|until|before) (?:your|the|each|every|a) (?:[\w-]+ ){0,2}"
+    r"(?:visit|appointment|check-?up)s?\b"
+    r"|\b(?:in|after|within|for) (?:about )?(?:\d+|an?|one|two|three|four|five|six|eight|ten|twelve)"
+    r"(?:(?: to |-| or )\w+)? (?:days?|weeks?|months?|years?)\b",
+    re.IGNORECASE,
+)
+_MOST_WORDS_OF_AN_ANSWER = 9
+
+
 def may_send_for_help(text: str) -> bool:
-    plain = straight_quotes(text)
-    return any(_may_send_for_help(" ".join(sentence.split())) for sentence in sentences(plain))
+    return any(map(_may_send_for_help, _sentences_with_their_answers(text)))
+
+
+def _sentences_with_their_answers(text: str) -> list[str]:
+    """ "Your cast may start to rub. Come see us." sends for help only as a whole."""
+    plain = [" ".join(sentence.split()) for sentence in sentences(straight_quotes(text))]
+    pairs = zip(plain, plain[1:])
+    return plain + [f"{first} {second}" for first, second in pairs if _is_an_answer(second)]
+
+
+def _is_an_answer(sentence: str) -> bool:
+    is_short = len(sentence.split()) <= _MOST_WORDS_OF_AN_ANSWER
+    return is_short and _offers_help(sentence)
 
 
 def _may_send_for_help(sentence: str) -> bool:
     rest = _ASKS_FOR_NOTHING.sub("_", sentence)
     names_a_helper = _HELPER.search(rest) is not None
-    return names_a_helper and (
-        has_a_reason(rest)
-        or _reports_a_symptom(rest)
-        or _IS_A_REASON.search(rest) is not None
+    return (
+        names_a_helper
+        and (
+            has_a_reason(rest)
+            or _reports_a_symptom(rest)
+            or _IS_A_REASON.search(rest) is not None
+        )
+        or _gets_care_for_a_reason(sentence)
+        or _offers_help(sentence) and names_something_wrong(sentence)
     )
+
+
+def _gets_care_for_a_reason(sentence: str) -> bool:
+    needs_care = _NEEDS_CARE.search(sentence) and not _IS_PLANNED.search(sentence)
+    return bool(needs_care) and has_a_reason(sentence) and names_something_wrong(sentence)
+
+
+def _offers_help(sentence: str) -> bool:
+    is_no_offer = _IS_PLANNED.search(sentence) or _IS_PAPERWORK.search(sentence)
+    return _OFFERS_HELP.search(sentence) is not None and not is_no_offer
 
 
 def _reports_a_symptom(sentence: str) -> bool:
     """ "Alert your surgeon to any swelling" and "Pus? Call." give a reason without an "if"."""
+    sentence = _IS_BESIDE_IT.sub("_", sentence)
     names_a_symptom = names_a_sign(sentence) or _SYMPTOM.search(sentence) is not None
     if not names_a_symptom or _IS_PAPERWORK.search(sentence):
         return False

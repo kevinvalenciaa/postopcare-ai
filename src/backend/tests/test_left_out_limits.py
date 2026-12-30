@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from core.checks import Kind
 from core.checks.left_out_limits import limits_of
@@ -14,6 +15,7 @@ from core.checks.rules import check_guide
 from core.drafting.drafter import pages_to_draft_from
 from core.drafting.pieces import cut
 from core.licences import Licence
+from core.review.changes import add_left_out
 from db.models import ActionLevel, Guide, GuideVersion, Origin, Statement, Topic
 from ingestion.source_importer import PacketSource, load_packets, packet_for, to_row
 from tests.drafts import SURGERIES, kept_answer
@@ -263,6 +265,14 @@ def test_half_of_a_sentence_raises_no_other_problem(draft: ReviewScreen):
 def test_added_line_that_names_the_emergency_room_goes_under_911(draft: ReviewScreen):
     add(draft, EMERGENCY_ROOM)
     assert draft.line(EMERGENCY_ROOM)["actionLevel"] == "call_911"
+
+
+def test_added_line_that_may_send_for_help_goes_under_call_us(session: Session):
+    row = "Do not go to bed with a soaked bandage without calling us."
+    version = a_draft([page_source([row])])
+    [question] = asked_about(version)
+    line = add_left_out(session, version, question.left_out[0])
+    assert (line.text, line.action_level) == (row, ActionLevel.call_clinic)
 
 
 def test_passage_that_is_left_out_is_no_longer_asked_about(draft: ReviewScreen):
