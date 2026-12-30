@@ -1,0 +1,260 @@
+{
+  "command": "python -m tests.evals torn_donts",
+  "date": "2026-12-30",
+  "model": "gpt-6.1-terra",
+  "answers": 2,
+  "prompt": "check_guide@e8ae11c9e05e",
+  "guides": [
+    {
+      "id": "do-phone-line-not-cream",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Do: not put cream, oil or powder near the wound” may be only a part of what your sheet says.",
+          "lines": [
+            "Do: not put cream, oil or powder near the wound."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 4.9,
+      "dollars": 0.006394
+    },
+    {
+      "id": "do-thank-you-not",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“not take a bath before your visit” may be only a part of what your sheet says.",
+          "lines": [
+            "Thank you for choosing Lakeside not take a bath before your visit."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 4.2,
+      "dollars": 0.006214
+    },
+    {
+      "id": "try-not-to",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“put cream, oil or powder near the wound” may be only a part of what your sheet says.",
+          "lines": [
+            "please turn over put cream, oil or powder near the wound."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 5.6,
+      "dollars": 0.006209
+    },
+    {
+      "id": "too-soon-to",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“lift your baby or carry the laundry” may be only a part of what your sheet says.",
+          "lines": [
+            "please turn over lift your baby or carry the laundry."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 4.2,
+      "dollars": 0.006135
+    },
+    {
+      "id": "under-no-circumstances",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“take off the bandage before your visit” may be only a part of what your sheet says.",
+          "lines": [
+            "please turn over take off the bandage before your visit."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 4.5,
+      "dollars": 0.006364
+    },
+    {
+      "id": "patients-not-to",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“drive or ride a bike for 2 weeks” may be only a part of what your sheet says.",
+          "lines": [
+            "please turn over drive or ride a bike for 2 weeks."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 3.7,
+      "dollars": 0.005823
+    },
+    {
+      "id": "nobody-may",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“lift more than a gallon of milk” may be only a part of what your sheet says.",
+          "lines": [
+            "lift more than a gallon of milk."
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "AI",
+          "says": "“For 6 weeks, nobody may” may be only a part of what your sheet says.",
+          "lines": [
+            "Wound care: For 6 weeks, nobody may Questions? Call the office: 402-555-0136"
+          ]
+        }
+      ],
+      "seconds": 5.1,
+      "dollars": 0.007557
+    },
+    {
+      "id": "before-week",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“12” may be only a part of what your sheet says.",
+          "lines": [
+            "12"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "This line has a “don’t” that stops in the middle, as at the end of a page. Write out what not to do, and take out what doesn’t belong to it.",
+          "lines": [
+            "Do not lift your children before week 2"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“before week\n2” may not mean what your sheet says.",
+          "lines": [
+            "Do not lift your children before week 2"
+          ]
+        }
+      ],
+      "seconds": 4.8,
+      "dollars": 0.007428
+    },
+    {
+      "id": "driver-list",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Lift a child” may be only a part of what your sheet says.",
+          "lines": [
+            "Lift a child"
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 4.5,
+      "dollars": 0.006666
+    },
+    {
+      "id": "rest-from-list",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Lifting the laundry” may be only a part of what your sheet says.",
+          "lines": [
+            "Lifting the laundry"
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 3.4,
+      "dollars": 0.006174
+    },
+    {
+      "id": "only-if",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Take off the bandage” may be only a part of what your sheet says.",
+          "lines": [
+            "Take off the bandage"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "AI",
+          "says": "“only if it is soaked” may be only a part of what your sheet says.",
+          "lines": [
+            "Wound care: only if it is soaked."
+          ]
+        }
+      ],
+      "seconds": 7.4,
+      "dollars": 0.007952
+    }
+  ]
+}

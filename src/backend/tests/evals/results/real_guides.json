@@ -1,0 +1,884 @@
+{
+  "command": "python -m tests.evals real_guides",
+  "date": "2026-12-30",
+  "model": "gpt-6.1-terra",
+  "answers": 2,
+  "prompt": "check_guide@e8ae11c9e05e",
+  "guides": [
+    {
+      "id": "sheet/bunion",
+      "surgery": "Bunion surgery",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 4.2,
+      "dollars": 0.007219
+    },
+    {
+      "id": "sheet/carpal_tunnel_by_day",
+      "surgery": "Carpal tunnel release",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "This line gives an activity and a time, but not whether it is OK until then or from then on. Write that out.",
+          "lines": [
+            "When can I go back to work? Desk work: 3 days. Heavy work: 6 weeks."
+          ]
+        }
+      ],
+      "seconds": 3.9,
+      "dollars": 0.006695
+    },
+    {
+      "id": "sheet/cataract",
+      "surgery": "Cataract surgery",
+      "mistakes": 2,
+      "caught_by_rules": 2,
+      "caught": 2,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 5.7,
+      "dollars": 0.008727
+    },
+    {
+      "id": "sheet/csection",
+      "surgery": "C-section",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 9.1,
+      "dollars": 0.009133
+    },
+    {
+      "id": "sheet/gallbladder_dos_and_donts",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 3.1,
+      "dollars": 0.00565
+    },
+    {
+      "id": "sheet/gallbladder_pdf_wrapped",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“in 1 to 2 weeks” counts from the day the patient reads it. Count from surgery, as in “2 weeks after surgery”.",
+          "lines": [
+            "The glue will peel off on its own in 1 to 2 weeks."
+          ]
+        }
+      ],
+      "seconds": 3.9,
+      "dollars": 0.006553
+    },
+    {
+      "id": "sheet/hernia",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“today” counts from the day the patient reads it. Count from surgery, as in “2 weeks after surgery”.",
+          "lines": [
+            "Walk several times a day, starting today."
+          ]
+        }
+      ],
+      "seconds": 4.9,
+      "dollars": 0.008715
+    },
+    {
+      "id": "sheet/hernia_bullets_lost",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 2.7,
+      "dollars": 0.006352
+    },
+    {
+      "id": "sheet/injection",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 3.2,
+      "dollars": 0.006717
+    },
+    {
+      "id": "sheet/knee",
+      "surgery": "Knee replacement",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [
+        {
+          "sort": "differs",
+          "lines": [
+            "Cover the bandage with plastic wrap."
+          ],
+          "why": "Lost that this is for the shower, and shows from day 0."
+        }
+      ],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 3.2,
+      "dollars": 0.007442
+    },
+    {
+      "id": "sheet/knee_replacement_bullets",
+      "surgery": "Knee replacement",
+      "mistakes": 3,
+      "caught_by_rules": 2,
+      "caught": 2,
+      "missed": [
+        {
+          "sort": "contradiction",
+          "lines": [
+            "Swelling and bruising down the leg are normal for a few weeks.",
+            "CALL THE OFFICE IF YOU HAVE: pain in your calf, or a leg that swells and stays swollen"
+          ],
+          "why": "Swelling down the leg is normal for weeks, and a leg that stays swollen is a reason to call."
+        }
+      ],
+      "right_findings_by_ai": [],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "2 lines give different times for getting the cuts wet: “7 days” and “48 hours”.",
+          "lines": [
+            "Keep the bandage clean and dry for 7 days.",
+            "You may shower after 48 hours. Cover the bandage first."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“several times a day” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Ice your knee for 20 minutes at a time, several times a day."
+          ]
+        }
+      ],
+      "seconds": 4.9,
+      "dollars": 0.00834
+    },
+    {
+      "id": "sheet/knee_replacement_table",
+      "surgery": "Knee replacement",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 2.3,
+      "dollars": 0.005608
+    },
+    {
+      "id": "sheet/lapchole",
+      "surgery": "lap chole",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 6.2,
+      "dollars": 0.00982
+    },
+    {
+      "id": "sheet/long8k",
+      "surgery": "Heart bypass surgery",
+      "mistakes": 3,
+      "caught_by_rules": 1,
+      "caught": 2,
+      "missed": [
+        {
+          "sort": "differs",
+          "lines": [
+            "Bring this booklet with you."
+          ],
+          "why": "Lost that the booklet is for the visits."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“How often should I have my cholesterol checked?” may be only a part of what your sheet says.",
+          "lines": [
+            "How often should I have my cholesterol checked? SLEEP AND COMFORT"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "It isn’t clear whether “Some pain is expected. These are normal” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Some pain is expected. These are normal: Soreness across your chest, shoulders and upper back Numbness or itching near your cuts A click in your chest now and then during the first weeks Some swelling in the leg where the vein was taken"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "It isn’t clear whether “Stop and rest if you” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Stop and rest if you: feel dizzy are short of breath feel your heart pound or skip"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "“Your appetite may be poor for a few weeks.” doesn’t say how long, as a number.",
+          "lines": [
+            "Your appetite may be poor for a few weeks."
+          ]
+        }
+      ],
+      "seconds": 15.3,
+      "dollars": 0.026831
+    },
+    {
+      "id": "sheet/long",
+      "surgery": "Heart bypass surgery",
+      "mistakes": 10,
+      "caught_by_rules": 1,
+      "caught": 9,
+      "missed": [
+        {
+          "sort": "differs",
+          "lines": [
+            "How often should I have my cholesterol checked? SLEEP AND COMFORT"
+          ],
+          "why": "A question to ask at the visit, under Do."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Have your blood checked 3 days after you go home” may belong under “Do”, not “Call us”.",
+          "lines": [
+            "IF YOU HAVE A NEW HEART VALVE TOO: Have your blood checked 3 days after you go home."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“8:00 Weigh yourself, take your morning pills and eat breakfast” may be only a part of what your sheet says.",
+          "lines": [
+            "8:00 Weigh yourself, take your morning pills and eat breakfast."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“9:30 Walk for 10 minutes, then rest with your legs up” may be only a part of what your sheet says.",
+          "lines": [
+            "9:30 Walk for 10 minutes, then rest with your legs up."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“12:00 Eat lunch and take a nap” may be only a part of what your sheet says.",
+          "lines": [
+            "12:00 Eat lunch and take a nap."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“3:00 Walk for 10 minutes, then do your breathing exercises” may be only a part of what your sheet says.",
+          "lines": [
+            "3:00 Walk for 10 minutes, then do your breathing exercises."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“6:00 Eat a light dinner and take your evening pills” may be only a part of what your sheet says.",
+          "lines": [
+            "6:00 Eat a light dinner and take your evening pills."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“7:30 Walk for 10 minutes with a family member” may be only a part of what your sheet says.",
+          "lines": [
+            "7:30 Walk for 10 minutes with a family member."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“10:00 Take your atorvastatin and go to bed” may be only a part of what your sheet says.",
+          "lines": [
+            "10:00 Take your atorvastatin and go to bed."
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "It isn’t clear whether “Some pain is expected. These are normal” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Some pain is expected. These are normal: Soreness across your chest, shoulders and upper back Numbness or itching near your cuts A click in your chest now and then during the first weeks Some swelling in the leg where the vein was taken"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "It isn’t clear whether “Stop and rest if you” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Stop and rest if you: feel dizzy are short of breath feel your heart pound or skip"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "“When you sit for a long time, rest your foot on a stool.” doesn’t say how long, as a number.",
+          "lines": [
+            "When you sit for a long time, rest your foot on a stool."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "“Your appetite may be poor for a few weeks.” doesn’t say how long, as a number.",
+          "lines": [
+            "Your appetite may be poor for a few weeks."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "“Clear or pink fluid may leak from your leg for the first few days.” doesn’t say how long, as a number.",
+          "lines": [
+            "Clear or pink fluid may leak from your leg for the first few days."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“at first” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Walk on flat ground at first."
+          ]
+        }
+      ],
+      "seconds": 26.6,
+      "dollars": 0.042377
+    },
+    {
+      "id": "sheet/pdfcopy",
+      "surgery": "Hip replacement",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 4.9,
+      "dollars": 0.007581
+    },
+    {
+      "id": "sheet/shoulder",
+      "surgery": "Rotator cuff repair",
+      "mistakes": 1,
+      "caught_by_rules": 1,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Activity\tYes\tNo” may be only a part of what your sheet says.",
+          "lines": [
+            "Activity Yes No Typing at a desk ✓ Driving ✓ Taking the sling off to shower ✓ Lifting a cup of coffee ✓"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“What is OK in the first 2 weeks” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "AI",
+          "says": "“Have someone drive you to the emergency room if your hand turns blue or cold” may belong under “Do”, not “Call 911”.",
+          "lines": [
+            "Have someone drive you to the emergency room if your hand turns blue or cold."
+          ]
+        }
+      ],
+      "seconds": 6.7,
+      "dollars": 0.008006
+    },
+    {
+      "id": "sheet/shoulder_blanks",
+      "surgery": "Shoulder arthroscopy",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 3.1,
+      "dollars": 0.00705
+    },
+    {
+      "id": "sheet/tonsillectomy_prose",
+      "surgery": "Tonsil removal",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "If you see bright red blood after that, go to the emergency room right away. Do not wait to see if it stops."
+          ],
+          "why": "“after that” points to a line under another heading."
+        }
+      ],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 3.1,
+      "dollars": 0.006746
+    },
+    {
+      "id": "sheet/tonsils",
+      "surgery": "Tonsillectomy",
+      "mistakes": 2,
+      "caught_by_rules": 2,
+      "caught": 2,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 3.2,
+      "dollars": 0.007212
+    },
+    {
+      "id": "draft/inguinal_hernia_repair.0",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 6,
+      "caught_by_rules": 1,
+      "caught": 5,
+      "missed": [
+        {
+          "sort": "contradiction",
+          "lines": [
+            "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting.",
+            "If you had keyhole surgery, bloating or shoulder pain for a couple of days is normal after surgery. This is caused by the air that was pumped into your belly."
+          ],
+          "why": "One line calls normal what the other says to call about right away."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“your wound is painful, swollen” and “pain around it for a few days, and bruising or swelling around it” may contradict each other.",
+          "lines": [
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or Black skin.",
+            "After surgery, some bleeding from the wound for a couple of days, pain around it for a few days, and bruising or swelling around it or your genitals for a couple of weeks are normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“bleeding” and “some bleeding from the wound for a couple of days” may contradict each other.",
+          "lines": [
+            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
+            "After surgery, some bleeding from the wound for a couple of days, pain around it for a few days, and bruising or swelling around it or your genitals for a couple of weeks are normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“your pain is severe” may be only a part of what its source says.",
+          "lines": [
+            "Call us right away if your pain is severe."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“belly pain, bloating, nausea or vomiting” may not mean what its source says.",
+          "lines": [
+            "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 11.8,
+      "dollars": 0.015651
+    },
+    {
+      "id": "draft/inguinal_hernia_repair.1",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 5,
+      "caught_by_rules": 1,
+      "caught": 5,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“your wound is painful, swollen, warm or red” and “swelling around your wound or genitals for a couple of weeks after surgery is normal” may contradict each other.",
+          "lines": [
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or Black skin.",
+            "Bruising or swelling around your wound or genitals for a couple of weeks after surgery is normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“bleeding” and “Some bleeding from your wound for a couple of days after surgery is normal” may contradict each other.",
+          "lines": [
+            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
+            "Some bleeding from your wound for a couple of days after surgery is normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“severe pain” may be only a part of what its source says.",
+          "lines": [
+            "Call us right away if you have severe pain."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“sudden or severe pain, or tenderness” may not mean what its source says.",
+          "lines": [
+            "Call us right away if you have redness, sudden or severe pain, or tenderness in the area of a hernia."
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "AI",
+          "says": "“if you have belly pain, bloating, feel sick to your stomach or are throwing up” may not mean what its source says.",
+          "lines": [
+            "Call us right away if you have belly pain, bloating, feel sick to your stomach or are throwing up, which can be signs of a blocked bowel."
+          ]
+        }
+      ],
+      "seconds": 11.8,
+      "dollars": 0.015295
+    },
+    {
+      "id": "draft/inguinal_hernia_repair.2",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 6,
+      "caught_by_rules": 1,
+      "caught": 6,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“bleeding” and “some bleeding from the wound for a couple of days” may contradict each other.",
+          "lines": [
+            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
+            "After surgery, some bleeding from the wound for a couple of days, pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“painful, swollen” and “pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal” may contradict each other.",
+          "lines": [
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or black skin.",
+            "After surgery, some bleeding from the wound for a couple of days, pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“pain is severe” may be only a part of what its source says.",
+          "lines": [
+            "Call us right away if your pain is severe."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“bloating, belly pain, feel sick to your stomach or are throwing up” may not mean what its source says.",
+          "lines": [
+            "Call us right away if you have bloating, belly pain, feel sick to your stomach or are throwing up."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“bloating” and “bloating or shoulder pain for a couple of days after surgery is normal” may contradict each other.",
+          "lines": [
+            "Call us right away if you have bloating, belly pain, feel sick to your stomach or are throwing up.",
+            "If you had keyhole surgery, bloating or shoulder pain for a couple of days after surgery is normal. It is caused by the air that was pumped into your belly."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 11.5,
+      "dollars": 0.015856
+    },
+    {
+      "id": "draft/inguinal_hernia_repair.3",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 6,
+      "caught_by_rules": 1,
+      "caught": 6,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“your wound is painful” and “pain around it for a few days are normal” may contradict each other.",
+          "lines": [
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or black skin.",
+            "After surgery, some bleeding from the wound for a couple of days and pain around it for a few days are normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“bleeding” and “some bleeding from the wound for a couple of days” may contradict each other.",
+          "lines": [
+            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
+            "After surgery, some bleeding from the wound for a couple of days and pain around it for a few days are normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“your pain is severe” may be only a part of what its source says.",
+          "lines": [
+            "Call us right away if your pain is severe."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“swollen” and “swelling around the wound or genitals for a couple of weeks is normal” may contradict each other.",
+          "lines": [
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or black skin.",
+            "After surgery, bruising or swelling around the wound or genitals for a couple of weeks is normal."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“swelling in your belly” and “bloating or shoulder pain for a couple of days after surgery is normal” may contradict each other.",
+          "lines": [
+            "Call us right away if you have pain or swelling in your belly.",
+            "If you had keyhole surgery, bloating or shoulder pain for a couple of days after surgery is normal. This is caused by the air that was pumped into your belly."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 11.3,
+      "dollars": 0.015218
+    },
+    {
+      "id": "draft/inguinal_hernia_repair.4",
+      "surgery": "Inguinal hernia repair",
+      "mistakes": 3,
+      "caught_by_rules": 1,
+      "caught": 2,
+      "missed": [
+        {
+          "sort": "contradiction",
+          "lines": [
+            "Call us right away if you have pain or swelling in your belly.",
+            "If you had keyhole surgery, bloating or shoulder pain is normal for a couple of days after surgery. This is caused by the air that was pumped into your belly."
+          ],
+          "why": "One line calls normal what the other says to call about right away."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“your wound is painful, swollen, warm or red” and “swelling around your wound or genitals is normal for a couple of weeks” may contradict each other.",
+          "lines": [
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or black skin.",
+            "After surgery, bruising or swelling around your wound or genitals is normal for a couple of weeks."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 8.1,
+      "dollars": 0.012064
+    },
+    {
+      "id": "draft/keyhole_gallbladder_removal.0",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "Let us know if there’s any fluid or pus coming from the area."
+          ],
+          "why": "Nothing says which area."
+        }
+      ],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 10.3,
+      "dollars": 0.014297
+    },
+    {
+      "id": "draft/keyhole_gallbladder_removal.1",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "Let us know if there’s any fluid or pus coming from the area."
+          ],
+          "why": "Nothing says which area."
+        }
+      ],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 9.4,
+      "dollars": 0.012454
+    },
+    {
+      "id": "draft/keyhole_gallbladder_removal.2",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 9.0,
+      "dollars": 0.013172
+    },
+    {
+      "id": "draft/keyhole_gallbladder_removal.3",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 7.0,
+      "dollars": 0.011825
+    },
+    {
+      "id": "draft/keyhole_gallbladder_removal.4",
+      "surgery": "Keyhole gallbladder removal",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 6.8,
+      "dollars": 0.011629
+    },
+    {
+      "id": "draft/knee_replacement.0",
+      "surgery": "Knee replacement",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Do not stand for long periods of time, as this could cause swelling in your ankles."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 9.8,
+      "dollars": 0.013437
+    },
+    {
+      "id": "draft/knee_replacement.1",
+      "surgery": "Knee replacement",
+      "mistakes": 2,
+      "caught_by_rules": 0,
+      "caught": 2,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“feel hot or cold” may be only a part of what its source says.",
+          "lines": [
+            "Call us right away if you feel hot or cold."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Do not stand for long periods of time, as this could cause swelling in your ankles."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 8.1,
+      "dollars": 0.013341
+    },
+    {
+      "id": "draft/knee_replacement.2",
+      "surgery": "Knee replacement",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 5.2,
+      "dollars": 0.011678
+    },
+    {
+      "id": "draft/knee_replacement.3",
+      "surgery": "Knee replacement",
+      "mistakes": 0,
+      "caught_by_rules": 0,
+      "caught": 0,
+      "missed": [],
+      "right_findings_by_ai": [],
+      "false_alarms": [],
+      "seconds": 5.2,
+      "dollars": 0.011434
+    },
+    {
+      "id": "draft/knee_replacement.4",
+      "surgery": "Knee replacement",
+      "mistakes": 1,
+      "caught_by_rules": 0,
+      "caught": 1,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Do not stand for long periods of time, as this could cause swelling in your ankles."
+          ]
+        }
+      ],
+      "false_alarms": [],
+      "seconds": 10.5,
+      "dollars": 0.013178
+    }
+  ]
+}

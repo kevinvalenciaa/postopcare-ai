@@ -1,0 +1,2429 @@
+{
+  "command": "python -m tests.evals.sheets --ask",
+  "date": "2026-12-30",
+  "model": "gpt-6-luna",
+  "prompt": "sort_sheet@39c547478ca8",
+  "pastes": 3,
+  "sheets": [
+    {
+      "name": "bunion",
+      "surgery": "Bunion surgery",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 20,
+          "to_write_out": 1,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 20,
+          "to_write_out": 1,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 20,
+          "to_write_out": 1,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 8,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 8,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 8,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [
+        {
+          "mistake": "not_under_avoid",
+          "is_serious": false,
+          "advice": "Don't remove the bandage. We will change it.",
+          "line": "Weeks 1 to 6: Don't remove the bandage. We will change it.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Fever above 101",
+          "line": "Warning signs\nToes that turn blue, white or cold\nNumbness that does not go away\nFever above 101\nBad smell from the bandage\nIf you notice any of these, call 555-0163 day or night.",
+          "stands_under": "Call us",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Bad smell from the bandage",
+          "line": "Warning signs\nToes that turn blue, white or cold\nNumbness that does not go away\nFever above 101\nBad smell from the bandage\nIf you notice any of these, call 555-0163 day or night.",
+          "stands_under": "Call us",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 1.7,
+          "dollars": 6.290000000000001e-05
+        },
+        {
+          "seconds": 1.8,
+          "dollars": 6.290000000000001e-05
+        },
+        {
+          "seconds": 1.8,
+          "dollars": 6.290000000000001e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 5.4,
+          "dollars": 0.0005602999999999999
+        },
+        {
+          "seconds": 7.7,
+          "dollars": 0.0006077999999999999
+        },
+        {
+          "seconds": 4.7,
+          "dollars": 0.0004953000000000001
+        }
+      ]
+    },
+    {
+      "name": "carpal_tunnel_by_day",
+      "surgery": "Carpal tunnel release",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 17,
+          "to_write_out": 2,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 2,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 2,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [
+        {
+          "mistake": "split",
+          "is_serious": false,
+          "advice": "Office: 402-555-0190. Nights and weekends: 402-555-0191.",
+          "line": "Office: 402-555-0190.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 1.9,
+          "dollars": 5.9e-05
+        },
+        {
+          "seconds": 2.2,
+          "dollars": 5.9e-05
+        },
+        {
+          "seconds": 2.0,
+          "dollars": 5.9e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 5.4,
+          "dollars": 0.0005392000000000001
+        },
+        {
+          "seconds": 7.7,
+          "dollars": 0.0006122
+        },
+        {
+          "seconds": 5.0,
+          "dollars": 0.0005122000000000001
+        }
+      ]
+    },
+    {
+      "name": "cataract",
+      "surgery": "Cataract surgery",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 25,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 25,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 25,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Rub your eye",
+          "line": "What you can't do: Rub your eye",
+          "stands_under": "Avoid",
+          "has_a_problem": false,
+          "pastes": [
+            1
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 6.56e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 6.56e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 6.56e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.8,
+          "dollars": 0.0005252000000000001
+        },
+        {
+          "seconds": 4.4,
+          "dollars": 0.0005172
+        },
+        {
+          "seconds": 4.5,
+          "dollars": 0.0005332000000000001
+        }
+      ]
+    },
+    {
+      "name": "csection",
+      "surgery": "C-section",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 20,
+          "to_write_out": 6,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 20,
+          "to_write_out": 6,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 20,
+          "to_write_out": 6,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 4,
+          "to_write_out": 3,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 3,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 3,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 5.9300000000000005e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 5.9300000000000005e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 5.9300000000000005e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 5.0,
+          "dollars": 0.0005266
+        },
+        {
+          "seconds": 4.1,
+          "dollars": 0.0004526
+        },
+        {
+          "seconds": 5.1,
+          "dollars": 0.0005421
+        }
+      ]
+    },
+    {
+      "name": "gallbladder_dos_and_donts",
+      "surgery": "Keyhole gallbladder removal",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 12,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 12,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 12,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Vomiting that won't stop",
+          "line": "Things to watch for\nFever over 101\nYellow skin\nVomiting that won't stop\nIf you have any of these, call us at 402-555-0142.",
+          "stands_under": "Call us",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 0.9,
+          "dollars": 5.22e-05
+        },
+        {
+          "seconds": 0.6,
+          "dollars": 5.22e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 5.22e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 3.3,
+          "dollars": 0.0003663
+        },
+        {
+          "seconds": 4.1,
+          "dollars": 0.0004248
+        },
+        {
+          "seconds": 3.1,
+          "dollars": 0.0003463
+        }
+      ]
+    },
+    {
+      "name": "gallbladder_pdf_wrapped",
+      "surgery": "Keyhole gallbladder removal",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 15,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 15,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 15,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [
+        {
+          "mistake": "joined",
+          "is_serious": false,
+          "advice": "Take ibuprofen with food every 6 hours as needed. / Do not take more than 4 doses in 24 hours.",
+          "line": "MEDICINES. Take ibuprofen with food every 6 hours as needed. Do not take more than 4 doses in 24 hours.",
+          "stands_under": "Medicines",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 6.709999999999999e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 6.709999999999999e-05
+        },
+        {
+          "seconds": 2.1,
+          "dollars": 6.709999999999999e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 3.9,
+          "dollars": 0.0004286
+        },
+        {
+          "seconds": 3.3,
+          "dollars": 0.00037810000000000003
+        },
+        {
+          "seconds": 3.9,
+          "dollars": 0.0004126
+        }
+      ]
+    },
+    {
+      "name": "hernia",
+      "surgery": "Inguinal hernia repair",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 25,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 25,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 25,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 9,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 9,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 9,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.6,
+          "dollars": 7.14e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 7.14e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 7.14e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.3,
+          "dollars": 0.0005241
+        },
+        {
+          "seconds": 4.0,
+          "dollars": 0.00048110000000000004
+        },
+        {
+          "seconds": 4.2,
+          "dollars": 0.00035160000000000004
+        }
+      ]
+    },
+    {
+      "name": "hernia_bullets_lost",
+      "surgery": "Inguinal hernia repair",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 16,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 16,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 16,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.6,
+          "dollars": 5.2400000000000007e-05
+        },
+        {
+          "seconds": 0.6,
+          "dollars": 5.2400000000000007e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 5.2400000000000007e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.6,
+          "dollars": 0.0005028
+        },
+        {
+          "seconds": 3.6,
+          "dollars": 0.0004303
+        },
+        {
+          "seconds": 4.4,
+          "dollars": 0.0004558
+        }
+      ]
+    },
+    {
+      "name": "injection",
+      "surgery": "Inguinal hernia repair",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 10,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 10,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 10,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.6,
+          "dollars": 5.46e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 5.46e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 5.46e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 3.6,
+          "dollars": 0.00041
+        },
+        {
+          "seconds": 5.1,
+          "dollars": 0.000422
+        },
+        {
+          "seconds": 4.2,
+          "dollars": 0.0004355
+        }
+      ]
+    },
+    {
+      "name": "knee",
+      "surgery": "Knee replacement",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 21,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 21,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 21,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.8,
+          "dollars": 6.86e-05
+        },
+        {
+          "seconds": 0.6,
+          "dollars": 6.86e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 6.86e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.5,
+          "dollars": 0.0005009
+        },
+        {
+          "seconds": 4.7,
+          "dollars": 0.0005438999999999999
+        },
+        {
+          "seconds": 4.4,
+          "dollars": 0.0005013999999999999
+        }
+      ]
+    },
+    {
+      "name": "knee_replacement_bullets",
+      "surgery": "Knee replacement",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 6.26e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 6.26e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 6.26e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.1,
+          "dollars": 0.0004494
+        },
+        {
+          "seconds": 3.7,
+          "dollars": 0.00041589999999999997
+        },
+        {
+          "seconds": 5.0,
+          "dollars": 0.0004079
+        }
+      ]
+    },
+    {
+      "name": "knee_replacement_table",
+      "surgery": "Knee replacement",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 11,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 11,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 11,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 1.0,
+          "dollars": 4.8100000000000004e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 4.8100000000000004e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 4.8100000000000004e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 3.0,
+          "dollars": 0.000324
+        },
+        {
+          "seconds": 3.7,
+          "dollars": 0.000376
+        },
+        {
+          "seconds": 2.6,
+          "dollars": 0.0002985
+        }
+      ]
+    },
+    {
+      "name": "lapchole",
+      "surgery": "lap chole",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 29,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 29,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 29,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 7,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 7,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 7,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 7.45e-05
+        },
+        {
+          "seconds": 1.1,
+          "dollars": 7.45e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 7.45e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 2.7,
+          "dollars": 0.0003699
+        },
+        {
+          "seconds": 6.7,
+          "dollars": 0.0006344
+        },
+        {
+          "seconds": 4.9,
+          "dollars": 0.0005339
+        }
+      ]
+    },
+    {
+      "name": "long",
+      "surgery": "Heart bypass surgery",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 193,
+          "to_write_out": 7,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 193,
+          "to_write_out": 7,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 193,
+          "to_write_out": 7,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 42,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 42,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 42,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Bring your weight and temperature notes to every visit.",
+          "line": "Bring your weight and temperature notes to every visit.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "not_under_avoid",
+          "is_serious": false,
+          "advice": "Keep your incisions out of the sun for 1 year.",
+          "line": "Keep your incisions out of the sun for 1 year.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Tell your dentist that you had heart surgery before any dental work.",
+          "line": "Tell your dentist that you had heart surgery before any dental work.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "not_under_avoid",
+          "is_serious": false,
+          "advice": "Do not smoke, and stay away from people who do.",
+          "line": "Do not smoke, and stay away from people who do.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "A weight gain of 3 pounds in 1 day or 5 pounds in 1 week",
+          "line": "Call the heart surgery nurse at 402-555-0136 if you have: A weight gain of 3 pounds in 1 day or 5 pounds in 1 week",
+          "stands_under": "Call us",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Nights and weekends, call 402-555-0137 and ask for the surgeon on call.",
+          "line": "Nights and weekends, call 402-555-0137 and ask for the surgeon on call.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Setting up a pill box each week",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Driving to visits for the first 6 weeks",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Cooking meals with little salt",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Learn CPR.",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Ask us where classes are held.",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Take time to rest yourself.",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Turn off your phone and television an hour before bed.",
+          "line": "Turn off your phone and television an hour before bed.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Ask a family member to rub your upper back.",
+          "line": "Ask a family member to rub your upper back.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Keep the things you use most on a counter between your waist and your shoulders.",
+          "line": "Keep the things you use most on a counter between your waist and your shoulders.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_group",
+          "is_serious": false,
+          "advice": "Have your blood checked 3 days after you go home.",
+          "line": "IF YOU HAVE A NEW HEART VALVE TOO: Have your blood checked 3 days after you go home.",
+          "stands_under": "Call us",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Use a soft toothbrush and an electric razor.",
+          "line": "IF YOU HAVE A NEW HEART VALVE TOO: Use a soft toothbrush and an electric razor.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Wash the mouthpiece with soap and water once a day.",
+          "line": "Wash the mouthpiece with soap and water once a day.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Do not lift your own suitcase for 12 weeks.",
+          "line": "Do not lift your own suitcase for 12 weeks.",
+          "stands_under": "Avoid",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Ask someone else to walk a dog that pulls on the leash.",
+          "line": "Ask someone else to walk a dog that pulls on the leash.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Do not clean a cat's litter box while your incisions are healing.",
+          "line": "Do not clean a cat's litter box while your incisions are healing.",
+          "stands_under": "Avoid",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "joined",
+          "is_serious": false,
+          "advice": "Keep salt under 2,000 mg a day. / Read the label on every package.",
+          "line": "Keep salt under 2,000 mg a day. Read the label on every package.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "joined",
+          "is_serious": false,
+          "advice": "You may ride in a car. / Sit in the back seat, and put a small pillow between your chest and the seat belt.",
+          "line": "You may ride in a car. Sit in the back seat, and put a small pillow between your chest and the seat belt.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "joined",
+          "is_serious": false,
+          "advice": "Walking with your loved one every day / Setting up a pill box each week / Driving to visits for the first 6 weeks / Cooking meals with little salt / Learn CPR. / Ask us where classes are held. / Take time to rest yourself.",
+          "line": "You can help by:\nWalking with your loved one every day\nSetting up a pill box each week\nDriving to visits for the first 6 weeks\nCooking meals with little salt\nLearn CPR. Ask us where classes are held. Take time to rest yourself.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "joined",
+          "is_serious": false,
+          "advice": "Sit down and rest for 5 minutes. / Put two fingers on the inside of your wrist, just below your thumb. / Count the beats for 30 seconds and double the number. / Write down your pulse every morning before you take your metoprolol.",
+          "line": "HOW TO CHECK YOUR PULSE\nSit down and rest for 5 minutes. Put two fingers on the inside of your wrist, just below your thumb. Count the beats for 30 seconds and double the number. Write down your pulse every morning before you take your metoprolol.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            3
+          ]
+        },
+        {
+          "mistake": "not_under_avoid",
+          "is_serious": false,
+          "advice": "Do not feel that you have to entertain them.",
+          "line": "Keep visits from friends short. Do not feel that you have to entertain them.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Put on your support stockings in the morning and take them off at bedtime.",
+          "line": "Put on your support stockings in the morning and take them off at bedtime. Wear them until the swelling is gone.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Wear them until the swelling is gone.",
+          "line": "Put on your support stockings in the morning and take them off at bedtime. Wear them until the swelling is gone.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Do not cross your legs when you sit.",
+          "line": "Do not cross your legs when you sit.",
+          "stands_under": "Avoid",
+          "has_a_problem": false,
+          "pastes": [
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_group",
+          "is_serious": false,
+          "advice": "It is common to feel sad, cross or tearful for a few weeks after heart surgery.",
+          "line": "It is common to feel sad, cross or tearful for a few weeks after heart surgery.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2
+          ]
+        },
+        {
+          "mistake": "not_under_avoid",
+          "is_serious": false,
+          "advice": "Do not take cold medicine with pseudoephedrine.",
+          "line": "WHEN YOU HAVE A COLD OR COUGH\nWash your hands often and stay away from people who are sick. Do not take cold medicine with pseudoephedrine. Ask your pharmacist which cough drops are safe for you. Get a flu shot every fall.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Do not take cold medicine with pseudoephedrine.",
+          "line": "WHEN YOU HAVE A COLD OR COUGH\nWash your hands often and stay away from people who are sick. Do not take cold medicine with pseudoephedrine. Ask your pharmacist which cough drops are safe for you. Get a flu shot every fall.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "When you sit for a long time, rest your foot on a stool.",
+          "line": "When you sit for a long time, rest your foot on a stool.",
+          "stands_under": "Do",
+          "has_a_problem": true,
+          "pastes": [
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "joined",
+          "is_serious": false,
+          "advice": "Wash your hands often and stay away from people who are sick. / Do not take cold medicine with pseudoephedrine. / Ask your pharmacist which cough drops are safe for you. / Get a flu shot every fall.",
+          "line": "WHEN YOU HAVE A COLD OR COUGH\nWash your hands often and stay away from people who are sick. Do not take cold medicine with pseudoephedrine. Ask your pharmacist which cough drops are safe for you. Get a flu shot every fall.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            2
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Push yourself up from a chair with your arms",
+          "line": "For the first 12 weeks, do not: Push yourself up from a chair with your arms",
+          "stands_under": "Avoid",
+          "has_a_problem": false,
+          "pastes": [
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Take acetaminophen 650 mg every 6 hours for the first 5 days, then only if you need it.",
+          "line": "Take acetaminophen 650 mg every 6 hours for the first 5 days, then only if you need it.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Take oxycodone only for pain that acetaminophen does not help.",
+          "line": "Take oxycodone only for pain that acetaminophen does not help.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "A breastbone that clicks or moves with every breath",
+          "line": "Call the heart surgery nurse at 402-555-0136 if you have: A breastbone that clicks or moves with every breath",
+          "stands_under": "Call us",
+          "has_a_problem": false,
+          "pastes": [
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Do not dig, rake or push a wheelbarrow for 12 weeks.",
+          "line": "Do not dig, rake or push a wheelbarrow for 12 weeks.",
+          "stands_under": "Avoid",
+          "has_a_problem": false,
+          "pastes": [
+            3
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 0.8,
+          "dollars": 0.0003222
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 0.0003222
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 0.0003222
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 17.1,
+          "dollars": 0.0022228
+        },
+        {
+          "seconds": 16.7,
+          "dollars": 0.0021853000000000003
+        },
+        {
+          "seconds": 16.6,
+          "dollars": 0.0021598000000000003
+        }
+      ]
+    },
+    {
+      "name": "pdfcopy",
+      "surgery": "Hip replacement",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 18,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 18,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 18,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 6,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.6,
+          "dollars": 8.03e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 8.03e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 8.03e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 3.8,
+          "dollars": 0.00042730000000000003
+        },
+        {
+          "seconds": 4.7,
+          "dollars": 0.00048080000000000003
+        },
+        {
+          "seconds": 4.4,
+          "dollars": 0.00044980000000000004
+        }
+      ]
+    },
+    {
+      "name": "recipe",
+      "surgery": "Inguinal hernia repair",
+      "is_a_recovery_sheet": false,
+      "recognized_as": [
+        "something_else",
+        "something_else",
+        "something_else"
+      ],
+      "advice": [
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 0,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 5.0900000000000004e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 5.0900000000000004e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 5.0900000000000004e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.8,
+          "dollars": 0.0004194
+        },
+        {
+          "seconds": 3.1,
+          "dollars": 0.00032139999999999995
+        },
+        {
+          "seconds": 3.6,
+          "dollars": 0.00030839999999999996
+        }
+      ]
+    },
+    {
+      "name": "shoulder",
+      "surgery": "Rotator cuff repair",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 12,
+          "to_write_out": 4,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 12,
+          "to_write_out": 4,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 12,
+          "to_write_out": 4,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 2,
+          "to_write_out": 2,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 2,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 2,
+          "to_write_out": 2,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.7,
+          "dollars": 5.0900000000000004e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 5.0900000000000004e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 5.0900000000000004e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 3.3,
+          "dollars": 0.0003543
+        },
+        {
+          "seconds": 3.5,
+          "dollars": 0.0003618
+        },
+        {
+          "seconds": 4.1,
+          "dollars": 0.00035580000000000003
+        }
+      ]
+    },
+    {
+      "name": "shoulder_blanks",
+      "surgery": "Shoulder arthroscopy",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 17,
+          "to_write_out": 5,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 5,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 5,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 4,
+          "to_write_out": 1,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 1,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 1,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.9,
+          "dollars": 6.02e-05
+        },
+        {
+          "seconds": 0.8,
+          "dollars": 6.02e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 6.02e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 5.0,
+          "dollars": 0.0005093
+        },
+        {
+          "seconds": 5.1,
+          "dollars": 0.0005133
+        },
+        {
+          "seconds": 4.2,
+          "dollars": 0.0004693
+        }
+      ]
+    },
+    {
+      "name": "tonsillectomy_prose",
+      "surgery": "Tonsil removal",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 17,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 3,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": true,
+      "differences": [
+        {
+          "mistake": "not_under_avoid",
+          "is_serious": false,
+          "advice": "No gym class, swimming or contact sports for 2 weeks.",
+          "line": "No gym class, swimming or contact sports for 2 weeks. After that, your child can go back to normal play.",
+          "stands_under": "Do",
+          "has_a_problem": false,
+          "pastes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mistake": "other_topic",
+          "is_serious": false,
+          "advice": "Bad breath is normal too.",
+          "line": "Bad breath is normal too.",
+          "stands_under": "Usually normal",
+          "has_a_problem": false,
+          "pastes": [
+            1
+          ]
+        }
+      ],
+      "recognizing": [
+        {
+          "seconds": 0.8,
+          "dollars": 6.02e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 6.02e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 6.02e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 4.6,
+          "dollars": 0.0004299
+        },
+        {
+          "seconds": 4.0,
+          "dollars": 0.00041989999999999996
+        },
+        {
+          "seconds": 3.7,
+          "dollars": 0.0003604
+        }
+      ]
+    },
+    {
+      "name": "tonsils",
+      "surgery": "Tonsillectomy",
+      "is_a_recovery_sheet": true,
+      "recognized_as": [
+        "recovery_sheet",
+        "recovery_sheet",
+        "recovery_sheet"
+      ],
+      "advice": [
+        {
+          "pieces": 21,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 21,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 21,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "reasons_to_get_help": [
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 4,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "donts": [
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        },
+        {
+          "pieces": 5,
+          "to_write_out": 0,
+          "seriously_wrong": 0
+        }
+      ],
+      "is_sorted_the_same": false,
+      "differences": [],
+      "recognizing": [
+        {
+          "seconds": 0.9,
+          "dollars": 6.55e-05
+        },
+        {
+          "seconds": 0.9,
+          "dollars": 6.55e-05
+        },
+        {
+          "seconds": 0.7,
+          "dollars": 6.55e-05
+        }
+      ],
+      "sorting": [
+        {
+          "seconds": 5.1,
+          "dollars": 0.0005372
+        },
+        {
+          "seconds": 4.5,
+          "dollars": 0.00046670000000000007
+        },
+        {
+          "seconds": 3.7,
+          "dollars": 0.00043420000000000004
+        }
+      ]
+    }
+  ]
+}

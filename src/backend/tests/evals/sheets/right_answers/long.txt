@@ -1,0 +1,193 @@
+activity|D|*|1||It takes most people 6 to 12 weeks to feel like themselves again.
+activity|D|*|1||Plan to rest between activities.
+other,activity|D|0-6|||Have an adult stay with you for the first week.
+activity|D|*|||Get up and get dressed every morning.
+activity|D|*|||Take a nap or rest for 30 minutes twice a day.
+activity|D|*|||Go to bed at your usual time.
+other,activity|D|*|2||Keep visits from friends short.
+other,activity|A|*|2||Do not feel that you have to entertain them.
+other|D|*|||Check your weight every morning after you use the bathroom and before breakfast, and write it down.
+other,infection|D|0-13|||Take your temperature every evening for 2 weeks.
+other|D|*|||Bring your weight and temperature notes to every visit.
+lifting|A|0-83||do not|Lift, push or pull more than 10 pounds
+activity,lifting|A|0-83||do not|Reach behind your back with both arms
+activity|A|0-83||do not|Raise both elbows above your shoulders at the same time
+activity|A|0-83||do not|Push yourself up from a chair with your arms
+other,activity,lifting|A|0-83||do not|Open heavy doors or stuck jar lids
+lifting|A|0-83||do not|Carry children, pets, laundry baskets or bags of groceries
+activity|A|0-83||do not|Play golf, tennis or bowling
+activity|D|*|||Use your arms for light tasks close to your body
+other,activity,showering|D|*|||Brush your hair and wash your face
+activity,work|D|*|||Fold small items of laundry at a table
+other,activity|D|*|||Do light cooking
+other,pain,activity|D|*|||Hug a pillow against your chest when you cough, sneeze or laugh.
+activity,pain|D|0-41|||Sleep on your back for the first 6 weeks.
+activity|D|*|||Roll onto your side before you sit up in bed.
+activity|D|*|||Walk on flat ground at first.
+activity|D|*|||Walk indoors if it is colder than 40 degrees or hotter than 80 degrees outside.
+activity|D|*|3||You should be able to talk while you walk.
+activity|D|*|3||If you can't, slow down.
+activity,food|D|*|||Wait 1 hour after a meal before you walk.
+activity|D|*|4||You may climb stairs.
+activity|D|*|4||Take them slowly, one step at a time, and rest when you need to.
+activity|A|*|||Never pull yourself up by the handrail.
+activity|D/H|*|||feel dizzy
+activity|D/H|*|||are short of breath
+activity|D/H|*|||feel your heart pound or skip
+activity,follow_up|D|28-|||Start cardiac rehab 4 weeks after surgery.
+wound_care|D|*|||Wash your hands before you touch your incisions.
+wound_care|D|*|||Look at your incisions every day.
+showering,wound_care|D|*|||Shower every day with mild soap and warm water.
+showering|D|*|5||Stand with your back to the spray.
+showering,wound_care|D|*|5||Pat your incisions dry with a clean towel.
+showering|A|*|||Do not take a tub bath, swim or use a hot tub for 6 weeks or until your incisions are fully closed.
+wound_care|A|*|||Do not put lotion, powder or ointment on your incisions unless we tell you to.
+wound_care|A|*|||Do not pick at scabs.
+wound_care,other|D|*|||Wear a soft shirt or a bra without wires so nothing rubs on your chest.
+wound_care|A|0-364|||Keep your incisions out of the sun for 1 year.
+wound_care,pain,activity|D|*|||Raise your legs above the level of your heart for 30 minutes, 3 times a day.
+wound_care,clot_signs,activity,other|D|*|6||Put on your support stockings in the morning and take them off at bedtime.
+wound_care,clot_signs,activity,other|D|*|6||Wear them until the swelling is gone.
+activity,other,clot_signs|A|*|||Do not cross your legs when you sit.
+pain|N|*|||Soreness across your chest, shoulders and upper back
+other,wound_care,pain|N|*|||Numbness or itching near your cuts
+other,activity,pain|N|*|||A click in your chest now and then during the first weeks
+wound_care,pain|N|*|||Some swelling in the leg where the vein was taken
+medicines|D|*|||Take acetaminophen 650 mg every 6 hours for the first 5 days, then only if you need it.
+medicines|A|*|||Do not take more than 3,000 mg of acetaminophen in one day.
+medicines|D|*|||Take oxycodone only for pain that acetaminophen does not help.
+medicines|A|*|||Do not take ibuprofen or naproxen.
+pain,medicines|D|*|||Take your pain medicine 30 minutes before you walk.
+medicines|D|*|||Aspirin: 81 mg once a day with food.
+medicines|A|*|||Do not stop it unless your heart doctor tells you to.
+medicines|D|*|||Metoprolol: 25 mg twice a day.
+medicines|D|*|||Atorvastatin: 40 mg at bedtime.
+medicines|D|*|||Furosemide: 20 mg every morning for 7 days.
+medicines|D|*|||Potassium: 10 mEq every morning while you take furosemide.
+medicines|D|2-|||Restart your diabetes pills after 2 days.
+medicines|A|*|||Do not restart your old blood pressure pills until your first visit.
+medicines|D|*|7||If you miss a dose, take it as soon as you remember.
+medicines|A|*|7||Never take two doses at once.
+medicines|D|*|||Use one pharmacy for all your medicines.
+medicines,follow_up|D|*|||Bring all your pill bottles to your first visit.
+medicines|D|*|||Tell your dentist that you had heart surgery before any dental work.
+food|D|*|||Your appetite may be poor for a few weeks.
+food|D|*|||Eat 5 or 6 small meals a day.
+food|D|*|||Choose fish, chicken, beans, fruit and vegetables.
+food|D|*|||Keep salt under 2,000 mg a day.
+food|D|*|||Read the label on every package.
+food|A|*||Avoid|canned soup
+food|A|*||Avoid|chips and salted nuts
+food|A|*||Avoid|fast food
+food|A|*||Avoid|deli meat
+food|D|*|||Drink no more than 8 cups of liquid a day for the first 4 weeks.
+food|A|0-27|||No alcohol for 4 weeks.
+food,medicines|D|*|||Take a stool softener every night while you take oxycodone.
+food|D|*|||Eat prunes or bran cereal if you are constipated.
+food,other|A|*|||Do not strain on the toilet.
+driving|A|0-41|||Do not drive for 6 weeks.
+driving|D|*|||You may ride in a car.
+driving|D|*|||Sit in the back seat, and put a small pillow between your chest and the seat belt.
+driving|D|*|||On long trips, stop every hour and walk for 5 minutes.
+driving|A|*|||Do not fly until your surgeon says it is safe.
+work|D|42-|||You may go back to desk work after 6 weeks.
+work,lifting|D|84-|||You may go back to work that needs lifting after 12 weeks.
+work,activity,lifting|A|0-83|||No vacuuming, mowing or shoveling for 12 weeks.
+activity,other|D|*|||You may have sex when you can climb two flights of stairs without getting short of breath.
+other,activity|A|*|||Do not smoke, and stay away from people who do.
+other|N|*|||It is common to feel sad, cross or tearful for a few weeks after heart surgery.
+other|N|*|||Trouble sleeping and bad dreams are normal too.
+other|D|*|||Talk with your family about how you feel.
+other|H|*|||Call us if you feel sad most of the day for more than 2 weeks.
+infection|H|*|||A fever over 101°F, or chills
+infection|H|*|||Redness, warmth or pus at any incision
+wound_care,other|H|*|||An incision that opens
+other,activity,pain|H|*|||A breastbone that clicks or moves with every breath
+other|H|*|||A weight gain of 3 pounds in 1 day or 5 pounds in 1 week
+clot_signs,wound_care,pain|H|*|||New swelling or pain in one calf
+other,clot_signs|H|*|||A pulse over 120 when you are resting
+nausea|H|*|||Vomiting that keeps you from taking your pills
+medicines,bleeding|H|*|||Black stools or a nosebleed that lasts 10 minutes
+other|D/H|*|||Nights and weekends, call 402-555-0137 and ask for the surgeon on call.
+clot_signs|E|*|||Chest pain that feels like it did before your surgery
+clot_signs|E|*|||Trouble breathing while you rest
+other,clot_signs|E|*|||Fainting
+other|E|*|||A drooping face, a weak arm or slurred speech
+bleeding|E|*|||Bleeding that does not stop after you press on it for 10 minutes
+other,driving,clot_signs|A/E|*|||Do not drive yourself to the hospital.
+follow_up|D|*|||Surgeon: 2 weeks after surgery.
+follow_up|D|*|||Heart doctor: 4 weeks after surgery.
+follow_up|D|*|||Family doctor: 6 weeks after surgery.
+follow_up,other|D|*|||Have a blood test 1 week after surgery.
+follow_up|D|*|||Bring this booklet with you.
+other,activity|D|*|||Walking with your loved one every day
+medicines,other|D|*|||Setting up a pill box each week
+driving,other,follow_up|D|*|||Driving to visits for the first 6 weeks
+food,other|D|*|||Cooking meals with little salt
+other|D|*|||Learn CPR.
+other|D|*|||Ask us where classes are held.
+other|D|*|||Take time to rest yourself.
+activity,pain,other|D|*|||Use extra pillows if you have trouble lying flat.
+food,other|A|*|||Do not drink coffee or tea after noon.
+other|D|*|||Turn off your phone and television an hour before bed.
+pain|D|*|||Put a warm pack on your shoulders for 15 minutes if they ache.
+pain,wound_care|A|*|||Never put heat or ice on your incisions.
+other,activity|D|*|||Ask a family member to rub your upper back.
+other,infection|D|*|||Wash your hands often and stay away from people who are sick.
+medicines|A|*|||Do not take cold medicine with pseudoephedrine.
+other,medicines|D|*|||Ask your pharmacist which cough drops are safe for you.
+other,infection|D|*|||Get a flu shot every fall.
+other,infection|H|*|||Call us if a cough lasts more than 1 week.
+food,other|D|*|||Know your blood pressure and your cholesterol numbers.
+activity|D|84-|||After 12 weeks, exercise for 30 minutes on most days.
+food,other|D|*|||Reach a healthy weight.
+other|D|*|||If you smoke, ask us about classes and medicines that help people quit.
+other,medicines|D|*|||If you have diabetes, check your blood sugar as often as your doctor tells you to.
+other|D|*|||Find a hobby that helps you relax.
+other,activity|D|*|||Clear cords, toys and small rugs off the floor before you walk around the house.
+other,showering|D|*|||Put a rubber mat in the shower and a night light in the hallway.
+other,activity|D|*|||Keep the things you use most on a counter between your waist and your shoulders.
+activity,other|D|*|||Wear shoes with closed backs and rubber soles.
+activity,other|A|*|||Do not climb on ladders, chairs or step stools.
+other,driving|D|*|||Keep a phone within reach at all times, even in the bathroom.
+other|D|*|||Post our phone number on your refrigerator.
+other,medicines|D|*|||If you live alone, ask someone to check on you twice a day.
+other,activity|D|*|8||Sit down and rest for 5 minutes.
+other,activity|D|*|8||Put two fingers on the inside of your wrist, just below your thumb.
+other,activity|D|*|8||Count the beats for 30 seconds and double the number.
+other,activity|D|*|||Write down your pulse every morning before you take your metoprolol.
+medicines,other|A|*|||Do not take metoprolol if your pulse is below 50.
+medicines,other|H|*|||Call us the same day if your pulse is below 50.
+wound_care,other|D|*|||Clear or pink fluid may leak from your leg for the first few days.
+wound_care|D|*|||Cover the cut with dry gauze if it leaks, and change the gauze twice a day.
+wound_care,activity|A|*|||Do not wear socks or pants that dig into your leg.
+activity,wound_care|A|*|||Do not stand in one place for more than 15 minutes.
+wound_care,activity|D|*|||When you sit for a long time, rest your foot on a stool.
+activity,wound_care,clot_signs|D|*|||Pump your feet up and down 10 times every hour while you are awake.
+medicines|D|*|||Take warfarin at the same time every evening.
+medicines,food|D|*|||Eat about the same amount of green vegetables every week.
+medicines,follow_up|D|*|||Have your blood checked 3 days after you go home.
+bleeding,other,medicines|D|*|||Use a soft toothbrush and an electric razor.
+medicines,follow_up,other|D|*|||Carry the card that names your valve and the date it was put in.
+infection,medicines|D|*|||Take an antibiotic before dental work.
+activity,other|D|*|||Use your breathing device 10 times every hour while you are awake for the first 2 weeks.
+activity,other|D|*|9||Sit up straight and breathe in slowly through the mouthpiece.
+activity,other|D|*|9||Hold your breath for 3 seconds, then let it out.
+activity,other,pain|D|*|||Cough twice after each set, and hold your pillow against your chest while you do.
+other,activity|A|*|||Do not share your breathing device with anyone.
+other,activity|D|*|||Wash the mouthpiece with soap and water once a day.
+other|D|*|||Our social worker can help you find a shower chair, a ride or a meal service.
+other,medicines|D|*|||Ask your drugstore about lower-cost pills if you can't pay for your medicines.
+medicines|A|*|||Do not skip pills to make them last longer.
+other,work|D|*|||Send us any forms for your employer at least 1 week before you need them.
+other|D|*|||Save the receipts for everything you buy for your recovery.
+driving,medicines|D|*|||Pack your pills in the bag that you keep with you.
+driving,other|D|*|||Take a copy of your medicine list and our phone number on every trip.
+driving,other|D|*|||Ask for a wheelchair at the airport, even if you feel well.
+driving,activity|A|0-83|||Do not lift your own suitcase for 12 weeks.
+driving,other|D|*|||Find out where the nearest hospital is before you travel.
+activity,other|D|*|||Ask someone else to walk a dog that pulls on the leash.
+other,infection,wound_care|A|*|||Do not let pets sleep on your bed until your incisions are closed.
+activity,other|A|0-83|||Do not dig, rake or push a wheelbarrow for 12 weeks.
+activity,other,wound_care|D|*|||Wear gloves when you water or trim your plants.
+other,infection|A|*|||Do not clean a cat's litter box while your incisions are healing.

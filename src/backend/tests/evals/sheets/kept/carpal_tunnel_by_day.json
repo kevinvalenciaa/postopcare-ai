@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 520,
+     "tokens_out": 14
+    },
+    "seconds": 1.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3,4],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[3,5],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[3,6],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[7,8],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[7,9],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[7,10,11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[7,10,12],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[7,10,13],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[14,15],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[14,16],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[17,18],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[19,20],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[21,22],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,23],\"topic\":\"pain\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,24],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[25],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[26],\"topic\":\"other\",\"action_level\":\"none\"}],\"left_out\":[1,2]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1402,
+     "tokens_out": 798
+    },
+    "seconds": 5.4
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 520,
+     "tokens_out": 14
+    },
+    "seconds": 2.2
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3,4],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[3,5],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[3,6],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[7,8],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[7,9],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[7,10,11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[7,10,12],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[7,10,13],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[14,15,16],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[17,18],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[19,20],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[21,22],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,23],\"topic\":\"pain\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,24],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,25],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[21,26],\"topic\":\"other\",\"action_level\":\"none\"}],\"left_out\":[1,2]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1402,
+     "tokens_out": 944
+    },
+    "seconds": 7.7
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 520,
+     "tokens_out": 14
+    },
+    "seconds": 2.0
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3,4],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[3,5],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[3,6],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[7,8],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[7,9],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[7,10,11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[7,10,12],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[7,10,13],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[14,15,16],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[17,18],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[19,20],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[21,22],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,23],\"topic\":\"pain\",\"action_level\":\"call_clinic\"},{\"pieces\":[21,24],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[25],\"topic\":\"follow_up\",\"action_level\":\"none\"},{\"pieces\":[26],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1402,
+     "tokens_out": 744
+    },
+    "seconds": 5.0
+   }
+  }
+ ]
+}

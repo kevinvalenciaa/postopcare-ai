@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"something_else\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 444,
+     "tokens_out": 13
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,5],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,6],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"food\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1174,
+     "tokens_out": 604
+    },
+    "seconds": 4.8
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"something_else\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 444,
+     "tokens_out": 13
+    },
+    "seconds": 0.8
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4,5],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4,6],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4,7],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4,8],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4,9],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"other\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1174,
+     "tokens_out": 408
+    },
+    "seconds": 3.1
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"something_else\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 444,
+     "tokens_out": 13
+    },
+    "seconds": 0.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4,5],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,6],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[4,9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"food\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1174,
+     "tokens_out": 382
+    },
+    "seconds": 3.6
+   }
+  }
+ ]
+}

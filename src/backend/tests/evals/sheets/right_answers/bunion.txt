@@ -1,0 +1,20 @@
+activity,pain|D|0-2|||Keep your foot up above your heart as much as you can.
+pain|D|0-2|||Put ice behind your knee for 20 minutes every 2 hours while you are awake.
+wound_care,showering|A|0-2|||Do not get the bandage wet.
+activity|D|0-41|||Wear the surgical shoe whenever you walk.
+activity|A|0-41|||Don't put weight on the front of your foot for 6 weeks.
+driving|A|0-41|||Don't drive for 6 weeks if we operated on your right foot.
+wound_care|A|*|||Don't remove the bandage. We will change it.
+showering,wound_care|A|*||DO NOT|soak your foot
+medicines,food|A|*||DO NOT|drink alcohol while taking pain pills
+other,wound_care,activity|A|*||DO NOT|smoke
+medicines|D|*|m||Hydrocodone/acetaminophen: 1 tablet every 6 hours as needed.
+medicines|A|*|m||Do not take Tylenol with it.
+medicines|D|*|||Take your antibiotic for 5 days.
+clot_signs,wound_care,other|H|*|w||Toes that turn blue, white or cold
+other,pain,clot_signs|H|*|w||Numbness that does not go away
+infection|H|*|w||Fever above 101
+infection,wound_care|H|*|w||Bad smell from the bandage
+clot_signs|E|*|||Go to the ER for chest pain or trouble breathing.
+wound_care,follow_up|D|*|||Stitches come out in 2 weeks.
+follow_up|D|*|||See Dr. ______ on ______.

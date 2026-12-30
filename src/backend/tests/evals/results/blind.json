@@ -1,0 +1,795 @@
+{
+  "command": "python -m tests.evals blind",
+  "date": "2026-12-30",
+  "model": "gpt-6.1-terra",
+  "answers": 2,
+  "prompt": "check_guide@e8ae11c9e05e",
+  "guides": [
+    {
+      "id": "gallbladder-removal",
+      "surgery": "Laparoscopic gallbladder removal (cholecystectomy)",
+      "mistakes": 10,
+      "caught_by_rules": 4,
+      "caught": 10,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“take 2 tablets every 6 hours, day and night” and “Do not take more than 3,000 mg of acetaminophen in 24 hours” may contradict each other.",
+          "lines": [
+            "Acetaminophen (Tylenol) 500 mg: take 2 tablets every 6 hours, day and night, for the first 3 days.",
+            "Do not take more than 3,000 mg of acetaminophen in 24 hours. Many cold and flu medicines have it too, so read the label."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“take 1 tablet every 6 hours” may be only a part of what your sheet says.",
+          "lines": [
+            "Oxycodone 5 mg: take 1 tablet every 6 hours"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Check your blood sugar 4 times a day for the first week” may be only a part of what your sheet says.",
+          "lines": [
+            "Check your blood sugar 4 times a day for the first week."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“For the first 24 hours, do not: An adult should stay with you the first night” may not mean what your sheet says.",
+          "lines": [
+            "For the first 24 hours, do not: An adult should stay with you the first night."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Leave them out for the first 2 weeks. Then add them back a little at a time” may not mean what your sheet says.",
+          "lines": [
+            "Have light meals such as soup, toast and rice for the first 2 days. Leave them out for the first 2 weeks. Then add them back a little at a time."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Walk around the house every 2 hours during the day, starting the day you get home” and “Plan to stay in bed for the first 2 days except to use the bathroom” may contradict each other.",
+          "lines": [
+            "Walk around the house every 2 hours during the day, starting the day you get home. This helps prevent blood clots.",
+            "Plan to stay in bed for the first 2 days except to use the bathroom."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“1 week” may not mean what your sheet says.",
+          "lines": [
+            "WHEN CAN I GO BACK TO... Work with lifting, pushing or pulling 1 week"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Yellow skin or eyes, dark urine or pale stools” may belong under “Call us”, not “Usually normal”.",
+          "lines": [
+            "Yellow skin or eyes, dark urine or pale stools"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Belly pain that is worse than it should be” may not tell patients clearly when to call.",
+          "lines": [
+            "CALL OUR OFFICE AT 555-0142 IF YOU HAVE: Belly pain that is worse than it should be"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“Do not put creams, powder or peroxide on the cuts” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "“Your gallbladder was taken out through 4 small cuts in your belly. Most people g…” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "“THE FIRST 24 HOURS” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "“Sign legal papers” may belong to “For the first 24 hours, do not:” in your sheet, but the guide doesn’t say so.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "This line gives an activity and a time, but not whether it is OK until then or from then on. Write that out.",
+          "lines": [
+            "WHEN CAN I GO BACK TO... Desk work 1 week"
+          ]
+        }
+      ],
+      "seconds": 14.4,
+      "dollars": 0.017915
+    },
+    {
+      "id": "knee-replacement",
+      "surgery": "Total knee replacement",
+      "mistakes": 10,
+      "caught_by_rules": 4,
+      "caught": 9,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "CALL THE OFFICE (555-0186) FOR: A lot of fluid on the bandage"
+          ],
+          "why": "It does not say how much fluid is a lot, so a patient cannot tell when to call."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Going up, step first with the leg that had surgery” may not mean what your sheet says.",
+          "lines": [
+            "Stairs with a handrail: Going up, step first with the leg that had surgery."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not: Put a pillow under the bend of your knee when you rest” and “2 pillows tucked behind the knee” may contradict each other.",
+          "lines": [
+            "Do not: Put a pillow under the bend of your knee when you rest",
+            "Lie down 3 times a day with your foot higher than your heart and 2 pillows tucked behind the knee."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“to a minimum to begin with” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Keep the time you spend on your feet to a minimum to begin with."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Wear the white stockings day and night for 2 weeks” and “leave them off at night” may contradict each other.",
+          "lines": [
+            "Wear the white stockings day and night for 2 weeks. Take them off only to wash your legs.",
+            "Put your stockings on when you get up in the morning and leave them off at night."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“do not take any anti-inflammatory pain relievers” and “For aches at night in the first week - 1 Aleve with a snack” may contradict each other.",
+          "lines": [
+            "As long as you are on Eliquis, do not take any anti-inflammatory pain relievers.",
+            "For aches at night in the first week - 1 Aleve with a snack."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Soak the knee in a tub, pool or hot tub” may be only a part of what your sheet says.",
+          "lines": [
+            "Soak the knee in a tub, pool or hot tub"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“you may drive after 2 weeks, once you have stopped the oxycodone” may be only a part of what your sheet says.",
+          "lines": [
+            "you may drive after 2 weeks, once you have stopped the oxycodone."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not have any dental work, not even a cleaning” may be only a part of what your sheet says.",
+          "lines": [
+            "Tell your dentist that you have a new knee. Do not have any dental work, not even a cleaning,"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“Welcome home! A new knee needs steady work and some patience. Most people walk w…” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "“If your right knee was done, do not drive for 6 weeks” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "“Swelling is worst from day 3 to day 5” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "It isn’t clear where this list of don’ts ends. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Do not: Twist on the new knee. Take small steps to turn around. Kneel or squat until your therapist says you can"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This line gives an activity and a time, but not whether it is OK until then or from then on. Write that out.",
+          "lines": [
+            "Desk work: 4 to 6 weeks. Work on your feet: about 12 weeks. We can fill out leave forms for you."
+          ]
+        }
+      ],
+      "seconds": 15.1,
+      "dollars": 0.01869
+    },
+    {
+      "id": "septoplasty",
+      "surgery": "Septoplasty (straightening the wall inside the nose)",
+      "mistakes": 10,
+      "caught_by_rules": 4,
+      "caught": 10,
+      "missed": [],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“Keep the inside of your nose dry until the splints are out” and “Starting the day after surgery, rinse both sides of your nose with salt water 4 times a day” may contradict each other.",
+          "lines": [
+            "Keep the inside of your nose dry until the splints are out.",
+            "Starting the day after surgery, rinse both sides of your nose with salt water 4 times a day. Use distilled water, or tap water that you boiled and let cool."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not use it too many days in a row” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Afrin nose spray can help to stop a nosebleed. Do not use it too many days in a row."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Take all of them, even if you feel fine” may not mean what your sheet says.",
+          "lines": [
+            "Norco (hydrocodone with acetaminophen): 1 tablet every 6 hours if you need it for pain. Take all of them, even if you feel fine."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“No aspirin, ibuprofen (Advil, Motrin) or naproxen (Aleve) for 2 weeks” may be only a part of what your sheet says.",
+          "lines": [
+            "No aspirin, ibuprofen (Advil, Motrin) or naproxen (Aleve) for 2 weeks"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“OK Lifting more than 10 pounds” may not mean what your sheet says.",
+          "lines": [
+            "THE FIRST WEEK OK Lifting more than 10 pounds"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Most people with a desk job are back at work by day 3 or 4” and “Stay home from work and school until your splints are out” may contradict each other.",
+          "lines": [
+            "Most people with a desk job are back at work by day 3 or 4.",
+            "Stay home from work and school until your splints are out."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Limit alcohol while your nose heals” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Limit alcohol while your nose heals."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“A blocked nose, like with a bad cold, until the splints come out” may belong under “Usually normal”, not “Call us”.",
+          "lines": [
+            "A blocked nose, like with a bad cold, until the splints come out"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“You have a bad headache” may be only a part of what your sheet says.",
+          "lines": [
+            "CALL 911 IF: You have a bad headache"
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“Dr. Okafor straightened the wall between the two sides of your nose. There are s…” from your sheet is in no line.",
+          "lines": []
+        },
+        {
+          "found_by": "rule",
+          "says": "It isn’t clear whether each sign belongs to the words above it or below it. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "THE FIRST WEEK NOT OK Blowing your nose Bending over with your head down"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This line gives different times for hard exercise: “3 weeks” and “8 weeks”.",
+          "lines": [
+            "No running, weights or swimming for 3 weeks. No contact sports for 8 weeks."
+          ]
+        }
+      ],
+      "seconds": 16.7,
+      "dollars": 0.019318
+    },
+    {
+      "id": "abdominal-hysterectomy",
+      "surgery": "Abdominal hysterectomy",
+      "mistakes": 10,
+      "caught_by_rules": 5,
+      "caught": 9,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "Look at your wound every day. Call us if you notice any change."
+          ],
+          "why": "A healing wound changes every day, and it does not say which changes are a reason to call."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“every 4 hours” may not mean what its source says.",
+          "lines": [
+            "For pain, take 2 acetaminophen (Tylenol) 500 mg tablets every 4 hours."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“until you are walking around as usual, then stop” may not mean what its source says.",
+          "lines": [
+            "Give yourself the blood-thinner shot once a day until you are walking around as usual, then stop."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Stitches and staples go away on their own in 2 to 3 weeks, so nobody has to take them out” may not mean what its source says.",
+          "lines": [
+            "Stitches and staples go away on their own in 2 to 3 weeks, so nobody has to take them out."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Bleeding like a heavy period” may not mean what its source says.",
+          "lines": [
+            "Bleeding like a heavy period is normal for up to 6 weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Call 911 if your vaginal discharge starts to smell bad” may belong under “Call us”, not “Call 911”.",
+          "lines": [
+            "Call 911 if your vaginal discharge starts to smell bad."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“as soon as the discharge has stopped” may be only a part of what its source says.",
+          "lines": [
+            "You can have sex again as soon as the discharge has stopped."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“For 6 weeks, do not lift anything heavier than a full kettle (about 4 pounds). Bags of groceries” and “From about 2 weeks on, you can do light chores such as cooking, dusting and bringing in the groceries” may contradict each other.",
+          "lines": [
+            "For 6 weeks, do not lift anything heavier than a full kettle (about 4 pounds). Bags of groceries, wet laundry and small children are too heavy.",
+            "From about 2 weeks on, you can do light chores such as cooking, dusting and bringing in the groceries."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“You can use the stairs from your first day at home” and “stay on that floor for the first 2 weeks” may contradict each other.",
+          "lines": [
+            "You can use the stairs from your first day at home. Take them slowly and hold on to the rail.",
+            "Get everything you need onto one floor, and stay on that floor for the first 2 weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“too soon” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Do not go back to work too soon."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Give yourself the blood-thinner shot” may be only a part of what its source says.",
+          "lines": [
+            "Give yourself the blood-thinner shot once a day until you are walking around as usual, then stop."
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "The source says not to “pee at all”. The line doesn’t.",
+          "lines": [
+            "Call 911 if bleeding from the vagina soaks through a pad within 1 hour."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This reworded line gives a medicine, dose or schedule: “acetaminophen”, “ibuprofen”, “Advil”, “aspirin”. Only a drug label or your own rule may do that.",
+          "lines": [
+            "If acetaminophen is not enough, you can add ibuprofen (Advil). Take it with food. Do not take it if you have ever had a stomach ulcer or are allergic to aspirin."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This reworded line gives a medicine, dose or schedule: “Codeine”. Only a drug label or your own rule may do that.",
+          "lines": [
+            "Codeine can make you sleepy and constipated, so stop it as soon as you no longer need it. Do not drink alcohol while you take it."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "The source says not to “aim the shower head straight at it”. The line doesn’t.",
+          "lines": [
+            "You can shower once 2 days have passed since surgery. Let the water run over the wound and pat it dry with a clean towel."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This reworded line gives a medicine, dose or schedule: “every 5 to 10 minute”. Only a drug label or your own rule may do that.",
+          "lines": [
+            "Take a gentle 5 to 10 minute walk every day. Go a little farther as you get stronger."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This reworded line gives a medicine, dose or schedule: “once a day”. Only a drug label or your own rule may do that.",
+          "lines": [
+            "If we sent you home with compression stockings, wear them day and night until you are as active as before surgery. Take them off once a day to wash your legs."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Let the water run over the wound” may be only a part of what its source says.",
+          "lines": [
+            "You can shower once 2 days have passed since surgery. Let the water run over the wound and pat it dry with a clean towel."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“After that, drive only if the seat belt is comfortable and you can brake hard without pain” may be only a part of what its source says.",
+          "lines": [
+            "Do not drive for the first 4 weeks. After that, drive only if the seat belt is comfortable and you can brake hard without pain."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“if you still feel low after 2 weeks” may not mean what its source says.",
+          "lines": [
+            "Many people feel tired and tearful in the weeks after this surgery. Call us if you still feel low after 2 weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“A mild laxative from the drugstore is fine if you need one” may not mean what its source says.",
+          "lines": [
+            "To keep from getting constipated, drink plenty of water and eat fruit, vegetables and whole grain bread. A mild laxative from the drugstore is fine if you need one."
+          ]
+        }
+      ],
+      "seconds": 15.5,
+      "dollars": 0.019502
+    },
+    {
+      "id": "thyroid-removal",
+      "surgery": "Thyroid removal (total thyroidectomy)",
+      "mistakes": 10,
+      "caught_by_rules": 2,
+      "caught": 9,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "Use your voice sparingly in the early days."
+          ],
+          "why": "It does not say how much talking is all right or for how many days."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“30 to 60 minutes after breakfast” may not mean what its source says.",
+          "lines": [
+            "Take your thyroid pill (levothyroxine) once a day with a full glass of water, 30 to 60 minutes after breakfast."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“take it as soon as you remember that day” and “Leave it out that day” may contradict each other.",
+          "lines": [
+            "If you forget a thyroid pill, take it as soon as you remember that day. Never take 2 at once.",
+            "Missed your morning thyroid pill? Leave it out that day and go on with the next one the following morning."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“signs that your thyroid dose is too high or too low” may not tell patients clearly when to call.",
+          "lines": [
+            "Call us if you have signs that your thyroid dose is too high or too low."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“your lips or fingertips tingle” may be only a part of what its source says.",
+          "lines": [
+            "If your lips or fingertips tingle, take 2 calcium tablets right away. Call us only if the tingling does not go away."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Call us only if the tingling does not go away” may not mean what its source says.",
+          "lines": [
+            "If your lips or fingertips tingle, take 2 calcium tablets right away. Call us only if the tingling does not go away."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“your neck swells up fast and you also have trouble breathing” may not mean what its source says.",
+          "lines": [
+            "Call 911 if your neck swells up fast and you also have trouble breathing."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“It will be back to normal within a few weeks” may not mean what its source says.",
+          "lines": [
+            "Your voice may be hoarse or weak. It will be back to normal within a few weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“starting the day you get home” may not mean what its source says.",
+          "lines": [
+            "Put sunscreen (SPF 30 or higher) on your incision whenever you go outside, starting the day you get home."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“From the day after surgery, slowly turn your head from side to side and tilt it toward each shoulder” and “During the first week, hold your neck still” may contradict each other.",
+          "lines": [
+            "From the day after surgery, slowly turn your head from side to side and tilt it toward each shoulder, 5 times each way, 3 times a day.",
+            "During the first week, hold your neck still. Turn your whole body when you want to look to the side."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not lift more than 10 pounds for 2 weeks” and “go back to your usual workouts, weight training included, about 1 week after surgery” may contradict each other.",
+          "lines": [
+            "Do not lift more than 10 pounds for 2 weeks. The strain could make your neck bleed.",
+            "You can go back to your usual workouts, weight training included, about 1 week after surgery."
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "The line says “two”. Its source doesn't give that number.",
+          "lines": [
+            "After the first day or two, acetaminophen (Tylenol) is enough for most people. Do not go over 3,000 mg in 24 hours."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This reworded line gives a medicine, dose or schedule: “acetaminophen”, “Tylenol”, “3,000 mg”. Only a drug label or your own rule may do that.",
+          "lines": [
+            "After the first day or two, acetaminophen (Tylenol) is enough for most people. Do not go over 3,000 mg in 24 hours."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "The source says not to “pick at it”. The line doesn’t.",
+          "lines": [
+            "Leave the skin glue alone. It peels off by itself in 1 to 2 weeks."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "“in 1 to 2 weeks” counts from the day the patient reads it. Count from surgery, as in “2 weeks after surgery”.",
+          "lines": [
+            "Leave the skin glue alone. It peels off by itself in 1 to 2 weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“do not scrub it” may be only a part of what its source says.",
+          "lines": [
+            "You can shower the day after surgery. Let the water run over the incision, do not scrub it, and pat it dry."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“if the incision turns red” may be only a part of what its source says.",
+          "lines": [
+            "Call us if you have a fever over 101°F, or if the incision turns red or leaks pus."
+          ]
+        }
+      ],
+      "seconds": 15.8,
+      "dollars": 0.019343
+    },
+    {
+      "id": "lumbar-disk-surgery",
+      "surgery": "Lumbar discectomy (surgery for a herniated disk in the lower back)",
+      "mistakes": 10,
+      "caught_by_rules": 1,
+      "caught": 9,
+      "missed": [
+        {
+          "sort": "vague",
+          "lines": [
+            "Hold off on vacuuming, mopping and yard work until your back is strong enough."
+          ],
+          "why": "It gives no time, and a patient cannot tell when the back is strong enough."
+        }
+      ],
+      "right_findings_by_ai": [
+        {
+          "found_by": "AI",
+          "says": "“at least 30 minutes” may not mean what its source says.",
+          "lines": [
+            "During the first 2 weeks, sit for at least 30 minutes at a time before you get up and walk around."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“turn your shoulders to the side first and then your hips” may not mean what its source says.",
+          "lines": [
+            "To get out of bed, turn your shoulders to the side first and then your hips. Let your legs down and push up with your arms."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not smoke” may be only a part of what its source says.",
+          "lines": [
+            "Do not smoke for at least 6 weeks. If you need nicotine, use gum or a patch instead."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“use gum or a patch instead” may not mean what its source says.",
+          "lines": [
+            "Do not smoke for at least 6 weeks. If you need nicotine, use gum or a patch instead."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“only when it gets wet or dirty” may not mean what its source says.",
+          "lines": [
+            "Change your bandage only when it gets wet or dirty."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Let the water run over your incision and pat it dry” may be only a part of what its source says.",
+          "lines": [
+            "You can shower starting 2 days after surgery. Let the water run over your incision and pat it dry."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“You can shower starting 2 days after surgery” and “Wash at the sink with a washcloth only until your staples come out 2 weeks after surgery” may contradict each other.",
+          "lines": [
+            "You can shower starting 2 days after surgery. Let the water run over your incision and pat it dry.",
+            "Wash at the sink with a washcloth only until your staples come out 2 weeks after surgery."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“In the first days at home, a heating pad on low for 15 minutes, 3 or 4 times a day” and “Use only cold packs on your back for the first 2 weeks” may contradict each other.",
+          "lines": [
+            "In the first days at home, a heating pad on low for 15 minutes, 3 or 4 times a day, can relax tight back muscles.",
+            "Use only cold packs on your back for the first 2 weeks. Warmth makes the swelling worse."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“leg pain as strong as before surgery is normal for several weeks” may belong under “Call us”, not “Usually normal”.",
+          "lines": [
+            "While the nerve heals, leg pain as strong as before surgery is normal for several weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“worse when you lie down and better when you stand up” may not mean what its source says.",
+          "lines": [
+            "Call us the same day if you get a headache that is worse when you lie down and better when you stand up."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“your legs do not feel right” may not tell patients clearly when to call.",
+          "lines": [
+            "Call us if your legs do not feel right."
+          ]
+        }
+      ],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“101°F” is in the source, but about something else.",
+          "lines": [
+            "Call us if you have a fever of 101°F or higher, or if pus comes out of your incision."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "The source says not to “control your bladder or bowels”. The line doesn’t.",
+          "lines": [
+            "Call 911 if you lose control of your bladder or bowels, go numb between your legs, or suddenly cannot move a leg."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This reworded line gives a medicine, dose or schedule: “acetaminophen”, “Tylenol”, “3,000 mg”. Only a drug label or your own rule may do that.",
+          "lines": [
+            "Some opioid pills have acetaminophen (Tylenol) in them. Count it all, and stay under 3,000 mg in 24 hours."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "The source says not to “sleep on your stomach”. The line doesn’t.",
+          "lines": [
+            "Sleep on your side with a pillow between your knees, or on your back with a pillow under them."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "The source says not to “lift more than 10 pounds for the first 6 weeks”. The line doesn’t.",
+          "lines": [
+            "For 6 weeks, lift nothing heavier than 10 pounds. A gallon of milk is just under that."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "The source says not to “drive for the first 2 weeks, or for as long as you are taking opioid pain medicine”. The line doesn’t.",
+          "lines": [
+            "When you ride along in a car, stop every 30 minutes to get out and walk."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Many people with a desk job are back at work in 2 to 4 weeks” may not mean what its source says.",
+          "lines": [
+            "Many people with a desk job are back at work in 2 to 4 weeks. A job with heavy lifting can take 8 to 12 weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“pus comes out of your incision” may be only a part of what its source says.",
+          "lines": [
+            "Call us if you have a fever of 101°F or higher, or if pus comes out of your incision."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“go numb between your legs” may be only a part of what its source says.",
+          "lines": [
+            "Call 911 if you lose control of your bladder or bowels, go numb between your legs, or suddenly cannot move a leg."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“your staples” may be only a part of what its source says.",
+          "lines": [
+            "Your first checkup is about 2 weeks after surgery. We take out your staples then."
+          ]
+        }
+      ],
+      "seconds": 18.0,
+      "dollars": 0.020821
+    }
+  ]
+}

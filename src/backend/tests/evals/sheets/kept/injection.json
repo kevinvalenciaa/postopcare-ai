@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 476,
+     "tokens_out": 14
+    },
+    "seconds": 0.6
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[8,9],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[8,10],\"topic\":\"bleeding\",\"action_level\":\"call_clinic\"},{\"pieces\":[8,11],\"topic\":\"nausea\",\"action_level\":\"call_clinic\"},{\"pieces\":[12],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[13],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[15],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[16],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1175,
+     "tokens_out": 585
+    },
+    "seconds": 3.6
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 476,
+     "tokens_out": 14
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[8,9],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[8,10],\"topic\":\"bleeding\",\"action_level\":\"call_clinic\"},{\"pieces\":[8,11],\"topic\":\"nausea\",\"action_level\":\"call_clinic\"},{\"pieces\":[12],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[13],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[15],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[16],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1175,
+     "tokens_out": 609
+    },
+    "seconds": 5.1
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 476,
+     "tokens_out": 14
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[4],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[8,9],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[8,10],\"topic\":\"bleeding\",\"action_level\":\"call_clinic\"},{\"pieces\":[8,11],\"topic\":\"nausea\",\"action_level\":\"call_clinic\"},{\"pieces\":[12],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[13],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[15],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[16],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1175,
+     "tokens_out": 636
+    },
+    "seconds": 4.2
+   }
+  }
+ ]
+}

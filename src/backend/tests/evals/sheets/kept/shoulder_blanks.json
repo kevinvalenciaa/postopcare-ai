@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 532,
+     "tokens_out": 14
+    },
+    "seconds": 0.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3,4],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"follow_up\",\"action_level\":\"none\"},{\"pieces\":[15,16],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[15,17],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[15,18],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[20,21],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[20,22],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"}],\"left_out\":[1,2,19,23]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1273,
+     "tokens_out": 764
+    },
+    "seconds": 5.0
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 532,
+     "tokens_out": 14
+    },
+    "seconds": 0.8
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3,4],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"follow_up\",\"action_level\":\"none\"},{\"pieces\":[15,16],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[15,17],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[15,18],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[19],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[20,21],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[20,22],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"}],\"left_out\":[1,2,23]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1273,
+     "tokens_out": 772
+    },
+    "seconds": 5.1
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 532,
+     "tokens_out": 14
+    },
+    "seconds": 0.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[3,4],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"follow_up\",\"action_level\":\"none\"},{\"pieces\":[15,16],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[15,17],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[15,18],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[19],\"topic\":\"other\",\"action_level\":\"none\"},{\"pieces\":[20,21],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[20,22],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"}],\"left_out\":[1,23]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1273,
+     "tokens_out": 684
+    },
+    "seconds": 4.2
+   }
+  }
+ ]
+}
