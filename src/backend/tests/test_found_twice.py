@@ -5,6 +5,7 @@ import pytest
 from core.ai_check.found_twice import without_repeats
 from core.ai_check.record import Finding, QuotedLine
 from core.ai_check.reply import FindingKind
+from core.ai_check.shown import Heading
 
 LEFT_OUT = Finding(FindingKind.left_out, (QuotedLine("a", "rub it"),), "Do not rub it")
 
@@ -38,6 +39,15 @@ def test_repeat_is_left_out(repeat: Finding):
 )
 def test_another_finding_is_kept(another: Finding):
     assert without_repeats([LEFT_OUT, another]) == [LEFT_OUT, another]
+
+
+def test_another_heading_for_the_same_words_is_kept():
+    quoted = (QuotedLine("a", "a fever"),)
+    call_911, call_us = (
+        Finding(FindingKind.wrong_heading, quoted, "fever", heading)
+        for heading in (Heading.call_911, Heading.call_us)
+    )
+    assert without_repeats([call_911, call_us]) == [call_911, call_us]
 
 
 def test_contradiction_is_the_same_from_either_line():

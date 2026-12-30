@@ -40,7 +40,8 @@ export function AiComparison({ problem, finding }: AiComparisonProps) {
 }
 
 function Basis({ problem, finding: { basisWords, isFromTheSheet } }: AiComparisonProps) {
-  const [passage] = problem.passages;
+  const passage = problem.passages.at(0);
+  if (!passage) return null;
   if (!isFromTheSheet) {
     return (
       <Side heading="Its source says">
