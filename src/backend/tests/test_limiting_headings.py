@@ -88,7 +88,9 @@ def test_title_names_the_operation():
     assert names_the_operation("Caring for your child after tonsil surgery")
 
 
-@pytest.mark.parametrize("heading", ["Week 2 after surgery", "Right leg surgery only"])
+@pytest.mark.parametrize(
+    "heading", ["Week 2 after surgery", "Right leg surgery only", "Had an emergency C-section?"]
+)
 def test_limit_that_names_the_operation_is_no_title(heading: str):
     assert not names_the_operation(heading)
 

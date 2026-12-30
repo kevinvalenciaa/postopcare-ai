@@ -187,8 +187,9 @@ def is_only_right_today(text: str) -> bool:
 
 def names_the_operation(title: str) -> bool:
     """ "Caring for your child after tonsil surgery", unlike "Week 2 after surgery"."""
-    is_a_limit = starts_with_a_limit(title) or _IS_NOT_FOR_ALL.search(title) is not None
-    return _NAMES_AN_OPERATION.search(title) is not None and not is_a_limit
+    is_for_some = _IS_NOT_FOR_ALL.search(title) or _ASKS_WHO_HAS_IT.match(title)
+    is_a_title = not (starts_with_a_limit(title) or is_for_some)
+    return is_a_title and _NAMES_AN_OPERATION.search(title) is not None
 
 
 def asks_for_help(text: str) -> bool:

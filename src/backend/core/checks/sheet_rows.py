@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import NamedTuple, Optional
 
 from core.checks.sentence_ends import ENDS_A_SENTENCE
@@ -58,6 +59,7 @@ def is_the_next_section(row: Row, first: Optional[Row]) -> bool:
     return bool(is_another_kind) and _NUMBER.match(row.mark) is not None
 
 
+@lru_cache(maxsize=4096)  # each row is below up to MAX_ROWS_BELOW headings
 def starts_something_new(row: Row) -> bool:
     """ "Wound care", "Week 2" and "You may:", unlike "Rivertown Ortho" and "Kneel"."""
     if row.first_sentence != row.text:

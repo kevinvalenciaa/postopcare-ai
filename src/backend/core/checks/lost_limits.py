@@ -45,23 +45,28 @@ def words_told(sheet: LaidLines) -> set[int]:
 def _lists(sheet: LaidLines) -> Iterator[tuple[Row, list[Part]]]:
     """Each heading with the parts below it whose lines don't have it."""
     for heading, parts in limited_lists(sheet):
-        lost = [part for part in parts if _lost_the_heading(part, heading, sheet)]
+        with_heading = _lines_with(heading, sheet)
+        needing_it = [part for part in parts if _needs(heading, part)]
+        lost = [part for part in needing_it if _is_apart(part, with_heading, sheet)]
         if lost:
             yield heading, lost
 
 
-def _lost_the_heading(part: Part, heading: Row, sheet: LaidLines) -> bool:
+def _lines_with(heading: Row, sheet: LaidLines) -> frozenset[Statement]:
+    words = sheet.words_in_row(heading.index, heading.column)
+    telling = (index for index in words if sheet.words[index].text not in _SAYS_LITTLE)
+    return frozenset(sheet.lines_at(telling))
+
+
+def _is_apart(part: Part, with_heading: frozenset[Statement], sheet: LaidLines) -> bool:
     lines = sheet.lines_at(part.words)
-    if not lines or asks_for_help(part.text):
-        return False
-    if starts_at_once(heading.text) and _can_stay(part.text):
-        return False
-    with_heading = sheet.lines_at(
-        index
-        for index in sheet.words_in_row(heading.index, heading.column)
-        if sheet.words[index].text not in _SAYS_LITTLE
-    )
-    return not any(line in with_heading or _was_given_a_limit(line, part) for line in lines)
+    has_it = any(line in with_heading or _was_given_a_limit(line, part) for line in lines)
+    return bool(lines) and not has_it
+
+
+def _needs(heading: Row, part: Part) -> bool:
+    can_stay = starts_at_once(heading.text) and _can_stay(part.text)
+    return not (can_stay or asks_for_help(part.text))
 
 
 def _can_stay(text: str) -> bool:
@@ -72,9 +77,11 @@ def _can_stay(text: str) -> bool:
 
 def _was_given_a_limit(line: Statement, part: Part) -> bool:
     """Whether a reviewer wrote "Take a bath from week 6 on"."""
+    if line.origin is not Origin.clinician:
+        return False
     own = {word.text for word in words_in(part.text)}
     added = " ".join(word.text for word in words_in(line.text) if word.text not in own)
-    return line.origin is Origin.clinician and names_a_limit(added)
+    return names_a_limit(added)
 
 
 def _problem(heading: Row, parts: list[Part], sheet: LaidLines) -> Problem:
