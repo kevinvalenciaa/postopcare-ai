@@ -2,10 +2,13 @@ import { GuideLine } from '@/types/patientGuide';
 
 const DAY_OF_SURGERY = 0;
 const DAYS_IN_WEEK = 7;
-const LAST_DAY_OF_FIRST_WEEK = 7;
 
 export function appliesOn(day: number, line: GuideLine): boolean {
-  return (line.firstDay ?? day) <= day && day <= (line.lastDay ?? day);
+  return !startsAfter(day, line) && day <= (line.lastDay ?? day);
+}
+
+export function startsAfter(day: number, line: GuideLine): boolean {
+  return (line.firstDay ?? DAY_OF_SURGERY) > day;
 }
 
 /** "Day of surgery", "1 week after surgery", "2 to 7 days after surgery". */
@@ -29,8 +32,9 @@ export function whenLabel({
   return start === DAY_OF_SURGERY ? null : `From ${timeAfterSurgery(start)}`;
 }
 
+/** "For 1 week" is day 0 to 6, so what starts on day 7 is for the second week. */
 export function startsInFirstWeek(line: GuideLine): boolean {
-  return (line.firstDay ?? DAY_OF_SURGERY) <= LAST_DAY_OF_FIRST_WEEK;
+  return (line.firstDay ?? DAY_OF_SURGERY) < DAYS_IN_WEEK;
 }
 
 /** In whole weeks where it can be. */

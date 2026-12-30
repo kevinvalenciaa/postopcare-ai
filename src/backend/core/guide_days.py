@@ -17,7 +17,16 @@ from core.one_rule import (
     is_one_rule,
     is_plain_list,
     mentions_a_medicine,
+    starts_something,
     without_labels,
+    without_other_takes,
+    without_permission,
+)
+from core.permissions import (
+    allows_an_activity,
+    is_surely_for_later,
+    says_what_to_expect,
+    without_alternatives,
 )
 from core.quantities import HOURS_IN_DAY, Bound, Quantity, quantities, vague_lengths
 from core.warning_headings import is_listed_as_a_warning
@@ -35,12 +44,18 @@ _HOURS = re.compile(r"\b(?:hours?|hrs?)\b", re.IGNORECASE)
 _DAYS_OR_WEEKS = re.compile(r"\b(?:days?|weeks?|wks?)\b", re.IGNORECASE)
 
 # What comes before the time.
-_AFTER = re.compile(r"\bafter (?:the first )?$", re.IGNORECASE)
+_AFTER = re.compile(r"\bafter (?:the first |at least )?$", re.IGNORECASE)
 _FOR = re.compile(
     r"\b(?:for|x) (?:up to )?$|(?:^|(?<=: )|\b(?:for|in|during) )(?:the |your )?first $",
     re.IGNORECASE,
 )
 _UNTIL = re.compile(r"\buntil $", re.IGNORECASE)
+# "You may drive about 1 week after surgery" isn't exact, and "Rest the 2 days after surgery" lasts.
+_CHANGES_THE_TIME = re.compile(
+    r"\b(?:about|around|approximately|roughly|nearly|almost|as|early|soon|sometime|in|by|for|to|at"
+    r"|from|on|until|the|first|next|last|past|starting|beginning) $",
+    re.IGNORECASE,
+)
 
 # What can come after it. "2 days after the drain comes out" doesn't count from the surgery.
 _AFTER_SURGERY = re.compile(
@@ -82,17 +97,14 @@ def _has_to_be_known_early(text: str) -> bool:
 def _days_in_sentence(sentence: str) -> Days:
     sentence = straight_quotes(sentence)
     times = [amount for amount in quantities(sentence) if amount.is_time_limit]
-    if len(times) != 1 or not _is_exact(times[0]):
+    if len(times) != 1 or not _is_counted_in_days(times[0]):
         return EVERY_DAY
-    if vague_lengths(sentence) or mentions_a_medicine(sentence):
-        return EVERY_DAY
-    return _days_of(times[0], sentence)
+    return EVERY_DAY if vague_lengths(sentence) else _days_of(times[0], sentence)
 
 
-def _is_exact(time: Quantity) -> bool:
-    """Months differ in length, and "at least 2 weeks" gives no last day."""
-    is_counted_in_days = _HOURS.search(time.words) or _DAYS_OR_WEEKS.search(time.words)
-    return bool(is_counted_in_days) and time.bound is not Bound.at_least
+def _is_counted_in_days(time: Quantity) -> bool:
+    """Months differ in length."""
+    return bool(_HOURS.search(time.words) or _DAYS_OR_WEEKS.search(time.words))
 
 
 def _days_of(time: Quantity, sentence: str) -> Days:
@@ -101,8 +113,12 @@ def _days_of(time: Quantity, sentence: str) -> Days:
         before += "first "
     if starts := _AFTER.search(before):
         rule = _rule_around(before[: starts.start()], after)
-        is_clear = rule is not None and _is_clear(rule) and not is_a_ban(rule.words)
-        return Days(first=_first_day_after(time), last=None) if is_clear else EVERY_DAY
+        can_wait = rule is not None and _can_wait(rule, time)
+        return Days(first=_first_day_after(time), last=None) if can_wait else EVERY_DAY
+    if _can_wait_after_surgery(before, time, after):
+        return Days(first=_first_day_after(time), last=None)
+    if mentions_a_medicine(sentence) or time.bound is Bound.at_least:
+        return EVERY_DAY
     ends = _FOR.search(before) or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
     rule = _rule_around(before[: ends.start()], after) if ends else None
     is_clear = rule is not None and _is_clear(rule)
@@ -124,6 +140,31 @@ def _rule_around(before: str, after: str) -> Optional[_Rule]:
 def _adds_nothing(rest: str) -> bool:
     rest = rest.strip(" .!)\"'")
     return not rest or (_PURPOSE.match(rest) is not None and is_one_rule(rest))
+
+
+def _can_wait(rule: _Rule, time: Quantity) -> bool:
+    """Whether a rule says nothing about the days before its time. Patients see it as "Not yet"."""
+    words = without_permission(rule.words)
+    if is_a_ban(rule.words) or is_a_ban(words) or says_what_to_expect(rule.words):
+        return False
+    is_a_start = starts_something(rule.words) and not _HOURS.search(time.words)
+    if mentions_a_medicine(without_other_takes(rule.words)) and not is_a_start:
+        return False
+    if rule.words and not words:  # "Driving: after 1 week"
+        return True
+    if allows_an_activity(rule.words):
+        words = without_alternatives(words)
+    return _is_clear(rule._replace(words=words))
+
+
+def _can_wait_after_surgery(before: str, time: Quantity, after: str) -> bool:
+    """ "You may drive 1 week after surgery". "Rest 2 days after surgery" leaves out "for"."""
+    if not _AFTER_SURGERY.match(after) or time.bound or _CHANGES_THE_TIME.search(before):
+        return False
+    rule = _rule_around(before, after)
+    if rule is None or not is_surely_for_later(rule.words):
+        return False
+    return _can_wait(rule._replace(is_under_its_time=False), time)
 
 
 def _is_clear(rule: _Rule) -> bool:

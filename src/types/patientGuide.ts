@@ -14,6 +14,8 @@ export type SectionId =
 export interface GuideLine {
   /** The approved wording. Show it exactly as it is. */
   text: string;
+  /** The start of `text` if it is one item of a list, such as "Do not:" in "Do not: drive". */
+  introduction: string | null;
   /** Set when the line is for some patients only, such as "If you have stitches:". */
   condition: string | null;
   group: LineGroup;

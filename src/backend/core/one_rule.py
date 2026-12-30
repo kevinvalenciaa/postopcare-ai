@@ -54,14 +54,17 @@ _IN_A_SLING = re.compile(
     re.IGNORECASE,
 )
 
+SYMPTOM = (
+    r"(?:fevers?|chills|pain|soreness|aches?|cramps?|headaches?|nausea|vomiting|throwing up"
+    r"|diarrhea|constipation|bowel movements?|passing|gas|urin\w+|peeing|bleeding|blood|drainage"
+    r"|pus|redness|swelling|bruis\w+|numbness|tingling|weakness|dizziness|trouble|coughs?"
+    r"|coughing|rash|itching|hoarse\w*|hiccups)"
+)
 # "No bowel movement for 3 days" and "Can't keep fluids down for 24 hours" are no rules.
 _NAMES_A_SYMPTOM = re.compile(
     r"(?:(?:no|not|any|new|severe|bad|constant|heavy|light|mild|some|more|less|your|worse"
     r"|worsening|increased|increasing|sudden|unusual|spreading) )*"
-    r"(?:fevers?|chills|pain|soreness|aches?|cramps?|headaches?|nausea|vomiting|throwing up"
-    r"|diarrhea|constipation|bowel movements?|passing|gas|urin\w+|peeing|bleeding|blood|drainage"
-    r"|pus|redness|swelling|bruis\w+|numbness|tingling|weakness|dizziness|trouble|coughs?"
-    r"|coughing|rash|itching|hoarse\w*|hiccups)\b"
+    rf"{SYMPTOM}\b"
     r"|(?:(?:you )?(?:can't|cannot|can not)|unable to|not able to) (?:\w+ )?"
     r"(?:pee|urinate|pass|poop|keep|swallow|breathe|move|feel|sleep|stop)\b",
     re.IGNORECASE,
@@ -81,14 +84,28 @@ _SUBJECT = re.compile(
     re.IGNORECASE,
 )
 
+# "You may:" and "What you can do:" above a list.
+_ALLOWS = re.compile(
+    r"(?:(?:what|things) )?you (?:may|can|should|must|will)\b"
+    r"|(?:it(?:'s| is) )?(?:ok(?:ay)?|fine|safe) to\b",
+    re.IGNORECASE,
+)
+
 _MEDICINE = re.compile(
     r"\b(?:medicines?|medications?|meds|pain ?killers?|pills?|tablets?|capsules?|caplets?|doses?"
     r"|narcotics?|opioids?|opiates?|sedat\w+|steroids?|nsaids?|anti-?inflammator\w+"
     r"|prescriptions?|antibiotics?|drops|ointments?|creams?|gels?|neosporin|bacitracin|inhalers?"
     r"|injections?|shots?|patch(?:es)?|thinners?|softeners?|laxatives?|finish)\b"
-    r"|\btak(?:e|ing) (?!it easy\b)"
+    r"|\btak(?:e|ing):? (?!it easy\b)"
     r"(?!(?:an? )?(?:\w+ )?(?:baths?|showers?|walks?|naps?|breaks?)\b)",
     re.IGNORECASE,
+)
+_TAKES_SOMETHING_ELSE = re.compile(
+    r"\btak(?:e|ing) (?=(?:[\w-]+ ){0,4}off\b|the stairs\b|part in\b)", re.IGNORECASE
+)
+START = r"(?:(?:re-?)?start|begin|resume|(?:go|get) back (?:to|on)|return to)\b"
+_STARTS = re.compile(
+    rf"(?:(?:{_ALLOWS.pattern}):? |please )?(?:also |then )?{START}", re.IGNORECASE
 )
 
 
@@ -126,6 +143,27 @@ def mentions_a_medicine(text: str) -> bool:
     """A course counts from its first dose, and "no driving on narcotics" holds while they last."""
     has_dose = any(quantity.measure is Measure.dose for quantity in quantities(text))
     return has_dose or names_a_medicine(text) or _MEDICINE.search(text) is not None
+
+
+def starts_something(text: str) -> bool:
+    """ "You may restart your blood thinner", unlike "Take the next dose"."""
+    return _STARTS.match(without_labels(text)) is not None
+
+
+def without_other_takes(text: str) -> str:
+    """Without the "take" of "take the bandage off", which is about no medicine."""
+    return _TAKES_SOMETHING_ELSE.sub("", text)
+
+
+def without_permission(text: str) -> str:
+    """ "drive" from "You may: drive". "You may, once your drain is out: drive" stays whole."""
+    rule = without_labels(text)
+    label, allows = _LABEL.match(rule), _ALLOWS.match(rule)
+    if not (label and allows):
+        return rule
+    rest = label["label"][allows.end() :]
+    has_a_condition = _BAN.search(rest) or _MORE_THAN_A_RULE.search(rest)
+    return rule if has_a_condition else rule[label.end() :]
 
 
 def without_labels(text: str) -> str:

@@ -8,10 +8,12 @@ without its "Do not" says the opposite of the sheet.
 from __future__ import annotations
 
 import re
+from typing import Optional
 
 from core.action_words import says_to_call_the_clinic, sends_to_emergency_care
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
+from core.introductions import read_through_introduction
 from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
@@ -403,3 +405,18 @@ def joined(introduction: str, text: str) -> str:
     """The checks and the patient page look for a colon after an introduction."""
     has_a_mark = introduction[-1] in ":;,–—-.?!"
     return f"{introduction}{'' if has_a_mark else ':'} {text}"
+
+
+def introduction_of(text: str) -> Optional[str]:
+    """ "Do not:" in "Do not: drive", or None if the rest may not be one item of a list.
+
+    "Avoid ibuprofen: take acetaminophen" must not look like a list of things to avoid.
+    """
+    before, _, item = text.rpartition(": ")
+    is_a_whole_list = "\n" in text
+    if is_a_whole_list or not (before and item):
+        return None
+    introduction = f"{before}:"
+    nearest = straight_quotes(introduction).rpartition(": ")[2]
+    is_unclear_ban = is_a_ban(nearest) and nearest in read_through_introduction(f"{nearest} {item}")
+    return None if is_unclear_ban else introduction
