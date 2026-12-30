@@ -110,6 +110,7 @@ _TELLS_WHEN = re.compile(  # "While you are still in the hospital"
     r"(?:\w+\s+)?(?:after|before|while|when|once|until|if|unless)\s+(?:you|it|they)\b[^,]*",
     re.IGNORECASE,
 )
+_IS_NOT_FOR_ALL = re.compile(r"\bonly\b", re.IGNORECASE)  # "Right leg surgery only"
 _NAMES_AN_OPERATION = re.compile(rf"\b{AN_OPERATION}", re.IGNORECASE)
 _ASKS_FOR_HELP = re.compile(rf"\W*{ASKS_FOR_HELP}", re.IGNORECASE)
 _A_DOCTOR = re.compile(r"\W*Dr\b", re.IGNORECASE)
@@ -186,7 +187,8 @@ def is_only_right_today(text: str) -> bool:
 
 def names_the_operation(title: str) -> bool:
     """ "Caring for your child after tonsil surgery", unlike "Week 2 after surgery"."""
-    return _NAMES_AN_OPERATION.search(title) is not None and not starts_with_a_limit(title)
+    is_a_limit = starts_with_a_limit(title) or _IS_NOT_FOR_ALL.search(title) is not None
+    return _NAMES_AN_OPERATION.search(title) is not None and not is_a_limit
 
 
 def asks_for_help(text: str) -> bool:
