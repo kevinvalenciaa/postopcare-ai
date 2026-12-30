@@ -10,7 +10,7 @@ from typing import Annotated, Any, Iterable, Literal, Optional, Union
 
 from pydantic import Field
 
-from api.shared import CamelModel, DatedLine
+from api.shared import CamelModel, DatedLine, day_or_month
 from core.ai_check.record import Outcome, ai_check_of
 from core.ai_check.shown import Heading, heading_of, seen_key
 from core.checks import (
@@ -423,17 +423,10 @@ def _passage(passage: SourcePassage, today: date) -> PassageOut:
         link=credit.link,
         licence_notice=credit.licence_notice,
         licence_link=credit.licence_link,
-        last_reviewed_on=_day_or_month(source.last_reviewed_on),
+        last_reviewed_on=day_or_month(source.last_reviewed_on),
         fetched_on=source.fetched_on,
         is_overdue=is_overdue_for_review(source, today),
     )
-
-
-def _day_or_month(reviewed_on: Optional[date]) -> Optional[str]:
-    """A source packet has the first of the month when the page gives only a month."""
-    if reviewed_on is None:
-        return None
-    return f"{reviewed_on:%Y-%m}" if reviewed_on.day == 1 else reviewed_on.isoformat()
 
 
 def _fill_in(fill_in: FillIn) -> FillInOut:

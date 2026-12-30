@@ -1,10 +1,10 @@
 import { ClinicPage } from '@/components/clinic/ClinicPage';
-import { StartScreen } from '@/components/clinic/start/StartScreen';
+import { HomeScreen } from '@/components/clinic/start/HomeScreen';
 
 export default function Home() {
   return (
     <ClinicPage>
-      <StartScreen />
+      <HomeScreen />
     </ClinicPage>
   );
 }

@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
 
 from sqlalchemy.orm import Session
 
@@ -15,7 +14,7 @@ from core.licences import Licence
 from core.sheets.assembly import SheetLine, SortedSheet
 from core.sheets.sorter import SortResult
 from core.surgeries import Match, find_surgery
-from db.guides import start_draft
+from db.guides import Phones, start_draft
 from db.models import ActionLevel, Guide, GuideVersion, Origin, Source, Statement, Topic
 from ingestion.source_importer import add_sources, packet_for
 
@@ -25,8 +24,7 @@ SAMPLE_FILE = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
 @dataclass(frozen=True)
 class ClinicSheet:
     operation_name: str
-    daytime_phone: Optional[str]
-    after_hours_phone: Optional[str]
+    phones: Phones
     text: str
 
 
@@ -54,8 +52,7 @@ def _read_sample() -> tuple[ClinicSheet, SortedSheet]:
     )
     sheet = ClinicSheet(
         operation_name=raw["operation_name"],
-        daytime_phone=raw["daytime_phone"],
-        after_hours_phone=raw["after_hours_phone"],
+        phones=Phones(raw["daytime_phone"], raw["after_hours_phone"]),
         text="\n".join(line.text for line in lines),
     )
     return sheet, SortedSheet(lines=lines, left_out=())
@@ -82,8 +79,8 @@ def _plain(name: str) -> str:
 def _fill(
     session: Session, draft: GuideVersion, sheet: ClinicSheet, sorted_sheet: SortedSheet
 ) -> Guide:
-    draft.daytime_phone = sheet.daytime_phone
-    draft.after_hours_phone = sheet.after_hours_phone
+    draft.daytime_phone = sheet.phones.daytime
+    draft.after_hours_phone = sheet.phones.after_hours
     pasted = Source(
         publisher="Your clinic",
         title="The sheet you pasted",

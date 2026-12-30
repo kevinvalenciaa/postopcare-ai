@@ -10,7 +10,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "PostopCare",
   description:
-    "Check the recovery sheet your clinic gives patients for what is missing, vague, contradictory or without a published source.",
+    "Make a recovery guide for a surgery, from your clinic’s own sheet or from published sources, and approve it before patients see it.",
 };
 
 export default function RootLayout({

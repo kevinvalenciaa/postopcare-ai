@@ -8,7 +8,7 @@ import {
   openSample,
   REVIEW_PAGE,
   sheetLines,
-  turnPastingOff,
+  turnModelOff,
 } from './clinic';
 import { DEMO_BANNER, joined, printedPages, withoutSpaces } from './printout';
 
@@ -93,13 +93,13 @@ async function editLine(page: Page, number: number, text: string) {
 
 /** Every line of the sheet gets its own line in the guide, under "Other". */
 async function openPasted(page: Page, text: string) {
-  await fillIn(page, { otherSurgery: 'Tonsil removal', text });
+  await fillIn(page, { surgery: 'tonsil-removal', text });
   await check(page);
   await expect(page).toHaveURL(REVIEW_PAGE);
 }
 
 async function openOtherNumber(page: Page) {
-  await fillIn(page, { otherSurgery: 'Tonsil removal', text: OTHER_NUMBER_LINE });
+  await fillIn(page, { surgery: 'tonsil-removal', text: OTHER_NUMBER_LINE });
   await page.getByLabel('Daytime phone').fill('402-555-0136');
   await page.getByLabel('After-hours phone').fill('402-555-0137');
   await check(page);
@@ -111,7 +111,7 @@ test.describe('From the home page to the patient, without a key', () => {
   test('every answer reaches the screens it belongs on, and no other line does', async ({
     page,
   }) => {
-    await turnPastingOff(page);
+    await turnModelOff(page);
     await openSample(page);
     await settleSample(page);
     await suggestion(page, COMPANY_LINE).getByRole('button', { name: 'Add' }).click();
@@ -1041,9 +1041,11 @@ test.describe('A draft', () => {
     await expect(page.locator('main a[href*="/h/"], main img')).toHaveCount(0);
   });
 
-  test('says that its address is the only way back', async ({ page }) => {
-    await openSample(page);
-    await expect(page.getByText(/Save this page’s address/)).toBeVisible();
+  test('is “Approved” in the list on the start page once it is', async ({ page }) => {
+    await approveSample(page);
+    await page.goto('/');
+    const madeHere = page.getByRole('region', { name: 'Guides made on this computer' });
+    await expect(madeHere).toContainText('Approved');
   });
 
   test('is still there after the Back button', async ({ page }) => {

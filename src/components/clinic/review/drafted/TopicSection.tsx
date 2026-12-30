@@ -9,7 +9,7 @@ import { LineItem } from '../LineItem';
 import { ProblemCard } from '../ProblemCard';
 import { ProblemItem } from '../ProblemList';
 import { useDraft } from '../ReviewContext';
-import { Tag } from '../Tag';
+import { Tag } from '../../Tag';
 import { NumberedLine, topicAnchor } from '../anchors';
 import { TOPIC_LABELS } from '../labels';
 import { LineSource } from './LineSource';

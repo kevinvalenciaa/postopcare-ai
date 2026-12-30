@@ -1,16 +1,14 @@
 // What the endpoints under /api/guides take and return. See src/backend/api/guides.py and reviews.py.
 
-/** A surgery we have published sources for. */
-export interface CoveredSurgery {
-  name: string;
-  publishers: string[];
+export interface StartOptions {
+  /** False when the API has no OpenAI key. Pasting and drafting are off then. */
+  canAskModel: boolean;
+  maxSheetLength: number;
 }
 
-export interface PasteOptions {
-  /** False when the API has no OpenAI key. */
-  canPaste: boolean;
-  surgeries: CoveredSurgery[];
-  maxSheetLength: number;
+export interface NewGuide {
+  id: string;
+  operationName: string;
 }
 
 export type PatientDetailKind = 'label' | 'record_number' | 'email' | 'date';
@@ -26,6 +24,12 @@ export interface PatientDetail {
 export interface PastedSheet extends Phones {
   surgery: string;
   sheet: string;
+  /** A person says that it is a recovery sheet, whatever the model thinks. */
+  isConfirmedSheet: boolean;
+}
+
+export interface DraftOrder extends Phones {
+  surgeryId: string;
 }
 
 export type ProblemKind =

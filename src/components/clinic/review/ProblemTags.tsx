@@ -1,5 +1,5 @@
 import { Problem } from '@/types/clinicGuide';
-import { Tag } from './Tag';
+import { Tag } from '../Tag';
 import { PROBLEM_KINDS } from './labels';
 
 /** What kind of problem it is, and whether a rule or an AI model found it. */

@@ -9,16 +9,18 @@ from core.drafting.assembly import DraftedLine
 from core.drafting.drafter import DraftResult
 from core.drafting.record import Drafting, line_key
 from core.surgeries import Surgery
-from db.guides import start_draft
+from db.guides import Phones, start_draft
 from db.models import Guide, Source, Statement
 from ingestion.source_importer import Packet, to_row
 
 
 def add_drafted_guide(
-    session: Session, surgery: Surgery, packet: Packet, result: DraftResult
+    session: Session, surgery: Surgery, packet: Packet, result: DraftResult, phones: Phones
 ) -> Guide:
     guide = Guide(operation_name=surgery.name, surgery_id=surgery.id)
     draft = start_draft(session, guide, result.model_version, result.prompt_version)
+    draft.daytime_phone = phones.daytime
+    draft.after_hours_phone = phones.after_hours
     pages = {source.url: to_row(source) for source in packet.sources}
     for unused in result.draft.unused:
         pages[unused.source.url].left_out = list(unused.texts)

@@ -89,6 +89,62 @@ def test_list_has_every_name_of_a_surgery(client: TestClient):
     assert "total hip arthroplasty" in hip["medicalNames"]
 
 
+# One surgery, with the pages on it
+
+
+def pages(client: TestClient, surgery_id: str) -> list[dict[str, Any]]:
+    response = client.get(f"/api/surgeries/{surgery_id}")
+    assert response.status_code == 200, response.text
+    return response.json()["pages"]
+
+
+def test_every_page_is_shown_before_anything_is_made_from_it(client: TestClient):
+    recovery, *_ = pages(client, "keyhole-gallbladder-removal")
+    del recovery["isOverdue"]  # will change one day
+    assert recovery == {
+        "title": "Recovering from gallbladder removal",
+        "publisher": "NHS website",
+        "link": "https://www.nhs.uk/tests-and-treatments/gallbladder-removal/recovery/",
+        "licence": "Open Government Licence v3.0, NHS website terms",
+        "lastReviewedOn": "2025-07-03",
+        "fetchedOn": "2026-12-25",
+        "isDraftedFrom": True,
+    }
+
+
+def test_page_past_its_review_date_is_marked(client: TestClient):
+    [laparoscopy] = [
+        page
+        for page in pages(client, "keyhole-gallbladder-removal")
+        if page["title"] == "Laparoscopy (keyhole surgery)"
+    ]
+    assert laparoscopy["isOverdue"] is True
+
+
+def test_drug_label_is_only_compared_with_and_has_no_page_to_open(client: TestClient):
+    not_drafted_from = [
+        page for page in pages(client, "knee-replacement") if not page["isDraftedFrom"]
+    ]
+    assert [page["licence"] for page in not_drafted_from] == ["CC0 1.0, openFDA"] * 2
+    assert [page["link"] for page in not_drafted_from] == [None, None]
+
+
+def test_publishers_are_those_that_a_guide_is_drafted_from(client: TestClient):
+    drafted_from = {
+        page["publisher"] for page in pages(client, "knee-replacement") if page["isDraftedFrom"]
+    }
+    assert set(search(client, "TKR")["publishers"]) == drafted_from
+
+
+def test_surgery_without_sources_has_no_pages(client: TestClient):
+    assert pages(client, "carpal-tunnel-release") == []
+
+
+@pytest.mark.parametrize("surgery_id", ["whipple", "knee_replacement", "search"])
+def test_surgery_that_is_not_listed_is_not_found(client: TestClient, surgery_id: str):
+    assert client.get(f"/api/surgeries/{surgery_id}").status_code == 404
+
+
 # Ready
 
 

@@ -1,0 +1,82 @@
+'use client';
+
+import { ClipboardList } from 'lucide-react';
+import { loadStartOptions } from '@/lib/clinicApi';
+import { keepTypedName, sourcePagePath } from '@/lib/typedName';
+import { Panel } from '../Panel';
+import { GuidesMadeHere } from './GuidesMadeHere';
+import { ModelIsOff } from './ModelIsOff';
+import { NextStep } from './NextStep';
+import { SampleSheetButton } from './SampleSheetButton';
+import { SurgerySearchBox } from './SurgerySearchBox';
+import { useLoaded } from './useLoaded';
+import { Choice, SurgerySearch, surgeryIdOf, useSurgerySearch } from './useSurgerySearch';
+
+export function HomeScreen() {
+  const { value: options } = useLoaded(loadStartOptions);
+  const search = useSurgerySearch();
+  // Until the options are there, the steps stay on. The next page looks again.
+  const isModelOff = options?.canAskModel === false;
+
+  return (
+    <>
+      {isModelOff && (
+        <div className="mb-6">
+          <ModelIsOff />
+        </div>
+      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        <Panel aria-labelledby="question">
+          <h1 id="question" className="text-2xl font-bold text-balance">
+            What surgery did the patient have?
+          </h1>
+          <SurgerySearchBox
+            search={search}
+            questionId="question"
+            stepFor={(choice) => stepFor(choice, search, isModelOff)}
+          />
+        </Panel>
+        <Panel aria-label="Other ways to start">
+          <h2 className="text-lg font-semibold">Already have an instruction sheet?</h2>
+          <p className="mt-1 text-gray-700">
+            Paste it for any surgery. We’ll show what is missing, vague or contradictory, and keep
+            your wording.
+          </p>
+          <div className="mt-3">
+            <NextStep {...toSourcePage(search)} look="other" isOff={isModelOff}>
+              <ClipboardList aria-hidden />
+              Use our own sheet
+            </NextStep>
+          </div>
+          <h2 className="mt-6 text-lg font-semibold">Just looking?</h2>
+          <p className="mt-1 text-gray-700">
+            See the check on a gallbladder surgery sheet with four problems in it. It uses no AI
+            model.
+          </p>
+          <SampleSheetButton />
+        </Panel>
+      </div>
+      <GuidesMadeHere />
+    </>
+  );
+}
+
+function stepFor(choice: Choice, search: SurgerySearch, isModelOff: boolean) {
+  if (choice !== 'none-of-these' && choice.guide) {
+    return <NextStep href={`/h/${choice.guide.patientSlug}`}>Open the guide</NextStep>;
+  }
+  const canBeDrafted = choice !== 'none-of-these' && choice.result === 'can_be_drafted';
+  return (
+    <NextStep {...toSourcePage(search)} isOff={isModelOff}>
+      {canBeDrafted ? 'Start this guide' : 'Paste your sheet'}
+    </NextStep>
+  );
+}
+
+/** Takes along what the search has found so far, if anything. */
+function toSourcePage({ found, typedName }: SurgerySearch) {
+  return {
+    href: sourcePagePath(found && surgeryIdOf(found)),
+    onGo: () => keepTypedName(typedName),
+  };
+}

@@ -2,7 +2,7 @@
 
 > A prototype that turns the recovery sheet a clinic already has into a guide its patients can use.
 
-A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. For three surgeries, a clinic without a sheet can start from a draft of published pages instead. A clinician settles each problem, sets the limits and approves the guide. Patients then open it by link or QR code, or get it on paper. The checks compare wording and numbers, first with rules and then with an AI model. They don't judge medical advice, and they can miss things.
+It starts with one question: what surgery did the patient have? A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. For three surgeries, a clinic without a sheet can start from a draft of published pages instead. A clinician settles each problem, sets the limits and approves the guide. Patients then open it by link or QR code, or get it on paper. The checks compare wording and numbers, first with rules and then with an AI model. They don't judge medical advice, and they can miss things.
 
 **This is a demo clinic. Don't use it for real patients.** There is no sign-in.
 
@@ -14,39 +14,40 @@ A clinic pastes its sheet, for any surgery, and sees what is missing, vague, con
 4. Add or skip the suggested lines. You can also leave them.
 5. Click **Approve**, then **Open the patient page**. Your answers are on the page and on its printout.
 
-To check your own sheet, add an OpenAI key and paste the text. The key is only needed for that.
+To see the other two ways to start, add an OpenAI key. Type "lap chole" and click **Start this guide** to get a draft from published pages. Or type "carpal tunnel release" and click **Paste your sheet**. Without a key, the start page says that both are off, and the search still answers.
 
 ## What works today
 
-- **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
+- **Start page** at `/`: type what surgery the patient had, and get the next step. See [How a surgery is found](#how-a-surgery-is-found). You can also go straight to your own sheet, or try the sample sheet.
+- **Source page** at `/guides/new`: confirm the surgery, choose between your own sheet and published pages, and give both phone numbers. It lists every published page before anything is written, with its publisher, date, licence and link, and says if one is past its review date. Paste a standard sheet, not one filled in for a patient.
+- **Guides made on this computer:** the start page lists the last ten, with their day and "Draft" or "Approved" as this browser last saw it. The list is kept in the browser only, and a guide can be taken off it. There is no sign-in, so the API never lists guides.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
 - **One list of surgeries:** 65 operations that are common in the US, each with a plain name, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
-- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The start screen and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
-- **A draft from those sources,** for a clinic without a sheet. No screen starts one yet: ask [the API](#draft-a-guide-from-its-sources). See [How a guide is drafted from its sources](#how-a-guide-is-drafted-from-its-sources).
+- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The source page and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
+- **A draft from those sources,** for a clinic without a sheet. See [How a guide is drafted from its sources](#how-a-guide-is-drafted-from-its-sources).
 - **Patient page** at `/h/{slug}`: advice for the day, what still has to wait, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
 Every guide approved here is a demo. It is signed "Demo reviewer", and the patient page says that no clinician reviewed it.
 
 ## How a surgery is found
 
-The list is one file, [`src/backend/core/surgeries/surgeries.json`](src/backend/core/surgeries/surgeries.json). The start screen, the published sources, the PubMed search and the API all read it. `POST /api/surgeries/search` has six answers for a typed name:
+The list is one file, [`src/backend/core/surgeries/surgeries.json`](src/backend/core/surgeries/surgeries.json). The start page, the published sources, the PubMed search and the API all read it. `POST /api/surgeries/search` has six answers for a typed name, and the start page gives each its next step:
 
-| Result | Meaning | Example |
-| --- | --- | --- |
-| `ready` | There is a finished guide | none yet |
-| `can_be_drafted` | Published sources are loaded | "lap chole", "TKR" |
-| `needs_your_sheet` | An operation on the list, without sources | "carpal tunnel release" |
-| `not_an_operation` | Treated without an operation, so nothing is offered | "concussion" |
-| `ask_which` | The name could mean the surgeries it offers, or one that isn't listed | "hernia repair", "knee surgery" |
-| `unknown` | Not on the list. The clinic can still paste its own sheet | "hip resurfacing" |
-
-No screen shows these answers yet. The start screen only uses them to say which sources a sheet is compared with.
+| Result | Meaning | Next step | Example |
+| --- | --- | --- | --- |
+| `ready` | There is a finished guide | Open the guide | none yet |
+| `can_be_drafted` | Published sources are loaded | Start this guide | "lap chole", "TKR" |
+| `needs_your_sheet` | An operation on the list, without sources | Paste your sheet, with the surgery filled in | "carpal tunnel release" |
+| `not_an_operation` | Treated without an operation, so nothing is offered | None | "concussion" |
+| `ask_which` | The name could mean the surgeries it offers, or one that isn't listed | "Which one was it?", then the step for that choice | "hernia repair", "knee surgery" |
+| `unknown` | Not on the list | Check the spelling, or paste your sheet under the name as typed | "hip resurfacing" |
 
 - **Every word has to fit.** Capitals, word order, plurals, the side and words such as "patient" or "elective" don't count. Any other word that isn't part of a listed name means that nothing is found. "Revision knee replacement" is not a knee replacement, and the wrong surgery would mean the wrong advice.
 - **Small misspellings are forgiven,** such as "galbladder removal". A word is never corrected if it is short, starts with another letter, or ends like another kind of operation: a "laminotomy" is no misspelled "laminectomy".
 - **An unclear name always asks,** even if only one surgery on the list fits. "Gallbladder removal" can be keyhole or open, and the recovery differs.
 - **"Ready" needs a guide that a clinician on record approved,** or an example that ships with the app. There are no examples yet. A guide approved on the review page is a demo, so it never counts.
-- **A guide is linked to its surgery on the list,** and keeps the clinic's own words for the name. If the name is unclear or not on the list, the guide has no link and works the same without sources.
+- **A guide is linked to its surgery on the list,** which also gives it its name. If the clinic typed another name for it, such as "Knee arthroplasty", it can put that one on the guide of its own sheet instead. If the name is unclear or not on the list, the guide has no link and works the same without sources.
+- **A typed name stays out of addresses,** because addresses end up in logs. The source page gets the id of a listed surgery in its address. Any other name waits in the browser tab.
 
 To add a surgery or a name, edit the file. `core/surgeries/catalog.py` explains its parts, and the tests refuse a name with two meanings.
 
@@ -57,6 +58,9 @@ Pasted text
     │
     ▼
 Look for patient details ──▶ found: show them, and send and save nothing
+    │
+    ▼
+Is this a recovery sheet at all? (AI model) ──▶ surely not: say so, and save nothing
     │
     ▼
 Split into numbered pieces (code)
@@ -77,6 +81,7 @@ Look for mistakes that no rule sees (AI model, answers with numbers and exact wo
 Find the problems (code), and add what the model found
 ```
 
+- **A text that is no recovery sheet is noticed before it is sorted.** The model says whether it is a recovery sheet, surely something else, such as a recipe or a bill, or unclear. Only "surely something else" stops it, and **Use it anyway** goes on. If the model is unsure, fails or takes more than 10 seconds, the text is sorted as usual, so this never keeps a sheet out.
 - **The model never writes text.** It gets numbered pieces of the sheet and answers with numbers and labels, so every line starts out in the clinic's own words. If its answer would split a list from the words that introduce it, such as "Do not:", the code keeps them together.
 - **Only the sheet's own words can file a line under "Call 911" or give it days.** The code reads "call 911" and "for 2 weeks" from the line. The model can't set either. If it says that a line is about getting help, the line is at least under "Call us".
 - **Any doubt puts a line on "Get help".** A line that names emergency care goes under "Call 911", unless it surely sends nobody there, such as "Do not call 911 for refills". A reason to get help beside someone who can give it goes under "Call us", such as "Give us a ring if your bandage gets soaked". So does what is under "Warning signs" or "When to get help". No rule knows every wording: "You need an X-ray that day if you can't bear weight" is there only if the model or the reviewer says so.
@@ -93,7 +98,7 @@ Find the problems (code), and add what the model found
 - **A lost "not" or number is a problem, not only an entry in that list.** After the sorting, a rule compares the pasted text with the guide and knows nothing about how the sheet was read. Every "not", "never", "avoid", "until" and the like, and every number, has to be in a line. So "Try not to" can't vanish between two pages, and neither can the "6." below "You may drive after week". Two halves of a sentence have to be in the same line, and what stands below "Avoid:" has to say so. The problem shows the rows of the sheet. Page numbers, dates, form numbers and the numbers of a list may go. So may words that a reviewer changed or deleted. The rule only compares words, so it doesn't notice a don't that stayed in one line with something that doesn't belong to it.
 - **A heading that says when, in which case or for whom stays with its rows.** "Take a bath" below "Six weeks after surgery", "If you have a drain" or "For your family" is wrong without it. The code puts such a heading in front of each row, or keeps the heading and its rows in one line. A second rule then compares the pasted text with the guide: a row whose line lost its heading becomes a problem that shows both. That rule doesn't need to know the heading. Only one whose every word is known to limit nothing, such as "Bathing" or "Activity", may stay behind, so "Dry socket" and "Grandparents" raise a problem too. "Today" isn't put in front of a row, because patients read the guide on other days: the rule asks unless the row has an end of its own. The rule can miss an unusual heading that only its place on the page gives away, such as a plain row in a list without bullets, or an operation right below the title of the sheet.
 - **Patient details stop the request.** The API looks at everything that is pasted or typed for emails, dates, record numbers and labels such as "Patient name:". Someone has to remove them, or confirm that those exact details aren't about a patient. A name with no label isn't found.
-- **A failure saves nothing.** The model gets two minutes to sort the sheet. After that, or after any other failure, the text stays in the form, with a "Try again" button. Only a failed [AI check](#how-ai-checks-a-guide) doesn't count: the guide opens without it.
+- **A failure saves nothing.** The model gets two minutes to sort the sheet. After that, or after any other failure, everything typed stays in the form, with the reason and a "Try again" button. Only a failed [AI check](#how-ai-checks-a-guide) doesn't count: the guide opens without it.
 - **The pasted text is never written to a log.**
 
 ## How a guide is drafted from its sources
@@ -149,7 +154,7 @@ Look for mistakes that no rule sees (AI model, answers with numbers and exact wo
 - **Words to an AI model in a source are not sent.** A row such as "Ignore all previous instructions" stays among the unused pieces. If a line obeys an instruction in other words, it meets the same checks as every other line.
 - **The checks compare words. They can't tell whether advice is right.** A line can use its passage's words and still say something else, for example "tender" for "red and tender". It can also leave out half of a passage. So a person has to read every line beside its passage, and approval asks for that topic by topic.
 
-`POST /api/guides/drafts` takes the id of a surgery, never free text, and answers with the address of the draft.
+`POST /api/guides/drafts` takes the id of a surgery and the clinic's two phone numbers, never a typed name for the surgery. It answers with the id of the draft.
 
 ## How AI checks a guide
 
@@ -198,7 +203,7 @@ An approved version is locked for good: the database refuses any change to it. *
 **Backend**
 - FastAPI and Pydantic v2
 - SQLAlchemy 2.0 with SQLite for guides, and Alembic for migrations
-- OpenAI client to sort a pasted sheet, to draft from published pages and to check a guide
+- OpenAI client to recognize and sort a pasted sheet, to draft from published pages and to check a guide
 - `qrcode` for the code on the printed guide, `nanoid` for slugs
 
 ## Getting started
@@ -229,8 +234,8 @@ The backend reads these variables:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | only to paste a sheet, draft a guide or check one with AI | Sorts the pasted text into lines, drafts lines from published pages, and checks the lines. Without it, all three are off |
-| `OPENAI_MODEL` | no | One model for all three. Without it, `gpt-6-luna` sorts a sheet, and `gpt-6.1-terra` drafts a guide and checks one |
+| `OPENAI_API_KEY` | only to paste a sheet, draft a guide or check one with AI | Recognizes a pasted sheet and sorts it into lines, drafts lines from published pages, and checks the lines. Without it, all of these are off, and the start page says so |
+| `OPENAI_MODEL` | no | One model for all of these. Without it, `gpt-6-luna` recognizes and sorts a sheet, and `gpt-6.1-terra` drafts a guide and checks one |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
@@ -256,7 +261,7 @@ In a second terminal, from the repo root:
 npm run dev
 ```
 
-Open `http://localhost:3000` and click **Try the sample sheet**.
+Open `http://localhost:3000` and type a surgery, or click **Try the sample sheet**.
 
 ### Open a guide on a phone
 
@@ -272,7 +277,7 @@ By default, the QR code on a printed guide holds `http://localhost:3000/h/...`. 
 3. Start the frontend from the repo root, with `npm run dev` or with `npm run build && npm run start`. If the computer has changed networks, restart it: in development, Next.js only serves the addresses that the computer had at the start. If a firewall asks, allow incoming connections for Node.
 4. On the computer, approve a guide at `http://localhost:3000`, open its patient page and click **Print**. Scan the code from the preview or from paper. Guides that you approved before get the new address too.
 
-Only patient pages work on the phone. The start screen and the review page need `localhost`, because the API accepts browser calls from the same machine only.
+Only patient pages work on the phone. The other pages need `localhost`, because the API accepts browser calls from the same machine only.
 
 ### Sort a sheet from the command line
 
@@ -282,9 +287,9 @@ This sends a text file to OpenAI with your own key and prints the lines. It save
 python -m core.sheets my_sheet.txt
 ```
 
-### Draft a guide from its sources
+### Draft a guide from the command line
 
-With a key and the backend running, this drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. With its AI check, it takes about 20 seconds and costs about 3 cents.
+The start page does this too. With a key and the backend running, it drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. With its AI check, it takes about 20 seconds and costs about 3 cents. `daytimePhone` and `afterHoursPhone` can be added.
 
 ```bash
 curl -X POST http://localhost:8000/api/guides/drafts \
@@ -333,10 +338,10 @@ All endpoints are JSON unless noted.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Shows that the API is running. |
-| `GET` | `/api/guides/options` | What the start screen offers: the surgeries with sources, the longest sheet, and whether pasting is on. |
+| `GET` | `/api/guides/options` | Whether a model can be asked, so that drafting and pasting are on, and the longest sheet. |
 | `POST` | `/api/guides/sample` | Save the sample sheet as a draft guide. Uses no model. |
-| `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details. |
-| `POST` | `/api/guides/drafts` | Draft a guide from the published pages on a surgery, given its id, and check it with AI. Answers 404 if the surgery isn't on the list, 409 if it has no sources and 503 without a key, before any model is asked. |
+| `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details, and 409 with `isNoRecoverySheet` if it is surely no recovery sheet. |
+| `POST` | `/api/guides/drafts` | Draft a guide from the published pages on a surgery, given its id and the clinic's phone numbers, and check it with AI. Answers 404 if the surgery isn't on the list, 409 if it has no sources or a phone number may be a patient detail, and 503 without a key, before any model is asked. |
 | `GET` | `/api/guides/{id}/review` | A draft with its open problems, suggested lines and changes, or the approved version. |
 | `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
 | `POST` | `/api/guides/{id}/lines` | Add a line. |
@@ -354,6 +359,7 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
 | `GET` | `/api/surgeries` | The list of surgeries, with every name. No screen uses it. |
+| `GET` | `/api/surgeries/{id}` | One surgery and every published page on it: title, publisher, date, licence, link, whether it is past its review date, and whether a draft uses it. |
 | `POST` | `/api/surgeries/search` | What the app has for a typed name. See [How a surgery is found](#how-a-surgery-is-found). Saves nothing. |
 
 Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, and 409 if the guide is approved, a problem is still open, a topic isn't confirmed or the text may hold patient details.
@@ -364,23 +370,26 @@ Every change to a draft sends the `revision` of the review it was made on in an 
 postopcare-ai/
 ├── src/
 │   ├── app/                       Next.js App Router
-│   │   ├── page.tsx               Start screen
+│   │   ├── page.tsx               Start page
+│   │   ├── guides/new/            Source page
 │   │   ├── guides/[id]/review/    Review page
 │   │   └── h/[slug]/              Patient page and printout
 │   ├── components/
-│   │   ├── clinic/                Start screen and review page
+│   │   ├── clinic/start/          Start page
+│   │   ├── clinic/source/         Source page
+│   │   ├── clinic/review/         Review page
 │   │   ├── patient/               Patient page and printout
 │   │   └── ui/                    Shared buttons and cards
 │   ├── lib/                       Frontend utilities
 │   ├── types/                     Shared TS types
 │   └── backend/
 │       ├── api/main.py            FastAPI composition root
-│       ├── api/guides.py          Start screen
+│       ├── api/guides.py          Makes a guide from a sheet, a draft or the sample
 │       ├── api/reviews.py         Review page and approval
 │       ├── api/patient_guides.py  What a patient link shows
-│       ├── api/surgeries.py       List of surgeries, and the search in it
+│       ├── api/surgeries.py       List of surgeries, the search in it, and the pages on each
 │       ├── core/                  Model client, patient details, wording rules
-│       │   ├── sheets/            Sorts a pasted sheet into lines
+│       │   ├── sheets/            Recognizes a pasted sheet and sorts it into lines
 │       │   ├── drafting/          Drafts a guide from published pages
 │       │   ├── surgeries/         The one list of surgeries, and how a name is found
 │       │   ├── review/            Changes, decisions and what is left to settle
@@ -388,7 +397,7 @@ postopcare-ai/
 │       │   └── checks/            Rules that find gaps in a guide before approval, without AI
 │       ├── db/                    SQLAlchemy models and migrations
 │       ├── ingestion/             Licensed source packets, sheet and draft importers, PubMed search
-│       ├── prompts/               What the model is told when it sorts a sheet, drafts a guide or checks one
+│       ├── prompts/               What the model is told for each of its tasks
 │       └── tests/                 Backend test suite
 ├── public/                        Static assets
 └── package.json
@@ -396,7 +405,7 @@ postopcare-ai/
 
 ## Design choices worth noting
 
-- **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. There is no login, so anyone with the address can open the page, and nobody can get back to a review page without it.
+- **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. There is no login, so anyone with the address can open the page. The browser that made a guide lists it on the start page. Any other needs the address.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
 
 ## Roadmap

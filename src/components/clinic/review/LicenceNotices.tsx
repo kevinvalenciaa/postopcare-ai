@@ -1,5 +1,5 @@
 import { LicenceTerms } from '@/types/clinicGuide';
-import { ExternalLink } from './ExternalLink';
+import { ExternalLink } from '../ExternalLink';
 
 /** The sentence that each source's licence asks for, once for the whole page. */
 export function LicenceNotices({ texts }: { texts: LicenceTerms[] }) {

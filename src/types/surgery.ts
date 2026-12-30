@@ -1,4 +1,4 @@
-// What POST /api/surgeries/search returns. See src/backend/api/surgeries.py.
+// What the endpoints under /api/surgeries return. See src/backend/api/surgeries.py.
 
 export interface ListedSurgery {
   id: string;
@@ -23,8 +23,29 @@ export interface FoundSurgery {
   surgery: ListedSurgery;
   /** Only if the result is `ready`. */
   guide: FinishedGuide | null;
-  /** Of the sources a sheet for it is compared with. */
+  /** Of the pages that a guide can be drafted from. */
   publishers: string[];
+}
+
+/** A published page, before anything is made from it. */
+export interface PublishedPage {
+  title: string;
+  publisher: string;
+  /** Null for a drug label, whose address opens raw data. */
+  link: string | null;
+  licence: string;
+  /** "2023-11" when the page gives only a month. */
+  lastReviewedOn: string | null;
+  fetchedOn: string;
+  /** Past the date its publisher set for checking it again. */
+  isOverdue: boolean;
+  /** False when a sheet is only compared with it. */
+  isDraftedFrom: boolean;
+}
+
+export interface SurgeryWithPages {
+  surgery: ListedSurgery;
+  pages: PublishedPage[];
 }
 
 export type SurgeryAnswer =

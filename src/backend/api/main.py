@@ -3,9 +3,10 @@
 Endpoints:
   GET  /api/health                        — readiness probe
   GET  /api/surgeries                     — the list of surgeries (api/surgeries.py)
+  GET  /api/surgeries/{id}                — one of them, with the published pages on it
   POST /api/surgeries/search              — find one by a typed name
   GET  /api/patient-guides/{slug}         — what a patient link shows (api/patient_guides.py)
-  /api/guides                             — draft guides from a clinic's sheet (api/guides.py)
+  /api/guides                             — start a draft guide (api/guides.py)
   /api/guides/{id}                        — review, change and approve one (api/reviews.py)
   POST /api/guides/line-group             — where a typed line will go (api/line_groups.py)
 """
@@ -18,6 +19,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.guides import NoRecoverySheet, report_no_recovery_sheet
 from api.guides import router as guides_router
 from api.line_groups import router as line_groups_router
 from api.patient_guides import router as patient_guides_router
@@ -47,6 +49,7 @@ app.include_router(patient_guides_router)
 app.include_router(surgeries_router)
 app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)
+app.add_exception_handler(NoRecoverySheet, report_no_recovery_sheet)
 app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
 
 
