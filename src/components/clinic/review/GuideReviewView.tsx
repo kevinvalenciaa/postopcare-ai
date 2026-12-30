@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import { updateStatus, useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { GuideReview } from '@/types/clinicGuide';
 import { Button } from '@/components/ui/button';
+import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
+import { reviewStep } from '../guided/steps';
 import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
@@ -25,6 +27,11 @@ function Guide({ id }: { id: string }) {
 
   return (
     <>
+      <ClinicGuidedBar
+        guideId={id}
+        step={reviewStep(review)}
+        patientPath={review.status === 'published' ? review.patientPath : undefined}
+      />
       {refusal && <Refusal reason={refusal} />}
       <h1
         id={GUIDE_HEADING}
