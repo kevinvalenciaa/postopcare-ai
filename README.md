@@ -148,7 +148,13 @@ Save a draft guide, with every piece that no line uses
 3. **Answer the suggested lines.** These come from published sources, for what the sheet doesn't cover. Each needs its own yes. One that nobody answers stays out, and doesn't block approval.
 4. **Approve.** The button stays locked while a problem is open. The API runs the checks again and refuses if one is, or if the guide has changed since the page loaded, such as in another tab. The page also stops if a form still has text that isn't saved.
 
-A guide drafted from its sources needs one step more. A pasted sheet is the clinic's own text, but nobody has read a draft before. So for each topic, the clinician confirms that its lines say what their sources say. A line that the clinician writes or changes is their own and needs no confirmation. A line that comes back or moves to another topic needs a new one. The API refuses to approve the guide until every topic is confirmed.
+A guide drafted from its sources needs one step more. A pasted sheet is the clinic's own text, but nobody has read a draft before. So its page goes topic by topic, and nobody has to go through a topic twice:
+
+- **What is open on the topic comes first,** such as a limit to fill in or a warning sign that no line has.
+- **Every line has its passage and credit right below it.** A reworded line also shows the credit that patients see for it. A line from the app's own list says that it has no source.
+- **One confirmation ends the topic,** such as "These 4 lines say what their sources say". A line that the clinician writes or changes is their own and needs none. A line that comes back or moves to another topic needs a new one. The page and the API both refuse to approve the guide until every topic is confirmed.
+
+The top of the page says how many pages the draft comes from, whether anyone has checked it, and how many lines were dropped and why. What no line uses is listed by page, closed at first. The patient page and the printout say that AI helped to write the guide from the sources listed.
 
 Every change is listed with the old wording, and can be undone until the guide is approved.
 

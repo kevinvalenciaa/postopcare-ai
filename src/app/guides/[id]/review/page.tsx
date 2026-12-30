@@ -5,7 +5,7 @@ import { GuideReviewView } from '@/components/clinic/review/GuideReviewView';
 import { loadGuideReview } from '@/lib/loadGuideReview';
 
 export const metadata: Metadata = {
-  title: 'Check your sheet',
+  title: 'Check your guide',
   robots: { index: false },
 };
 

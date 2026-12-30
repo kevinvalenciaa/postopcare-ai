@@ -133,8 +133,8 @@ export function findUnsaved(
 
 function nameOf({ line }: TypedLine, review: GuideReview): string {
   if (line === null) return 'the new line';
-  const lines = review.status === 'draft' ? review.lines : [];
-  const edited = numbered(lines).find(({ id }) => id === line.id);
+  const lines = review.status === 'draft' ? numbered(review) : [];
+  const edited = lines.find(({ id }) => id === line.id);
   return edited ? `line ${edited.number}` : 'the line that was deleted';
 }
 

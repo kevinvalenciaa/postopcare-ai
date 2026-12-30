@@ -36,6 +36,7 @@ export interface OpenGuide extends ClinicPhones {
   status: 'open';
   isDemo: boolean;
   operationName: string;
+  isDraftedByAi: boolean;
   versionNumber: number;
   lines: GuideLine[];
   credits: string[];

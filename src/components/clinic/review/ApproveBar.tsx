@@ -6,12 +6,13 @@ import { approveGuide } from '@/lib/guideChanges';
 import { primaryButtonClass } from '../buttonStyles';
 import { useDraft } from './ReviewContext';
 import { APPROVE_BAR, GUIDE_HEADING } from './anchors';
+import { needsConfirming } from './drafted/tasks';
 import { useSave } from './useSave';
 import { findUnsaved } from './useTypedText';
 
 const CLOSED_LINKS_NOTE = 'closed-links-note';
 
-/** How many problems are left, and the button that they lock. In view if the window has room. */
+/** What is left to do, and the button that it locks. In view if the window has room. */
 export function ApproveBar() {
   const { review, raised, wasUndone, typedText, stopApprovalAt } = useDraft();
   const [closeOlderLinks, setCloseOlderLinks] = useState(false);
@@ -19,7 +20,8 @@ export function ApproveBar() {
     change: approveGuide(closeOlderLinks),
     focusAfter: () => GUIDE_HEADING,
   });
-  const isLocked = review.problems.length > 0;
+  const toConfirm = review.steps.filter(needsConfirming).length;
+  const isLocked = review.problems.length > 0 || toConfirm > 0;
 
   function approve() {
     const unsaved = findUnsaved(typedText, review);
@@ -37,7 +39,7 @@ export function ApproveBar() {
     >
       <div className="flex items-center justify-between gap-x-6 gap-y-3">
         <div role="status">
-          <p className="font-semibold">{countLeft(review.problems.length)}</p>
+          <p className="font-semibold">{whatIsLeft(review.problems.length, toConfirm)}</p>
           {raised.map(({ key, message }) => (
             <p key={key} className="text-sm wrap-anywhere text-red-800">
               {wasUndone ? 'Undone. To settle' : 'New problem'}: {message}
@@ -84,7 +86,8 @@ export function ApproveBar() {
   );
 }
 
-function countLeft(count: number): string {
-  if (count === 0) return 'No problems left';
-  return count === 1 ? '1 problem left' : `${count} problems left`;
+function whatIsLeft(problems: number, topicsToConfirm: number): string {
+  const problemsLeft = `${problems || 'No'} ${problems === 1 ? 'problem' : 'problems'} left`;
+  if (topicsToConfirm === 0) return problemsLeft;
+  return `${problemsLeft}, ${topicsToConfirm} ${topicsToConfirm === 1 ? 'topic' : 'topics'} to confirm`;
 }
