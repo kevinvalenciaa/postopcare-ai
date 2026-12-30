@@ -34,7 +34,8 @@ from api.model_answers import answer_from_the_model
 from api.review_shown import ReviewOut, VersionShown, draft_shown, version_shown
 from api.shared import CamelModel, DatabaseSession
 from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
-from core.ai_check.checker import check_lines
+from core.ai_check.checker import check_lines, with_earlier_findings
+from core.ai_check.record import ai_check_of
 from core.ai_check.shown import shown_guide
 from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
@@ -275,7 +276,7 @@ def undo_decision(
 def check_with_ai(
     public_id: str, review: ReviewOnScreen, session: DatabaseSession
 ) -> VersionShown:
-    """If the model gives no answer, the findings of the last check stay."""
+    """The findings of the last check stay, whether or not the model gives an answer."""
     if not has_api_key():
         raise HTTPException(
             status_code=503, detail="The AI check is off: the app has no OpenAI key."
@@ -284,7 +285,7 @@ def check_with_ai(
     session.rollback()  # the guide can change while the model works
     check = answer_from_the_model("check a guide", lambda: check_lines(guide))
     draft = _draft_to_change(public_id, session)
-    draft.ai_check = check.to_store()
+    draft.ai_check = with_earlier_findings(check, ai_check_of(draft)).to_store()
     return _saved(session, draft)
 
 

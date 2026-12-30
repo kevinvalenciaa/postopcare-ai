@@ -13,6 +13,7 @@ from typing import Optional
 from core.action_words import asks_for_help
 from core.answers import is_an_answer, is_only_a_yes, rules_something_out
 from core.blanks import blanks
+from core.cases import is_advice_for_a_case
 from core.checks.subjects import subjects_in
 from core.commands import starts_with_a_command
 from core.heading_words import ASKS_FOR_HELP
@@ -214,7 +215,7 @@ def opens_a_list(text: str) -> bool:
         return False
     if side_of_items_below(text) is Side.dont:
         return True
-    if len(text.split()) > _MAX_HEADING_WORDS:
+    if len(text.split()) > _MAX_HEADING_WORDS or is_advice_for_a_case(text):
         return False
     if names_warnings(text):  # before the titles: "Danger signs after surgery" isn't one
         return True

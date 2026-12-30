@@ -49,6 +49,8 @@ OPENINGS = {
         "If you're taking a blood-thinning medicine, tell your dentist.",
         "While you take blood thinners, use a soft toothbrush.",
         "While on blood thinners, avoid contact sports.",
+        "If you take a blood thinner, call Dr. Lee before you take Advil.",
+        "If you take a blood thinner, do NOT take ibuprofen.",
         "If you take a blood thinner, call us if you fall, hit your head, or can't stop a nosebleed.",
     ],
     Option.opioid: [
@@ -211,6 +213,15 @@ TRAPS = {
         "If you take Tylenol with codeine, do not drive.",
         "If you take Tylenol or Advil, take it with food.",
         "If you take a sedative, an opioid or both, do not drive.",
+    ],
+    "a list or a row of its own behind it": [
+        "If you have a drain, keep it dry: Walk every day",
+        "If you take a blood thinner, call us: No tub baths for 2 weeks after surgery",
+        "If you have a drain: Do not: pull on it",
+        "If you have a drain: Call us if: you have a fever",
+        "If you have a drain, keep it dry Walk every day",
+        "If you have a drain: Pin it up Small meals are best",
+        "If you have a drain: Pin it up NO TUB BATHS",
     ],
 }
 

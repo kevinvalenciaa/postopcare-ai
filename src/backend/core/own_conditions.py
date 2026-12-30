@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from core.commands import starts_with_a_command
-from core.sheets.wording import ends_sentence
+from core.cases import A_VERB, starts_a_clause
+from core.sheets.wording import ends_sentence, is_unfinished
 from core.wording import straight_quotes
 from db.models import Option
 
@@ -78,6 +78,8 @@ def option_opening(text: str) -> Optional[Option]:
 _GOES_ON_WITH_A_CONDITION = re.compile(
     r"(?:and|or|but|nor|plus|if|unless|except|not)\b|[&/+]", re.IGNORECASE
 )
+# "If you have a drain, keep it dry: Walk every day" is a finished rule and the row below it.
+_OPENS_A_LIST_OF_ITS_OWN = re.compile(r":\s")
 _BREAK = re.compile(r"[;•·*—]|\s[-–]\s(?!\d)")
 _SPEAKS_TO_OTHERS = re.compile(
     r"\b(?:otherwise|or else|every(?:one|body)|any(?:one|body) else|patients|people (?:who|with)"
@@ -110,12 +112,14 @@ def _is_one_statement(rest: str) -> bool:
     has_another_sentence = any(map(ends_sentence, rest.split()[:-1]))
     return any(map(str.isalpha, rest)) and not (
         has_another_sentence
+        or _OPENS_A_LIST_OF_ITS_OWN.search(rest)
         or _GOES_ON_WITH_A_CONDITION.match(rest)
         or _BREAK.search(rest)
         or _SPEAKS_TO_OTHERS.search(rest)
         or _TURNS_ELSEWHERE.search(rest)
         or _adds_something_else(rest)
         or _starts_again_after_a_comma(rest)
+        or _starts_again_with_a_capital(rest)
     )
 
 
@@ -129,41 +133,39 @@ def _adds_something_else(rest: str) -> bool:
     )
 
 
-_MORE_COMMANDS = re.compile(
-    r"(?:be|call|contact|flush|hold|measure|note|pin|record|secure|squeeze|strip|talk)\s+\w",
-    re.IGNORECASE,
-)
-_VERB = (
-    r"(?:\b(?:may|might|can|cannot|can't|could|should|shouldn't|must|will|won't|needs?|have|has"
-    r"|is|isn't|are|aren't|do|does)\b|'ll\b|'re\b)"
-)
-_SUBJECT_AND_VERB = re.compile(
-    rf"(?:you|we|it|they|this|that|there|the|your|our|a|an|any|some)\b.*?{_VERB}", re.IGNORECASE
-)
-_ANY_CLAUSE = re.compile(rf"(?!(?:and|or|but|so)\b)\w.*?\s{_VERB}", re.IGNORECASE)
-_BAN = re.compile(r"(?:do not|don't|never|no|avoid|stop)\s+\w", re.IGNORECASE)
+_ANY_CLAUSE = re.compile(rf"(?!(?:and|or|but|so)\b)\w.*?\s{A_VERB}", re.IGNORECASE)
 _THING_OR = re.compile(r"(?:splint|ice|cover|help|shower)(?: \w+)? (?:or|and)\b", re.IGNORECASE)
 
 
 def _starts_again_after_a_comma(rest: str) -> bool:
     """As in "empty it daily, walk every day", or "drink alcohol or smoke, call us"."""
     later = map(str.strip, rest.split(",")[1:])
-    return any(_starts_a_clause(part) or _ANY_CLAUSE.match(part) for part in later)
+    return any(starts_a_clause(part) or _ANY_CLAUSE.match(part) for part in later)
+
+
+_NEXT_CAPITAL = re.compile(r"\b[a-z\d][\w%)']* (?P<next>[A-Z][a-z]|[A-Z]{2})")
+_TAKES_A_NAME = re.compile(r"\b(?:ask|call|contact|see|swallow|take|taking|tell|use|using)$")
+
+
+def _starts_again_with_a_capital(rest: str) -> bool:
+    """As in "pin it up Eat more fiber", where the next row was read as the rest of this one."""
+    return any(
+        _starts_a_row(rest, capital.start("next")) for capital in _NEXT_CAPITAL.finditer(rest)
+    )
+
+
+def _starts_a_row(rest: str, start: int) -> bool:
+    """Whether the word there is no name, as in "call Dr. Lee", and not in capitals to stand out."""
+    before, word = rest[:start].rstrip(), rest[start:]
+    is_a_name = is_unfinished(before) or _TAKES_A_NAME.search(before) is not None
+    stands_out = word[1].isupper() and not starts_a_clause(word)
+    return not (is_a_name or stands_out)
 
 
 def _advice_starts_here(rest: str) -> bool:
     """In "If you have a drain, a cast or both, keep it dry", the condition goes on."""
     first = rest.removeprefix("then ")
-    return _starts_a_clause(first) and not _THING_OR.match(first)
-
-
-def _starts_a_clause(text: str) -> bool:
-    return bool(
-        starts_with_a_command(text)
-        or _MORE_COMMANDS.match(text)
-        or _SUBJECT_AND_VERB.match(text)
-        or _BAN.match(text)
-    )
+    return starts_a_clause(first) and not _THING_OR.match(first)
 
 
 _THINGS = {

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from typing import Iterable, Iterator, Optional
 
-from core.checks.findings import words_key
+from core.ai_check.fingerprint import fingerprint
 from core.licences import Licence
 from core.patient_groups import LineGroup, group_of
 from db.models import GuideVersion, Origin, Source, Statement
@@ -46,14 +46,6 @@ def heading_of(line: Statement) -> Heading:
     return Heading.not_yet if starts_later and heading in CARE_HEADINGS else heading
 
 
-def seen_key(line: Statement) -> str:
-    """The same as long as patients read the same words under the same heading.
-
-    Never an id, which changes when a guide is copied to a new version.
-    """
-    return f"{words_key(line.text)}:{heading_of(line)}"
-
-
 class BasisKind(StrEnum):
     sheet = auto()
     passage = auto()
@@ -75,6 +67,15 @@ def basis_of(line: Statement) -> Optional[Basis]:
     if line.origin is Origin.clinic and line.source and line.source.licence == Licence.clinic:
         return Basis(BasisKind.sheet, line.source.text, line.source)
     return None
+
+
+def seen_key(line: Statement) -> str:
+    """The same as long as a line has the words, the heading and the basis that were checked.
+
+    Never made of an id, which changes when a guide is copied to a new version.
+    """
+    basis = basis_of(line)
+    return fingerprint(line.text.split(), heading_of(line), basis and [basis.kind, basis.text])
 
 
 @dataclass(frozen=True)

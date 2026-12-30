@@ -13,6 +13,12 @@ _MAX_WORDS_OF_A_CONTACT = 6
 _NAMES_A_PHONE = re.compile(r"\b\d{3}[-. ]\d{4}\b")
 
 
+def last_sentence_of(text: str) -> str:
+    """ "Do not" of "Keep it dry. Do not smoke. Do not"."""
+    ends = [match.end() for match in ENDS_A_SENTENCE.finditer(text)]
+    return text[max((end for end in ends if end < len(text)), default=0) :]
+
+
 def ends_what_is_above(row: str) -> bool:
     """Whether a sentence ends in a row, unlike "Get well soon!" between its two halves."""
     return ENDS_A_SENTENCE.search(row) is not None and not could_stand_in_between(row)

@@ -20,7 +20,7 @@ from core.drafting.assembly import (
 from core.drafting.fixed_lines import FIXED_LINES
 from core.drafting.pieces import Page
 from core.drafting.reply import DraftReply
-from core.licences import Licence
+from core.licences import is_a_drug_label
 from core.llm_client import UnusableReplyError, generate_json
 from ingestion.source_importer import Packet, PacketSource, SurgeryPacket
 
@@ -74,7 +74,7 @@ def draft_guide(packet: SurgeryPacket) -> DraftResult:
 
 def pages_to_draft_from(packet: Packet) -> list[PacketSource]:
     """The drug labels stay out: they are about medicines, which the model may not write about."""
-    return [source for source in packet.sources if source.licence is not Licence.openfda]
+    return [source for source in packet.sources if not is_a_drug_label(source)]
 
 
 def as_shown_to_the_model(surgery: str, numbered: NumberedPages) -> str:

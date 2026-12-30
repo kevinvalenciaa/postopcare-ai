@@ -20,7 +20,11 @@ from core.cut_donts import (
 )
 from core.page_details import asks_for, is_a_notice, takes_a_number
 from core.sheets.blocks import read_row
-from core.sheets.cut_lists import is_in_a_list_of_donts, with_lists_of_donts_whole
+from core.sheets.cut_lists import (
+    is_in_a_list_for_some,
+    is_in_a_list_of_donts,
+    with_lists_of_donts_whole,
+)
 from core.sheets.cut_numbers import with_numbers_in_their_sentences
 from core.sheets.page_rows import (
     MAX_ROWS_OF_A_BREAK,
@@ -75,6 +79,9 @@ def on_one_page(text: str) -> OnePage:
                 kept.append(_IN_BETWEEN.sub(", ", rows[index]) if is_between_pages else rows[index])
             elif not goes_on:
                 kept.append(rows[index])
+        starts_anew = bool(out) and pages.starts_anew_below(indexes, kept)
+        if starts_anew and is_in_a_list_for_some(kept):
+            kept.append("")  # nobody can tell whether "If you have a drain:" goes on
     whole = with_numbers_in_their_sentences(with_lists_of_donts_whole(kept))
     return OnePage("\n".join(whole), tuple(furniture))
 
@@ -175,6 +182,15 @@ class _Pages:
             is_long = len(above.split()) >= _MIN_WORDS_OF_A_SENTENCE and not above[0].islower()
             return has_furniture or is_long or leaves_a_dont_open(above)
         return has_furniture and leaves_a_dont_open(above) and could_be_the_rest(below)
+
+    def starts_anew_below(self, indexes: list[int], kept: list[str]) -> bool:
+        """Whether nothing there looks like the rest of the sentence above."""
+        first = next(filter(str.strip, self._below(indexes)), "")
+        if not first or read_row(first).is_item:
+            return bool(first)
+        above = _sentence_at_the_end(kept)
+        may_go_on = bool(above) and (is_unfinished(above) or leaves_a_dont_open(above))
+        return not (may_go_on or starts_mid_sentence(first.strip()))
 
 
 def _belongs_to(above: str, row: str, below: str) -> bool:

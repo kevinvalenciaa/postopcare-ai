@@ -24,6 +24,7 @@ from core.checks import (
     dropped_donts,
     frequencies,
     left_out_signs,
+    loose_signs,
     lost_limits,
     lost_words,
     medicines,
@@ -80,6 +81,7 @@ __all__ = [
 _RULES_FOR_EVERY_LINE = (
     warning_signs.check,
     left_out_signs.check,
+    loose_signs.check,
     lost_words.check,
     lost_limits.check,
     parted_sentences.check,
