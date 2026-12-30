@@ -10,6 +10,7 @@ import re
 from itertools import takewhile
 from typing import Callable, NamedTuple, Optional
 
+from core.cut_donts import stops_in_a_dont
 from core.list_headings import names_an_activity
 from core.sheets.tables import Cell, Table
 from core.sheets.wording import (
@@ -37,10 +38,12 @@ def read_lone_signs(lines: list[str]) -> Optional[SignedRows]:
         return None
     length += len(_more_items(lines[length:]))
     above, rows, below = _without_text_around([line for line in lines[:length] if line.strip()])
-    if len(rows) < 2:
+    if len(rows) < 2 or _is_a_cut_sentence(rows, below):
         return None
     starts_with_a_sign, ends_with_a_sign = _is_a_sign(rows[0]), _is_a_sign(rows[-1])
     signed = None
+    if _is_the_heading_of_a_list(rows, [line for line in lines[length:] if line.strip()]):
+        return SignedRows(None, length)
     if starts_with_a_sign and not ends_with_a_sign:
         if not any(map(_is_a_yes_or_no, rows)):
             return SignedRows(None, length)  # each sign is the heading of what comes below it
@@ -52,6 +55,22 @@ def read_lone_signs(lines: list[str]) -> Optional[SignedRows]:
     else:
         return None  # ticks can be the bullets of a list
     return SignedRows([*above, *(signed or [_whole(rows)]), *below], length)
+
+
+def _is_a_cut_sentence(rows: list[str], below: list[str]) -> bool:
+    """ "Do not", a clinic's name and "put cream on it.", or "Keep it dry. Do NOT" and "stop"."""
+    goes_on = bool(below) and below[0].lstrip()[0].islower()
+    return goes_on and any(map(stops_in_a_dont, rows))
+
+
+def _is_the_heading_of_a_list(rows: list[str], below: list[str]) -> bool:
+    """Whether "Never" stands between "Rest at home." and "• Drive."."""
+    *sentences, sign = rows
+    is_the_only_sign = _is_a_sign(sign) and all(map(_is_text, sentences))
+    has_items_below = bool(below) and (
+        _LIST_MARK.match(below[0]) is not None or names_an_activity(below[0].strip(" ."))
+    )
+    return is_the_only_sign and has_items_below and not _LIST_MARK.match(sentences[-1])
 
 
 def _length(lines: list[str]) -> int:

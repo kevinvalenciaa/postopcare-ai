@@ -13,6 +13,7 @@ from itertools import groupby
 from typing import Iterable, Iterator, NamedTuple
 
 from core.action_words import action_level_of
+from core.cut_donts import stops_in_a_dont
 from core.guide_days import Days, days_in
 from core.list_headings import is_a_shouted_ban
 from core.sheets.pieces import Certainty, Introduction, Kind, Piece
@@ -91,6 +92,8 @@ class _Sheet:
             yield group
 
     def _stays_out(self, piece: Piece) -> bool:
+        if piece.kind is Kind.page_furniture:
+            return True
         if piece.kind is not Kind.text:
             return False
         if not any(map(str.isalnum, piece.text)):
@@ -100,13 +103,13 @@ class _Sheet:
             and not only_gives_a_time(self._text(introduction.number))
             for introduction in piece.introductions
         )
-        is_kept_whole = "\n" in piece.text  # rows that lost their meaning, for the clinician
+        needs_a_look = "\n" in piece.text or stops_in_a_dont(piece.text)
         is_advice = reads_like_advice(piece.text) and not only_names_a_subject(piece.text)
-        has_to_stay = is_in_a_list or is_kept_whole or is_advice
+        has_to_stay = is_in_a_list or needs_a_look or is_advice
         return piece.number in self._not_wanted and not has_to_stay
 
     def _go_together(self, before: Piece, piece: Piece) -> bool:
-        if piece.is_next_step:
+        if piece.is_next_step or stops_in_a_dont(before.text):
             return True
         claim = self._claims.get(piece.number)
         is_one_line = claim is not None and claim is self._claims.get(before.number)

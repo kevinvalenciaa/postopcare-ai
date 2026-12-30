@@ -158,8 +158,8 @@ def test_page_header_does_not_end_a_list():
 
 
 def test_list_with_a_page_header_stays_whole_without_the_models_help():
-    whole_list = "Do not:\ndrive\nLEE ORTHOPEDICS\nswim"
-    assert whole_list in lines_without_help(PAGE_HEADER_IN_A_LIST)
+    sheet = PAGE_HEADER_IN_A_LIST.replace("LEE ORTHOPEDICS", "YOUR NEW KNEE")
+    assert "Do not:\ndrive\nYOUR NEW KNEE\nswim" in lines_without_help(sheet)
 
 
 def test_repeated_heading_can_end_a_list():

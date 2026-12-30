@@ -14,9 +14,13 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.answers import has_an_answer
+from core.cut_donts import says_enough, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
+from core.list_headings import side_of_items_below
 from core.sheets.arrows import without_arrows
-from core.sheets.blocks import Block, read_blocks
+from core.sheets.block import Block
+from core.sheets.blocks import read_blocks
+from core.sheets.page_breaks import on_one_page
 from core.sheets.tables import Table
 from core.sheets.unclear_headings import with_unclear_headings_marked
 from core.sheets.wording import (
@@ -51,6 +55,7 @@ class Kind(StrEnum):
     text = auto()
     introduction = auto()  # "Do not:", "Call 911 if", "First 24 hours"
     heading = auto()  # "Wound care". It only names a subject.
+    page_furniture = auto()  # "Page 1 of 3". It is never part of a line.
 
 
 class Certainty(StrEnum):
@@ -84,7 +89,8 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    blocks = _with_page_headers_marked(without_arrows(read_blocks(text)))
+    sheet = on_one_page(text)
+    blocks = _with_page_headers_marked(without_arrows(read_blocks(sheet.text)))
     blocks = with_unclear_headings_marked(blocks)
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
@@ -92,6 +98,8 @@ def split_into_pieces(text: str) -> list[Piece]:
             reader.add_furniture(block)
         else:
             reader.add(block, following)
+    for row in sheet.page_furniture:
+        reader.add_page_furniture(row)
     return _with_lone_introductions_as_text(reader.pieces)
 
 
@@ -99,10 +107,23 @@ def _with_page_headers_marked(blocks: list[Block]) -> list[Block]:
     times_seen = Counter(block.text for block in blocks)
     return [
         replace(block, may_be_page_header=True)
-        if times_seen[block.text] > 1 and not block.is_item and may_be_page_header(block.text)
+        if (times_seen[block.text] > 1 and not block.is_item and may_be_page_header(block.text))
+        or _keeps_a_ban_from_its_items(block, above, below)
         else block
-        for block in blocks
+        for above, block, below in zip([None, *blocks], blocks, [*blocks[1:], None])
     ]
+
+
+def _keeps_a_ban_from_its_items(
+    block: Block, above: Optional[Block], below: Optional[Block]
+) -> bool:
+    """ "Rivertown Ortho" between "Do not:" and "• Drive"."""
+    if not (above and below and below.is_item) or above.is_item or block.is_item or block.table:
+        return False
+    is_a_name = block.text[0].isupper() and not ends_sentence(block.text)
+    is_new_heading = opens_a_list(block.text) or side_of_heading(block.text) is not None
+    is_below_a_ban = side_of_items_below(above.text) is Side.dont and opens_a_list(above.text)
+    return is_a_name and is_below_a_ban and not is_new_heading
 
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
@@ -166,10 +187,14 @@ class _Reader:
         self._blocks_read = 0
         self._pieces_up_to_a_table = 0
 
+    def add_page_furniture(self, row: str) -> None:
+        self._add_apart(row, Kind.page_furniture)
+
     def add_furniture(self, block: Block) -> None:
-        self.pieces.append(
-            Piece(len(self.pieces) + 1, block.text, Kind.text, block=self._blocks_read)
-        )
+        self._add_apart(block.text, Kind.text)
+
+    def _add_apart(self, text: str, kind: Kind) -> None:
+        self.pieces.append(Piece(len(self.pieces) + 1, text, kind, block=self._blocks_read))
         self._blocks_read += 1
 
     def add(self, block: Block, following: Optional[Block]) -> None:
@@ -177,6 +202,8 @@ class _Reader:
         is_followed = following is not None and (ends_open or not following.follows_gap)
         if block.table:
             self._add_table(block, block.table)
+        elif block.is_cut:
+            self._add_text(block)
         elif self._is_unclear_heading(block):
             self._add_opening(block)
         elif refers_to_a_list(block.text) and not (opens_a_list(block.text) and is_followed):
@@ -280,7 +307,7 @@ class _Reader:
             and not by_number[introduction.number].only_gives_a_time
             for introduction in introductions
         )
-        for sentence in [block.text] if changes_its_meaning else split_sentences(block.text):
+        for sentence in [block.text] if changes_its_meaning else _sentences(block):
             is_item = block.is_item or has_an_answer(sentence)
             piece = self._add_piece(sentence, Kind.text, introductions, is_item)
         if block.is_item:
@@ -362,6 +389,13 @@ class _Reader:
         if not lists or is_section_name(block.text):
             return is_heading(block.text) or is_label_of_next
         return is_heading(block.text) and not _could_be_in(lists[-1], block, is_label_of_next)
+
+
+def _sentences(block: Block) -> list[str]:
+    """The sentences of a block. A don't stays with the rows that may be its other half."""
+    whole, *cut = block.text.split("\n") if block.is_cut else [block.text]
+    *before, last = split_sentences(whole)
+    return [*before, "\n".join([last, *cut])]
 
 
 def _could_be_in(scope: _Scope, block: Block, is_label_of_next: bool) -> bool:
@@ -450,6 +484,9 @@ def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
 
 
 def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
+    if not scope.followers and _has_to_go_on(scope.piece.text, block):
+        is_the_rest = block.text[0].islower() or not says_enough(block.text)
+        return Certainty.sure if is_the_rest else Certainty.unclear
     is_new_rule = not scope.only_gives_a_time and (
         starts_a_new_rule(block.text, scope.piece.text)
         or (scope.has_ended and not block.is_item)
@@ -475,6 +512,12 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     is_bullet_of_this_list = block.is_item and not scope.block.is_item and is_uninterrupted
     is_sure = is_bullet_of_this_list or scope.only_gives_a_time
     return Certainty.sure if is_sure else Certainty.likely
+
+
+def _has_to_go_on(opening: str, block: Block) -> bool:
+    """Whether "Do not" has nothing else that could be its end. "No driving" says it again."""
+    is_cut = stops_in_a_dont(opening.rstrip(" :"))
+    return is_cut and not (block.is_item or has_its_own_ban(block.text))
 
 
 def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:

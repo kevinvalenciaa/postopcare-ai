@@ -8,9 +8,9 @@ alcohol" on its own says the opposite of "Do not drive or / drink alcohol".
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from itertools import takewhile
-from typing import Iterator, Optional
+from typing import Iterator
 
 from core.answers import starts_with_an_answer
 from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
@@ -20,6 +20,8 @@ from core.list_headings import (
     says_what_follows,
     side_of_items_below,
 )
+from core.sheets.block import Block
+from core.sheets.cut_rows import Seam
 from core.sheets.lone_signs import read_lone_signs
 from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
@@ -29,33 +31,10 @@ from core.sheets.wording import (
     is_unfinished,
     opens_a_list,
     says_what_to_do,
+    splits_an_amount,
+    starts_mid_sentence,
 )
 from core.sides import Side, side_of_heading, side_of_mark, without_marks
-
-
-@dataclass(frozen=True)
-class Block:
-    text: str
-    mark: str = ""  # "•" or "1." for a list item
-    indent: int = 0
-    follows_gap: bool = False  # an empty line comes before it
-    may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
-    starts_an_item: bool = False  # though no mark says so
-    is_unclear_heading: bool = False  # "Common mistakes" above "Drive"
-    last_row_length: int = 0
-    table: Optional[Table] = None  # a whole table is one block
-
-    @property
-    def is_item(self) -> bool:
-        return bool(self.mark)
-
-    def is_marked_like(self, other: Block) -> bool:
-        return self._mark_kind == other._mark_kind and abs(self.indent - other.indent) <= 1
-
-    @property
-    def _mark_kind(self) -> str:
-        return re.sub(r"[a-z]", "a", re.sub(r"\d+", "1", self.mark.lower()))
-
 
 _WORD_MARK = re.compile(
     rf"(?P<start>^[ ]*|\t[ ]*|[ ]{{2,}})(?P<mark>[{WORD_TICKS}{WORD_CROSSES}])(?=[ \t]|$)",
@@ -85,9 +64,11 @@ def read_blocks(text: str) -> list[Block]:
     rows = _with_bare_items_marked(_rows(text))
     full_length = _NEARLY_FULL * max((row.last_row_length for row in rows), default=0)
     blocks: list[Block] = []
-    for row in rows:
-        if blocks and _continues(blocks, row, full_length):
+    for index, row in enumerate(rows):
+        if blocks and _continues(blocks, rows[index:], full_length):
             blocks[-1] = _joined(blocks[-1], row)
+        elif blocks and Seam(blocks[-1], rows[index:], full_length).may_join_a_dont():
+            blocks[-1] = _kept_together(blocks[-1], row)
         else:
             blocks.append(row)
     return _with_openings_marked(blocks)
@@ -136,9 +117,8 @@ def _bare_items(below: list[Block]) -> list[Block]:
 
 def _is_a_bare_activity(row: Block) -> bool:
     is_bare = not (row.table or row.is_item or row.follows_gap)
-    return (
-        is_bare and len(row.text.split()) <= _MAX_WORDS_OF_AN_ITEM and names_an_activity(row.text)
-    )
+    is_short = len(row.text.split()) <= _MAX_WORDS_OF_AN_ITEM
+    return is_bare and is_short and names_an_activity(row.text.rstrip("."))
 
 
 def _rows(text: str) -> list[Block]:
@@ -153,7 +133,7 @@ def _rows(text: str) -> list[Block]:
         if not line.strip():
             follows_gap = True
             continue
-        row = _row(line, follows_gap)
+        row = read_row(line, follows_gap)
         if row.is_item and not row.text:  # the bullet was copied as a line of its own
             lone_mark = row.mark
             continue
@@ -196,7 +176,7 @@ def _items_in_a_row(row: str) -> list[str]:
 
 def _table_block(table: Table, follows_gap: bool) -> Block:
     cells = tuple(
-        cell if cell.column is None else cell._replace(text=_row(cell.text, False).text)
+        cell if cell.column is None else cell._replace(text=read_row(cell.text).text)
         for cell in table.cells
     )
     return block_of(table._replace(cells=cells), follows_gap)
@@ -224,7 +204,7 @@ def _plain_mark(word_mark: re.Match[str]) -> str:
     return f"{word_mark['start']}{'✓' if word_mark['mark'] in WORD_TICKS else '✗'}"
 
 
-def _row(line: str, follows_gap: bool) -> Block:
+def read_row(line: str, follows_gap: bool = False) -> Block:
     content = line.strip()
     mark = _MARK.match(content + " ")
     kept_mark = _KEPT_MARK.match(content)
@@ -239,15 +219,20 @@ def _row(line: str, follows_gap: bool) -> Block:
     return replace(row, text=without_marks(content), mark="") if is_marked_heading else row
 
 
-def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
-    """Whether a row carries on the block above it."""
-    above = blocks[-1]
+def _continues(blocks: list[Block], below: list[Block], full_length: float) -> bool:
+    """Whether the first row below carries on the block above it."""
+    above, row = blocks[-1], below[0]
     if row.table or above.table:
         return False
     is_full = above.last_row_length >= full_length
-    if row.is_item or starts_with_an_answer(row.text) or _starts_a_list(above, is_full):
+    if above.is_cut or row.is_item or starts_with_an_answer(row.text):
         return False
-    if row.starts_an_item:
+    if splits_an_amount(above.text, row.text):
+        return True
+    joins_a_dont = Seam(above, below, full_length).joins_a_dont()
+    if joins_a_dont is not None:
+        return joins_a_dont
+    if _starts_a_list(above, is_full) or row.starts_an_item:
         return False
     if is_unfinished(above.text):
         return True
@@ -255,8 +240,17 @@ def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
         return False
     if above.is_item and row.indent > above.indent:
         return True
-    starts_mid_sentence = re.match(r"[a-z(&]", row.text) is not None
-    return starts_mid_sentence and (is_full or not _is_in_a_list_without_marks(blocks))
+    goes_on = starts_mid_sentence(row.text)
+    return goes_on and (is_full or not _is_in_a_list_without_marks(blocks))
+
+
+def _kept_together(above: Block, row: Block) -> Block:
+    return replace(
+        above,
+        text=f"{above.text}\n{row.text}",
+        last_row_length=row.last_row_length,
+        is_cut=True,
+    )
 
 
 def _starts_a_list(block: Block, is_full: bool) -> bool:

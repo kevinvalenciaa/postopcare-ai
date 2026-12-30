@@ -1,0 +1,100 @@
+{
+  "model": "gpt-6-luna",
+  "sheet_as_the_model_saw_it": [
+    "[1] Activity.",
+    "[2] Use your walker for all walking until your physical therapist tells you that you may stop.",
+    "[3] Do not bend your hip past 90 degrees for 6 weeks.",
+    "[4] Do not cross your legs or turn your operated leg inward for 6 weeks.",
+    "[5] Sit only in high, firm chairs with arms.",
+    "[6] Bathing.",
+    "[7] You may shower after 2 days if the wound is dry.",
+    "[8] Do not sit in a bathtub or go into a pool for 4 weeks after surgery.",
+    "[9] Wound care.",
+    "[10] Keep the clear bandage on for 7 days and call the office if fluid leaks out from under it.",
+    "[11] Do not put cream, oil or powder near the wound.",
+    "[12] Medicines.",
+    "[13] Take enoxaparin as one injection every evening for 28 days to prevent blood clots.",
+    "[14] Take acetaminophen 1,000 mg three times a day for 2 weeks.",
+    "[15] Do not take naproxen or ibuprofen while you are using enoxaparin.",
+    "[16] Driving.",
+    "[17] Do not drive for 6 weeks.",
+    "[18] When you ride in a car, sit on a firm cushion and stop to walk every hour.",
+    "[19] What is normal.",
+    "[20] Bruising down to the knee and mild swelling of the ankle are normal in the first weeks.",
+    "[21] Call the office at 402-555-0136 if you have a fever over 101 degrees, redness that spreads, drainage after day 5, or pain that suddenly gets much worse.",
+    "[22] Go to the emergency room or call 911 if you have chest pain, sudden trouble breathing, a leg that is suddenly shorter than the other one, or a hip that you cannot move.",
+    "[23] Follow-up.",
+    "[24] Your first visit is 2 weeks after surgery.",
+    "[25] The nurse will take out your staples at that visit."
+  ],
+  "answers": [
+    {
+      "lines": [
+        {"pieces": [2], "topic": "activity", "action_level": "none"},
+        {"pieces": [3], "topic": "activity", "action_level": "none"},
+        {"pieces": [4], "topic": "activity", "action_level": "none"},
+        {"pieces": [5], "topic": "activity", "action_level": "none"},
+        {"pieces": [7], "topic": "showering", "action_level": "none"},
+        {"pieces": [8], "topic": "showering", "action_level": "none"},
+        {"pieces": [10], "topic": "wound_care", "action_level": "call_clinic"},
+        {"pieces": [11], "topic": "wound_care", "action_level": "none"},
+        {"pieces": [13], "topic": "medicines", "action_level": "none"},
+        {"pieces": [14], "topic": "medicines", "action_level": "none"},
+        {"pieces": [15], "topic": "medicines", "action_level": "none"},
+        {"pieces": [17], "topic": "driving", "action_level": "none"},
+        {"pieces": [18], "topic": "driving", "action_level": "none"},
+        {"pieces": [20], "topic": "bleeding", "action_level": "normal"},
+        {"pieces": [21], "topic": "infection", "action_level": "call_clinic"},
+        {"pieces": [22], "topic": "clot_signs", "action_level": "call_911"},
+        {"pieces": [24], "topic": "follow_up", "action_level": "none"},
+        {"pieces": [25], "topic": "follow_up", "action_level": "none"}
+      ],
+      "left_out": [1, 6, 9, 12, 16, 19, 23]
+    },
+    {
+      "lines": [
+        {"pieces": [2], "topic": "activity", "action_level": "none"},
+        {"pieces": [3], "topic": "activity", "action_level": "none"},
+        {"pieces": [4], "topic": "activity", "action_level": "none"},
+        {"pieces": [5], "topic": "activity", "action_level": "none"},
+        {"pieces": [7], "topic": "showering", "action_level": "none"},
+        {"pieces": [8], "topic": "showering", "action_level": "none"},
+        {"pieces": [10], "topic": "wound_care", "action_level": "call_clinic"},
+        {"pieces": [11], "topic": "wound_care", "action_level": "none"},
+        {"pieces": [13], "topic": "medicines", "action_level": "none"},
+        {"pieces": [14], "topic": "medicines", "action_level": "none"},
+        {"pieces": [15], "topic": "medicines", "action_level": "none"},
+        {"pieces": [17], "topic": "driving", "action_level": "none"},
+        {"pieces": [18], "topic": "driving", "action_level": "none"},
+        {"pieces": [20], "topic": "bleeding", "action_level": "normal"},
+        {"pieces": [21], "topic": "infection", "action_level": "call_clinic"},
+        {"pieces": [22], "topic": "clot_signs", "action_level": "call_911"},
+        {"pieces": [24, 25], "topic": "follow_up", "action_level": "none"}
+      ],
+      "left_out": [1, 6, 9, 12, 16, 19, 23]
+    },
+    {
+      "lines": [
+        {"pieces": [2], "topic": "activity", "action_level": "none"},
+        {"pieces": [3], "topic": "activity", "action_level": "none"},
+        {"pieces": [4], "topic": "activity", "action_level": "none"},
+        {"pieces": [5], "topic": "activity", "action_level": "none"},
+        {"pieces": [7], "topic": "showering", "action_level": "none"},
+        {"pieces": [8], "topic": "showering", "action_level": "none"},
+        {"pieces": [10], "topic": "wound_care", "action_level": "call_clinic"},
+        {"pieces": [11], "topic": "wound_care", "action_level": "none"},
+        {"pieces": [13], "topic": "medicines", "action_level": "none"},
+        {"pieces": [14], "topic": "medicines", "action_level": "none"},
+        {"pieces": [15], "topic": "medicines", "action_level": "none"},
+        {"pieces": [17], "topic": "driving", "action_level": "none"},
+        {"pieces": [18], "topic": "driving", "action_level": "none"},
+        {"pieces": [20], "topic": "bleeding", "action_level": "normal"},
+        {"pieces": [21], "topic": "infection", "action_level": "call_clinic"},
+        {"pieces": [22], "topic": "clot_signs", "action_level": "call_911"},
+        {"pieces": [24], "topic": "follow_up", "action_level": "none"},
+        {"pieces": [25], "topic": "follow_up", "action_level": "none"}
+      ],
+      "left_out": [1, 6, 9, 12, 16, 19, 23]
+    }
+  ]
+}

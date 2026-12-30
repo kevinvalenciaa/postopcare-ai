@@ -93,16 +93,40 @@ def _has_a_list_in_it(text: str) -> bool:
 
 _UNFINISHED = re.compile(
     r"(?:[,;/&(–—+-]|\b(?:a|an|the|your|our|their|his|her|its|this|and|or|nor|but|of|to|for|from|in"
-    r"|on|at|by|with|without|than|as|about|until|after|before|between|over|under|per|into|if|when"
+    r"|on|at|by|with|without|than|as|about|until|after|before|between|over|under|per|into|onto"
+    r"|near|past|during|unless|if|when"
     r"|while|because|that|which|who|not|don't|never|avoid|is|are|be|may|can|will|should|must|every"
     r"|each|any|more|less|least|most|dr\.|no\.))$",
     re.IGNORECASE,
 )
 
 
+_STARTS_MID_SENTENCE = re.compile(r"[a-z(&]|\d{1,2}(?:[,;]| (?:or|and|to)\b)")
+
+
+def starts_mid_sentence(text: str) -> bool:
+    """ "put cream on it", and "5, or pain" below "drainage after day"."""
+    return _STARTS_MID_SENTENCE.match(text) is not None
+
+
+_GOES_WITH_A_NUMBER = re.compile(
+    r"(?:(?:hours?|hrs?|(?:day|night|week|month)(?:s|(?! \d))|wks?|minutes?|mins?|pounds?|lbs?"
+    r"|kg|mg|mcg|ml|degrees?|percent|times?|tablets?|pills?|capsules?|drops?|cups?|glasses|oz"
+    r"|ounces?|inch(?:es)?|feet|steps?|stairs|pillows?|(?:or|to|and) \d+)\b|[-–—] ?\d|[°%])",
+)
+
+
+def splits_an_amount(above: str, below: str) -> bool:
+    """ "10" above "pounds", and above "or 15"."""
+    ends_with_a_number = above.rstrip()[-1:].isdigit()
+    return ends_with_a_number and _GOES_WITH_A_NUMBER.match(below.lstrip()) is not None
+
+
 def is_unfinished(text: str) -> bool:
     if is_an_answer(text):
         return False
+    if text.lower() == "you":
+        return True
     last_word = text.rsplit(maxsplit=1)[-1]
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 

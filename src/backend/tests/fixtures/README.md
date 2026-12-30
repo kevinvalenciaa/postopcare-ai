@@ -82,3 +82,9 @@ python -m tests.typed_names
 - `miss` marks a name that isn't answered as well as it could be: `nothing_found`, or `asked_which` when only one surgery is meant. A test fails if this changes, for better or worse, and another one if any answer is wrong.
 
 No clinician has checked the names or what they mean.
+
+# Model answers
+
+`model_answers/` holds four made-up sheets, each with what OpenAI's model answered about it on three tries. `test_model_answers.py` puts those answers through the app without calling the model. In three of the sheets a page number, a footer or a header stands between "Do not" and "put cream, oil or powder near the wound." The fourth has headings that say nothing by themselves, such as "Bleeding".
+
+`sheet_as_the_model_saw_it` is the sheet in numbered pieces, as the request had it. The numbers in an answer mean those pieces. If a change to the app cuts a sheet into other pieces, a test says so, and the model has to be asked again.
