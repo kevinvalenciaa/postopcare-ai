@@ -18,7 +18,7 @@ export function AiComparison({ problem, finding }: AiComparisonProps) {
 
   return (
     <div className="@container space-y-4">
-      <div className="grid gap-4 @lg:grid-cols-2">
+      <div className="grid gap-4 @md:grid-cols-2">
         {lines.map((line) => {
           const marked = finding.lines.find(({ lineId }) => lineId === line.id);
           return (
@@ -30,7 +30,7 @@ export function AiComparison({ problem, finding }: AiComparisonProps) {
         {finding.basisWords !== null && <Basis problem={problem} finding={finding} />}
       </div>
       <p className="text-sm text-gray-700">
-        The AI only compared the words, and it can be wrong. Change the line, or keep it.
+        The AI only compared the words, and it can be wrong. Change what is wrong, or keep it as it is.
       </p>
       <div className="flex flex-wrap gap-3">
         <KeepButton problem={problem} />
