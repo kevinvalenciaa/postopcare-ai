@@ -1,0 +1,306 @@
+"""The warning signs that a text names, one by one, and whether another text says each of them.
+
+"Pain that is severe or doesn't get better" is two signs, so "call us if your pain is severe" says
+only one of them. A line may be broader than a sign, never narrower: "pain in your leg" covers
+cramping pain there, and "severe pain" doesn't cover pain that lasts.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from typing import Iterator, NamedTuple
+
+from core.drafting.same_meaning import share_of_words
+from core.wording import content_words, sentences, straight_quotes
+
+
+def _patterns(rows: str) -> dict[str, re.Pattern[str]]:
+    names_and_words = (row.split(":", 1) for row in rows.strip().splitlines())
+    return {
+        name.strip(): re.compile(rf"\b(?:{words.strip()})(?!\w)", re.IGNORECASE)
+        for name, words in names_and_words
+    }
+
+
+_SYMPTOMS = _patterns(r"""
+    coughing up blood: cough\w* up\b(?: .*?\bblood\b)?|cough\w* .*?\bblood\b
+    pain: pain\w*|hurt\w*|sore\w*|ach(?:e|es|ing)|tender\w*|cramp\w*|throbbing|burn\w*
+    swelling: swell\w*|swollen
+    redness: red|redness|redder
+    fever: fevers?|temperature|(?:^|you |you're )feel(?:ing)? hot
+    warmth: warm\w*|hot
+    pus: pus
+    ooze: ooz\w*|drainage|draining|discharge|fluid|leak\w*
+    bleeding: bleed\w*|blood\w*|nosebleeds?
+    chills: chills|shiver\w*|cold
+    nausea: nausea\w*|nauseous|feel(?:ing|s)? sick|sick to your stomach|queasy
+    vomiting: vomit\w*|thr[eo]w(?:ing|s)? up|being sick
+    breathing: breath\w*|gasping|choking
+    cough: cough\w*
+    heartbeat: heart\w*|beat\w*|pulse|palpitations
+    urinating: urin\w+|pee|peeing
+    bloating: bloat\w*
+    diarrhea: diarrh\w+|loose stools
+    color: discolou?r\w*|colou?r
+    yellow: yellow\w*|jaundice
+    bruise: bruis\w+
+    bulge: bulg\w*|lumps?
+""")
+# "A fever or pain in your leg" is no fever in the leg.
+_IN_NO_PLACE = frozenset(
+    ("fever", "chills", "nausea", "vomiting", "breathing", "coughing up blood", "cough", "heartbeat")
+    + ("urinating", "diarrhea", "bloating")
+)
+_PLACES = _patterns(r"""
+    wound: wounds?|cuts?|incisions?|stitches|bandages?|dressings?|area(?! of)
+    hernia: hernias?
+    leg: legs?|calf|calves|thighs?|ankles?|foot|feet
+    calf: calf|calves
+    thigh: thighs?
+    foot: ankles?|foot|feet
+    belly: belly|abdom\w+|tummy
+    groin: groin|scrotum|testicles?
+    chest: chests?
+    back: upper back|(?:your|lower) back
+    knee: knees?
+    hip: hips?
+    arm: arms?|hands?|fingers?
+    face: face|lips?|tongue|mouth|throat
+    nose: nosebleeds?|nose
+    eyes: eyes?
+    genitals: vagina\w*|penis
+    bottom: bottom|rectum
+""")
+_KINDS = _patterns(r"""
+    lasting: (?:doesn't|does not|don't|not|won't|isn't|aren't) (?:\w+ ){0,2}?(?:better|improv\w*|away|stop\w*)|still|keeps?|lasts?|continu\w+|persist\w*|ongoing|more than [\d ]+|\d+ hours after
+    despite medicine: pain (?:medic\w+|pills?|killers?)|painkillers?
+    smelly: smell\w*(?: bad)?
+    severe: sever\w+|(?:very )?bad|unbearable|intense|extreme
+    heavy: lots|a lot|soak\w*|heavy|more than (?:just )?a few
+    little: a few
+    worse: wors\w+(?: instead of better)?|increas\w+|more|bigger|larger
+    sudden: sudden\w*
+    unusual: unusual|strange
+    fast: rac(?:es|ing)|fast
+    slow: slow\w*
+    skipping: skip\w*
+    stuck: (?:used to )?go(?:es)? back(?: inside)?|no longer
+""")
+_IS_NEW = re.compile(r"\bnew\b", re.IGNORECASE)
+
+# "Swollen, warm or red – redness may be harder to see on brown skin"
+_NOTE = re.compile(r"\s[–—-]\s.*$|\s*\([^)]*\)", re.DOTALL)
+_ONLY_INFORMS = re.compile(
+    r"\b(?:can|may) be (?:an? )?(?:signs?|harder|(?:more )?difficult)\b|\busually goes away\b",
+    re.IGNORECASE,
+)
+_ASKS = re.compile(r"\b(?:if|when|call|tell|get)\b", re.IGNORECASE)
+# "Symptoms of a blocked bowel, such as nausea"
+_NAMES_ITS_EXAMPLES = re.compile(r"^.*\b(?:signs|symptoms) of\b[^,;]*,? such as\b", re.IGNORECASE)
+# "If you take ibuprofen, stop and call us if you vomit blood" says nothing to the others.
+_IS_FOR_SOME = re.compile(
+    r"\W*(?:if|when|while) you(?:'re| are)? (?:tak(?:e|ing)|us(?:e|ing)|on)\b", re.IGNORECASE
+)
+_WHILE_DOING_IT = re.compile(  # "burning when you urinate"
+    r"\bwhen you (?!have\b|feel\b|notice\b|get\b|see\b|are\b).*$", re.IGNORECASE
+)
+_JOINT = re.compile(
+    r"\s*(?:(?P<adds>\b(?:(?:that|which)(?:'s|’s)?|and|but|because)(?!\w))|[,;:]|\b(?:and/or|or|if)\b)\s*",
+    re.IGNORECASE,
+)
+_NAMES_NO_SIGN = content_words(
+    "call phone contact right away immediately emergency room clinic hospital doctor nurse help"
+    " medical care seek appointment urgent ask know feel look appear seem become usual usually"
+    " normal problems trouble difficulty difficult signs symptoms warning people sometimes"
+    " something still going goes coming comes gets getting starts please near surface skin able"
+    " higher lower control enough new spots flecks streaks"
+)
+_STREAKS = re.compile(r"\b(?:flecks?|streaks?)(?: of blood)?\b", re.IGNORECASE)
+_LOSSES = frozenset({"bleeding", "vomiting", "diarrhea"})
+_TOO_MUCH = frozenset({"severe", "heavy", "lasting"})
+_ENOUGH = 0.5
+_NEARLY_ALL = 0.7
+
+
+@dataclass(frozen=True)
+class Sign:
+    text: str  # its words, as they stand
+    symptoms: frozenset[str]
+    places: frozenset[str]  # empty: anywhere
+    kinds: frozenset[str]  # "severe" or "lasting". Empty: any
+
+    def covers(self, other: Sign) -> bool:
+        return (
+            _is_the_same_symptom(self.symptoms, other.symptoms)
+            and (not self.places or bool(self.places & other.places))
+            and (not self.kinds or bool(self._kinds_alike & other._kinds_alike))
+        )
+
+    @property
+    def _kinds_alike(self) -> frozenset[str]:
+        """ "You keep throwing up" and "severe vomiting" are one sign. Lasting pain can be mild."""
+        is_a_loss = self.symptoms <= _LOSSES and bool(self.kinds & _TOO_MUCH)
+        return self.kinds | _TOO_MUCH if is_a_loss else self.kinds
+
+
+class _Part(NamedTuple):
+    """What stands between two joints of a sentence."""
+
+    words: Sign  # names no symptom if it only says more: "severe" in "severe or lasting pain"
+    adds: bool  # it stands after "that" or "and", so it says more about what is before it
+
+
+def signs_below(opening: str, text: str) -> list[Sign]:
+    """The signs of a list's item. "If you still have:" above the list makes each a lasting one."""
+    kinds = _words_in(opening).kinds
+    return [replace(sign, kinds=sign.kinds | kinds) for sign in signs_in(text)]
+
+
+def says(line: str, sign: Sign) -> bool:
+    if any(each.covers(sign) for each in signs_in(line)):
+        return True
+    has_a_name = sign.symptoms <= _SYMPTOMS.keys()
+    return not has_a_name and share_of_words(sign.text, line) >= _NEARLY_ALL
+
+
+@lru_cache(maxsize=4096)
+def signs_in(text: str) -> tuple[Sign, ...]:
+    without_notes = (" ".join(_NOTE.sub("", sentence).split()) for sentence in sentences(text))
+    found = (
+        sign
+        for sentence in without_notes
+        if not (_only_informs(sentence) or _IS_FOR_SOME.match(straight_quotes(sentence)))
+        for sign in _signs_in_a_sentence(_NAMES_ITS_EXAMPLES.sub("", sentence))
+    )
+    by_meaning: dict[tuple[frozenset[str], ...], Sign] = {}
+    for sign in found:
+        by_meaning.setdefault((sign.symptoms, sign.places, sign.kinds), sign)
+    return tuple(by_meaning.values())
+
+
+def _only_informs(sentence: str) -> bool:
+    return _ONLY_INFORMS.search(sentence) is not None and _ASKS.search(sentence) is None
+
+
+def _is_the_same_symptom(said: frozenset[str], asked: frozenset[str]) -> bool:
+    if asked <= _SYMPTOMS.keys():
+        return said == asked
+    return len(said & asked) >= _ENOUGH * len(asked)
+
+
+def _signs_in_a_sentence(sentence: str) -> list[Sign]:
+    signs: list[Sign] = []
+    latest: list[Sign] = []  # what "or doesn't get better" says more about
+    waiting: list[Sign] = []  # "severe" in "severe or lasting pain"
+    for words, adds in _parts(sentence):
+        if words.symptoms and not (adds and any(words.symptoms <= s.symptoms for s in latest)):
+            latest = [words, *(_instead(words, each, sentence) for each in waiting)]
+            signs, waiting = signs + latest, []
+        elif not signs or _comes_before_its_symptom(words, sentence):
+            waiting.append(words)
+        elif adds:
+            changed = _last_without_a_kind(signs) or latest
+            latest = [_and(sign, words, sentence) for sign in changed]
+            signs = [sign for sign in signs if sign not in changed] + latest
+        else:
+            signs += [replace(_instead(sign, words, ""), text=words.text) for sign in latest]
+    return _while_doing_it(sentence, _with_places(signs))
+
+
+def _comes_before_its_symptom(words: Sign, sentence: str) -> bool:
+    """ "Severe" in "redness or severe or sudden pain", unlike "worse" in "pain that gets worse"."""
+    is_one_word = " " not in words.text
+    return is_one_word and re.search(rf"\b{re.escape(words.text)},? or\b", sentence) is not None
+
+
+def _parts(sentence: str) -> Iterator[_Part]:
+    start, adds = 0, False
+    for joint in [*_JOINT.finditer(sentence), None]:
+        end = joint.start() if joint else len(sentence)
+        words = _words_in(sentence[start:end])
+        if words.symptoms or words.places or words.kinds or _IS_NEW.search(words.text):
+            yield _Part(words, adds)
+        if joint:
+            start, adds = joint.end(), joint["adds"] is not None
+
+
+def _words_in(text: str) -> Sign:
+    plain = straight_quotes(text)
+    rest, kinds = _taken_out(_KINDS, _STREAKS.sub(" ", plain))
+    _, symptoms = _taken_out(_SYMPTOMS, rest)
+    if "pus" in symptoms:
+        symptoms -= {"ooze"}  # "pus is oozing"
+    without_places, places = _taken_out(_PLACES, rest)
+    unknown = content_words(without_places) - _NAMES_NO_SIGN
+    return Sign(text.strip(" ."), symptoms or unknown, places, kinds)
+
+
+def _taken_out(patterns: dict[str, re.Pattern[str]], text: str) -> tuple[str, frozenset[str]]:
+    found = set()
+    for name, words in patterns.items():
+        text, count = words.subn(" ", text)
+        if count:
+            found.add(name)
+    return text, frozenset(found)
+
+
+def _last_without_a_kind(signs: list[Sign]) -> list[Sign]:
+    """What "that gets worse" is about in "swelling in your belly, or pain in your leg that"."""
+    found: list[Sign] = []
+    for sign in reversed(signs):
+        is_elsewhere = sign.places and sign.places != signs[-1].places
+        if sign.kinds or is_elsewhere:
+            break
+        found.append(sign)
+    return found[::-1]
+
+
+def _and(sign: Sign, more: Sign, sentence: str) -> Sign:
+    """ "Pain that is severe"."""
+    return replace(
+        sign,
+        text=_from_to(sign.text, more.text, sentence) or sign.text,
+        places=sign.places | more.places,
+        kinds=sign.kinds | more.kinds,
+    )
+
+
+def _instead(sign: Sign, other: Sign, sentence: str) -> Sign:
+    """ "Severe pain" for "severe" in "severe or lasting pain"."""
+    return replace(
+        sign,
+        text=_from_to(other.text, sign.text, sentence) or sign.text,
+        places=other.places or sign.places,
+        kinds=other.kinds,
+    )
+
+
+def _from_to(first: str, last: str, sentence: str) -> str:
+    start, end = sentence.find(first), sentence.find(last)
+    has_both_in_order = 0 <= start < end
+    return sentence[start : end + len(last)] if has_both_in_order else ""
+
+
+def _with_places(signs: list[Sign]) -> list[Sign]:
+    """ "Pain or swelling in your leg" is pain in the leg too."""
+    placed = [
+        replace(sign, places=sign.places or _place_beside(index, signs))
+        for index, sign in enumerate(signs)
+    ]
+    return [
+        replace(sign, places=frozenset()) if sign.symptoms <= _IN_NO_PLACE else sign
+        for sign in placed
+    ]
+
+
+def _place_beside(index: int, signs: list[Sign]) -> frozenset[str]:
+    after_then_before = [*signs[index + 1 :], *reversed(signs[:index])]
+    return next((sign.places for sign in after_then_before if sign.places), frozenset())
+
+
+def _while_doing_it(sentence: str, signs: list[Sign]) -> list[Sign]:
+    condition = _WHILE_DOING_IT.search(straight_quotes(sentence))
+    doing = _words_in(condition[0]).symptoms & _SYMPTOMS.keys() if condition else frozenset()
+    return [replace(sign, symptoms=sign.symptoms | doing) for sign in signs]
