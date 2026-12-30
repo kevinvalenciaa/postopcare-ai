@@ -21,6 +21,7 @@ from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
 from core.sheets.page_breaks import on_one_page
+from core.sheets.page_rows import is_a_contact
 from core.sheets.tables import Table
 from core.sheets.unclear_headings import with_unclear_headings_marked
 from core.sheets.wording import (
@@ -491,6 +492,7 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
         starts_a_new_rule(block.text, scope.piece.text)
         or (scope.has_ended and not block.is_item)
         or (block.follows_gap and sends_for_help(block.text))
+        or _says_whom_to_call(scope, block)
     )
     if is_new_rule and not (block.is_item and not scope.block.is_item):
         return Certainty.no
@@ -512,6 +514,15 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     is_bullet_of_this_list = block.is_item and not scope.block.is_item and is_uninterrupted
     is_sure = is_bullet_of_this_list or scope.only_gives_a_time
     return Certainty.sure if is_sure else Certainty.likely
+
+
+def _says_whom_to_call(scope: _Scope, block: Block) -> bool:
+    """ "Go to the emergency room if you faint." or "Office: 555-0100" after the items of a list."""
+    if block.is_item or not scope.followers:
+        return False
+    is_after_bullets = any(each.is_item for each in scope.followers)
+    is_first_contact = is_a_contact(block.text) and not is_a_contact(scope.followers[0].text)
+    return is_first_contact or (is_after_bullets and sends_for_help(block.text))
 
 
 def _has_to_go_on(opening: str, block: Block) -> bool:

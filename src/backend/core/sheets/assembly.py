@@ -20,6 +20,7 @@ from core.sheets.pieces import Certainty, Introduction, Kind, Piece
 from core.sheets.reply import SortedLine, SortReply
 from core.sheets.wording import (
     ends_sentence,
+    is_a_ban,
     joined,
     needs_its_heading,
     only_gives_a_time,
@@ -126,6 +127,8 @@ class _Sheet:
         claimed = self._claimed_with(group)
         applied = []
         for introduction in first.introductions:
+            if introduction.number not in claimed and self._only_ends_a_ban(introduction, claimed):
+                continue
             match self._verdict(introduction, introduction.number in claimed):
                 case Certainty.sure:
                     applied.append(introduction.number)
@@ -139,6 +142,12 @@ class _Sheet:
         """The headings and introductions that the model puts in the same line."""
         claims = (self._claims.get(piece.number) for piece in group)
         return {number for claim in claims if claim for number in claim.pieces}
+
+    def _only_ends_a_ban(self, introduction: Introduction, claimed: set[int]) -> bool:
+        """Whether "Weeks 1 to 6" may be above "Do not:". Without it, the don't lasts longer."""
+        is_in_doubt = introduction.certainty is Certainty.likely
+        is_a_time = only_gives_a_time(self._text(introduction.number))
+        return is_in_doubt and is_a_time and any(is_a_ban(self._text(n)) for n in claimed)
 
     def _verdict(self, introduction: Introduction, is_claimed: bool) -> Certainty:
         """Sure if the layout and the model agree, and only likely if they don't."""

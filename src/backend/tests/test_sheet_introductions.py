@@ -377,3 +377,60 @@ def test_line_that_may_not_be_one_item_has_no_introduction(text: str):
 def test_every_item_of_a_sheet_gets_back_the_introduction_it_was_joined_with():
     lines = lines_without_help("AVOID THE FOLLOWING:\n• Driving\n• Swimming\n\nRest today.")
     assert [introduction_of(line) for line in lines] == ["AVOID THE FOLLOWING:"] * 2 + [None]
+
+
+@pytest.mark.parametrize(
+    "contact",
+    [
+        "Go to the emergency room if you faint.",
+        "Have someone drive you to the emergency room if you can't see.",
+        "Office: 402-555-0190",
+        "Phone: ____",
+    ],
+)
+def test_whom_to_call_after_a_list_is_no_item_of_it(contact: str):
+    sheet = f"Call us if you have:\n• Fever\n• Chills\n{contact}"
+    claimed = ["Call us if you have:", "Chills", contact]
+    assert lines_from(sheet, ["Call us if you have:", "Fever"], claimed) == [
+        "Call us if you have: Fever",
+        "Call us if you have: Chills",
+        contact,
+    ]
+
+
+def test_whom_to_call_after_a_list_is_apart_from_the_headings_above_it():
+    contact = "Have someone drive you to the emergency room if you can't see."
+    sheet = f"WHEN TO GET HELP\nCall us if you have:\n• Fever\n• Chills\n{contact}"
+    headings = ["WHEN TO GET HELP", "Call us if you have:"]
+    assert lines_from(
+        sheet, [*headings, "Fever"], [*headings, "Chills"], ["WHEN TO GET HELP", contact]
+    ) == [
+        "Call us if you have: Fever",
+        "Call us if you have: Chills",
+        contact,
+    ]
+
+
+WEEKS_ABOVE_A_BAN = "Weeks 1 to 6\n- Wear the shoe.\n- Don't drive.\n\nDO NOT:\n- smoke"
+
+
+def test_time_that_may_go_with_a_ban_is_dropped_if_the_model_drops_it():
+    lines = lines_from(
+        WEEKS_ABOVE_A_BAN,
+        ["Weeks 1 to 6", "Wear the shoe."],
+        ["Weeks 1 to 6", "Don't drive."],
+        ["DO NOT:", "smoke"],
+    )
+    assert lines == ["Weeks 1 to 6: Wear the shoe.", "Weeks 1 to 6: Don't drive.", "DO NOT: smoke"]
+
+
+def test_time_that_may_go_with_a_ban_stays_if_the_model_forgets_the_ban():
+    [line] = lines_from(WEEKS_ABOVE_A_BAN, ["Weeks 1 to 6", "Wear the shoe."])
+    assert line.startswith("Weeks 1 to 6") and line.endswith("DO NOT:\nsmoke")
+
+
+def test_phone_numbers_below_call_us_stay_under_it():
+    sheet = "Call us:\nOffice: 402-555-0190\nNights: 402-555-0191"
+    assert lines_without_help(sheet) == [
+        "Call us:\nOffice: 402-555-0190\nNights: 402-555-0191",
+    ]
