@@ -1,4 +1,8 @@
-"""Two lines that say how many times a day to do the same thing, and give different numbers."""
+"""Two lines that say how many times a day to do the same thing, and give different numbers.
+
+"Week 1: walk 4 times a day" and "Week 2: walk 3 times a day" don't clash. If it isn't clear that
+two lines are for different days, they do.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from typing import Iterator
 from core.checks.findings import Amount, Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
 from core.checks.number_boxes import Place, boxes_for_one_answer
+from core.checks.spans import never_meet, spans_of
 from core.checks.subjects import subjects_in
 from core.quantities import NUMBER, number_value
 from core.wording import content_words
@@ -22,6 +27,7 @@ _TIMES_A_DAY = re.compile(
     re.IGNORECASE,
 )
 _ONCE_OR_TWICE = {"once": 1, "twice": 2}
+_HOW_LONG = content_words("minutes mins hours seconds")  # a nap and a walk can both be that long
 
 
 @dataclass(frozen=True, eq=False)
@@ -33,13 +39,18 @@ class _Frequency:
     high: float
 
     def clashes_with(self, other: _Frequency) -> bool:
-        return self._is_about_the_same(other) and (self.low > other.high or other.low > self.high)
+        differs = self.low > other.high or other.low > self.high
+        return differs and self._is_about_the_same(other) and self._can_meet(other)
+
+    def _can_meet(self, other: _Frequency) -> bool:
+        own, its = (spans_of(each.sentence, each.line.statement) for each in (self, other))
+        return not never_meet(own, its)
 
     def _is_about_the_same(self, other: _Frequency) -> bool:
         """ "Walk" and "do your leg exercises" are both activity, but not the same."""
         return bool(
             subjects_in(self.sentence) & subjects_in(other.sentence)
-            and content_words(self.sentence) & content_words(other.sentence)
+            and content_words(self.sentence) & content_words(other.sentence) - _HOW_LONG
         )
 
 

@@ -593,6 +593,60 @@ def test_limits_that_fit_together_are_not_a_contradiction(one: str, other: str):
     assert kinds(line(one), line(other)) == []
 
 
+WALK_LESS_IN_WEEK_2 = "Week 2: walk twice a day."
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Week 1: walk 5 minutes, 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("During week 1, walk 4 times a day.", "During week 2, walk twice a day."),
+        ("Week 1 - walk 4 times a day.", "Week 2 - walk twice a day."),
+        ("Week 1 after surgery: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("First week: walk 4 times a day.", "Second week: walk twice a day."),
+        ("Weeks 1 to 2: walk 4 times a day.", "Weeks 3 to 6: walk twice a day."),
+        ("First 2 weeks: walk 4 times a day.", "Weeks 3 to 6: walk twice a day."),
+        ("Days 1 to 3: walk 4 times a day.", "Day 4: walk twice a day."),
+    ],
+)
+def test_different_weeks_can_have_different_times_a_day(one: str, other: str):
+    assert kinds(line(one), line(other)) == []
+
+
+def test_lines_shown_on_different_days_can_have_different_times_a_day():
+    first = line("Walk 4 times a day for the first 2 weeks.", first_day=0, last_day=13)
+    then = line("After 2 weeks, walk twice a day.", first_day=14)
+    assert kinds(first, then) == []
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Week 2: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Weeks 1 to 3: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Weeks 1, 2 and 3: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Weeks 1 & 2: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Weeks 1 through 3: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Week 1 on: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Week 1 and later: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("From week 1, walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("After week 1: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Until week 3: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+        ("Week 1: walk 4 times a day for 3 weeks.", WALK_LESS_IN_WEEK_2),
+        ("Day 8: walk 4 times a day.", WALK_LESS_IN_WEEK_2),
+    ],
+)
+def test_times_a_day_clash_unless_the_weeks_surely_differ(one: str, other: str):
+    assert kinds(line(one), line(other)) == [Kind.contradiction]
+
+
+def test_as_many_minutes_do_not_make_two_things_the_same():
+    nap = line("Take a nap or rest for 30 minutes twice a day.")
+    walk = line("Walk for 30 minutes, 3 times a day.")
+    assert kinds(nap, walk) == []
+
+
 NO_BATH_FOR_4_WEEKS = "Do not take a bath or swim for 4 weeks."
 
 
