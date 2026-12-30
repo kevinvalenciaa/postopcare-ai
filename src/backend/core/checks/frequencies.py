@@ -59,6 +59,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                 lines=tuple(dict.fromkeys([one.line.statement, other.line.statement])),
                 passages=guide.passages_about(one.sentence),
                 fill_in=boxes_for_one_answer([one.place, other.place]),
+                words=(one.place.words, other.place.words),
             )
 
 
