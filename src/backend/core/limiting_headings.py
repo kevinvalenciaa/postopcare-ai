@@ -24,14 +24,15 @@ from core.wording import donts, straight_quotes
 _LIMITS_NOTHING = re.compile(
     rf"\bafter\s+(?:[\w'-]+\s+){{0,3}}?{AN_OPERATION}"
     r"|\bwhen\s+(?:to|can|should|will|may|do|does|is|are)\b"
-    r"|\b(?:at|from)\s+home\b|\b(?:day[\s-]to[\s-]day|early\s+signs?)\b"
-    r"|\bnext(?=\s+(?:steps?|visits?|appointments?|check-?ups?)\b)"
+    r"|\b(?:at|from)\s+home\b|\b(?:day[\s-]to[\s-]day|early\s+signs?|ankle\s+pumps)\b"
+    r"|\b(?:first|next)(?=\s+(?:steps?|visits?|appointments?|check-?ups?|aid)\b)"
     r"|\b(?:information|instructions|advice|guide|tips|care)\s+for\s+(?:(?:all|our)\s+)?patients$",
     re.IGNORECASE,
 )
 _A_TIME = (
-    r"(?:today|tonight|tomorrow|mornings?|afternoons?|evenings?|nights?|noon|midnight|bedtime"
-    r"|days?|weeks?|weekends?|months?|years?|phases?|stages?|early|late|later|next|final|halfway"
+    r"(?:today|tonight|tomorrow|mornings?|afternoons?|evenings?|nights?|overnight|noon|midnight"
+    r"|bedtime|days?|weeks?|weekends?|months?|years?|phases?|stages?"
+    r"|early|late|later|first|next|final|halfway"
     r"|before|after|until|till|during|while|once|since|upon|prior\s+to|by\s+the\s+end)"
 )
 _A_CONDITION = (
@@ -44,21 +45,34 @@ _PEOPLE = (
     r"|teenagers?|adults?|women|men|seniors?|smokers?|patients|people|persons?|anyone|everyone|those"
     r"|athletes?|runners?|users?|employers?|visitors?)"
 )
+# "Constipation" and "Staples": what is below them is only for those who have some.
+_WHAT_SOME_HAVE = (
+    r"(?:constipation|diarrhea|gas|nausea|vomiting|cough|itching|swelling|bruis(?:es|ing)"
+    r"|cramps?|spasms?|numbness|dizziness|hiccups|drains?|catheters?|casts?|splints?|braces?|slings?"
+    r"|staples|stitches|sutures|steri-strips|glue|grafts?|flaps?|stents?|implants?|ostomy|stoma"
+    r"|tubes?|pumps?|vac|packing|shields?|boots?|crutches|walkers?|wheelchairs?|oxygen|nerve\s+blocks?"
+    r"|insulin|blood\s+thinners?|opioids?|narcotics|in\s+place"
+    r"|(?:laparoscopic|open|robotic|anterior|posterior|left|right|partial|total)\s+(?:\w+\s+){0,2}?"
+    r"(?:approach|surgery|repair|replacement|fusion|side))"
+)
 _SOMEBODY_ELSE = (
-    r"(?:for|to)\s+(?:(?:your|the|our|an?)\s+)(?:\w+\s+)?"
-    r"(?:nurse|therapist|doctor|dentist|surgeon|pharmacist|school|teacher)s?"
+    r"(?:(?:for|to)\s+(?:your|the|our|an?)\s+(?:\w+\s+){0,2}?"
+    r"(?:nurse|therapist|doctor|dentist|surgeon|pharmacist|\w+ologist|school|teacher)s?"
+    r"|(?:school|home\s+health)\s+nurses?)"
 )
 _A_VISIT = (
     r"(?:(?:at|to|for|by|about)\s+(?:(?:your|the|each|every|our|next|first|follow-?up)\s+){1,3}"
     r"(?:visits?|appointments?|check-?ups?)|questions?\s+(?:to|for))"
 )
 _NAMES_A_LIMIT = re.compile(
-    rf"\b(?:{_A_TIME}|{_A_CONDITION}|{_PEOPLE}|{_SOMEBODY_ELSE}|{_A_VISIT})\b", re.IGNORECASE
+    rf"\b(?:{_A_TIME}|{_A_CONDITION}|{_WHAT_SOME_HAVE}|{_PEOPLE}|{_SOMEBODY_ELSE}|{_A_VISIT})\b",
+    re.IGNORECASE,
 )
 # "On crutches", "With a drain" and "For pain", unlike "For your comfort"
 _STARTS_WITH_A_LIMIT = re.compile(
     rf"\W*(?:(?:the|your|our|my)\s+)?(?:{_A_TIME}|{_A_CONDITION}"
-    r"|(?:in|on|at|by|as|with|without|within|from|between|around|because|for(?!\s+(?:your|the)\b)|every|each)\b(?!\s+(?:general|short|summary|brief)\b)"
+    r"|(?:in|on|at|by|as|with|without|within|from|between|around|because|every|each"
+    r"|for(?!\s+(?:your|the)\b))\b(?!\s+(?:general|short|summary|brief)\b)"
     r"|(?:taking|using|wearing|having)\s+(?!(?:your|the|care|medicines?|medications?|pills)\b)\w+"
     rf"|(?:for|to)\s+(?:(?:your|the|our|an?|any|all)\s+)*{_PEOPLE}|{_SOMEBODY_ELSE}|{_PEOPLE})\b",
     re.IGNORECASE,
@@ -70,6 +84,9 @@ NAMES_BOTH_SIDES = re.compile(  # "Dos and don'ts", "What you can and can't do"
 )
 _TELLS_SOMETHING = re.compile(  # "You may shower after 2 days", unlike "After 2 days you may"
     r"\b(?:you|it|they|we)\s+(?:may|can|should|must|will|need|are|is)\s+\w", re.IGNORECASE
+)
+_HANDS_IT_ON = re.compile(  # "Give this to your therapist"
+    r"(?:bring|give|show|take)\s+(?:(?:this|these)\s+)?to\b", re.IGNORECASE
 )
 _NAMES_AN_OPERATION = re.compile(rf"\b{AN_OPERATION}", re.IGNORECASE)
 _ASKS_FOR_HELP = re.compile(rf"\W*{ASKS_FOR_HELP}", re.IGNORECASE)
@@ -93,7 +110,7 @@ def may_limit_its_rows(heading: str) -> bool:
 
 def is_advice(heading: str) -> bool:
     """ "Drive after 2 weeks", unlike "Exercises for week 2" and "Take these for a week"."""
-    if heading.endswith(":") or points_below(heading):
+    if heading.endswith(":") or points_below(heading) or _HANDS_IT_ON.match(heading):
         return False
     tells_something = _TELLS_SOMETHING.search(heading) is not None or bool(donts(heading))
     return tells_something or starts_with_a_command(heading) or could_be_an_item(heading)

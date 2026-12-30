@@ -311,8 +311,7 @@ class _Reader:
         introductions = self._introductions_for(block)
         by_number = {scope.piece.number: scope for scope in self._scopes}
         changes_its_meaning = any(
-            by_number[introduction.number].opens
-            and not by_number[introduction.number].only_gives_a_time
+            by_number[introduction.number].opens and not by_number[introduction.number].only_limits
             for introduction in introductions
         )
         for sentence in [block.text] if changes_its_meaning else _sentences(block):
@@ -489,22 +488,28 @@ def _is_nested(block: Block, parent: Block) -> bool:
 
 def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
     """ "FIRST WEEK" and then "Do not:". Both count for what comes next."""
-    if scope.only_gives_a_time:
-        is_another_time = block.limits_its_rows and gives_a_time(block.text)
-        if is_another_time or only_gives_a_time(block.text):
-            return None
-        return _certainty_in_list(scope, block)
+    if scope.only_limits:
+        return None if _ends_a_limit(scope, block) else _certainty_in_list(scope, block)
     if not scope.followers:
         return Certainty.sure
     has_parts = opens_a_list(scope.followers[0].text)
     return Certainty.likely if has_parts and not says_what_to_do(block.text) else None
 
 
+def _ends_a_limit(scope: _Scope, block: Block) -> bool:
+    """ "Week 2" ends "Week 1", and so does "Constipation" once "Week 1" has rows."""
+    if only_gives_a_time(block.text):
+        return True
+    is_same_style = scope.piece.text.isupper() == block.text.isupper()
+    is_the_next_part = gives_a_time(block.text) or (bool(scope.followers) and is_same_style)
+    return block.limits_its_rows and is_the_next_part
+
+
 def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     if not scope.followers and _has_to_go_on(scope.piece.text, block):
         is_the_rest = is_surely_the_rest(block.text, scope.piece.text.rstrip(" :"))
         return Certainty.sure if is_the_rest else Certainty.unclear
-    is_new_rule = not scope.only_gives_a_time and (
+    is_new_rule = not scope.only_limits and (
         starts_a_new_rule(block.text, scope.piece.text)
         or (scope.has_ended and not block.is_item)
         or (block.follows_gap and sends_for_help(block.text))
@@ -530,7 +535,7 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
         return Certainty.unlikely  # "Restrictions" was only a heading over "No driving"
     is_uninterrupted = len(members) == len(scope.followers)
     is_bullet_of_this_list = block.is_item and not scope.block.is_item and is_uninterrupted
-    is_sure = is_bullet_of_this_list or scope.only_gives_a_time
+    is_sure = is_bullet_of_this_list or scope.only_limits
     return Certainty.sure if is_sure else Certainty.likely
 
 
