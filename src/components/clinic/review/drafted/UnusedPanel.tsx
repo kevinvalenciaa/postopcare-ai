@@ -1,6 +1,6 @@
 import { UnusedPieces } from '@/types/clinicGuide';
 import { Panel } from '../../Panel';
-import { ExternalLink } from '../ExternalLink';
+import { ExternalLink } from '../../ExternalLink';
 
 /** What the pages also say, so that nothing disappears without a trace. */
 export function UnusedPanel({ unused }: { unused: UnusedPieces[] }) {

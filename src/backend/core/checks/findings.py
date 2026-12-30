@@ -16,6 +16,7 @@ from ingestion.source_importer import SuggestedLine
 
 class Kind(StrEnum):
     missing = auto()
+    lost_words = auto()  # a "not", a limit or a number of the pasted sheet that is in no line
     left_out_sign = auto()  # a drafted guide's pages name a warning sign that no line has
     blank = auto()  # "See Dr. ____ on ____"
     mixed_sides = auto()  # what is OK and what isn't in one line, as in a table without columns
@@ -45,6 +46,9 @@ class Need(StrEnum):
     phone = "the phone number"
     number_to_call = "the number patients should call"
     blank = "what goes in the blank"  # or the line can be deleted
+    whole_sentence = "the whole sentence in one line"
+    do_or_dont = "whether patients may do this or not"
+    limit = "when or for whom this is"
     one_side = "a line for what is OK, and another for what isn't"
     pounds = "the most the patient may lift, in pounds"
     end = "when the limit ends, counted from surgery"
@@ -123,6 +127,7 @@ class Problem:
     missing: Optional[str] = None  # the topic, or "phone_numbers", when there is no line
     missing_level: ActionLevel = ActionLevel.none  # what the missing line tells patients to do
     passages: tuple[SourcePassage, ...] = ()
+    sheet_rows: Optional[str] = None  # what the clinic's own sheet says there
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
     fill_in: Optional[FillIn] = None  # set when a number settles it
     disagreement: Optional[str] = None  # the question that published sources answer differently

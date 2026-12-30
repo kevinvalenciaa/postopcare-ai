@@ -10,7 +10,7 @@ from typing import Annotated, Any, Iterable, Literal, Optional, Union
 
 from pydantic import Field
 
-from api.shared import CamelModel, DatedLine
+from api.shared import CamelModel, DatedLine, day_or_month
 from core.ai_check.record import Outcome, ai_check_of
 from core.ai_check.shown import Heading, heading_of, seen_key
 from core.checks import (
@@ -119,6 +119,7 @@ class ProblemOut(CamelModel):
     missing: Optional[str]
     missing_level: ActionLevel  # what a line about it has to tell patients to do
     passages: list[PassageOut]
+    sheet_rows: Optional[str]  # of the clinic's own sheet, if a rule compared them
     suggestion_keys: list[str]
     fill_in: Optional[FillInOut]
     disagreement: Optional[str]
@@ -337,8 +338,7 @@ def _drafting(draft: GuideVersion) -> Optional[DraftingOut]:
     return DraftingOut(
         page_count=drafting.page_count,
         dropped=[
-            DroppedOut(fault=Fault(fault), count=count)
-            for fault, count in drafting.dropped.items()
+            DroppedOut(fault=Fault(fault), count=count) for fault, count in drafting.dropped.items()
         ],
         unused=[_unused(source) for source in draft.sources if source.left_out],
     )
@@ -386,6 +386,7 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         missing=problem.missing,
         missing_level=problem.missing_level,
         passages=[_passage(passage, today) for passage in problem.passages],
+        sheet_rows=problem.sheet_rows,
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
         disagreement=problem.disagreement,
@@ -422,17 +423,10 @@ def _passage(passage: SourcePassage, today: date) -> PassageOut:
         link=credit.link,
         licence_notice=credit.licence_notice,
         licence_link=credit.licence_link,
-        last_reviewed_on=_day_or_month(source.last_reviewed_on),
+        last_reviewed_on=day_or_month(source.last_reviewed_on),
         fetched_on=source.fetched_on,
         is_overdue=is_overdue_for_review(source, today),
     )
-
-
-def _day_or_month(reviewed_on: Optional[date]) -> Optional[str]:
-    """A source packet has the first of the month when the page gives only a month."""
-    if reviewed_on is None:
-        return None
-    return f"{reviewed_on:%Y-%m}" if reviewed_on.day == 1 else reviewed_on.isoformat()
 
 
 def _fill_in(fill_in: FillIn) -> FillInOut:

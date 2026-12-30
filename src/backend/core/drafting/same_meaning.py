@@ -37,6 +37,7 @@ _SAME = """
     raise: elevate, elevated, raise, raised, prop, up on
     walk: walk, walking, move around, moving around, get around
     groin: scrotum, testicles, testicle, groin
+    laparoscopic: keyhole, laparoscopic
 """
 _WORD_FOR = {
     other.strip(): f" {first.strip()} "

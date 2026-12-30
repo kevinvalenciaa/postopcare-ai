@@ -17,8 +17,6 @@ from ingestion.source_importer import SuggestedLine
 
 _SETTLED_BY_A_CHANGE_ONLY = {Kind.blank, Kind.mixed_sides, Kind.quote, Kind.source_rights}
 _CHOICES = {
-    Kind.missing: Choice.not_needed,
-    Kind.left_out_sign: Choice.not_needed,
     Kind.contradiction: Choice.both_right,
     Kind.no_source: Choice.own_rule,
 }
@@ -30,6 +28,8 @@ def kept_as(problem: Problem) -> Optional[Choice]:
         return None
     if not all(map(wording_is_allowed, problem.lines)):
         return None
+    if problem.missing:
+        return Choice.not_needed
     return _CHOICES.get(problem.kind, Choice.as_it_is)
 
 

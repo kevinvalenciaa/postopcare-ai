@@ -135,6 +135,12 @@ _NAMES_A_GROUP = re.compile(
     r"(?:how|what|when|things|ways|tips|jobs|chores|activit(?:y|ies)|exercises?|movements?|sports)\s+\w",
     re.IGNORECASE,
 )
+_TELLS_WHO_DOES_IT = re.compile(  # "Your driver does the driving", unlike "Driving if you can"
+    r"\W*(?:(?!(?:if|when|while|that|which|than|or|and)\b)[\w'-]+\s+){1,4}"
+    r"(?:is|are|does|do|has|have|will|can|should|must)\b",
+    re.IGNORECASE,
+)
+_LEADS_TO_ITEMS = re.compile(r"\b(?:from|of|with|for)$", re.IGNORECASE)  # "Take a rest from"
 _ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE)
 
 
@@ -156,7 +162,9 @@ def _names_something_good(heading: str) -> bool:
 def could_be_an_item(text: str) -> bool:
     """ "Swimming" above "Drive" may be one more item, unlike "Jobs for your helper"."""
     is_set_apart = ":" in text or text.isupper() or _names_what_is_below(text)
-    return names_an_activity(text) and not (is_set_apart or _NAMES_A_GROUP.match(text))
+    is_a_group = _NAMES_A_GROUP.match(text) is not None or _names_a_risk(text)
+    needs_more = _TELLS_WHO_DOES_IT.match(text) or _LEADS_TO_ITEMS.search(text)
+    return names_an_activity(text) and not (is_set_apart or is_a_group or needs_more)
 
 
 def could_be_a_heading(text: str) -> bool:
@@ -229,6 +237,12 @@ def _is_about_a_moment(heading: str) -> bool:
     return (names_a_moment and is_now) or _NAMES_A_CONDITION.fullmatch(heading) is not None
 
 
+def starts_at_once(heading: str) -> bool:
+    """ "TODAY" and "First 3 days", unlike "Week 6"."""
+    nearest = _nearest(heading)
+    return _ONLY_A_TIME.fullmatch(nearest) is not None and _STARTS_NOW.match(nearest) is not None
+
+
 def needs_a_clear_yes(item: str, heading: str) -> bool:
     """Whether "Drive" stands below a heading that doesn't allow it, such as "For your safety"."""
     return is_often_banned(item) and not (_has_its_own_side(item) or is_clear_about_it(heading))
@@ -236,7 +250,7 @@ def needs_a_clear_yes(item: str, heading: str) -> bool:
 
 def is_clear_about_it(heading: str) -> bool:
     nearest = _nearest(heading)
-    is_a_later_time = _ONLY_A_TIME.fullmatch(nearest) and not _STARTS_NOW.match(nearest)
+    is_a_later_time = _ONLY_A_TIME.fullmatch(nearest) and not starts_at_once(nearest)
     allows = is_a_later_time or _REASSURES.match(nearest) or sets_a_goal(nearest)
     gives_leave = _GIVES_LEAVE.search(nearest) and not says_no(nearest)
     return bool(allows or gives_leave) or side_of_items_below(nearest) is not None
@@ -266,8 +280,13 @@ def says_no(heading: str) -> bool:
 
 def hints_at_a_limit(heading: str) -> bool:
     """ "Problem positions", "Medicines with aspirin" and "Best avoided"."""
-    names_a_risk = _HINTS_AT_A_RISK.search(heading) or HINTS_AT_A_LIMIT.search(heading.lower())
-    return says_no(heading) or names_a_risk is not None
+    return says_no(heading) or _names_a_risk(heading)
+
+
+def _names_a_risk(heading: str) -> bool:
+    """ "Aspirin products" and "Problem positions"."""
+    lower_case = heading.lower()
+    return bool(_HINTS_AT_A_RISK.search(heading) or HINTS_AT_A_LIMIT.search(lower_case))
 
 
 def _has_its_own_side(item: str) -> bool:

@@ -8,23 +8,32 @@ const OPTIONS_API = '**/api/guides/options';
 const BANNER = 'Demo clinic. Not for real patients.';
 
 interface Sheet {
+  /** Its id on the list. */
   surgery?: string;
-  otherSurgery?: string;
   text?: string;
 }
 
+/** Opens the source page for a surgery and fills in the clinic's own sheet. */
 export async function fillIn(
   page: Page,
-  { surgery, otherSurgery, text = SHORT_SHEET }: Sheet = {}
+  { surgery = 'knee-replacement', text = SHORT_SHEET }: Sheet = {}
 ) {
-  await page.goto('/');
-  if (otherSurgery) {
-    await page.getByRole('radio', { name: 'Another surgery' }).check();
-    await page.getByLabel('Name of the surgery').fill(otherSurgery);
-  } else {
-    await page.getByRole('radio', { name: surgery ?? 'Knee replacement' }).check();
-  }
+  await page.goto(`/guides/new?surgery=${surgery}`);
   await sheetField(page).fill(text);
+}
+
+/** Types a name on the start page, or in the same box on the source page. */
+export async function search(page: Page, name: string) {
+  await searchBox(page).fill(name);
+  await expect(answer(page)).toBeVisible();
+}
+
+export function searchBox(page: Page) {
+  return page.getByRole('searchbox', { name: 'What surgery did the patient have?' });
+}
+
+export function answer(page: Page) {
+  return page.getByRole('region', { name: 'Answer' });
 }
 
 export async function check(page: Page) {
@@ -38,9 +47,9 @@ export async function openSample(page: Page) {
 }
 
 /** As if the app had no OpenAI key. */
-export async function turnPastingOff(page: Page) {
+export async function turnModelOff(page: Page) {
   await page.route(OPTIONS_API, (route) =>
-    route.fulfill({ json: { canPaste: false, surgeries: [], maxSheetLength: 12_000 } })
+    route.fulfill({ json: { canAskModel: false, maxSheetLength: 12_000 } })
   );
 }
 

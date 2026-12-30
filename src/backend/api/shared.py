@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Iterator, Optional
 
 from fastapi import Depends
@@ -31,6 +32,13 @@ class DatedLine(CamelModel):
     def is_timed_in_hours(self) -> bool:
         """Its words are more exact than its days, so no screen shows the days."""
         return is_timed_in_hours(self.text)
+
+
+def day_or_month(reviewed_on: Optional[date]) -> Optional[str]:
+    """A source packet has the first of the month when the page gives only a month."""
+    if reviewed_on is None:
+        return None
+    return f"{reviewed_on:%Y-%m}" if reviewed_on.day == 1 else reviewed_on.isoformat()
 
 
 def _open_session() -> Iterator[Session]:

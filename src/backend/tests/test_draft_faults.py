@@ -24,6 +24,7 @@ from tests.drafts import SURGERIES, kept_answer
 from tests.test_draft_pieces import page_source
 
 GALLBLADDER = "keyhole-gallbladder-removal"
+HERNIA = "inguinal-hernia-repair"
 KNEE = "knee-replacement"
 HEARTBEAT = "Call 911 if you have a very fast heartbeat."
 LEGS_CROSSED = "Do not sit with your legs crossed for the first 6 weeks."
@@ -120,6 +121,16 @@ def test_call_right_away_has_to_come_from_the_passage():
     )
     draft = assemble(NumberedPages([page_source([passage])]), [proposal])
     assert draft.dropped == {Fault.urgency: 1}
+
+
+def test_keyhole_surgery_is_laparoscopic_in_the_us():
+    lines = [line.text for line in draft_from(HERNIA, kept_answer(HERNIA).lines).lines]
+    assert any(text.startswith("If you had laparoscopic surgery, bloating") for text in lines)
+
+
+def test_passage_keeps_the_word_of_its_page():
+    lines = draft_from(HERNIA, kept_answer(HERNIA).lines).lines
+    assert any("keyhole surgery" in line.quote for line in lines if line.quote)
 
 
 # Instructions in a source
@@ -241,7 +252,8 @@ def test_list_leaves_out_the_item_for_patients_with_another_surgery():
 @pytest.mark.parametrize("surgery_id", SURGERIES)
 def test_wording_never_names_the_surgery_and_is_american(surgery_id: str):
     not_for_the_reader = re.compile(
-        r"laparoscop|cholecystectomy|gallbladder removal|(?:knee|hip) replacement|hernia repair"
+        r"keyhole|(?<!if you had )laparoscop|cholecystectomy|gallbladder removal"
+        r"|(?:knee|hip) replacement|hernia repair"
         r"|\btummy\b|\bfeel sick(?! to your stomach)",
         re.IGNORECASE,
     )

@@ -1,18 +1,20 @@
 import { API_URL } from '@/lib/apiUrl';
 import { GuideChange } from '@/lib/guideChanges';
 import {
+  DraftOrder,
   GuideReview,
   LineGroup,
+  NewGuide,
   PastedSheet,
-  PasteOptions,
   PatientDetail,
   SheetLine,
+  StartOptions,
 } from '@/types/clinicGuide';
-import { SurgeryAnswer } from '@/types/surgery';
+import { SurgeryAnswer, SurgeryWithPages } from '@/types/surgery';
 
-const OPTIONS_TIMEOUT_MS = 10_000;
-// The API gives the model two minutes, and 45 seconds more to check the guide. This only ends a
-// request that will never be answered.
+const READ_TIMEOUT_MS = 10_000;
+// The API gives the model two minutes, 45 seconds more to check the guide, and ten before that to
+// recognize a sheet. This only ends a request that will never be answered.
 const NEW_GUIDE_TIMEOUT_MS = 200_000;
 const CHANGE_TIMEOUT_MS = 20_000;
 
@@ -21,6 +23,11 @@ export class PatientDetailsFound extends Error {
     super('The text has details that could be about a patient');
   }
 }
+
+/** The model is sure that the pasted text is something else. */
+export class NoRecoverySheet extends Error {}
+
+class NotFound extends Error {}
 
 /** The API didn't make a change, because the guide isn't what the page showed. */
 export class GuideHasChanged extends Error {
@@ -33,22 +40,40 @@ export class GuideHasChanged extends Error {
 }
 
 /** Every function here rejects with an Error whose message can be shown to the clinician. */
-export async function loadPasteOptions(): Promise<PasteOptions> {
-  const response = await request('/guides/options', { signal: AbortSignal.timeout(OPTIONS_TIMEOUT_MS) });
+export async function loadStartOptions(): Promise<StartOptions> {
+  const response = await request('/guides/options', readOnly());
   return response.json();
 }
 
-/** Returns the new guide's id. */
-export async function createSampleGuide(): Promise<string> {
-  return idOf(await post('/guides/sample'));
+/** Null when the list has no surgery with this id. */
+export async function loadSurgery(id: string): Promise<SurgeryWithPages | null> {
+  try {
+    const response = await request(`/surgeries/${encodeURIComponent(id)}`, readOnly());
+    return await response.json();
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
 }
 
-/** Returns the new guide's id. `confirmed` holds the details that aren't about a patient. */
+export async function createSampleGuide(): Promise<NewGuide> {
+  const response = await post('/guides/sample');
+  return response.json();
+}
+
+/** `confirmed` holds the details that aren't about a patient. */
 export async function createGuide(
   pasted: PastedSheet,
   confirmed: PatientDetail[]
-): Promise<string> {
-  return idOf(await post('/guides', { ...pasted, confirmedDetails: confirmed }));
+): Promise<NewGuide> {
+  const response = await post('/guides', { ...pasted, confirmedDetails: confirmed });
+  return response.json();
+}
+
+/** Drafts a guide from the published pages on a surgery. */
+export async function draftGuide(order: DraftOrder, confirmed: PatientDetail[]): Promise<NewGuide> {
+  const response = await post('/guides/drafts', { ...order, confirmedDetails: confirmed });
+  return response.json();
 }
 
 /** Makes one change to the guide as it was at `revision`, and returns the guide after it. */
@@ -93,9 +118,8 @@ export async function searchSurgeries(name: string, signal: AbortSignal): Promis
   return response.json();
 }
 
-async function idOf(response: Response): Promise<string> {
-  const { id } = await response.json();
-  return id;
+function readOnly(): RequestInit {
+  return { signal: AbortSignal.timeout(READ_TIMEOUT_MS) };
 }
 
 function post(path: string, body?: object): Promise<Response> {
@@ -119,7 +143,9 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 async function errorFrom(response: Response): Promise<Error> {
   const body = await response.json().catch(() => null);
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
+  if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
-  const reason = typeof body?.detail === 'string' ? body.detail : null;
-  return new Error(reason ?? `The app’s server had a problem (error ${response.status}).`);
+  const said = typeof body?.detail === 'string' ? body.detail : null;
+  const reason = said ?? `The app’s server had a problem (error ${response.status}).`;
+  return response.status === 404 ? new NotFound(reason) : new Error(reason);
 }

@@ -1,8 +1,8 @@
 import { longDate } from '@/lib/longDate';
 import { Passage } from '@/types/clinicGuide';
-import { ExternalLink } from './ExternalLink';
+import { ExternalLink } from '../ExternalLink';
 import { MarkedText } from './MarkedText';
-import { Tag } from './Tag';
+import { Tag } from '../Tag';
 
 const SHOWN_AT_FIRST = 2;
 

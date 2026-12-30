@@ -4,7 +4,7 @@ import { Panel } from '../Panel';
 import { ChangeButton } from './ChangeButton';
 import { LineText } from './LineText';
 import { useReview } from './ReviewContext';
-import { Tag } from './Tag';
+import { Tag } from '../Tag';
 import { CHANGES_HEADING } from './anchors';
 import { DECISION_LABELS, filedUnder } from './labels';
 
