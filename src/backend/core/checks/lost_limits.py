@@ -35,11 +35,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 def words_told(sheet: LaidLines) -> set[int]:
     """The words of headings that no other rule needs to ask about."""
-    return {
-        index
-        for heading, _ in _lists(sheet)
-        for index in sheet.words_in_row(heading.index, heading.column)
-    }
+    return {index for heading, _ in _lists(sheet) for index in sheet.words_in_cell(heading)}
 
 
 def _lists(sheet: LaidLines) -> Iterator[tuple[Row, list[Part]]]:
@@ -54,7 +50,7 @@ def _lists(sheet: LaidLines) -> Iterator[tuple[Row, list[Part]]]:
 
 def _lines_with(heading: Row, sheet: LaidLines) -> frozenset[Statement]:
     """Those with all that it says. "First week" has only a half of "Second week"."""
-    words = sheet.words_in_row(heading.index, heading.column)
+    words = sheet.words_behind_mark(heading)
     telling = [index for index in words if sheet.words[index].text not in _SAYS_LITTLE]
     return sheet.lines_with_all(telling or words)
 

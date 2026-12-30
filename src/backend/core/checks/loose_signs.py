@@ -13,7 +13,7 @@ from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines
-from core.checks.sheet_rows import MAX_ROWS_BELOW, read_row, starts_something_new
+from core.checks.sheet_rows import MAX_ROWS_BELOW, cells_of, starts_something_new
 from core.checks.sure_advice import is_surely_advice, names_a_symptom
 from core.checks.warning_signs import URGENCY
 from core.limiting_headings import names_a_clinic
@@ -68,11 +68,11 @@ def _lines_with(sheet: LaidLines, word: int) -> frozenset[Statement]:
 
 def _stretch(sheet: LaidLines, start: int, end: int, lines: frozenset[Statement]) -> _Stretch:
     first, last = sheet.words[start], sheet.words[end]
-    text_starts_at = sheet.rows[first.row].find(read_row(sheet.rows, first.row, 0).text)
+    words_of_the_row = sheet.words_behind_mark(cells_of(sheet.rows, first.row)[0])
     return _Stretch(
         first_row=first.row,
         last_row=last.row,
-        starts_a_row=first.start <= text_starts_at,
+        starts_a_row=start <= min(words_of_the_row, default=start),
         text=sheet.text_from(start, end),
         lines=lines,
     )
@@ -125,15 +125,15 @@ def _reasons_in(stretch: _Stretch) -> list[str]:
 
 
 def _starts_a_section(stretch: _Stretch, sheet: LaidLines) -> bool:
-    row = read_row(sheet.rows, stretch.first_row, 0)
+    row = cells_of(sheet.rows, stretch.first_row)[0]
     is_of_the_page = is_of_a_page(sheet.rows, row.index) or names_a_clinic(row.text)
     if is_of_the_page or not stretch.starts_a_row:
         return False
-    if "\t" in sheet.rows[row.index] or row.text.endswith(":"):
+    if row.is_in_a_table or row.text.endswith(":"):
         return True
     if row.index + 1 == len(sheet.rows):
         return False
-    below = read_row(sheet.rows, row.index + 1, 0)
+    below = cells_of(sheet.rows, row.index + 1)[0]
     is_a_line_of_its_own = bool(stretch.lines) and stretch.last_row == row.index
     if is_a_line_of_its_own:
         return False

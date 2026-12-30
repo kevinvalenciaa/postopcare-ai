@@ -115,3 +115,12 @@ def test_a_less_urgent_action_does_not_settle_it():
 def test_the_words_for_help_can_be_loaded_before_the_checks(module: str):
     """The checks use them, and they use the word lists of the checks."""
     subprocess.run([sys.executable, "-c", f"import {module}"], check=True)
+
+
+@pytest.mark.parametrize("mark", ["•\t", "\t•\t", "1.\t", "(1) ", "a. ", "o\t", "->\t"])
+@pytest.mark.parametrize("starts_with_the_rule", [True, False])
+def test_a_sign_with_any_mark_is_a_question(mark: str, starts_with_the_rule: bool):
+    rule = f"{mark}{RULE}" if starts_with_the_rule else RULE
+    asked = f"“Hives” is below “{RULE}” in your sheet. Does it belong to that rule?"
+    for questions in questions_about(f"{rule}\n{mark}Hives\n"):
+        assert questions == [asked]

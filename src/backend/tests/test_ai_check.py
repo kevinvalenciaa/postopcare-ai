@@ -14,7 +14,15 @@ from httpx import Response
 from core.ai_check import checker
 from core.checks import Kind
 from db.models import get_session
-from tests.ai_checks import CONTRADICTING, HALF_A_DONT, VAGUE, lines_in, mistake, reply_with
+from tests.ai_checks import (
+    CONTRADICTING,
+    HALF_A_DONT,
+    VAGUE,
+    lines_in,
+    mistake,
+    reply_about_some_lines,
+    reply_with,
+)
 from tests.fake_openai import (
     ANSWERING_MODEL,
     CUT_OFF_REPLY,
@@ -29,12 +37,15 @@ from tests.test_reviews_api import ReviewScreen, stored_version
 
 SHEET = "Drink water.\nShower on day 3 if the cut is dry.\nCall us if you feel hot or shivery."
 DRINK, SHOWER, CALL = 1, 2, 3  # the numbers of its lines
+SHOWER_LINE, CALL_LINE = SHEET.split("\n")[1:]
 PHONE_LINE = "Questions? Call the office: 402-555-0136"
+SKIPS_EVERY_LINE = Reply(content=reply_about_some_lines({}))
+SKIPS_A_LINE = Reply(content=reply_about_some_lines({DRINK: [], CALL: []}))
 TORN_DONT = f"Wound care\nDo\n\n{PHONE_LINE}\n\nnot put cream near the wound."
 
 
-def found(mistakes: dict[int, list[dict[str, Any]]]) -> Reply:
-    return Reply(content=reply_with(mistakes))
+def found(mistakes: dict[int, list[dict[str, Any]]], line_count: int = CALL) -> Reply:
+    return Reply(content=reply_with(mistakes, line_count))
 
 
 def opened(client: TestClient, sheet: str = SHEET) -> ReviewScreen:
@@ -52,6 +63,15 @@ def opened_with(
 
 def found_by_ai(screen: ReviewScreen) -> list[dict[str, Any]]:
     return [problem for problem in screen.shown["problems"] if problem["aiFinding"]]
+
+
+def words_found_by_ai(screen: ReviewScreen) -> list[str]:
+    return sorted(each["aiFinding"]["lines"][0]["words"] for each in found_by_ai(screen))
+
+
+def keep_all_found_by_ai(screen: ReviewScreen) -> None:
+    for problem in found_by_ai(screen):
+        screen.settle("POST", "/problems/keep", {"key": problem["key"]})
 
 
 def check_again(screen: ReviewScreen) -> Response:
@@ -126,7 +146,8 @@ def test_drafted_line_is_shown_with_its_source(client: TestClient, fake_model: F
     lines = stored_version(drafted(client)).statements
     number, line = next((number, line) for number, line in enumerate(lines, 1) if line.quote)
     first_word, first_part = line.text.split()[0], line.quote.split("\n")[0]
-    fake_model.queue_checks(found({number: [mistake("left_out", first_word, first_part)]}))
+    left_out = mistake("left_out", first_word, first_part)
+    fake_model.queue_checks(found({number: [left_out]}, len(lines)))
     [problem] = found_by_ai(drafted(client))
     assert problem["message"] == f"“{first_word}” may be only a part of what its source says."
     assert problem["passages"][0]["link"]
@@ -207,8 +228,26 @@ def test_line_from_the_apps_own_list_is_never_vague(client: TestClient, fake_mod
     drafted(client)
     lines = lines_in(fake_model.requests[-1]["messages"][-1]["content"])
     [number] = [number for number, text in lines.items() if text == own]
-    fake_model.queue_checks(found({number: [mistake("vague", "medicine list")]}))
+    fake_model.queue_checks(found({number: [mistake("vague", "medicine list")]}, len(lines)))
     assert found_by_ai(drafted(client)) == []
+
+
+def test_two_unclear_parts_of_a_line_are_two_problems(client: TestClient, fake_model: FakeModel):
+    unclear = [mistake("vague", "hot"), mistake("vague", "shivery")]
+    screen = opened_with(client, fake_model, CALL, *unclear)
+    assert words_found_by_ai(screen) == ["hot", "shivery"]
+
+
+def test_two_differences_in_the_same_words_are_two_problems(
+    client: TestClient, fake_model: FakeModel
+):
+    differences = [
+        mistake("other_meaning", "on day 3", "Shower"),
+        mistake("other_meaning", "on day 3", "if the cut is dry"),
+    ]
+    screen = opened_with(client, fake_model, SHOWER, *differences)
+    basis_words = [each["aiFinding"]["basisWords"] for each in found_by_ai(screen)]
+    assert sorted(basis_words) == ["Shower", "if the cut is dry"]
 
 
 def test_what_a_rule_has_found_is_not_said_twice(client: TestClient, fake_model: FakeModel):
@@ -216,6 +255,15 @@ def test_what_a_rule_has_found_is_not_said_twice(client: TestClient, fake_model:
     screen = opened(client, "No heavy lifting.")
     assert [each["kind"] for each in screen.shown["problems"]].count(Kind.vague) == 1
     assert found_by_ai(screen) == []
+
+
+def test_later_check_adds_to_what_a_rule_has_found(client: TestClient, fake_model: FakeModel):
+    by_a_rule, wider = "heavy lifting", "heavy lifting until you feel ready"
+    fake_model.queue_checks(found({1: [mistake("vague", by_a_rule)]}, 1))
+    screen = opened(client, "No heavy lifting until you feel ready.")
+    fake_model.queue_checks(found({1: [mistake("vague", wider)]}, 1))
+    check_again(screen)
+    assert words_found_by_ai(screen) == [wider]
 
 
 def test_finding_beside_what_a_rule_says_about_a_fever_is_kept(
@@ -250,22 +298,105 @@ def test_finding_is_back_when_the_change_is_undone(vague: ReviewScreen):
     assert len(found_by_ai(vague)) == 1
 
 
+@pytest.fixture
+def compared(client: TestClient, fake_model: FakeModel) -> ReviewScreen:
+    """A sheet with a mistake that shows beside the part of the sheet that its line is based on."""
+    difference = mistake("other_meaning", "on day 3", "if the cut is dry")
+    return opened_with(client, fake_model, SHOWER, difference)
+
+
+ONLY_OTHER_MARKS = pytest.mark.parametrize(
+    "reworded",
+    ["SHOWER on day 3 if the cut is dry.", "Shower on day 3, if the cut is dry!"],
+    ids=["capitals", "punctuation"],
+)
+
+
+@ONLY_OTHER_MARKS
+def test_finding_is_gone_when_its_line_loses_its_basis(compared: ReviewScreen, reworded: str):
+    compared.reword(SHOWER_LINE, reworded)
+    assert found_by_ai(compared) == []
+
+
+@ONLY_OTHER_MARKS
+def test_line_that_loses_its_basis_counts_as_changed(compared: ReviewScreen, reworded: str):
+    compared.reword(SHOWER_LINE, reworded)
+    assert compared.shown["aiCheck"]["changedLines"] == 1
+
+
+def test_finding_is_back_with_its_basis(compared: ReviewScreen):
+    compared.reword(SHOWER_LINE, SHOWER_LINE.upper())
+    compared.reword(SHOWER_LINE.upper(), SHOWER_LINE)
+    [problem] = found_by_ai(compared)
+    assert SHOWER_LINE in problem["passages"][0]["text"]
+
+
 def test_finding_stays_when_another_line_changes(vague: ReviewScreen):
     vague.reword("Drink water.", "Drink tea.")
     assert len(found_by_ai(vague)) == 1
 
 
 def test_finding_can_be_kept(vague: ReviewScreen):
-    [problem] = found_by_ai(vague)
-    vague.settle("POST", "/problems/keep", {"key": problem["key"]})
+    keep_all_found_by_ai(vague)
     assert found_by_ai(vague) == []
 
 
 def test_kept_finding_stays_settled_after_another_check(vague: ReviewScreen):
-    [problem] = found_by_ai(vague)
-    vague.settle("POST", "/problems/keep", {"key": problem["key"]})
+    keep_all_found_by_ai(vague)
     assert check_again(vague).status_code == 200
     assert found_by_ai(vague) == []
+
+
+def test_kept_finding_stays_settled_when_a_later_check_says_less(
+    vague: ReviewScreen, fake_model: FakeModel
+):
+    keep_all_found_by_ai(vague)
+    fake_model.queue_checks(found({2: [mistake("vague", "overdo it")]}))
+    check_again(vague)
+    assert found_by_ai(vague) == []
+
+
+def test_later_finding_that_says_more_than_a_kept_one_is_open(
+    vague: ReviewScreen, fake_model: FakeModel
+):
+    keep_all_found_by_ai(vague)
+    fake_model.queue_checks(found({2: [mistake("vague", "Don’t overdo it at home")]}))
+    check_again(vague)
+    assert words_found_by_ai(vague) == ["Don’t overdo it at home"]
+
+
+def test_keeping_a_part_left_out_does_not_settle_another_meaning(
+    client: TestClient, fake_model: FakeModel
+):
+    quotes = ("on day 3", "if the cut is dry")
+    screen = opened_with(client, fake_model, SHOWER, mistake("left_out", *quotes))
+    keep_all_found_by_ai(screen)
+    fake_model.queue_checks(found({SHOWER: [mistake("other_meaning", *quotes)]}))
+    check_again(screen)
+    assert [each["kind"] for each in found_by_ai(screen)] == [Kind.other_meaning]
+
+
+def test_keeping_a_finding_does_not_settle_a_later_one_on_its_line(
+    client: TestClient, fake_model: FakeModel
+):
+    screen = opened_with(client, fake_model, CALL, mistake("vague", "hot"))
+    keep_all_found_by_ai(screen)
+    fake_model.queue_checks(found({CALL: [mistake("vague", "shivery")]}))
+    check_again(screen)
+    assert words_found_by_ai(screen) == ["shivery"]
+
+
+def test_keeping_a_heading_does_not_settle_another_one_for_the_same_words(
+    client: TestClient, fake_model: FakeModel
+):
+    def belongs_under(heading: str) -> dict[str, Any]:
+        return mistake("wrong_heading", "hot or shivery", "hot or shivery", None, heading)
+
+    screen = opened_with(client, fake_model, CALL, belongs_under("Call 911"))
+    keep_all_found_by_ai(screen)
+    fake_model.queue_checks(found({CALL: [belongs_under("Usually normal")]}))
+    check_again(screen)
+    assert len(found_by_ai(screen)) == 1
 
 
 # Two answers to one check
@@ -275,8 +406,7 @@ def test_finding_of_either_answer_is_kept(client: TestClient, fake_model: FakeMo
     fake_model.queue_answers_to_a_check(
         found({DRINK: [mistake("vague", "water")]}), found({CALL: [mistake("vague", "hot")]})
     )
-    words = [each["aiFinding"]["lines"][0]["words"] for each in found_by_ai(opened(client))]
-    assert sorted(words) == ["hot", "water"]
+    assert words_found_by_ai(opened(client)) == ["hot", "water"]
 
 
 def test_one_usable_answer_is_enough(client: TestClient, fake_model: FakeModel):
@@ -296,12 +426,29 @@ def test_missing_answer_is_logged_without_its_text(
     assert "xylophone" not in caplog.text
 
 
+def test_complete_answer_is_enough_beside_one_that_skips_a_line(
+    client: TestClient, fake_model: FakeModel
+):
+    complete = found({DRINK: [mistake("vague", "water")]})
+    fake_model.queue_answers_to_a_check(SKIPS_A_LINE, complete)
+    screen = opened(client)
+    assert (screen.shown["aiCheck"]["outcome"], len(found_by_ai(screen))) == ("done", 1)
+
+
 # A check that didn't run
 
 
 @pytest.mark.parametrize(
     "reply",
-    [REFUSAL, EMPTY_REPLY, CUT_OFF_REPLY, Reply(content="{}"), Reply(status_code=500)],
+    [
+        REFUSAL,
+        EMPTY_REPLY,
+        CUT_OFF_REPLY,
+        SKIPS_EVERY_LINE,
+        SKIPS_A_LINE,
+        Reply(content="{}"),
+        Reply(status_code=500),
+    ],
 )
 def test_guide_opens_although_its_check_failed(
     client: TestClient, fake_model: FakeModel, reply: Reply
@@ -367,12 +514,10 @@ def test_second_check_covers_the_changed_lines(vague: ReviewScreen):
     assert vague.shown["aiCheck"] == {"outcome": "done", "changedLines": 0, "canRun": True}
 
 
-def test_second_check_replaces_what_the_first_one_found(
-    vague: ReviewScreen, fake_model: FakeModel
-):
+def test_second_check_adds_to_what_the_first_one_found(vague: ReviewScreen, fake_model: FakeModel):
     fake_model.queue_checks(found({DRINK: [mistake("vague", "water")]}))
     check_again(vague)
-    assert [each["aiFinding"]["lines"][0]["words"] for each in found_by_ai(vague)] == ["water"]
+    assert words_found_by_ai(vague) == ["Don’t overdo it", "water"]
 
 
 def test_second_check_that_fails_leaves_the_first_one(vague: ReviewScreen, fake_model: FakeModel):
@@ -384,6 +529,18 @@ def test_second_check_that_fails_leaves_the_first_one(vague: ReviewScreen, fake_
     )
     vague.reload()
     assert len(found_by_ai(vague)) == 1
+
+
+@pytest.mark.parametrize("answer", [SKIPS_EVERY_LINE, SKIPS_A_LINE], ids=["every line", "a line"])
+def test_second_check_that_skips_lines_is_no_check(
+    client: TestClient, fake_model: FakeModel, answer: Reply
+):
+    screen = opened_with(client, fake_model, CALL, mistake("vague", "hot"))
+    screen.reword("Drink water.", "Drink tea.")
+    fake_model.queue_checks(answer)
+    assert check_again(screen).status_code == 502
+    screen.reload()
+    assert screen.shown["aiCheck"]["changedLines"] == 1
 
 
 def test_check_without_a_key_is_refused(
@@ -407,7 +564,7 @@ def reworded_during_a_check(
 ) -> tuple[Response, Response]:
     """The answers to a change, and to a check in another tab that began before it."""
     other_tab = ReviewScreen(screen.client, screen.address.rsplit("/", 1)[1])
-    slow = Reply(content=reply_with({2: [mistake("vague", "Don’t overdo it")]}), seconds=0.6)
+    slow = Reply(content=reply_with({2: [mistake("vague", "Don’t overdo it")]}, 2), seconds=0.6)
     fake_model.queue_checks(slow)
     asked = len(fake_model.requests)
     with ThreadPoolExecutor() as pool:
