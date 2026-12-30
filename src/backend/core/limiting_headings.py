@@ -77,6 +77,7 @@ _A_VISIT = (
     rf"|(?!first\b)(?:{ORDINAL_WORD}|\d+(?:nd|rd|th))\s+)(?:visits?|appointments?|check-?ups?)"
     r"|questions?\s+(?:to|for))"
 )
+_NAMES_ONLY_SOME = re.compile(rf"\W*{_WHAT_SOME_HAVE}\W*", re.IGNORECASE)
 _NAMES_A_LIMIT = re.compile(
     rf"\b(?:{_A_TIME}|{_A_CONDITION}|{_WHAT_SOME_HAVE}|{_PEOPLE}|{_SOMEBODY_ELSE}|{_A_VISIT})\b",
     re.IGNORECASE,
@@ -88,6 +89,17 @@ _STARTS_WITH_A_LIMIT = re.compile(
     r"|for(?!\s+(?:your|the)\b))\b(?!\s+(?:general|short|summary|brief)\b)"
     r"|(?:taking|using|wearing|having)\s+(?!(?:your|the|care|medicines?|medications?|pills)\b)\w+"
     rf"|(?:for|to)\s+(?:(?:your|the|our|an?|any|all)\s+)*{_PEOPLE}|{_SOMEBODY_ELSE}|{_PEOPLE})\b",
+    re.IGNORECASE,
+)
+_AROUND_A_TIME = (
+    rf"(?:an?|the|your|our|in|on|at|by|for|from|to|of|and|or|through|about|least|{ORDINAL_WORD}|\d+"
+    rf"|{AN_OPERATION}|visits?|appointments?|check-?ups?|discharge|meals?|breakfast|lunch|dinner|bed)"
+)
+_ONLY_A_TIME = re.compile(rf"(?:\W*(?:{_A_TIME}|{_AROUND_A_TIME})\b)*\W*", re.IGNORECASE)
+_ONLY_A_CASE = re.compile(  # "Until your stitches are out", unlike "If needed take a pill"
+    r"\W*(?:only\s+)?(?:after|before|during|until|till|while|when(?:ever)?|once|if|unless|in\s+case"
+    r"|as\s+(?:soon|long)\s+as)\s+"
+    r"(?:(?:an?|the|you|your|it|they|our|someone|there)\b[^,:;]*|[\w'’-]+)",
     re.IGNORECASE,
 )
 NAMES_BOTH_SIDES = re.compile(  # "Dos and don'ts", "What you can and can't do"
@@ -173,6 +185,24 @@ def starts_with_a_limit(heading: str) -> bool:
     """ "After your first visit" and "Parents", unlike "Caring for your child"."""
     starts = _STARTS_WITH_A_LIMIT.match(_without_harmless_parts(heading)) is not None
     return starts or names_a_time(heading)
+
+
+def says_only_when(heading: str) -> bool:
+    """ "Second week" and "If you live alone", unlike "If it hurts, rest" and "10 days of ice"."""
+    return _ONLY_A_CASE.fullmatch(heading) is not None or _is_only_a_time(heading)
+
+
+def _is_only_a_time(heading: str) -> bool:
+    times = [amount for amount in quantities(heading) if amount.measure is Measure.time]
+    around = heading
+    for time in reversed(times):
+        around = around[: time.start] + around[time.end :]
+    return starts_with_a_limit(heading) and _ONLY_A_TIME.fullmatch(around) is not None
+
+
+def names_only_some(heading: str) -> bool:
+    """ "Constipation" and "Open repair"."""
+    return _NAMES_ONLY_SOME.fullmatch(heading) is not None
 
 
 def names_a_time(heading: str) -> bool:

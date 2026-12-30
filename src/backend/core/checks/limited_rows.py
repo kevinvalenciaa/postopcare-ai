@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Iterator, NamedTuple, Optional
 
 from core.checks.harmless_numbers import is_of_a_page
@@ -19,18 +20,23 @@ from core.checks.sheet_rows import (
     stands_in_between,
     starts_something_new,
 )
+from core.commands import starts_with_a_command
 from core.headings import is_heading
 from core.limiting_headings import (
     asks_for_help,
     may_limit_its_rows,
     names_a_limit,
     names_a_time,
+    names_only_some,
     names_the_operation,
     reads_as_a_heading,
+    says_only_when,
     starts_with_a_limit,
 )
-from core.list_headings import could_be_a_heading
+from core.list_headings import could_be_a_heading, names_an_activity
 from core.page_details import is_a_name, waits_for_a_number
+
+_A_FEW_WORDS = re.compile(r"[\w'’-]+(?:\s+[\w'’-]+){0,2}")
 
 
 class Part(NamedTuple):
@@ -88,8 +94,9 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
         is_the_first = row.index == 0 or len(cells_of(sheet.rows, row.index - 1)) == 1
         return is_the_first and below.is_in_a_table
     if row.mark:
-        has_smaller_marks_below = bool(below.mark) and below.style != row.style
-        return has_smaller_marks_below or _ends_with_a_colon_above(below, row)
+        first = next(_all_below(row, sheet), below)
+        has_smaller_marks_below = bool(first.mark) and first.style != row.style
+        return has_smaller_marks_below or _is_above_its_items(row, first)
     if not names_a_limit(row.text):
         is_decorated = not row.text[0].isalnum()  # "*** NEXT ***"
         is_of_a_page_end = is_decorated or _is_in_a_list(row, below, sheet)
@@ -99,9 +106,27 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
     return starts_a_part or starts_with_a_limit(row.text) or _is_set_apart(row, below)
 
 
-def _ends_with_a_colon_above(below: Row, row: Row) -> bool:
-    """ "• Second week:" above "• Drive", unlike "• Week 1:" above "• Week 2:"."""
-    return row.text.endswith(":") and not below.text.endswith(":")
+def _is_above_its_items(row: Row, below: Row) -> bool:
+    """ "• Second week" above "• Drive", unlike "• In the morning" above "• Before bed"."""
+    if row.text.endswith(":"):
+        return not below.text.endswith(":")
+    if below.style != row.style or _is_only_a_limit(below.text):
+        return False
+    return _is_only_a_limit(row.text) or (_could_be_a_limit(row.text) and _is_advice(below.text))
+
+
+def _is_only_a_limit(text: str) -> bool:
+    return _is_a_whole_heading(text) and says_only_when(text)
+
+
+def _could_be_a_limit(text: str) -> bool:
+    """ "With a cast" and "Constipation", which could just as well be items of a list."""
+    is_short = _A_FEW_WORDS.fullmatch(text) is not None
+    return names_only_some(text) or (is_short and starts_with_a_limit(text))
+
+
+def _is_advice(text: str) -> bool:
+    return names_an_activity(text) or starts_with_a_command(text)
 
 
 def _is_set_apart(row: Row, below: Row) -> bool:
@@ -154,7 +179,8 @@ def _is_its_equal(row: Row, heading: Row, first: Optional[Row]) -> bool:
     if not heading.mark or row.style != heading.style:
         return False
     has_items_like_it = (first or row).style == heading.style
-    return not (has_items_like_it and _ends_with_a_colon_above(row, heading))
+    both_end_with_a_colon = heading.text.endswith(":") and row.text.endswith(":")
+    return not has_items_like_it or both_end_with_a_colon or _is_only_a_limit(row.text)
 
 
 def _all_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
