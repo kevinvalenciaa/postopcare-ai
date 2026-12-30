@@ -167,6 +167,8 @@ class GuideVersion(Base):
     # Set if the lines were drafted from published pages: core.drafting.record.Drafting as a dict.
     # Empty: they come from a clinic's sheet.
     drafting: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))
+    # core.ai_check.record.AiCheck as a dict. Empty: nobody has asked for one.
+    ai_check: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))
     daytime_phone: Mapped[Optional[str]] = mapped_column(String(40))
     after_hours_phone: Mapped[Optional[str]] = mapped_column(String(40))
 
