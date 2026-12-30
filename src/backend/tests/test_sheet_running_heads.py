@@ -6,13 +6,23 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Optional
 
 import pytest
 
 from core.checks import Kind, Problem, check_guide
 from core.licences import Licence
 from core.sheets.page_breaks import on_one_page
-from db.models import Guide, GuideVersion, Origin, Source, Statement
+from db.models import (
+    ActionLevel,
+    Guide,
+    GuideVersion,
+    Option,
+    Origin,
+    Source,
+    Statement,
+    Topic,
+)
 from tests.test_sheet_page_breaks import results_of
 
 TODAY = date(2026, 12, 30)
@@ -167,11 +177,40 @@ def test_a_header_that_may_be_advice_is_listed_as_left_out():
         assert "Fall Risk" in result.left_out
 
 
-def test_a_line_with_its_words_answers_the_question():
-    sheet = pages("Fall Risk\nRest at home.", "Fall Risk\nSit up.")
+def is_asked_beside(line: Statement, row: str) -> bool:
+    sheet = pages(f"Rest at home.\n\n{row}", f"Sit up.\n\n{row}")
     source = Source(text=sheet, licence=Licence.clinic, publisher="", title="", credit="")
-    line = Statement(position=0, topic="other", text="You have a high risk of a fall.")
-    line.action_level, line.origin = "none", Origin.clinician
     guide = GuideVersion(guide=Guide(operation_name="Hip"), sources=[source], statements=[line])
-    messages = [problem.message for problem in check_guide(guide, None, TODAY).problems]
-    assert not any("page header" in message for message in messages)
+    return any("page header" in each.message for each in check_guide(guide, None, TODAY).problems)
+
+
+def own_line(text: str, option: Optional[Option] = None) -> Statement:
+    return Statement(
+        position=0,
+        topic=Topic.other,
+        text=text,
+        action_level=ActionLevel.none,
+        origin=Origin.clinician,
+        option=option,
+    )
+
+
+@pytest.mark.parametrize(
+    ("row", "line"),
+    [
+        ("Fall Risk", "You have a high risk of a fall."),
+        ("Up to 2 pillows", "Sleep on up to 2 pillows."),
+    ],
+)
+def test_a_line_with_its_words_answers_the_question(row: str, line: str):
+    assert not is_asked_beside(own_line(line), row)
+
+
+@pytest.mark.parametrize("line", ["Use 4 pillows.", "Use at least 2 pillows.", "Use pillows."])
+def test_a_line_with_another_amount_does_not_answer_the_question(line: str):
+    assert is_asked_beside(own_line(line), "Up to 2 pillows")
+
+
+def test_a_line_for_some_patients_does_not_answer_the_question():
+    line = own_line("Opioids raise your risk of a fall.", Option.opioid)
+    assert is_asked_beside(line, "Fall Risk")

@@ -10,6 +10,7 @@ from typing import Iterator
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.licences import Licence
+from core.quantities import quantities
 from core.wording import content_words
 from db.models import ActionLevel, Topic
 
@@ -26,7 +27,16 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 
 def _is_in_a_line(row: str, guide: CheckedGuide) -> bool:
-    return any(content_words(row) <= content_words(line.text) for line in guide.lines)
+    return any(line.is_for_everyone and _says_the_same(line.text, row) for line in guide.lines)
+
+
+def _says_the_same(line: str, row: str) -> bool:
+    """ "Use up to 2 pillows" for "Up to 2 pillows", unlike "Use 4" or "at least 2 pillows"."""
+    return content_words(row) <= content_words(line) and _amounts_in(row) <= _amounts_in(line)
+
+
+def _amounts_in(text: str) -> set[tuple]:
+    return {(each.measure, each.low, each.high, each.bound) for each in quantities(text)}
 
 
 def _problem(row: str) -> Problem:
