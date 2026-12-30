@@ -1,0 +1,58 @@
+"""What a reviewer settles without changing a line: a problem kept, or a suggested line skipped.
+
+A decision holds as long as the draft still has a problem with its key.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from core.checks import Kind, Problem
+from core.checks.findings import words_key
+from core.checks.missing_topics import PHONE_NUMBERS
+from db.guides import wording_is_allowed
+from db.models import Choice, GuideVersion, ReviewDecision
+from ingestion.source_importer import SuggestedLine
+
+_SETTLED_BY_A_CHANGE_ONLY = {Kind.blank, Kind.quote, Kind.source_rights}
+_CHOICES = {
+    Kind.missing: Choice.not_needed,
+    Kind.contradiction: Choice.both_right,
+    Kind.no_source: Choice.own_rule,
+}
+
+
+def kept_as(problem: Problem) -> Optional[Choice]:
+    """What keeping a problem means. None if only a change can settle it."""
+    if problem.kind in _SETTLED_BY_A_CHANGE_ONLY or problem.missing == PHONE_NUMBERS:
+        return None
+    if not all(map(wording_is_allowed, problem.lines)):
+        return None
+    return _CHOICES.get(problem.kind, Choice.as_it_is)
+
+
+def suggestion_key(line: SuggestedLine) -> str:
+    return f"suggestion:{words_key(line.text)}"
+
+
+def keep(draft: GuideVersion, problem: Problem) -> None:
+    _decide(draft, problem.key, kept_as(problem), about=problem.message)
+
+
+def skip(draft: GuideVersion, line: SuggestedLine) -> None:
+    _decide(draft, suggestion_key(line), Choice.skipped, about=line.text)
+
+
+def withdraw_decision(draft: GuideVersion, key: str) -> None:
+    decision = decision_on(draft, key)
+    if decision:
+        draft.decisions.remove(decision)
+
+
+def decision_on(draft: GuideVersion, key: str) -> Optional[ReviewDecision]:
+    return next((each for each in draft.decisions if each.key == key), None)
+
+
+def _decide(draft: GuideVersion, key: str, choice: Choice, about: str) -> None:
+    if decision_on(draft, key) is None:
+        draft.decisions.append(ReviewDecision(key=key, choice=choice, about=about))

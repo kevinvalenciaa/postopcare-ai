@@ -1,13 +1,32 @@
 import { API_URL } from '@/lib/apiUrl';
-import { PastedSheet, PasteOptions, PatientDetail } from '@/types/clinicGuide';
+import { GuideChange } from '@/lib/guideChanges';
+import {
+  GuideReview,
+  LineGroup,
+  PastedSheet,
+  PasteOptions,
+  PatientDetail,
+  SheetLine,
+} from '@/types/clinicGuide';
 
 const OPTIONS_TIMEOUT_MS = 10_000;
 // The API gives the model a minute. This only ends a request that will never be answered.
 const NEW_GUIDE_TIMEOUT_MS = 90_000;
+const CHANGE_TIMEOUT_MS = 20_000;
 
 export class PatientDetailsFound extends Error {
   constructor(readonly details: PatientDetail[]) {
-    super('The sheet has details that could be about a patient');
+    super('The text has details that could be about a patient');
+  }
+}
+
+/** The API didn't make a change, because the guide isn't what the page showed. */
+export class GuideHasChanged extends Error {
+  constructor(
+    reason: string,
+    readonly review: GuideReview
+  ) {
+    super(reason);
   }
 }
 
@@ -28,6 +47,37 @@ export async function createGuide(
   confirmed: PatientDetail[]
 ): Promise<string> {
   return idOf(await post('', { ...pasted, confirmedDetails: confirmed }));
+}
+
+/** Makes one change to the guide as it was at `revision`, and returns the guide after it. */
+export async function changeGuide(
+  id: string,
+  revision: string,
+  { method, path, body }: GuideChange
+): Promise<GuideReview> {
+  const response = await request(`/${encodeURIComponent(id)}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'If-Match': revision },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(CHANGE_TIMEOUT_MS),
+  });
+  return response.json();
+}
+
+/** Where a line with this text would go. `before` is the line it changes, if any. */
+export async function loadLineGroup(
+  text: string,
+  before: SheetLine | null,
+  signal: AbortSignal
+): Promise<LineGroup> {
+  const lineBefore = before && { text: before.text, actionLevel: before.actionLevel };
+  const response = await request('/line-group', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, before: lineBefore }),
+    signal,
+  });
+  return response.json();
 }
 
 async function idOf(response: Response): Promise<string> {
@@ -56,6 +106,7 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 async function errorFrom(response: Response): Promise<Error> {
   const body = await response.json().catch(() => null);
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
+  if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const reason = typeof body?.detail === 'string' ? body.detail : null;
   return new Error(reason ?? `The app’s server had a problem (error ${response.status}).`);
 }

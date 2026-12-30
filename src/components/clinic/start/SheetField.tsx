@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { hintClass, inputClass, labelClass } from './fieldStyles';
+import { hintClass, inputClass, labelClass } from '../fieldStyles';
 
 interface SheetFieldProps {
   sheet: string;

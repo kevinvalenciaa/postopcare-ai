@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import Iterator, Optional
 
-from core.checks.findings import Kind, Need, Problem, key_for
+from core.checks.findings import Amount, FillIn, Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
+from core.checks.number_boxes import Place, boxes_for_one_answer
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
 from core.quantities import Measure, Quantity, quantities
 from core.wording import donts
@@ -36,6 +37,11 @@ _COMPARED = {
     Subject.crossing_legs: "crossing your legs",
     Subject.kneeling: "kneeling",
     Subject.visit: "the follow-up visit",
+}
+_BOX_FOR = {
+    Measure.time: Amount.time,
+    Measure.weight: Amount.pounds,
+    Measure.temperature: Amount.temperature,
 }
 _CLAUSE_BREAK = re.compile(
     r";|\s[-–—]\s|,?\s+but\s+|,\s+and\s+(?=(?:don't|don’t|do not|no|never|you)\b)",
@@ -72,6 +78,7 @@ class _Limit:
     line: Line
     sentence: str
     clause: str
+    start: int  # where the words with the amounts begin in the line
     time: Optional[Quantity] = None
     weight: Optional[Quantity] = None
 
@@ -95,6 +102,9 @@ class _Limit:
     def amount(self, measure: Measure) -> Optional[Quantity]:
         return self.time if measure is Measure.time else self.weight
 
+    def place_of(self, measure: Measure) -> Place:
+        return _place(self.line, self.amount(measure), self.start)
+
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for subject, name in _COMPARED.items():
@@ -117,12 +127,13 @@ def _conflict(
     if not clashing:
         return
     measure = Measure.time if Measure.time in measures else Measure.weight
-    amounts = [amount for limit in limits if limit in clashing if (amount := limit.amount(measure))]
+    found = [limit for limit in limits if limit in clashing and limit.amount(measure)]
+    given = [(limit.amount(measure), limit.place_of(measure)) for limit in found]
     yield _problem(
         subject,
         f"different {'times' if measure is Measure.time else 'weights'} for {name}",
-        amounts,
-        [limit.line for limit in limits if limit in clashing],
+        given,
+        None if _gives_choices(found) else boxes_for_one_answer([place for _, place in given]),
         guide,
     )
 
@@ -135,6 +146,14 @@ def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
     of_one = [limit for limit in limits if limit.sentence is one.sentence]
     of_other = [limit for limit in limits if limit.sentence is other.sentence]
     return all(a.differs_from(b) for a in of_one for b in of_other)
+
+
+def _gives_choices(limits: list[_Limit]) -> bool:
+    """Whether one sentence gives each kind of patient an amount, so that none is right for all."""
+    return any(
+        one.sentence is other.sentence and _GIVES_CHOICES.search(one.sentence)
+        for one, other in combinations(limits, 2)
+    )
 
 
 def _which_visit(limit: _Limit) -> str:
@@ -166,11 +185,23 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
             time = times[0] if times else _no_wait(part)
             weight = next((q for q in amounts if q.measure is Measure.weight), None)
             if time or weight:
-                limits.append(_Limit(line, sentence, clause, time, weight))
+                start = _start_of([line.text, sentence, clause, part])
+                limits.append(_Limit(line, sentence, clause, start, time, weight))
         # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
         covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)
         if covers_everyone:
             yield from limits
+
+
+def _start_of(nested: list[str]) -> int:
+    """Where the last text begins in the first one. Each is a part of the one before it."""
+    return sum(outer.index(inner) for outer, inner in zip(nested, nested[1:]))
+
+
+def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
+    return Place(
+        line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure]
+    )
 
 
 def _counts_from_surgery(amount: Quantity, text: str) -> bool:
@@ -236,11 +267,12 @@ def _different_fevers(guide: CheckedGuide) -> Iterator[Problem]:
         if any(not any(a.overlaps(b) for a in amounts for b in others) for _, others in found)
     ]
     if clashing:
+        given = [(amount, _place(line, amount)) for line, amounts in clashing for amount in amounts]
         yield _problem(
             Subject.fever,
             "different temperatures for a fever",
-            [amount for _, amounts in clashing for amount in amounts],
-            [line for line, _ in clashing],
+            given,
+            boxes_for_one_answer([place for _, place in given]),
             guide,
         )
 
@@ -248,11 +280,12 @@ def _different_fevers(guide: CheckedGuide) -> Iterator[Problem]:
 def _problem(
     subject: Subject,
     difference: str,
-    amounts: list[Quantity],
-    lines: list[Line],
+    given: list[tuple[Quantity, Place]],
+    fill_in: Optional[FillIn],
     guide: CheckedGuide,
 ) -> Problem:
-    statements = tuple(dict.fromkeys(line.statement for line in lines))
+    amounts = [amount for amount, _ in given]
+    statements = tuple(dict.fromkeys(place.line for _, place in given))
     said = {(amount.low, amount.high): f"“{amount.words}”" for amount in reversed(amounts)}
     in_order = list(dict.fromkeys(said[amount.low, amount.high] for amount in amounts))
     opening = "This line gives" if len(statements) == 1 else f"{len(statements)} lines give"
@@ -265,4 +298,5 @@ def _problem(
         needs=(Need.one_answer,),
         lines=statements,
         passages=guide.passages_on([subject]),
+        fill_in=fill_in,
     )

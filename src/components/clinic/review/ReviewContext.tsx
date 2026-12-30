@@ -1,0 +1,184 @@
+'use client';
+
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { changeGuide, GuideHasChanged } from '@/lib/clinicApi';
+import { GuideChange, withConfirmed } from '@/lib/guideChanges';
+import { DraftReview, GuideReview, PatientDetail, Problem } from '@/types/clinicGuide';
+import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
+import { TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
+
+/** Picks the id of the element that takes the focus once a change is on the screen. */
+export type FocusAfter = (review: GuideReview) => string;
+
+export interface SaveOptions {
+  confirmed: PatientDetail[];
+  focusAfter: FocusAfter;
+  onSaved?: () => void;
+  /** Gets the guide as it is now, when that isn't what this page showed. */
+  onRefused?: (review: GuideReview) => void;
+}
+
+interface ReviewState {
+  review: GuideReview;
+  /** The problems that the last change brought up. */
+  raised: Problem[];
+  /** Whether that change was an undo, so that they aren't new. */
+  wasUndone: boolean;
+  /** Why the last change was refused, when the guide wasn't what this page showed. */
+  refusal: string | null;
+  save: (change: GuideChange, options: SaveOptions) => Promise<void>;
+  openProblem: Problem | undefined;
+  chooseProblem: (key: string) => void;
+  /** For a change that may settle the open problem. */
+  focusOnNextProblem: FocusAfter;
+  typedText: TypedText;
+  openLineForm: (form: TypedLine) => void;
+  stopApprovalAt: (unsaved: Unsaved) => void;
+  moveFocus: (id: string) => void;
+}
+
+const ReviewContext = createContext<ReviewState | null>(null);
+
+interface ReviewProviderProps {
+  id: string;
+  initial: GuideReview;
+  children: React.ReactNode;
+}
+
+/** Holds the guide as the server last returned it. Every change goes through `save`. */
+export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
+  const router = useRouter();
+  const [shown, setShown] = useState({
+    review: initial,
+    raised: [] as Problem[],
+    wasUndone: false,
+  });
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [chosenKey, setChosenKey] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ id: string } | null>(null);
+  const typedText = useTypedText();
+  const latest = useRef(initial);
+  const lastSave = useRef(Promise.resolve());
+
+  useEffect(() => {
+    if (focus) moveFocusTo(focus.id);
+  }, [focus]);
+
+  function show(review: GuideReview, { isUndo = false }: Pick<GuideChange, 'isUndo'>) {
+    const raised = raisedBetween(latest.current, review);
+    latest.current = review;
+    setShown({ review, raised, wasUndone: isUndo });
+    router.refresh(); // so that the browser's Back button returns to the guide as it is now
+  }
+
+  async function send(
+    change: GuideChange,
+    { confirmed, focusAfter, onSaved, onRefused }: SaveOptions
+  ) {
+    try {
+      const sent = withConfirmed(change, confirmed);
+      const review = await changeGuide(id, revisionOf(latest.current), sent);
+      onSaved?.();
+      show(review, change);
+      setRefusal(null);
+      moveFocus(focusAfter(review));
+    } catch (error) {
+      if (error instanceof GuideHasChanged) {
+        typedText.closeUnchanged();
+        onRefused?.(error.review);
+        show(error.review, {});
+        setRefusal(error.message);
+      }
+      throw error;
+    }
+  }
+
+  /** One at a time, since each change is made on what the one before it returned. */
+  function save(change: GuideChange, options: SaveOptions) {
+    const saved = lastSave.current.then(() => send(change, options));
+    lastSave.current = saved.catch(() => {});
+    return saved;
+  }
+
+  function moveFocus(elementId: string) {
+    setFocus({ id: elementId });
+  }
+
+  function chooseProblem(key: string) {
+    setChosenKey(key);
+    moveFocus(problemAnchor(key));
+  }
+
+  function openLineForm(form: TypedLine) {
+    typedText.openLine(form);
+    moveFocus(form.id);
+  }
+
+  function stopApprovalAt(unsaved: Unsaved) {
+    typedText.setStoppedAt(unsaved.id);
+    moveFocus(unsaved.id);
+  }
+
+  function focusOnNextProblem(review: GuideReview): string {
+    const next = openProblemOf(review, chosenKey);
+    return next ? problemAnchor(next.key) : APPROVE_BAR;
+  }
+
+  const openProblem = openProblemOf(shown.review, chosenKey);
+  return (
+    <ReviewContext
+      value={{
+        ...shown,
+        refusal,
+        save,
+        openProblem,
+        chooseProblem,
+        focusOnNextProblem,
+        typedText,
+        openLineForm,
+        stopApprovalAt,
+        moveFocus,
+      }}
+    >
+      {children}
+    </ReviewContext>
+  );
+}
+
+export function useReview(): ReviewState {
+  const state = useContext(ReviewContext);
+  if (!state) throw new Error('This component needs a ReviewProvider around it');
+  return state;
+}
+
+/** For the parts of the screen that only a draft has. */
+export function useDraft(): ReviewState & { review: DraftReview } {
+  const { review, ...state } = useReview();
+  if (review.status !== 'draft') throw new Error('This component is for a draft');
+  return { ...state, review };
+}
+
+/** Shows a field with its whole form, which can say why the focus moved there. */
+function moveFocusTo(id: string) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  element.focus({ preventScroll: true });
+  bringIntoView(element.closest('form') ?? element);
+}
+
+/** Shows the top of an element that is taller than half the window, such as an open problem. */
+function bringIntoView(element: HTMLElement) {
+  const isTall = element.offsetHeight > window.innerHeight / 2;
+  element.scrollIntoView({ block: isTall ? 'start' : 'nearest' });
+}
+
+function revisionOf(review: GuideReview): string {
+  return review.status === 'draft' ? review.revision : '';
+}
+
+function raisedBetween(before: GuideReview, after: GuideReview): Problem[] {
+  if (before.status !== 'draft' || after.status !== 'draft') return [];
+  const known = new Set(before.problems.map((problem) => problem.key));
+  return after.problems.filter((problem) => !known.has(problem.key));
+}

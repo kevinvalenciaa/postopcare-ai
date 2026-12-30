@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import {
+  ActionLevel,
+  GuideReview,
+  Phones,
+  Problem,
+  SheetLine,
+  WrittenLine,
+} from '@/types/clinicGuide';
+import { numbered, PHONE_FORM } from './anchors';
+
+/** What a form held when it opened, and what it holds now. */
+interface Typed<Fields> {
+  initial: Fields;
+  typed: Fields;
+}
+
+export interface TypedLine extends Typed<WrittenLine> {
+  /** Also the id of its text field. */
+  id: string;
+  /** The line it edits, as it was. Null for a new line. */
+  line: SheetLine | null;
+  /** The problem it was opened from. Null if it was opened from the sheet. */
+  problemKey: string | null;
+}
+
+/**
+ * Holds what is being typed in the forms, outside of them. A form can leave the page at any time,
+ * such as when another tab deletes its line, and what was typed has to survive that.
+ */
+export function useTypedText() {
+  const [lines, setLines] = useState<TypedLine[]>([]);
+  const [phones, setPhones] = useState<Typed<Phones> | null>(null);
+  /** The form that kept the guide from being approved. */
+  const [stoppedAt, setStoppedAt] = useState<string | null>(null);
+
+  /** Moves the form if it is already open elsewhere. */
+  function openLine(form: TypedLine) {
+    setLines((before) => {
+      const { typed } = before.find(({ id }) => id === form.id) ?? form;
+      return [...before.filter(({ id }) => id !== form.id), { ...form, typed }];
+    });
+  }
+
+  function typeLine(id: string, changes: Partial<WrittenLine>) {
+    setLines((before) =>
+      before.map((form) =>
+        form.id === id ? { ...form, typed: { ...form.typed, ...changes } } : form
+      )
+    );
+  }
+
+  function closeLine(id: string) {
+    setLines((before) => before.filter((form) => form.id !== id));
+    setStoppedAt(null);
+  }
+
+  /** `current` is what the guide says now, for a form that wasn't open yet. */
+  function typePhones(current: Phones, changes: Partial<Phones>) {
+    setPhones((before) => {
+      const { initial, typed } = before ?? { initial: current, typed: current };
+      return { initial, typed: { ...typed, ...changes } };
+    });
+  }
+
+  function closePhones() {
+    setPhones(null);
+    setStoppedAt(null);
+  }
+
+  function closeUnchanged() {
+    setLines((before) => before.filter(hasChanged));
+    setPhones((before) => (before && hasChanged(before) ? before : null));
+  }
+
+  return {
+    lines,
+    phones,
+    stoppedAt,
+    openLine,
+    typeLine,
+    closeLine,
+    typePhones,
+    closePhones,
+    closeUnchanged,
+    setStoppedAt,
+  };
+}
+
+export type TypedText = ReturnType<typeof useTypedText>;
+
+export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
+  const initial = { text: line.text, topic: line.topic, actionLevel: null };
+  return { id: `edit-${line.id}`, line, problemKey, initial, typed: initial };
+}
+
+export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
+  return { id: `new-line-${problemKey ?? 'sheet'}`, line: null, problemKey, initial, typed: initial };
+}
+
+/** For a line that is gone. Its group stays, unless it was plain advice, which nobody chose. */
+export function asNewLine(form: TypedLine): TypedLine {
+  const actionLevel = form.typed.actionLevel ?? urgentOnly(form.line?.actionLevel ?? 'none');
+  return { ...form, line: null, typed: { ...form.typed, actionLevel } };
+}
+
+export function urgentOnly(actionLevel: ActionLevel): ActionLevel | null {
+  return actionLevel === 'none' ? null : actionLevel;
+}
+
+/** A problem shows its own forms while it is open. After that, the sheet shows what was typed. */
+export function isInSheet(form: TypedLine, openProblem: Problem | undefined): boolean {
+  if (form.problemKey === null) return true;
+  return form.problemKey !== openProblem?.key && hasChanged(form);
+}
+
+export interface Unsaved {
+  id: string;
+  /** As in "Save or cancel line 6 first". */
+  name: string;
+}
+
+/** The first form with something in it that isn't saved. */
+export function findUnsaved(
+  { lines, phones }: Pick<TypedText, 'lines' | 'phones'>,
+  review: GuideReview
+): Unsaved | undefined {
+  const form = lines.find(hasChanged);
+  if (form) return { id: form.id, name: nameOf(form, review) };
+  if (phones && hasChanged(phones)) return { id: PHONE_FORM, name: 'the phone numbers' };
+  return undefined;
+}
+
+function nameOf({ line }: TypedLine, review: GuideReview): string {
+  if (line === null) return 'the new line';
+  const lines = review.status === 'draft' ? review.lines : [];
+  const edited = numbered(lines).find(({ id }) => id === line.id);
+  return edited ? `line ${edited.number}` : 'the line that was deleted';
+}
+
+function hasChanged<Fields extends object>({ initial, typed }: Typed<Fields>): boolean {
+  const names = Object.keys(initial) as (keyof Fields)[];
+  return names.some((name) => typed[name] !== initial[name]);
+}

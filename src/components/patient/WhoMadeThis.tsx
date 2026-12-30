@@ -1,3 +1,4 @@
+import { longDate } from '@/lib/longDate';
 import { OpenGuide } from '@/types/patientGuide';
 
 export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
@@ -22,9 +23,4 @@ export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
       )}
     </div>
   );
-}
-
-function longDate(isoDate: string): string {
-  // The API sends a date with no time. Reading it as UTC keeps it on the same day everywhere.
-  return new Date(isoDate).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 }

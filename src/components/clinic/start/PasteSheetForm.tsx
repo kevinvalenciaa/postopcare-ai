@@ -3,13 +3,15 @@
 import { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { createGuide } from '@/lib/clinicApi';
 import { PasteOptions, PastedSheet } from '@/types/clinicGuide';
-import { FailureNotice } from './FailureNotice';
-import { PatientDetailsWarning } from './PatientDetailsWarning';
-import { PhoneFields } from './PhoneFields';
+import { FailureNotice } from '../FailureNotice';
+import { PatientDetailsWarning } from '../PatientDetailsWarning';
+import { PhoneFields } from '../PhoneFields';
+import { primaryButtonClass } from '../buttonStyles';
+import { useConfirmedSend } from '../useConfirmedSend';
 import { SheetField } from './SheetField';
 import { SurgeryField } from './SurgeryField';
-import { usePasteSheet } from './usePasteSheet';
 
 const EMPTY: PastedSheet = { surgery: '', daytimePhone: '', afterHoursPhone: '', sheet: '' };
 
@@ -20,9 +22,11 @@ interface PasteSheetFormProps {
 
 export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
   const [pasted, setPasted] = useState(EMPTY);
-  const { outcome, submit, confirm } = usePasteSheet(pasted, onCreated);
+  const { outcome, submit, confirm } = useConfirmedSend<PastedSheet>(async (sheet, confirmed) =>
+    onCreated(await createGuide(sheet, confirmed))
+  );
   const form = useRef<HTMLFormElement>(null);
-  const isSending = outcome.status === 'sending';
+  const isSending = outcome.status === 'sending' || outcome.status === 'sent';
 
   function change(changes: Partial<PastedSheet>) {
     setPasted((before) => ({ ...before, ...changes }));
@@ -34,7 +38,7 @@ export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
       className="mt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        submit();
+        submit(pasted);
       }}
     >
       <fieldset disabled={isSending} className="space-y-6">
@@ -46,6 +50,7 @@ export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
         <PhoneFields
           daytimePhone={pasted.daytimePhone}
           afterHoursPhone={pasted.afterHoursPhone}
+          hint="Your clinic’s numbers, for patients to call. You can leave them empty for now."
           onChange={change}
         />
         <SheetField
@@ -57,9 +62,7 @@ export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
       {outcome.status === 'details-found' && (
         <PatientDetailsWarning
           details={outcome.details}
-          onConfirm={() => {
-            if (form.current?.reportValidity()) confirm(outcome.details);
-          }}
+          onConfirm={() => confirm(pasted, outcome.details)}
         />
       )}
       {outcome.status === 'failed' && (
@@ -67,11 +70,11 @@ export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
           title="We couldn’t check your sheet"
           onRetry={() => form.current?.requestSubmit()}
         >
-          {outcome.reason} Nothing was saved. Your text is still in the form.
+          {outcome.error.message} Nothing was saved. Your text is still in the form.
         </FailureNotice>
       )}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button type="submit" size="lg" className="h-12 text-base" disabled={isSending}>
+        <Button type="submit" size="lg" className={`h-12 text-base ${primaryButtonClass}`} disabled={isSending}>
           {isSending && <Loader2 className="animate-spin" aria-hidden />}
           Check this sheet
         </Button>

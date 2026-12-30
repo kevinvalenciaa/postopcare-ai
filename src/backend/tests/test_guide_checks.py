@@ -92,6 +92,28 @@ def test_contradiction_shows_the_sources_that_disagree(sheet: dict[str, Any]):
     assert "first 24 hours" in shown and "48 hours after surgery" in shown
 
 
+def test_problem_on_a_question_sources_answer_differently_shows_them_first(sheet: dict[str, Any]):
+    contradiction = check(sheet).problems[1]
+    [disagreement] = [
+        each
+        for each in PACKETS[sheet["packet"]].disagreements
+        if each.question == contradiction.disagreement
+    ]
+    shown_first = contradiction.passages[: len(disagreement.passages)]
+    assert [passage.text for passage in shown_first] == [
+        passage.text for passage in disagreement.passages
+    ]
+
+
+def test_problem_on_another_topic_mentions_no_disagreement(sheet: dict[str, Any]):
+    assert check(sheet).problems[2].disagreement is None
+
+
+def test_excerpts_are_the_passages_exact_words(sheet: dict[str, Any]):
+    passages = [passage for problem in check(sheet).problems for passage in problem.passages]
+    assert all(part in passage.text for passage in passages for part in passage.excerpt)
+
+
 def test_missing_topic_comes_with_a_line_to_add(sheet: dict[str, Any]):
     missing = check(sheet).problems[0]
     assert [line.text for line in missing.suggested_lines] == [

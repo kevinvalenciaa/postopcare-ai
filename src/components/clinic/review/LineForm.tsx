@@ -1,0 +1,165 @@
+'use client';
+
+import { useId } from 'react';
+import { Button } from '@/components/ui/button';
+import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
+import { ActionLevel, LineGroup, Topic, WrittenLine } from '@/types/clinicGuide';
+import { primaryButtonClass } from '../buttonStyles';
+import { hintClass, inputClass, labelClass } from '../fieldStyles';
+import { ApprovalStopped } from './ApprovalStopped';
+import { FocusAfter, useDraft } from './ReviewContext';
+import { NumberedLine } from './anchors';
+import { GROUP_LABELS, TOPIC_LABELS } from './labels';
+import { useLineGroup } from './useLineGroup';
+import { useSave } from './useSave';
+import { TypedLine } from './useTypedText';
+
+const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
+
+interface LineFormProps {
+  form: TypedLine;
+  label: string;
+  saveLabel?: string;
+  changeFor: (line: WrittenLine) => GuideChange;
+  focusAfter: FocusAfter;
+}
+
+/** Writes or rewrites one line. */
+function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: LineFormProps) {
+  const { typedText } = useDraft();
+  const { text, topic, actionLevel } = form.typed;
+  const lineGroup = useLineGroup(text, form.line);
+  // A group that the words have since ruled out no longer counts as chosen.
+  const chosen = actionLevel && lineGroup.choices.includes(actionLevel) ? actionLevel : null;
+  const { submit, isSaving, problem } = useSave({
+    change: changeFor({ text, topic, actionLevel: chosen }),
+    focusAfter,
+    onSaved: () => typedText.closeLine(form.id),
+  });
+  const hintId = useId();
+
+  function change(changes: Partial<WrittenLine>) {
+    typedText.typeLine(form.id, changes);
+  }
+
+  return (
+    <form
+      aria-label={label}
+      className="scroll-mt-4 w-full rounded-lg border border-gray-300 bg-white p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <ApprovalStopped formId={form.id} />
+      <label className={labelClass}>
+        What patients will read
+        <textarea
+          id={form.id}
+          required
+          rows={3}
+          maxLength={MAX_LINE_LENGTH}
+          className={inputClass}
+          value={text}
+          aria-describedby={hintId}
+          onChange={(event) => change({ text: event.target.value })}
+        />
+      </label>
+      <p id={hintId} className={hintClass}>
+        To show it on some days only, say so in the line, such as “for 2 weeks”.
+      </p>
+      <label className={`${labelClass} mt-4`}>
+        Topic
+        <select
+          className={inputClass}
+          value={topic}
+          onChange={(event) => change({ topic: event.target.value as Topic })}
+        >
+          {Object.entries(TOPIC_LABELS).map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <GroupField
+        value={chosen ?? lineGroup.group}
+        choices={lineGroup.choices}
+        onChange={(level) => change({ actionLevel: level })}
+      />
+      {problem}
+      <div className="mt-4 flex gap-3">
+        <Button type="submit" className={`h-11 ${primaryButtonClass}`} disabled={isSaving}>
+          {saveLabel}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          onClick={() => typedText.closeLine(form.id)}
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+interface EditLineFormProps extends Pick<LineFormProps, 'form' | 'focusAfter'> {
+  line: NumberedLine;
+}
+
+export function EditLineForm({ line, ...props }: EditLineFormProps) {
+  return (
+    <LineForm
+      label={`Edit line ${line.number}`}
+      changeFor={(written) => changeLines([{ id: line.id, ...written }])}
+      {...props}
+    />
+  );
+}
+
+export function NewLineForm(props: Omit<LineFormProps, 'changeFor'>) {
+  return <LineForm changeFor={addLine} {...props} />;
+}
+
+interface GroupFieldProps extends Pick<LineGroup, 'choices'> {
+  value: ActionLevel;
+  onChange: (actionLevel: ActionLevel) => void;
+}
+
+function GroupField({ value, choices, onChange }: GroupFieldProps) {
+  const name = useId();
+  return (
+    <fieldset className="mt-4">
+      <legend className={labelClass}>Group</legend>
+      <div className="mt-1 grid gap-2 sm:grid-cols-2">
+        {(Object.keys(GROUP_LABELS) as ActionLevel[]).map((actionLevel) => (
+          <label
+            key={actionLevel}
+            className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 px-3 has-checked:border-blue-700 has-checked:bg-blue-50 has-disabled:bg-gray-100 has-disabled:text-gray-600"
+          >
+            <input
+              type="radio"
+              name={name}
+              className="h-5 w-5 accent-blue-700"
+              checked={value === actionLevel}
+              disabled={!choices.includes(actionLevel)}
+              onChange={() => onChange(actionLevel)}
+            />
+            {GROUP_LABELS[actionLevel]}
+          </label>
+        ))}
+      </div>
+      <p aria-live="polite" className={`${hintClass} empty:hidden`}>
+        {whyNotLower(choices)}
+      </p>
+    </fieldset>
+  );
+}
+
+function whyNotLower(choices: ActionLevel[]): string | null {
+  if (!choices.includes('call_clinic')) return 'These words send patients to 911.';
+  if (!choices.includes('none')) return 'With these words, patients should call you.';
+  return null;
+}

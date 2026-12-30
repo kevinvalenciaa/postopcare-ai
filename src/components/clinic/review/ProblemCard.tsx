@@ -1,44 +1,46 @@
-import { NumberedProblem } from './anchors';
-import { PROBLEM_KINDS } from './labels';
+import { Problem } from '@/types/clinicGuide';
 import { Passages } from './Passages';
 import { Tag } from './Tag';
+import { problemAnchor } from './anchors';
+import { PROBLEM_KINDS } from './labels';
+import { SettleProblem } from './settle/SettleProblem';
 
-export function ProblemCard({ problem }: { problem: NumberedProblem }) {
+/** The one problem that is open. Its controls come first, and the sources below them. */
+export function ProblemCard({ problem }: { problem: Problem }) {
   const { label, tone } = PROBLEM_KINDS[problem.kind];
+  const messageId = `${problemAnchor(problem.key)}-message`;
 
   return (
     <article
-      id={problem.anchor}
+      id={problemAnchor(problem.key)}
       tabIndex={-1}
-      aria-labelledby={`${problem.anchor}-message`}
-      className="scroll-mt-4 rounded-xl border bg-white p-5 shadow-sm target:border-blue-700"
+      aria-labelledby={messageId}
+      className="scroll-mt-4 rounded-xl border-2 border-blue-700 bg-white p-4 shadow-sm focus:outline-2 focus:outline-offset-2 focus:outline-blue-700 sm:p-5"
     >
-      <p className="flex items-center gap-2 text-sm text-gray-700">
-        Problem {problem.number}
-        <Tag tone={tone}>{label}</Tag>
-      </p>
-      <h3 id={`${problem.anchor}-message`} className="mt-2 font-semibold wrap-anywhere">
+      <Tag tone={tone}>{label}</Tag>
+      <h3 id={messageId} className="mt-2 text-lg font-semibold wrap-anywhere">
         {problem.message}
       </h3>
-      {problem.lines.length > 0 && (
-        <ul className="mt-3 space-y-1">
-          {problem.lines.map((line) => (
-            <li key={line.id} className="wrap-anywhere">
-              <a href={`#${line.anchor}`} className="text-blue-800 underline">
-                Line {line.number}
-              </a>
-              : <span className="whitespace-pre-line">{line.text}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h4 className="mt-4 text-sm font-semibold">You need to give</h4>
-      <ul className="mt-1 list-disc space-y-1 pl-5">
-        {problem.needs.map((need) => (
-          <li key={need.id}>{need.text}</li>
-        ))}
-      </ul>
-      <Passages passages={problem.passages} />
+      <div className="mt-4">
+        <SettleProblem problem={problem} />
+      </div>
+      <Sources problem={problem} />
     </article>
+  );
+}
+
+function Sources({ problem: { missing, passages, disagreement } }: { problem: Problem }) {
+  if (missing === 'phone_numbers') return null;
+  if (passages.length === 0) {
+    return <p className="mt-5 text-sm text-gray-700">No published source we have covers this.</p>;
+  }
+  return (
+    <>
+      <h4 className="mt-5 text-sm font-semibold">What published sources say</h4>
+      {disagreement && (
+        <p className="mt-1 text-sm">Published sources disagree on this: {disagreement}</p>
+      )}
+      <Passages passages={passages} />
+    </>
   );
 }

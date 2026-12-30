@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { coveredSurgery } from '@/lib/surgeryNames';
 import { CoveredSurgery } from '@/types/clinicGuide';
-import { hintClass, inputClass, labelClass } from './fieldStyles';
+import { hintClass, inputClass, labelClass } from '../fieldStyles';
 
 const MAX_NAME_LENGTH = 200;
 

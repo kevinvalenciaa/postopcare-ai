@@ -75,6 +75,7 @@ _ASKS_WHETHER = re.compile(r"\b(?:ask(?: \w+){0,3}|find out|to see|check) if\b",
 _IS_NO_REASON = re.compile(
     r"\bif (?:needed|possible|necessary)\b"
     r"|\bif\b.*\b(?:questions?|concerns?|refills?|appointments?|reschedule|paperwork|insurance)\b"
+    r"|\bif your (?:job|work) (?:involves|requires|includes)\b(?!.* you )"
     r"|\b(?:if|when) you (?:need|have to|want|wish|would like|plan|live|smoke|use|take|are taking"
     r"|are on|are pregnant|feel (?:ready|well|better|able|strong|up to)"
     r"|have (?:an? |any )?(?:\w+ )?(?:stairs|steps|pets|children|diabetes|allerg\w+)"

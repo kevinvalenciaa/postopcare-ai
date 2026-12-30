@@ -20,6 +20,7 @@ from core.checks import (
     changed_numbers,
     contradictions,
     counts_from_today,
+    disagreements,
     dropped_donts,
     frequencies,
     medicines,
@@ -35,11 +36,15 @@ from core.checks import (
     wrong_country,
 )
 from core.checks.findings import (
+    Amount,
+    FillIn,
     Findings,
     Kind,
+    LineToFill,
     Need,
     Note,
     NoteKind,
+    NumberBox,
     Problem,
     SourcePassage,
 )
@@ -50,11 +55,15 @@ from db.models import GuideVersion
 from ingestion.source_importer import Packet
 
 __all__ = [
+    "Amount",
+    "FillIn",
     "Findings",
     "Kind",
+    "LineToFill",
     "Need",
     "Note",
     "NoteKind",
+    "NumberBox",
     "Problem",
     "SourcePassage",
     "check_guide",
@@ -82,8 +91,10 @@ def check_guide(version: GuideVersion, packet: Optional[Packet], today: date) ->
         *(problem for line in guide.source_lines for problem in _compare_with_source(line, guide)),
         *(problem for rule in _RULES_FOR_EVERY_LINE for problem in rule(guide)),
     ]
+    in_order = riskiest_first(_one_for_each_key(problems))
     return Findings(
-        problems=riskiest_first(_one_for_each_key(problems)), notes=tuple(_notes(guide))
+        problems=tuple(disagreements.with_disagreement(problem, packet) for problem in in_order),
+        notes=tuple(_notes(guide)),
     )
 
 

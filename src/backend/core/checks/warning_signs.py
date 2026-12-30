@@ -37,7 +37,7 @@ SIGNS = (
 )
 TOPICS_WITH_SIGNS = frozenset(sign.topic for sign in SIGNS)
 
-_URGENCY = {
+URGENCY = {
     ActionLevel.none: 0,
     ActionLevel.normal: 0,
     ActionLevel.call_clinic: 1,
@@ -92,7 +92,7 @@ def _is_covered(sign: Sign, guide: CheckedGuide) -> bool:
 
 def _gives_action_for(sign: Sign, text: str, level: ActionLevel) -> bool:
     return (
-        _URGENCY[level] >= _URGENCY[sign.level]
+        URGENCY[level] >= URGENCY[sign.level]
         and mentions(sign.subject, text)
         and not _words_say_only_call_us(sign, text)
     )
@@ -150,7 +150,7 @@ def _words_say_only_call_us(sign: Sign, text: str) -> bool:
 
 
 def _wrong_action(line: Line, signs: list[Sign], guide: CheckedGuide) -> Problem:
-    level = max((sign.level for sign in signs), key=_URGENCY.__getitem__)
+    level = max((sign.level for sign in signs), key=URGENCY.__getitem__)
     names = _listed([sign.name for sign in signs if sign.level is level])
     subjects = [sign.subject for sign in signs]
     says_so = _SAYS_911 if level is ActionLevel.call_911 else _SAYS_CALL_US
@@ -181,6 +181,7 @@ def _missing(topic: Topic, signs: list[Sign], guide: CheckedGuide) -> Problem:
         message=f"No line says {actions}.",
         needs=(Need.line,),
         missing=topic,
+        missing_level=max((sign.level for sign in signs), key=URGENCY.__getitem__),
         passages=guide.passages_on(subjects),
         suggested_lines=tuple(
             line

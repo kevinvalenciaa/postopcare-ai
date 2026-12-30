@@ -1,8 +1,8 @@
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
-import { extractText, getDocumentProxy } from 'unpdf';
 import gallbladderSheet from '../src/backend/tests/fixtures/gallbladder_sheet.json';
 import type { OpenGuide } from '../src/types/patientGuide';
 import { DEVICES, expectNoViolations } from './accessibility';
+import { DEMO_BANNER, joined, printedPages, timesIn, withoutSpaces } from './printout';
 
 // Both are added by src/backend/tests/offline_app.py.
 const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
@@ -12,7 +12,6 @@ const API_URL = 'http://127.0.0.1:8000/api/patient-guides';
 /** The clinic's lines, then every line its source packet suggests. */
 const gallbladderGuide = { ...gallbladderSheet, packet: 'keyhole_gallbladder_removal' };
 
-const DEMO_BANNER = 'Demo. Not reviewed by a clinician. Not medical advice.';
 const NOT_LOADED =
   'We can’t load your guide. Call the number on your printed copy. In an emergency, call 911.';
 const TODAY = new Date('2026-03-10T09:00:00');
@@ -88,28 +87,6 @@ function lineWith(page: Page, text: string | RegExp) {
 
 async function pickSurgeryDate(page: Page, date: string) {
   await page.getByLabel('When was your surgery?').fill(date);
-}
-
-/** The text of each printed page, without spaces, so line breaks on paper don't matter. */
-async function printedPages(page: Page) {
-  const pdf = await getDocumentProxy(new Uint8Array(await page.pdf()));
-  const { text } = await extractText(pdf);
-  // Inter draws both apostrophes with one glyph, so the PDF returns the other character.
-  return text.map((pageText) => withoutSpaces(pageText.replaceAll('ʼ', '’')));
-}
-
-function withoutSpaces(text: string) {
-  return text.replace(/\s/g, '');
-}
-
-/** The printout as one text, since a guide can continue on the next page. */
-function joined(pages: string[]) {
-  const banner = withoutSpaces(DEMO_BANNER);
-  return pages.map((text) => text.replace(banner, '').replace(/Page\d+of\d+/, '')).join('');
-}
-
-function timesIn(printout: string, text: string) {
-  return printout.split(withoutSpaces(text)).length - 1;
 }
 
 /** The type size of a text on paper, in points. */
@@ -423,7 +400,7 @@ test.describe('Print', () => {
     await page.goto(await publish(request));
 
     expect(joined(await printedPages(page))).toContain(
-      withoutSpaces('Keep the cuts dry for 2 days. (Day of surgery to 1 day after surgery)')
+      withoutSpaces('Keep the cuts dry for 2 days. (Day of surgery and the day after)')
     );
   });
 

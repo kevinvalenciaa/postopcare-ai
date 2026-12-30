@@ -78,6 +78,10 @@ TOPIC_OF: dict[Subject, Topic] = {
 }
 
 
+def subjects_of_topic(topic: Topic) -> frozenset[Subject]:
+    return frozenset(subject for subject, its_topic in TOPIC_OF.items() if its_topic is topic)
+
+
 def _near(one: str, other: str, words_between: int, *, across_commas: bool = True) -> str:
     """Two things in either order, a few words apart in one sentence."""
     space = r"[^\w.;:!]+" if across_commas else r"[^\w.;:!,]+"
@@ -265,7 +269,7 @@ def subjects_in(text: str) -> frozenset[Subject]:
 
 def has_another_meaning(topic: Topic, text: str) -> bool:
     """Whether a text only seems to be about a topic, as "drive you home" does about driving."""
-    subjects = [subject for subject, its_topic in TOPIC_OF.items() if its_topic is topic]
+    subjects = subjects_of_topic(topic)
     return not any(mentions(subject, text) for subject in subjects) and any(
         _COMPILED_OTHER_MEANINGS[subject].search(straight_quotes(text))
         for subject in subjects

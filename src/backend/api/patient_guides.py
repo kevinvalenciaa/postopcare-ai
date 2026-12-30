@@ -141,7 +141,7 @@ def _open_guide(version: GuideVersion) -> OpenGuideOut:
         credits=credits_of(version),
         signed_by_name=version.signed_by_name,
         signed_by_role=version.signed_by_role,
-        signed_on=version.signed_at.date(),
+        signed_on=version.signing_date,
         patient_url=patient_url,
         qr_code=_qr_code(patient_url),
     )

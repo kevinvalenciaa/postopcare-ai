@@ -2,6 +2,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tall enough for a bar that stays in view. At 200% zoom, a laptop's window isn't. */
+@custom-variant tall-window (@media (min-height: 32rem));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -120,5 +123,12 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* Keeps what has the focus out from under a bar that sticks to the bottom of the window. */
+@variant tall-window {
+  html:has([data-bottom-bar]) {
+    scroll-padding-bottom: 10rem;
   }
 }

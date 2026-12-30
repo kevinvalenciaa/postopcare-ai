@@ -9,7 +9,7 @@ from typing import Iterator
 
 from core.checks.findings import Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide
-from core.checks.subjects import TOPIC_OF
+from core.checks.subjects import subjects_of_topic
 from db.models import Topic
 
 PHONE_NUMBERS = "phone_numbers"
@@ -29,14 +29,13 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     covered = {topic for line in guide.lines if line.is_for_everyone for topic in line.topics}
     for topic, name in TOPICS.items():
         if topic not in covered:
-            subjects = [subject for subject, its_topic in TOPIC_OF.items() if its_topic is topic]
             yield Problem(
                 key=key_for(Kind.missing, topic),
                 kind=Kind.missing,
                 message=f"No line is about {name}.",
                 needs=(Need.line,),
                 missing=topic,
-                passages=guide.passages_on(subjects),
+                passages=guide.passages_on(subjects_of_topic(topic)),
                 suggested_lines=guide.suggested_lines(topic),
             )
     yield from _missing_phone_numbers(guide)

@@ -1,0 +1,286 @@
+"""Settle a draft's problems, change its lines and approve it.
+
+GET    /api/guides/{id}/review             the draft and what is left to do, or the approved version
+PUT    /api/guides/{id}/phones             both phone numbers
+POST   /api/guides/{id}/lines              a new line
+PUT    /api/guides/{id}/lines              new wording, topic or group for one or more lines
+DELETE /api/guides/{id}/lines/{line}
+POST   /api/guides/{id}/problems/keep      settle a problem without a change
+POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
+POST   /api/guides/{id}/suggestions/skip
+DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
+DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept or a line skipped
+POST   /api/guides/{id}/approval           lock the draft and open its patient page
+POST   /api/guides/{id}/draft              start a draft from the approved version
+
+Every change names the revision it was made on, in If-Match, and answers with the new review. It
+is refused if the guide has changed since, so nobody changes or approves what they haven't seen.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Annotated, Iterable, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import ConfigDict, Field, StringConstraints
+from sqlalchemy.orm import Session
+
+from api.review_shown import ReviewOut, VersionShown, draft_shown, version_shown
+from api.shared import CamelModel, DatabaseSession
+from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
+from core.licences import RewordingNotAllowed
+from core.patient_details import find_patient_details
+from core.review import changes, decisions
+from core.review.state import Review, Suggestion, review_of
+from db.guides import (
+    DEMO_REVIEWER,
+    begin_change,
+    copy_to_draft,
+    latest_version,
+    newest_open_version,
+    publish_demo,
+    withdraw_guide,
+)
+from db.models import ActionLevel, GuideVersion, Topic, VersionState
+
+router = APIRouter(prefix="/api/guides/{public_id}")
+
+LineText = Annotated[TypedText, StringConstraints(strip_whitespace=True)]
+
+
+class _In(CamelModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class LineIn(_In):
+    text: LineText
+    topic: Topic
+    action_level: Optional[ActionLevel] = None  # empty: the reviewer left the group alone
+
+    def written(self) -> changes.WrittenLine:
+        return changes.WrittenLine(self.text, self.topic, self.action_level)
+
+
+class NewLineIn(LineIn):
+    confirmed_details: ConfirmedDetails = ()
+
+
+class ChangedLineIn(LineIn):
+    id: int
+
+
+class ChangedLinesIn(_In):
+    lines: Annotated[list[ChangedLineIn], Field(min_length=1)]
+    confirmed_details: ConfirmedDetails = ()
+
+
+class PhonesIn(_In):
+    daytime_phone: PhoneNumber
+    after_hours_phone: PhoneNumber
+    confirmed_details: ConfirmedDetails = ()
+
+
+class KeyIn(_In):
+    key: str
+
+
+class ApprovalIn(_In):
+    close_older_links: bool = False
+    # Where the reviewer is, such as -300 in New York. It decides the day they signed on.
+    utc_offset_minutes: Annotated[int, Field(ge=-12 * 60, le=14 * 60)] = 0
+
+
+class RefusalOut(CamelModel):
+    detail: str
+    review: ReviewOut
+
+
+class ChangeRefused(Exception):
+    """The guide isn't in a state that allows the change. The answer shows the state it is in."""
+
+    def __init__(self, status_code: int, detail: str, review: VersionShown) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.refusal = RefusalOut(detail=detail, review=review)
+
+
+def report_refusal(_request: Request, error: ChangeRefused) -> JSONResponse:
+    content = error.refusal.model_dump(mode="json", by_alias=True)
+    return JSONResponse(status_code=error.status_code, content=content)
+
+
+def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -> JSONResponse:
+    detail = "This source’s terms don’t allow other words. Use its exact words, or write your own."
+    return JSONResponse(status_code=409, content={"detail": detail})
+
+
+def _latest(public_id: str, session: DatabaseSession) -> GuideVersion:
+    version = latest_version(session, public_id)
+    if version is None:
+        raise HTTPException(status_code=404, detail="No guide has this address")
+    return version
+
+
+def _review_on_screen(
+    public_id: str, session: DatabaseSession, if_match: Annotated[str, Header()]
+) -> Review:
+    """The draft, held for one change. Refused unless it is what the page shows."""
+    begin_change(session)
+    version, today = _latest(public_id, session), date.today()
+    if version.state is not VersionState.draft:
+        raise ChangeRefused(
+            409, "This version is approved, so it can’t be changed.", version_shown(version, today)
+        )
+    review = review_of(version, today)
+    shown = draft_shown(review, today)
+    if shown.revision != if_match:
+        raise ChangeRefused(412, "This guide has changed since you opened this page.", shown)
+    return review
+
+
+LatestVersion = Annotated[GuideVersion, Depends(_latest)]
+ReviewOnScreen = Annotated[Review, Depends(_review_on_screen)]
+
+
+@router.get("/review", response_model=ReviewOut)
+def show_review(version: LatestVersion) -> VersionShown:
+    return version_shown(version, date.today())
+
+
+@router.put("/phones", response_model=ReviewOut)
+def change_phones(
+    phones: PhonesIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    draft = review.draft
+    _refuse_new_patient_details(
+        [phones.daytime_phone, phones.after_hours_phone],
+        [draft.daytime_phone or "", draft.after_hours_phone or ""],
+        phones.confirmed_details,
+    )
+    draft.daytime_phone = phones.daytime_phone or None
+    draft.after_hours_phone = phones.after_hours_phone or None
+    return _saved(session, draft)
+
+
+@router.post("/lines", response_model=ReviewOut)
+def add_line(line: NewLineIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    refuse_patient_details([line.text], line.confirmed_details)
+    changes.add_line(session, review.draft, line.written())
+    return _saved(session, review.draft)
+
+
+@router.put("/lines", response_model=ReviewOut)
+def change_lines(
+    changed: ChangedLinesIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    rows = [(_row(review.draft.statements, line.id), line) for line in changed.lines]
+    _refuse_new_patient_details(
+        [line.text for line in changed.lines],
+        [row.text for row, _ in rows],
+        changed.confirmed_details,
+    )
+    for row, line in rows:
+        changes.change_line(session, row, line.written())
+    return _saved(session, review.draft)
+
+
+@router.delete("/lines/{line_id}", response_model=ReviewOut)
+def delete_line(line_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    changes.delete_line(session, _row(review.draft.statements, line_id))
+    return _saved(session, review.draft)
+
+
+@router.post("/problems/keep", response_model=ReviewOut)
+def keep_problem(kept: KeyIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    problem = _with_key(review.open_problems, kept.key)
+    if decisions.kept_as(problem) is None:
+        raise HTTPException(status_code=409, detail="Only a change can settle this problem.")
+    decisions.keep(review.draft, problem)
+    return _saved(session, review.draft)
+
+
+@router.post("/suggestions/add", response_model=ReviewOut)
+def add_suggested_line(
+    added: KeyIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    suggestion: Suggestion = _with_key(review.suggestions, added.key)
+    if suggestion.added_as is None:
+        decisions.withdraw_decision(review.draft, suggestion.key)
+        changes.add_suggested_line(session, review.draft, suggestion.line)
+    return _saved(session, review.draft)
+
+
+@router.post("/suggestions/skip", response_model=ReviewOut)
+def skip_suggested_line(
+    skipped: KeyIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    suggestion: Suggestion = _with_key(review.suggestions, skipped.key)
+    if suggestion.added_as:
+        raise HTTPException(status_code=409, detail="This line is in the guide. Delete it instead.")
+    decisions.skip(review.draft, suggestion.line)
+    return _saved(session, review.draft)
+
+
+@router.delete("/edits/{edit_id}", response_model=ReviewOut)
+def undo_edit(edit_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    changes.undo(session, _row(review.draft.edits, edit_id))
+    return _saved(session, review.draft)
+
+
+@router.delete("/decisions/{decision_id}", response_model=ReviewOut)
+def undo_decision(
+    decision_id: int, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    review.draft.decisions.remove(_row(review.draft.decisions, decision_id))
+    return _saved(session, review.draft)
+
+
+@router.post("/approval", response_model=ReviewOut)
+def approve(approval: ApprovalIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    draft = review.draft
+    if review.open_problems:
+        shown = draft_shown(review, date.today())
+        raise ChangeRefused(409, "Settle every problem before you approve.", shown)
+    draft.decisions = list(review.decisions)  # the others settle nothing any more
+    if approval.close_older_links and newest_open_version(draft.guide):
+        withdraw_guide(session, draft.guide, withdrawn_by=DEMO_REVIEWER)
+    publish_demo(session, draft, timedelta(minutes=approval.utc_offset_minutes))
+    return _saved(session, draft)
+
+
+@router.post("/draft", response_model=ReviewOut)
+def start_new_draft(public_id: str, session: DatabaseSession) -> VersionShown:
+    """Asked twice, it gives the same draft."""
+    begin_change(session)
+    version = _latest(public_id, session)
+    is_draft = version.state is VersionState.draft
+    return _saved(session, version if is_draft else copy_to_draft(session, version))
+
+
+def _saved(session: Session, version: GuideVersion) -> VersionShown:
+    session.commit()
+    return version_shown(version, date.today())
+
+
+def _refuse_new_patient_details(
+    typed: Iterable[str], replaced: Iterable[str], confirmed: ConfirmedDetails
+) -> None:
+    """What the guide already said was looked at when the sheet came in."""
+    known = [detail for text in replaced for detail in find_patient_details(text)]
+    refuse_patient_details(typed, [*confirmed, *known])
+
+
+def _row(rows: Iterable, id: int):
+    return _found(next((row for row in rows if row.id == id), None))
+
+
+def _with_key(items: Iterable, key: str):
+    return _found(next((item for item in items if item.key == key), None))
+
+
+def _found(item: Optional[object]):
+    if item is None:
+        raise HTTPException(status_code=404, detail="The guide has nothing with this id")
+    return item
