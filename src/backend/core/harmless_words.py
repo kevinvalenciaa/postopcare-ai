@@ -165,7 +165,7 @@ _HARMLESS_WORDS = frozenset(
 _WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*(?:'t)?")
 _ENDING = re.compile(r"'(?!t\b)\w+")  # "surgeon's", "you'll"
 _NAME_OF_A_SURGERY = r"\w+(?:ectomy|plasty|scopy|otomy|ostomy)\b"
-_AN_OPERATION = (
+AN_OPERATION = (
     rf"(?:{_NAME_OF_A_SURGERY}|surgery|operation|procedure|repair|removal|replacement|fusion"
     r"|extraction|c-section|birth|delivery)\b"
 )
@@ -188,7 +188,7 @@ _HARMLESS_PHRASES = re.compile(
     r"|won't\s+upset\s+your\s+stomach|how\s+long|over\s+the\s+counter|upset\s+stomach"
     r"|fall\s+prevention|changes\s+to\s+expect"
     r"|(?:bandage|dressing|diaper)\s+changes|blood\s+thinner\s+(?:injections?|shots?)"
-    rf"|(?:before|after)(?=\s+(?:[\w'-]+\s+){{0,3}}{_AN_OPERATION})|{_NAME_OF_A_SURGERY}"
+    rf"|(?:before|after)(?=\s+(?:[\w'-]+\s+){{0,3}}{AN_OPERATION})|{_NAME_OF_A_SURGERY}"
     r"|before\s+(?:each|every|you\s+(?:leave|go\s+home|come))|after\s+(?:each|every|meals)"
     r"|(?:first|next)\s+(?:(?:few|\d+|two|three|therapy)\s+)?(?:days?|nights?|weeks?|hours?|meals?"
     r"|visits?|appointments?|sessions?|dose|steps?)"

@@ -12,14 +12,9 @@ from typing import Iterator, NamedTuple
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.laid_lines import LaidLines, words_in
-from core.checks.open_donts import (
-    Row,
-    is_cut_off,
-    needs_rows_below,
-    open_donts_in,
-    rows_below,
-)
+from core.checks.open_donts import needs_rows_below, open_donts_in, rows_below
 from core.checks.sentence_ends import ENDS_A_SENTENCE
+from core.checks.sheet_rows import Row, is_cut_off
 from core.introductions import CROSSES, TICKS, speaks_for_itself
 from core.list_headings import is_surely_good
 from db.models import Topic

@@ -60,11 +60,17 @@ _BANS_ITS_HEADING = re.compile(
     re.IGNORECASE,
 )
 _ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE)
+_TOPIC = re.compile(rf"\b(?:{ACTIVITIES}|{_OTHER_TOPICS})\b", re.IGNORECASE)
 
 
 def read_without_heading(sentence: str) -> str:
     """ "DAYS 2 TO 10: No driving" as "No driving", and "Driving: not yet" as "no Driving yet"."""
     return _HEADINGS.sub("", _BANS_ITS_HEADING.sub(r"no \g<activity>", sentence))
+
+
+def without_topics(heading: str) -> str:
+    """ "Caring for your" from "Caring for your cuts"."""
+    return _TOPIC.sub("", heading)
 
 
 def is_heading(sentence: str) -> bool:

@@ -82,8 +82,9 @@ _ORDINALS = {
     )
 }
 
-_WORD_NUMBER = "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
-NUMBER = rf"(?:\d[\d,]*(?:\.\d+)?|\b(?:{_WORD_NUMBER})\b)"
+WORD_NUMBER = "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
+ORDINAL_WORD = "|".join(_ORDINALS)
+NUMBER = rf"(?:\d[\d,]*(?:\.\d+)?|\b(?:{WORD_NUMBER})\b)"
 _RANGE = rf"(?P<low>{NUMBER})(?:\s*(?:-|–|—|to|or|and)\s*(?P<high>{NUMBER}))?"
 _TIME_UNIT = r"(?:minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|wks?|months?|years?)"
 _UNITS = rf"""
@@ -114,7 +115,7 @@ _DAY_NUMBER = re.compile(
     rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b(?!\s*(?:{_TIME_UNIT}|times))", re.IGNORECASE
 )
 _ORDINAL_DAY = re.compile(
-    rf"\b(?P<ordinal>{'|'.join(_ORDINALS)}|\d+(?:st|nd|rd|th))\s+(?P<unit>day|week|month)\b",
+    rf"\b(?P<ordinal>{ORDINAL_WORD}|\d+(?:st|nd|rd|th))\s+(?P<unit>day|week|month)\b",
     re.IGNORECASE,
 )
 _DAY_AFTER = re.compile(

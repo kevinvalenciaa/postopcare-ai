@@ -18,6 +18,7 @@ class Block:
     may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
     starts_an_item: bool = False  # though no mark says so
     is_unclear_heading: bool = False  # "Common mistakes" above "Drive"
+    limits_its_rows: bool = False  # "Goals for your third month" above "Drive"
     is_cut: bool = False  # row by row, because its halves may not belong together
     last_row_length: int = 0
     table: Optional[Table] = None  # a whole table is one block
