@@ -14,7 +14,6 @@ import openai
 from pydantic import ValidationError
 
 from core.ai_check.exact_words import find_words
-from core.ai_check.found_twice import without_repeats
 from core.ai_check.record import AiCheck, Finding, Outcome, QuotedLine
 from core.ai_check.reply import CheckedLine, CheckReply, FindingKind, ReportedMistake
 from core.ai_check.shown import CARE_HEADINGS, ShownGuide, ShownLine
@@ -45,7 +44,7 @@ def check_or_say_why_not(guide: ShownGuide) -> AiCheck:
 
 
 def check_lines(guide: ShownGuide) -> AiCheck:
-    """Ask the model twice at the same time, and keep what either answer finds.
+    """Ask the model twice at the same time, and keep all that either answer finds.
 
     One usable answer is enough. If there is none, it raises what went wrong with the first:
         UnusableReplyError: The model refused, or its answer was empty, cut off or not usable.
@@ -57,8 +56,18 @@ def check_lines(guide: ShownGuide) -> AiCheck:
 
 
 def joined(answers: Sequence[AiCheck]) -> AiCheck:
+    """The first answer, with what all of them found.
+
+    Repeats stay in, because which of them to show depends on what the rules say about the guide
+    as it is then.
+    """
     findings = [finding for answer in answers for finding in answer.findings]
-    return replace(answers[0], findings=tuple(without_repeats(findings)))
+    return replace(answers[0], findings=tuple(dict.fromkeys(findings)))
+
+
+def with_earlier_findings(check: AiCheck, earlier: Optional[AiCheck]) -> AiCheck:
+    """Asked again, the model can miss a mistake that it found before."""
+    return joined([check, earlier]) if earlier else check
 
 
 def _usable(asked: Iterable[Future[AiCheck]]) -> list[AiCheck]:
@@ -98,16 +107,20 @@ def confirmed_check(reply: ModelReply, guide: ShownGuide) -> AiCheck:
         model_version=reply.model,
         prompt_version=PROMPT_VERSION,
         line_keys=tuple(line.key for line in guide.lines),
-        findings=tuple(_confirmed(_read(reply.text), guide.lines)),
+        findings=tuple(_confirmed(_read(reply.text, guide.lines), guide.lines)),
     )
 
 
-def _read(answer: str) -> list[CheckedLine]:
+def _read(answer: str, lines: Sequence[ShownLine]) -> list[CheckedLine]:
     try:
-        return CheckReply.model_validate_json(answer).lines
+        checked = CheckReply.model_validate_json(answer).lines
     except ValidationError:
         # Not chained: the error quotes the answer, and it would end up in a log.
         raise UnusableReplyError("The model's answer did not have the right form.") from None
+    skipped = set(range(1, len(lines) + 1)) - {each.line for each in checked}
+    if skipped:
+        raise UnusableReplyError(f"The model's answer skipped {len(skipped)} lines.")
+    return checked
 
 
 def _confirmed(checked: Iterable[CheckedLine], lines: Sequence[ShownLine]) -> Iterator[Finding]:

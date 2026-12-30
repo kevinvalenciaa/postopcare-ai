@@ -7,13 +7,14 @@ was read: if "Kneel" may belong to "Avoid:", and its line doesn't say so, the cl
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Iterator, NamedTuple
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.laid_lines import LaidLines, words_in
 from core.checks.open_donts import needs_rows_below, open_donts_in, rows_below
-from core.checks.sentence_ends import ENDS_A_SENTENCE
+from core.checks.sentence_ends import ENDS_A_SENTENCE, last_sentence_of
 from core.checks.sheet_rows import Row, is_cut_off
 from core.introductions import CROSSES, TICKS, speaks_for_itself
 from core.list_headings import is_surely_good
@@ -40,11 +41,16 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                 yield _problem(opening, torn, sheet)
 
 
+def rows_told(sheet: LaidLines) -> set[int]:
+    """The rows that this rule asks about."""
+    return {row.index for _, torn, _ in _lists(sheet) for row in torn}
+
+
 def words_told(sheet: LaidLines) -> set[int]:
     """The words of openings that no other rule needs to ask about."""
     told: set[int] = set()
     for opening, torn, is_said_otherwise in _lists(sheet):
-        words = sheet.words_in_row(opening.index, opening.column)
+        words = _words_of_the_dont(opening, sheet)
         if torn:
             told.update(words)
         elif is_said_otherwise:
@@ -71,16 +77,22 @@ def _is_settled(row: Row, opening: Row, sheet: LaidLines) -> bool:
     """Whether a line says no to a row, or a reviewer took the row out."""
     words = _words_of(row, sheet)
     texts = sheet.texts_at(words)
-    with_it = sheet.texts_at(sheet.words_in_row(opening.index, opening.column))
-    says_no = texts.keys() & with_it.keys() or any(_bans(text, row) for text in texts.values())
+    with_it = sheet.texts_at(_words_of_the_dont(opening, sheet))
+    says_no = texts.keys() & with_it.keys() or any(_bans(text, row.text) for text in texts.values())
     is_taken_out = bool(texts) and not sheet.lines_at(words)
     return bool(says_no) or is_taken_out
+
+
+def _words_of_the_dont(opening: Row, sheet: LaidLines) -> list[int]:
+    """Without the sentences before it: "Do not smoke. Do not" has a don't that is whole."""
+    length = len(list(words_in(last_sentence_of(opening.text))))
+    return sheet.words_in_cell(opening)[-length:]
 
 
 def _words_of(row: Row, sheet: LaidLines) -> list[int]:
     """The words of its first sentence. The next one, as in "Lift. You may walk.", stands alone."""
     length = len(list(words_in(f"{row.mark} {row.first_sentence}")))
-    return sheet.words_in_row(row.index, row.column)[:length]
+    return sheet.words_in_cell(row)[:length]
 
 
 def _could_be_banned(text: str, opening: Row) -> bool:
@@ -94,9 +106,10 @@ def _has_its_own_side(text: str) -> bool:
     return is_surely_good(text) or speaks_for_itself(text) or text[:1] in TICKS + CROSSES
 
 
-def _bans(line: str, row: Row) -> bool:
+@lru_cache(maxsize=4096)  # a sheet can have the same row a thousand times
+def _bans(line: str, row: str) -> bool:
     """Whether a line says no to a row, with words that aren't its own, as in "Skip breakfast"."""
-    added = {word.text for word in words_in(line)} - {word.text for word in words_in(row.text)}
+    added = {word.text for word in words_in(line)} - {word.text for word in words_in(row)}
     return bool(added & _BANS) or any(cross in line for cross in CROSSES)
 
 
