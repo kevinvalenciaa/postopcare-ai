@@ -25,8 +25,10 @@ from core.page_details import is_a_name
 _MAX_ROWS_IN_BETWEEN = 8
 _MAX_WORDS_OF_A_REST = 6  # "Before bed."
 _AMOUNT = re.compile(r"\d+(?:[.,/]\d+)*(?![:\d])\b")  # and no "8:00"
+_NOT = re.compile(r"not\s", re.IGNORECASE)
 _LEADS_ON = re.compile(
     r"(?:after|and|as|at|because|before|but|by|during|each|even|every|except|for|from|if|in|nor|on"
+    r"|not(?!\s+(?:all|every(?:one|body)|sure)\b)"
     r"|once|only|or|provided|since|so|starting|than|that|through|till?|to|twice|unless|until|using"
     r"|when(?:ever)?|which|while|with(?:in|out)?)\b",
     re.IGNORECASE,
@@ -42,11 +44,13 @@ _IS_ABOUT_THE_CLINIC = re.compile(r"\b(?:our|we|us)\b", re.IGNORECASE)
 def first_half_of(rows: list[str], below: int) -> Optional[int]:
     """The row that a sentence may start in, if another row looks like the rest of it."""
     rest, *other_columns = cells_of(rows, below)
-    if rest.text.lower().startswith("not "):
-        return row_waiting_for_a_not(rows, below)
+    if _NOT.match(rest.text):
+        waiting = row_waiting_for_a_not(rows, below)
+        if waiting is not None:
+            return waiting
     if _AMOUNT.match(rows[below].lstrip()):
         return _first_half_of_an_amount(rows, below)
-    is_a_rest = rest.text[:1].islower() or _is_a_fragment(rest.text)
+    is_a_rest = rest.text[:1].islower() or _is_a_fragment(rest.first_sentence)
     if rest.mark or other_columns or not is_a_rest or is_of_a_page(rows, below):
         return None
     return _row_that_goes_on(rows, below)
@@ -77,7 +81,7 @@ def _has_a_main_clause(text: str) -> bool:
 
 def _row_that_goes_on(rows: list[str], below: int) -> Optional[int]:
     """The nearest advice above it, or else whatever has no end and could be more than a name."""
-    rest = cells_of(rows, below)[0].text
+    rest = cells_of(rows, below)[0].first_sentence
     above = list(_open_rows_above(rows, below))
     advice = next((row for row in above if _gives_advice(row.text)), None)
     if advice:
