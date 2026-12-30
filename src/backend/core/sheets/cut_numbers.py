@@ -22,7 +22,8 @@ def with_numbers_in_their_sentences(rows: list[str]) -> list[str]:
         if above is None or not _is_missing_from(whole[above], rows, index):
             whole.append(row)
             continue
-        number, _, rest = row.strip().partition(" ")
+        number, *others = row.split(maxsplit=1)
+        rest = "".join(others)
         below = rest or next(filter(str.strip, rows[index + 1 :]), "")
         if splits_an_amount(number.rstrip(".)"), below):
             number = number.rstrip(".)")
