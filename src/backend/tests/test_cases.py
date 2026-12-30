@@ -13,12 +13,16 @@ FINISHED_RULES = [
     "If you take narcotics, rest",
     "While you take opioids, avoid alcohol",
     "If you have a fever call the office",
+    "If you have a fever, notify the office",
+    "If you pass out, dial 911",
+    "If you have a drain, rinse it daily",
     "Once the drain is out, cover the spot",
 ]
 HEADINGS_FOR_SOME = [
     "If you have a drain",
     "If you have a drain:",
     "If you have a drain, stitches or a cast",
+    "If you have a drain, cut or cast",
     "If you take opioids, do not",
     "If you have pain, take these",
     "If you get constipated, try",

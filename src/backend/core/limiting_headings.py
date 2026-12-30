@@ -128,7 +128,7 @@ def may_limit_its_rows(heading: str) -> bool:
     if names_a_limit(heading):
         return True
     has_unknown_words = is_unclear(without_topics(heading))
-    is_harmless = NAMES_BOTH_SIDES.search(heading) or _names_a_clinic(heading)
+    is_harmless = NAMES_BOTH_SIDES.search(heading) or names_a_clinic(heading)
     return has_unknown_words and is_unclear(heading) and not is_harmless
 
 
@@ -209,7 +209,7 @@ def _without_harmless_parts(heading: str) -> str:
     return _LIMITS_NOTHING.sub("", " ".join(straight_quotes(heading).split())).strip()
 
 
-def _names_a_clinic(heading: str) -> bool:
+def names_a_clinic(heading: str) -> bool:
     """ "Harbor Joint Institute" and "Dr. Osei and team", unlike "Open surgical repair"."""
     is_a_clinic = is_a_name(heading) and _A_CLINIC.search(heading) is not None
     return is_a_clinic or _A_DOCTOR.match(heading) is not None

@@ -11,8 +11,13 @@ import re
 from core.commands import starts_with_a_command
 from core.wording import straight_quotes
 
+# More than core.commands has, for these words can also be things: "a drain, cut or cast".
 _MORE_COMMANDS = re.compile(
-    r"(?:be|call|contact|flush|hold|measure|note|pin|record|secure|squeeze|strip|talk)\s+\w",
+    r"\W*(?:add|alert|bathe|be|breathe|brush|buy|call|carry|chew|climb|come|consult|contact|cut"
+    r"|dial|dry|flush|gargle|head|hold|ice|inform|lie|loosen|measure|move|note|notify|pack|page"
+    r"|phone|pin|point|practice|press|prop|reach|record|report|ring|rinse|roll|save|secure|seek"
+    r"|set|shave|sip|skip|slide|speak|squeeze|store|stretch|strip|swallow|switch|talk|tape|text"
+    r"|throw (?:away|out)|unwrap|visit|wipe|wrap)\s+(?!(?:or|and|of|on|in)\b)\w",
     re.IGNORECASE,
 )
 A_VERB = (
@@ -25,11 +30,15 @@ _SUBJECT_AND_VERB = re.compile(
 _BAN = re.compile(r"(?:do not|don't|never|no|avoid|stop)\s+\w", re.IGNORECASE)
 
 
+def is_a_command(text: str) -> bool:
+    """ "Keep it dry" and "Rinse the cut"."""
+    return starts_with_a_command(text) or _MORE_COMMANDS.match(text) is not None
+
+
 def starts_a_clause(text: str) -> bool:
     """ "keep it dry" and "a nurse will call you", unlike "a cast or a splint"."""
     return bool(
-        starts_with_a_command(text)
-        or _MORE_COMMANDS.match(text)
+        is_a_command(text)
         or _SUBJECT_AND_VERB.match(text)
         or _BAN.match(text)
     )
