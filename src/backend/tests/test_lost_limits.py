@@ -128,6 +128,46 @@ def test_items_with_the_mark_of_their_heading_belong_to_it(heading: str):
     assert "“Drive” is below" in problem.message
 
 
+@pytest.mark.parametrize("mark", ["•\t", "-\t", "\t", "• ", "- ", "1.\t"])
+@pytest.mark.parametrize(
+    "heading",
+    ["SECOND WEEK", "2 weeks after surgery", "In the fourth week", "If you have a drain"]
+    + ["As soon as the cast is off", "During therapy", "With a cast", "Constipation"],
+)
+def test_heading_can_have_the_bullet_of_its_rows(heading: str, mark: str):
+    sheet = f"{mark}{heading}\n{mark}Fly\nGet well soon!\n{mark}Drive"
+    problem = only(lost(sheet, f"{heading}: Fly", "Get well soon! Drive"))
+    assert "Get well soon! Drive" in [line.text for line in problem.lines]
+
+
+def test_slogan_can_follow_a_heading_with_the_bullet_of_its_rows():
+    assert lost("• SECOND WEEK\nGet well soon!\n• Drive", "SECOND WEEK Get well soon!", "Drive")
+
+
+def test_next_time_with_the_same_bullet_ends_the_list():
+    sheet = "• SECOND WEEK\n• Fly\n• THIRD WEEK\n• Drive"
+    assert not lost(sheet, "SECOND WEEK: Fly", "THIRD WEEK: Drive")
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        ("In the morning", "At noon", "Before bed"),
+        ("If you feel dizzy, sit down", "Walk every hour"),
+        ("For pain, take Tylenol", "Drive"),
+        ("After 2 days, take off the bandage", "Drive"),
+        ("If needed take a laxative", "Drink water"),
+        ("10 days of antibiotics", "Drive"),
+        ("Constipation", "Dry mouth"),
+        ("Vomiting for more than 12 hours", "Bleeding"),
+        ("On your back", "Pillow under your knee"),
+    ],
+)
+def test_item_that_says_more_than_when_is_no_heading(items: tuple[str, ...]):
+    sheet = "\n".join(["At home", *(f"• {item}" for item in items)])
+    assert not lost(sheet, *items)
+
+
 def test_heading_with_the_same_mark_ends_the_list():
     sheet = "1. Second week:\n- Take a bath\n2. Third week:\n- Drive"
     assert not lost(sheet, "Second week: Take a bath", "Third week: Drive")
