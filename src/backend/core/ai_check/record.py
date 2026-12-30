@@ -7,14 +7,12 @@ from enum import StrEnum, auto
 from typing import Any, Optional
 
 from core.ai_check.reply import FindingKind
-from core.ai_check.shown import Heading, heading_of
-from core.checks.findings import words_key
-from db.models import GuideVersion, Statement
+from core.ai_check.shown import Heading
+from db.models import GuideVersion
 
 
 class Outcome(StrEnum):
     done = auto()
-    no_key = auto()
     too_slow = auto()
     failed = auto()
 
@@ -67,11 +65,3 @@ def _finding(stored: dict[str, Any]) -> Finding:
         basis_words=stored["basis_words"],
         belongs_under=Heading(heading) if heading else None,
     )
-
-
-def seen_key(line: Statement) -> str:
-    """The same as long as patients read the same words under the same heading.
-
-    Never an id, which changes when a guide is copied to a new version.
-    """
-    return f"{words_key(line.text)}:{heading_of(line)}"

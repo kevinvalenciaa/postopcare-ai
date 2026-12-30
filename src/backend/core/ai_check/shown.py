@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum, auto
-from typing import Iterable, Optional
+from typing import Iterable, Iterator, Optional
 
+from core.checks.findings import words_key
 from core.licences import Licence
 from core.patient_groups import LineGroup, group_of
 from db.models import GuideVersion, Origin, Source, Statement
@@ -45,6 +46,14 @@ def heading_of(line: Statement) -> Heading:
     return Heading.not_yet if starts_later and heading in CARE_HEADINGS else heading
 
 
+def seen_key(line: Statement) -> str:
+    """The same as long as patients read the same words under the same heading.
+
+    Never an id, which changes when a guide is copied to a new version.
+    """
+    return f"{words_key(line.text)}:{heading_of(line)}"
+
+
 class BasisKind(StrEnum):
     sheet = auto()
     passage = auto()
@@ -68,10 +77,41 @@ def basis_of(line: Statement) -> Optional[Basis]:
     return None
 
 
-def as_shown_to_the_model(version: GuideVersion) -> str:
-    lines = version.statements
-    sheet = next(filter(_is_the_sheet, map(basis_of, lines)), None)
-    parts = [f"The operation that every reader had: {version.guide.operation_name}"]
+@dataclass(frozen=True)
+class ShownLine:
+    key: str
+    text: str
+    heading: Heading
+    basis: Optional[Basis]
+    is_from_the_app: bool  # one of its own lines, the same words in every draft
+
+
+@dataclass(frozen=True)
+class ShownGuide:
+    """What the model was shown. The guide itself can change while the model answers."""
+
+    text: str
+    lines: tuple[ShownLine, ...]
+
+
+def shown_guide(version: GuideVersion) -> ShownGuide:
+    lines = tuple(map(_shown, version.statements))
+    return ShownGuide(_as_text(version.guide.operation_name, lines), lines)
+
+
+def _shown(line: Statement) -> ShownLine:
+    return ShownLine(
+        key=seen_key(line),
+        text=line.text,
+        heading=heading_of(line),
+        basis=basis_of(line),
+        is_from_the_app=line.origin is Origin.fixed_list,
+    )
+
+
+def _as_text(operation_name: str, lines: tuple[ShownLine, ...]) -> str:
+    sheet = next((line.basis for line in lines if _is_the_sheet(line.basis)), None)
+    parts = [f"The operation that every reader had: {operation_name}"]
     if sheet:
         parts.append(f"THE SHEET\n<<<\n{sheet.text}\n>>>")
     parts.append("THE LINES\n\n" + "\n\n".join(_numbered(lines)))
@@ -82,13 +122,12 @@ def _is_the_sheet(basis: Optional[Basis]) -> bool:
     return basis is not None and basis.kind is BasisKind.sheet
 
 
-def _numbered(lines: Iterable[Statement]) -> Iterable[str]:
+def _numbered(lines: Iterable[ShownLine]) -> Iterator[str]:
     for number, line in enumerate(lines, start=1):
-        yield f"[{number}] under “{heading_of(line)}”: {line.text}\nBasis: {_basis_shown(line)}"
+        yield f"[{number}] under “{line.heading}”: {line.text}\nBasis: {_named(line.basis)}"
 
 
-def _basis_shown(line: Statement) -> str:
-    basis = basis_of(line)
+def _named(basis: Optional[Basis]) -> str:
     if basis is None:
         return "none"
     return "the sheet" if basis.kind is BasisKind.sheet else f"<<<\n{basis.text}\n>>>"

@@ -1,14 +1,12 @@
 import { Problem } from '@/types/clinicGuide';
 import { Passages } from './Passages';
 import { isAboutPhones } from './PhonesToRead';
-import { Tag } from './Tag';
+import { ProblemTags } from './ProblemTags';
 import { problemAnchor } from './anchors';
-import { PROBLEM_KINDS } from './labels';
 import { SettleProblem } from './settle/SettleProblem';
 
 /** The one problem that is open. Its controls come first, and the sources below them. */
 export function ProblemCard({ problem }: { problem: Problem }) {
-  const { label, tone } = PROBLEM_KINDS[problem.kind];
   const messageId = `${problemAnchor(problem.key)}-message`;
 
   return (
@@ -18,14 +16,14 @@ export function ProblemCard({ problem }: { problem: Problem }) {
       aria-labelledby={messageId}
       className="scroll-mt-4 rounded-xl border-2 border-blue-700 bg-white p-4 shadow-sm focus:outline-2 focus:outline-offset-2 focus:outline-blue-700 sm:p-5"
     >
-      <Tag tone={tone}>{label}</Tag>
+      <ProblemTags problem={problem} />
       <h3 id={messageId} className="mt-2 text-lg font-semibold wrap-anywhere">
         {problem.message}
       </h3>
       <div className="mt-4">
         <SettleProblem problem={problem} />
       </div>
-      <Sources problem={problem} />
+      {!problem.aiFinding && <Sources problem={problem} />}
     </article>
   );
 }

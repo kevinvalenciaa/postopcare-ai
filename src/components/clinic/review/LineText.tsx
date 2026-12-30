@@ -1,6 +1,20 @@
+import { MarkedText } from './MarkedText';
+
+interface LineTextProps {
+  text: string;
+  /** Words to mark. They aren't in a table. */
+  words?: string;
+}
+
 /** What a line says. A table that stayed whole has a tab between its cells and a row on each line. */
-export function LineText({ text }: { text: string }) {
-  if (!text.includes('\t')) return <span className="whitespace-pre-wrap">{text}</span>;
+export function LineText({ text, words }: LineTextProps) {
+  if (!text.includes('\t')) {
+    return (
+      <span className="whitespace-pre-wrap">
+        <MarkedText text={text} words={words ?? null} />
+      </span>
+    );
+  }
 
   const rows = text.split('\n').map((row) => row.split('\t'));
   const columnCount = Math.max(...rows.map((cells) => cells.length));

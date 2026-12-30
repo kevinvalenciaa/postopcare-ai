@@ -7,7 +7,12 @@ export interface GuideChange {
   body?: object;
   /** Set when it takes back an answer, so a problem it brings up isn't new. */
   isUndo?: boolean;
+  /** Set when it takes longer than other changes. */
+  timeoutMs?: number;
 }
+
+// The API gives the model 45 seconds.
+const AI_CHECK_TIMEOUT_MS = 60_000;
 
 export const addLine = (line: WrittenLine) => post('/lines', line);
 export const changeLines = (lines: (WrittenLine & { id: number })[]) => put('/lines', { lines });
@@ -20,6 +25,7 @@ export const confirmTopic = (topic: Topic) => post('/topics/confirm', { topic })
 export const undoEdit = (id: number) => undo(`/edits/${id}`);
 export const undoDecision = (id: number) => undo(`/decisions/${id}`);
 export const takeOutSuggestion = (lineId: number) => undo(`/lines/${lineId}`);
+export const checkWithAi = () => ({ ...post('/ai-check'), timeoutMs: AI_CHECK_TIMEOUT_MS });
 export const startNewDraft = () => post('/draft');
 
 /** The time zone here decides the date that the guide is signed with. */

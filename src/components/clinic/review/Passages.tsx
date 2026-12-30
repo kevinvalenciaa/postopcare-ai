@@ -1,6 +1,7 @@
 import { longDate } from '@/lib/longDate';
 import { Passage } from '@/types/clinicGuide';
 import { ExternalLink } from './ExternalLink';
+import { MarkedText } from './MarkedText';
 import { Tag } from './Tag';
 
 const SHOWN_AT_FIRST = 2;
@@ -36,15 +37,21 @@ function PassageList({ passages }: { passages: Passage[] }) {
   );
 }
 
+interface PassageCardProps {
+  passage: Passage;
+  /** Words to mark. */
+  words?: string | null;
+}
+
 /** The part about the subject first. The rest is one click away. */
-export function PassageCard({ passage }: { passage: Passage }) {
+export function PassageCard({ passage, words = null }: PassageCardProps) {
   const isWhole = passage.excerpt.join('') === passage.text;
 
   return (
     <div className="rounded-lg bg-gray-100 p-3 text-sm">
       {passage.excerpt.map((part) => (
         <blockquote key={part} className="whitespace-pre-line wrap-anywhere not-first:mt-2">
-          “{part}”
+          “<MarkedText text={part} words={words} />”
         </blockquote>
       ))}
       {!isWhole && (

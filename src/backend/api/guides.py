@@ -2,21 +2,19 @@
 
 GET  /api/guides/options          what the start screen offers
 POST /api/guides/sample           a draft of the sample sheet, without a model
-POST /api/guides                  a draft of a pasted sheet
-POST /api/guides/drafts           a draft from published pages, for a clinic without a sheet
+POST /api/guides                  a draft of a pasted sheet, checked by AI
+POST /api/guides/drafts           a draft from published pages, checked by AI
 
 The pasted text may be about a patient by mistake. It must never be written to a log.
 """
 
 from __future__ import annotations
 
-import logging
-from typing import Callable, TypeVar
-
-import openai
 from fastapi import APIRouter, HTTPException
 from pydantic import ConfigDict
+from sqlalchemy.orm import Session
 
+from api.model_answers import answer_from_the_model
 from api.shared import CamelModel, DatabaseSession
 from api.typed_text import (
     MAX_TEXT_LENGTH,
@@ -27,17 +25,18 @@ from api.typed_text import (
     TypedText,
     refuse_patient_details,
 )
+from core.ai_check.checker import check_or_say_why_not
+from core.ai_check.shown import shown_guide
 from core.drafting.drafter import draft_guide
-from core.llm_client import RefusedError, UnusableReplyError, has_api_key
+from core.llm_client import has_api_key
 from core.sheets.sorter import sort_sheet
 from core.surgeries import surgery_by_id
+from db.models import Guide
 from ingestion.draft_importer import add_drafted_guide
 from ingestion.sheet_importer import ClinicSheet, add_pasted_sheet, add_sample_sheet
 from ingestion.source_importer import load_packets, packet_for
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/guides")
-Answer = TypeVar("Answer")
 
 
 class CoveredSurgeryOut(CamelModel):
@@ -114,10 +113,9 @@ def create_guide(pasted: PastedSheetIn, session: DatabaseSession) -> NewGuideOut
             after_hours_phone=pasted.after_hours_phone or None,
             text=pasted.sheet,
         ),
-        _answer_from_the_model("sort a sheet", lambda: sort_sheet(pasted.sheet)),
+        answer_from_the_model("sort a sheet", lambda: sort_sheet(pasted.sheet)),
     )
-    session.commit()
-    return NewGuideOut(id=guide.public_id)
+    return _saved_and_checked(session, guide)
 
 
 @router.post("/drafts", status_code=201, response_model=NewGuideOut)
@@ -134,34 +132,15 @@ def draft_from_sources(chosen: SurgeryIn, session: DatabaseSession) -> NewGuideO
     if not has_api_key():
         raise HTTPException(status_code=503, detail="Drafting is off: the app has no OpenAI key.")
 
-    result = _answer_from_the_model("draft a guide", lambda: draft_guide(packet))
+    result = answer_from_the_model("draft a guide", lambda: draft_guide(packet))
     guide = add_drafted_guide(session, surgery, packet, result)
+    return _saved_and_checked(session, guide)
+
+
+def _saved_and_checked(session: Session, guide: Guide) -> NewGuideOut:
+    """The guide is saved first, so nothing that goes wrong with the AI check can lose it."""
+    session.commit()
+    [draft] = guide.versions
+    draft.ai_check = check_or_say_why_not(shown_guide(draft)).to_store()
     session.commit()
     return NewGuideOut(id=guide.public_id)
-
-
-# The first match counts, so a kind of error comes before the kinds it belongs to.
-_FAILURES: tuple[tuple[type[Exception], int, str], ...] = (
-    (RefusedError, 502, "The AI model refused to do this."),
-    (UnusableReplyError, 502, "The AI model’s answer was empty, cut off or not usable."),
-    (openai.APITimeoutError, 504, "The AI model took longer than two minutes, so we stopped."),
-    (openai.APIConnectionError, 503, "The app couldn’t reach the AI model."),
-    (openai.RateLimitError, 503, "The AI service is busy, or the account is out of credit."),
-    (openai.AuthenticationError, 503, "The AI service didn’t accept the app’s key."),
-    (openai.PermissionDeniedError, 503, "The AI service didn’t accept the app’s key."),
-    (openai.OpenAIError, 502, "The AI service had a problem."),
-)
-
-
-def _answer_from_the_model(task: str, ask: Callable[[], Answer]) -> Answer:
-    try:
-        return ask()
-    except (UnusableReplyError, openai.OpenAIError) as error:
-        logger.warning("The model did not %s: %s", task, type(error).__name__)
-        status_code, reason = next(
-            (status_code, reason)
-            for kind, status_code, reason in _FAILURES
-            if isinstance(error, kind)
-        )
-        # Not chained: an error can quote the request.
-        raise HTTPException(status_code=status_code, detail=reason) from None

@@ -11,8 +11,9 @@ import {
 import { SurgeryAnswer } from '@/types/surgery';
 
 const OPTIONS_TIMEOUT_MS = 10_000;
-// The API gives the model two minutes. This only ends a request that will never be answered.
-const NEW_GUIDE_TIMEOUT_MS = 150_000;
+// The API gives the model two minutes, and 45 seconds more to check the guide. This only ends a
+// request that will never be answered.
+const NEW_GUIDE_TIMEOUT_MS = 200_000;
 const CHANGE_TIMEOUT_MS = 20_000;
 
 export class PatientDetailsFound extends Error {
@@ -54,13 +55,13 @@ export async function createGuide(
 export async function changeGuide(
   id: string,
   revision: string,
-  { method, path, body }: GuideChange
+  { method, path, body, timeoutMs = CHANGE_TIMEOUT_MS }: GuideChange
 ): Promise<GuideReview> {
   const response = await request(`/guides/${encodeURIComponent(id)}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', 'If-Match': revision },
     body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(CHANGE_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   return response.json();
 }

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Collection, Iterable, Iterator, Optional
 
-from core.ai_check.record import Finding, ai_check_of, seen_key
+from core.ai_check.record import Finding, ai_check_of
 from core.ai_check.reply import FindingKind
-from core.ai_check.shown import Basis, BasisKind, basis_of, heading_of
+from core.ai_check.shown import Basis, BasisKind, basis_of, heading_of, seen_key
 from core.checks.findings import AiFinding, Kind, Problem, SourcePassage, key_for
 from core.checks.subjects import Subject, mentions
 from db.models import ActionLevel, GuideVersion, Statement
@@ -72,6 +72,7 @@ def _problem(finding: Finding, lines: list[Statement]) -> Problem:
         ai_finding=AiFinding(
             words=tuple(quoted.words for quoted in finding.lines),
             basis_words=finding.basis_words,
+            is_from_the_sheet=basis is not None and basis.kind is BasisKind.sheet,
         ),
     )
 

@@ -6,6 +6,7 @@ export const GUIDE_HEADING = 'guide-heading';
 export const SHEET_HEADING = 'sheet-heading';
 export const CHANGES_HEADING = 'changes-heading';
 export const APPROVE_BAR = 'approve';
+export const AI_CHECK = 'ai-check';
 export const PHONE_FORM = 'phone-form';
 
 export const lineAnchor = (id: number) => `line-${id}`;

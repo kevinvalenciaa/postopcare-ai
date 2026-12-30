@@ -105,9 +105,11 @@ def test_pasted_sheet_is_shown_line_by_line(
     assert guide["leftOut"] == list(sheet.left_out)
 
 
-def test_sheet_is_sorted_with_one_request(client: TestClient, fake_model: FakeModel):
+def test_sheet_is_sorted_and_checked_with_one_request_each(
+    client: TestClient, fake_model: FakeModel
+):
     paste(client)
-    assert len(fake_model.requests) == 1
+    assert fake_model.tasks == ["sorted_sheet", "checked_guide"]
 
 
 def test_line_says_what_the_patient_has_to_do(client: TestClient, fake_model: FakeModel):
@@ -397,7 +399,7 @@ def test_slow_model_is_given_up(
     fake_model.queue(Reply(seconds=0.5))
     failed = paste(client)
     assert failed.status_code == 504
-    assert "longer than two minutes" in failed.json()["detail"]
+    assert "took too long" in failed.json()["detail"]
 
 
 def test_next_try_can_work(client: TestClient, fake_model: FakeModel):

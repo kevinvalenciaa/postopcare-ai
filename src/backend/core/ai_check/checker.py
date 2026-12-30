@@ -4,20 +4,23 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
 
+import openai
 from pydantic import ValidationError
 
 from core.ai_check.exact_words import find_words
-from core.ai_check.record import AiCheck, Finding, Outcome, QuotedLine, seen_key
+from core.ai_check.record import AiCheck, Finding, Outcome, QuotedLine
 from core.ai_check.reply import CheckedLine, CheckReply, FindingKind, ReportedMistake
-from core.ai_check.shown import CARE_HEADINGS, as_shown_to_the_model, basis_of, heading_of
+from core.ai_check.shown import CARE_HEADINGS, ShownGuide, ShownLine
 from core.llm_client import UnusableReplyError, generate_json
-from db.models import GuideVersion, Origin, Statement
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "gpt-6.2-sol"
-TIMEOUT_SECONDS = 60
+TIMEOUT_SECONDS = 45  # most guides take 5 to 20 seconds
 
 _PROMPT = (Path(__file__).parents[2] / "prompts" / "check_guide.txt").read_text(encoding="utf-8")
 _SCHEMA = CheckReply.model_json_schema()
@@ -25,17 +28,27 @@ _FINGERPRINT = hashlib.sha256((_PROMPT + json.dumps(_SCHEMA)).encode()).hexdiges
 PROMPT_VERSION = f"check_guide@{_FINGERPRINT[:12]}"
 
 
-def check_lines(version: GuideVersion) -> AiCheck:
+def check_or_say_why_not(guide: ShownGuide) -> AiCheck:
+    """For a new guide, which opens with or without a check."""
+    try:
+        return check_lines(guide)
+    except openai.APITimeoutError:
+        return AiCheck(Outcome.too_slow)
+    except (UnusableReplyError, openai.OpenAIError) as error:
+        # Only the kind of error, because its text can quote the request.
+        logger.warning("The model did not check a guide: %s", type(error).__name__)
+        return AiCheck(Outcome.failed)
+
+
+def check_lines(guide: ShownGuide) -> AiCheck:
     """Check a guide with one request to the model.
 
     Raises:
         UnusableReplyError: The model refused, or its answer was empty, cut off or not usable.
         openai.OpenAIError: The request failed or took too long.
     """
-    lines = list(version.statements)
-    line_keys = tuple(map(seen_key, lines))
     reply = generate_json(
-        prompt=as_shown_to_the_model(version),
+        prompt=guide.text,
         system=_PROMPT,
         schema_name="checked_guide",
         schema=_SCHEMA,
@@ -46,8 +59,8 @@ def check_lines(version: GuideVersion) -> AiCheck:
         outcome=Outcome.done,
         model_version=reply.model,
         prompt_version=PROMPT_VERSION,
-        line_keys=line_keys,
-        findings=tuple(_confirmed(_read(reply.text), lines)),
+        line_keys=tuple(line.key for line in guide.lines),
+        findings=tuple(_confirmed(_read(reply.text), guide.lines)),
     )
 
 
@@ -59,7 +72,7 @@ def _read(answer: str) -> list[CheckedLine]:
         raise UnusableReplyError("The model's answer did not have the right form.") from None
 
 
-def _confirmed(checked: Iterable[CheckedLine], lines: Sequence[Statement]) -> Iterator[Finding]:
+def _confirmed(checked: Iterable[CheckedLine], lines: Sequence[ShownLine]) -> Iterator[Finding]:
     """The findings whose words are where the model says they are."""
     for each in checked:
         line = _numbered(each.line, lines)
@@ -70,7 +83,7 @@ def _confirmed(checked: Iterable[CheckedLine], lines: Sequence[Statement]) -> It
 
 
 def _finding(
-    mistake: ReportedMistake, line: Statement, lines: Sequence[Statement]
+    mistake: ReportedMistake, line: ShownLine, lines: Sequence[ShownLine]
 ) -> Optional[Finding]:
     quoted = _quoted(line, mistake.words)
     if quoted is None or _is_right_by_design(mistake, line):
@@ -82,28 +95,27 @@ def _finding(
         other_quoted = _quoted(other, mistake.other_words)
         is_a_pair = other_quoted is not None and other is not line
         return Finding(mistake.kind, (quoted, other_quoted)) if is_a_pair else None
-    basis = basis_of(line)
-    basis_words = basis and find_words(mistake.other_words, basis.text)
+    basis_words = line.basis and find_words(mistake.other_words, line.basis.text)
     if not basis_words:
         return None
     return Finding(mistake.kind, (quoted,), basis_words, mistake.belongs_under)
 
 
-def _is_right_by_design(mistake: ReportedMistake, line: Statement) -> bool:
+def _is_right_by_design(mistake: ReportedMistake, line: ShownLine) -> bool:
     """What the model can't know about how the app words and files its lines."""
     if mistake.kind is FindingKind.vague:
-        return line.origin is Origin.fixed_list  # the same words in every draft
+        return line.is_from_the_app
     if mistake.kind is FindingKind.wrong_heading:
         # "Don't drink alcohol with opioids" is as clear under "Medicines" as under "Avoid".
-        shown, better = heading_of(line), mistake.belongs_under
-        return better in (None, shown) or {shown, better} <= CARE_HEADINGS
+        better = mistake.belongs_under
+        return better in (None, line.heading) or {line.heading, better} <= CARE_HEADINGS
     return False
 
 
-def _numbered(number: Optional[int], lines: Sequence[Statement]) -> Optional[Statement]:
+def _numbered(number: Optional[int], lines: Sequence[ShownLine]) -> Optional[ShownLine]:
     return lines[number - 1] if number is not None and 1 <= number <= len(lines) else None
 
 
-def _quoted(line: Optional[Statement], words: Optional[str]) -> Optional[QuotedLine]:
+def _quoted(line: Optional[ShownLine], words: Optional[str]) -> Optional[QuotedLine]:
     found = line and find_words(words, line.text)
-    return QuotedLine(seen_key(line), found) if found else None
+    return QuotedLine(line.key, found) if found else None

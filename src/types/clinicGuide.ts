@@ -45,7 +45,10 @@ export type ProblemKind =
   | 'unstated_days'
   | 'no_source'
   | 'wrong_country'
-  | 'left_out_sign';
+  | 'left_out_sign'
+  | 'other_meaning'
+  | 'left_out_part'
+  | 'wrong_heading';
 
 export type Topic =
   | 'pain'
@@ -152,6 +155,22 @@ export type Choice =
   | 'skipped'
   | 'confirmed';
 
+/** The words that the AI check means, in each line and in what the line is based on. */
+export interface AiFinding {
+  lines: MarkedLine[];
+  /** In the problem's only passage. Null when the finding is about the lines alone. */
+  basisWords: string | null;
+  /** The passage is a part of the pasted sheet, not of a published page. */
+  isFromTheSheet: boolean;
+}
+
+export interface MarkedLine {
+  lineId: number;
+  /** The heading that patients see the line under. */
+  heading: string;
+  words: string;
+}
+
 export interface Problem {
   /** The same after any edit that leaves the problem as it was. */
   key: string;
@@ -169,6 +188,8 @@ export interface Problem {
   fillIn: FillIn | null;
   /** The question that published sources answer differently. */
   disagreement: string | null;
+  /** Null when a rule found it. */
+  aiFinding: AiFinding | null;
   /** What keeping it means. Null when only a change settles it. */
   keepAs: Choice | null;
 }
@@ -224,6 +245,16 @@ export interface Drafting {
   unused: UnusedPieces[];
 }
 
+/** What became of the last time that an AI model checked the guide. */
+export interface AiCheck {
+  /** Null when nobody has asked for a check. */
+  outcome: 'done' | 'too_slow' | 'failed' | null;
+  /** How many lines are new or have changed since. */
+  changedLines: number;
+  /** False when the API has no OpenAI key. */
+  canRun: boolean;
+}
+
 /** All that is left to do on one topic of a drafted guide. */
 export interface TopicStep {
   topic: Topic;
@@ -260,6 +291,7 @@ export interface DraftReview extends GuideVersion, Phones {
   leftOut: string[];
   /** Null when the lines come from a sheet. */
   drafting: Drafting | null;
+  aiCheck: AiCheck;
   /** The topics of a drafted guide that have something to settle or confirm. */
   steps: TopicStep[];
   /** The ones left to settle, riskiest first. */

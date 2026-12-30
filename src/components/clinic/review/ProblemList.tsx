@@ -2,10 +2,10 @@
 
 import { ChevronDown } from 'lucide-react';
 import { Problem } from '@/types/clinicGuide';
+import { AiCheckStatus } from './AiCheckStatus';
 import { ProblemCard } from './ProblemCard';
+import { ProblemTags } from './ProblemTags';
 import { useDraft } from './ReviewContext';
-import { Tag } from './Tag';
-import { PROBLEM_KINDS } from './labels';
 
 export function ProblemList() {
   const { review } = useDraft();
@@ -19,6 +19,7 @@ export function ProblemList() {
         The checks compare wording and numbers. They don’t judge medical advice, and they can miss
         things.
       </p>
+      <AiCheckStatus />
       <ol className="mt-4 space-y-3">
         {review.problems.map((problem) => (
           <li key={problem.key}>
@@ -42,12 +43,11 @@ export function ProblemItem({ problem }: { problem: Problem }) {
 
 function ProblemRow({ problem }: { problem: Problem }) {
   const { chooseProblem } = useDraft();
-  const { label, tone } = PROBLEM_KINDS[problem.kind];
 
   return (
     <div className="relative flex items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm hover:bg-gray-50">
       <div className="min-w-0 flex-1">
-        <Tag tone={tone}>{label}</Tag>
+        <ProblemTags problem={problem} />
         <h3 className="mt-1 wrap-anywhere">
           <button
             type="button"

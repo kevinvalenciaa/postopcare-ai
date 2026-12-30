@@ -110,6 +110,7 @@ class AiFinding:
 
     words: tuple[str, ...]  # in each of the problem's lines, in their order
     basis_words: Optional[str]  # in the problem's only passage: what the line is based on
+    is_from_the_sheet: bool  # and not from a published page
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import date
 from enum import StrEnum, auto
 from typing import Annotated, Any, Iterable, Literal, Optional, Union
@@ -10,6 +11,8 @@ from typing import Annotated, Any, Iterable, Literal, Optional, Union
 from pydantic import Field
 
 from api.shared import CamelModel, DatedLine
+from core.ai_check.record import Outcome, ai_check_of
+from core.ai_check.shown import Heading, heading_of, seen_key
 from core.checks import (
     Amount,
     FillIn,
@@ -27,6 +30,7 @@ from core.drafting.faults import Fault
 from core.drafting.pieces import cut
 from core.drafting.record import drafting_of
 from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue_for_review
+from core.llm_client import has_api_key
 from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
@@ -92,6 +96,20 @@ class FillInOut(CamelModel):
     choices: list[str]
 
 
+class MarkedLineOut(CamelModel):
+    line_id: int
+    heading: Heading  # the one that patients see it under
+    words: str
+
+
+class AiFindingOut(CamelModel):
+    """The words that the AI check means, in each line and in what the line is based on."""
+
+    lines: list[MarkedLineOut]
+    basis_words: Optional[str]  # in the problem's only passage
+    is_from_the_sheet: bool  # and not from a published page
+
+
 class ProblemOut(CamelModel):
     key: str
     kind: Kind
@@ -104,6 +122,7 @@ class ProblemOut(CamelModel):
     suggestion_keys: list[str]
     fill_in: Optional[FillInOut]
     disagreement: Optional[str]
+    ai_finding: Optional[AiFindingOut]  # empty: a rule found it
     keep_as: Optional[Choice]  # empty: only a change settles it
 
 
@@ -163,6 +182,12 @@ class DraftingOut(CamelModel):
     unused: list[UnusedPiecesOut]
 
 
+class AiCheckOut(CamelModel):
+    outcome: Optional[Outcome]  # empty: nobody has asked for a check
+    changed_lines: int  # new or changed since, so the check says nothing about them
+    can_run: bool  # False when the API has no OpenAI key
+
+
 class TopicStepOut(CamelModel):
     """All that is left to do on one topic of a drafted guide."""
 
@@ -190,6 +215,7 @@ class DraftOut(_VersionOut):
     lines: list[ReviewLineOut]
     left_out: list[str]  # from the clinic's sheet
     drafting: Optional[DraftingOut]  # empty: the lines come from a sheet
+    ai_check: AiCheckOut
     steps: list[TopicStepOut]  # a drafted guide only
     problems: list[ProblemOut]  # the open ones, riskiest first
     suggestions: list[SuggestionOut]
@@ -235,22 +261,26 @@ def draft_shown(review: Review, today: date) -> DraftOut:
             for text in source.left_out or []
         ],
         drafting=_drafting(draft),
+        ai_check=_ai_check(draft),
         steps=[_step(step) for step in review.steps],
         problems=[_problem(problem, today) for problem in review.open_problems],
         suggestions=[_suggestion(suggestion, today) for suggestion in review.suggestions],
         notes=[_note(note) for note in review.findings.notes],
     )
-    return shown.model_copy(update={"revision": _hash(shown)})
+    return shown.model_copy(update={"revision": _hash(shown, draft.ai_check)})
 
 
-def _hash(shown: DraftOut) -> str:
-    """Without what the checks add. It follows from the rest, and some of it changes at midnight."""
-    from_the_checks = {"problems", "steps", "suggestions", "notes"}
+def _hash(shown: DraftOut, ai_check: Optional[dict]) -> str:
+    """Without what the rules add. It follows from the rest, and some of it changes at midnight.
+
+    What the AI check found is stored, so it counts.
+    """
+    from_the_checks = {"problems", "steps", "suggestions", "notes", "ai_check"}
     each_passage = {"__all__": {"passage"}}
     guide = shown.model_dump_json(
         exclude={**dict.fromkeys(from_the_checks, True), "lines": each_passage}
     )
-    return hashlib.sha256(guide.encode()).hexdigest()
+    return hashlib.sha256((guide + json.dumps(ai_check)).encode()).hexdigest()
 
 
 def _shared_fields(version: GuideVersion, decisions: Iterable[ReviewDecision]) -> dict[str, Any]:
@@ -314,6 +344,16 @@ def _drafting(draft: GuideVersion) -> Optional[DraftingOut]:
     )
 
 
+def _ai_check(draft: GuideVersion) -> AiCheckOut:
+    check = ai_check_of(draft)
+    checked = check.line_keys if check else ()
+    return AiCheckOut(
+        outcome=check.outcome if check else None,
+        changed_lines=sum(seen_key(line) not in checked for line in draft.statements),
+        can_run=has_api_key(),
+    )
+
+
 def _unused(source: Source) -> UnusedPiecesOut:
     credit = credit_for_quote(source)
     return UnusedPiecesOut(
@@ -349,7 +389,22 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
         disagreement=problem.disagreement,
+        ai_finding=_ai_finding(problem),
         keep_as=kept_as(problem),
+    )
+
+
+def _ai_finding(problem: Problem) -> Optional[AiFindingOut]:
+    finding = problem.ai_finding
+    if finding is None:
+        return None
+    return AiFindingOut(
+        lines=[
+            MarkedLineOut(line_id=line.id, heading=heading_of(line), words=words)
+            for line, words in zip(problem.lines, finding.words)
+        ],
+        basis_words=finding.basis_words,
+        is_from_the_sheet=finding.is_from_the_sheet,
     )
 
 
