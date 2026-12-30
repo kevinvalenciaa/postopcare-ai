@@ -61,6 +61,16 @@ def joined(answers: Sequence[AiCheck]) -> AiCheck:
     return replace(answers[0], findings=tuple(without_repeats(findings)))
 
 
+def with_earlier_findings(check: AiCheck, earlier: Optional[AiCheck]) -> AiCheck:
+    """Asked again, the model can miss a mistake that it found before.
+
+    Of two findings that say the same, the earlier one stays, because the reviewer may have
+    settled it.
+    """
+    findings = [*(earlier.findings if earlier else ()), *check.findings]
+    return replace(check, findings=tuple(without_repeats(findings)))
+
+
 def _usable(asked: Iterable[Future[AiCheck]]) -> list[AiCheck]:
     answers: list[AiCheck] = []
     errors: list[Exception] = []
@@ -98,16 +108,20 @@ def confirmed_check(reply: ModelReply, guide: ShownGuide) -> AiCheck:
         model_version=reply.model,
         prompt_version=PROMPT_VERSION,
         line_keys=tuple(line.key for line in guide.lines),
-        findings=tuple(_confirmed(_read(reply.text), guide.lines)),
+        findings=tuple(_confirmed(_read(reply.text, guide.lines), guide.lines)),
     )
 
 
-def _read(answer: str) -> list[CheckedLine]:
+def _read(answer: str, lines: Sequence[ShownLine]) -> list[CheckedLine]:
     try:
-        return CheckReply.model_validate_json(answer).lines
+        checked = CheckReply.model_validate_json(answer).lines
     except ValidationError:
         # Not chained: the error quotes the answer, and it would end up in a log.
         raise UnusableReplyError("The model's answer did not have the right form.") from None
+    skipped = set(range(1, len(lines) + 1)) - {each.line for each in checked}
+    if skipped:
+        raise UnusableReplyError(f"The model's answer skipped {len(skipped)} lines.")
+    return checked
 
 
 def _confirmed(checked: Iterable[CheckedLine], lines: Sequence[ShownLine]) -> Iterator[Finding]:
