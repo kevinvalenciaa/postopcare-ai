@@ -14,6 +14,7 @@ from core.action_words import asks_for_help
 from core.answers import is_an_answer, is_only_a_yes, rules_something_out
 from core.blanks import blanks
 from core.checks.subjects import subjects_in
+from core.commands import starts_with_a_command
 from core.heading_words import ASKS_FOR_HELP
 from core.introductions import (
     CROSSES,
@@ -23,7 +24,14 @@ from core.introductions import (
     without_null_sign,
 )
 from core.list_headings import side_of_items_below
-from core.quantities import Measure, quantities, sets_a_limit, vague_lengths
+from core.quantities import (
+    ORDINAL_WORD,
+    WORD_NUMBER,
+    Measure,
+    quantities,
+    sets_a_limit,
+    vague_lengths,
+)
 from core.sides import Side, side_of_heading
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
@@ -167,7 +175,8 @@ _HEADING_THAT_COUNTS = re.compile(
     re.IGNORECASE,
 )
 _WORDS_ABOUT_TIME = re.compile(
-    r"\b(?:the|your|first|next|last|days?|weeks?|months?|hours?|hrs?|after|before|until|of|at|home"
+    rf"\b(?:{WORD_NUMBER}|{ORDINAL_WORD}|the|your|next|last|days?|weeks?|months?|hours?|hrs?"
+    r"|after|before|until|of|at|home"
     r"|to|and|for|in|during|from|surgery|operation|procedure|same|through|week|post-?op|on"
     r"|onwards?|forward|later)\b|[\W\d]",
     re.IGNORECASE,
@@ -417,16 +426,6 @@ def is_set_like_a_heading(text: str) -> bool:
 
 # Advice
 
-_COMMANDS = """
-    allow always apply ask avoid bend bring change check clean continue cough cover do don't drink
-    drive eat elevate empty encourage expect finish follow gently get give go have help hold ice
-    keep leave let lie lift limit make move never no offer pat place plan please put raise remove
-    replace rest return schedule see shower sit sleep slowly splint stand start stay stop take tell
-    try turn use wait walk wash watch wear write
-""".split()
-_COMMAND = re.compile(  # "HELP WITH COSTS" names a subject
-    rf"\W*(?!help\s+with\b)(?:{'|'.join(_COMMANDS)})\s+\w", re.IGNORECASE
-)
 _SPEAKS_TO_THE_PATIENT = re.compile(
     r"\byou(?:'ll|'re)?\b.*\b(?:may|can|can't|cannot|should|will|must|might|need|have|are|feel)\b"
     r"|\b(?:normal|common|expected|important)\b",
@@ -458,7 +457,7 @@ def _reads_like_advice(text: str) -> bool:
 
 def is_a_command(text: str) -> bool:
     """ "Keep the bandage dry", unlike "Limit these"."""
-    return _COMMAND.match(straight_quotes(text)) is not None and not is_a_ban(text)
+    return starts_with_a_command(text) and not is_a_ban(text)
 
 
 def _gives_advice(text: str) -> bool:
@@ -468,7 +467,7 @@ def _gives_advice(text: str) -> bool:
         or sets_a_limit(text)
         or sends_for_help(text)
         or _LEAVES_NOTHING_ELSE.search(text)
-        or _COMMAND.match(text)
+        or starts_with_a_command(text)
         or _SPEAKS_TO_THE_PATIENT.search(text)
     )
 

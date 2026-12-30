@@ -10,7 +10,7 @@ import re
 from itertools import groupby
 from typing import Callable, Iterator
 
-from core.checks import torn_donts
+from core.checks import lost_limits, torn_donts
 from core.checks.cut_sentences import first_half_of, leads_on
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
@@ -18,6 +18,7 @@ from core.checks.harmless_numbers import is_in_a_page_number, is_of_a_list, is_o
 from core.checks.laid_lines import LaidLines, Word
 from core.checks.sentence_ends import ENDS_A_SENTENCE
 from core.checks.waiting_rows import row_waiting_for_a_number
+from core.limiting_headings import NAMES_BOTH_SIDES
 from core.quantities import NUMBER
 from db.models import Topic
 
@@ -26,18 +27,13 @@ _LIMITS = frozenset(
     " only before skip stop".split()
 )
 _IS_A_NUMBER = re.compile(rf"(?!one$)(?:{NUMBER}|\d.*)")
-_BOTH_SIDES = re.compile(  # "Dos and don'ts", "What you can and can't do"
-    r"\bdo['’]?s?\s*(?:and|&|/|\+)\s*don['’]?t['’]?s?\b"
-    r"|\b(can|may|should)\s+(?:and|or)\s+(?:\1not|\1\s+not|(?:ca|should)n['’]t)\b",
-    re.IGNORECASE,
-)
 _MAX_ROWS_BELOW = 2
 _MAX_LENGTH_QUOTED = 80
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for sheet in guide.laid_sheets:
-        told = torn_donts.words_told(sheet)
+        told = torn_donts.words_told(sheet) | lost_limits.words_told(sheet)
         lost = [i for i in range(len(sheet.words)) if i not in told and _is_lost(i, sheet)]
         for _, in_a_row in groupby(lost, key=lambda index: sheet.words[index].row):
             yield _problem(list(in_a_row), sheet)
@@ -68,7 +64,7 @@ def _starts_a_second_half(index: int, sheet: LaidLines) -> bool:
 
 def _is_in_a_title(word: Word, row: str) -> bool:
     """ "Dos and don'ts", above the lists themselves."""
-    titles = _BOTH_SIDES.finditer(row)
+    titles = NAMES_BOTH_SIDES.finditer(row)
     return any(title.start() <= word.start < title.end() for title in titles)
 
 

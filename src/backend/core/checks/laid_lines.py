@@ -52,7 +52,9 @@ class _Run(NamedTuple):
 class LaidLines:
     def __init__(self, sheet: str, lines: Sequence[Statement], former_texts: Iterable[str]) -> None:
         """The former texts are those that a reviewer has changed or deleted since."""
-        self.rows = [row for row in sheet.translate(_NOT_SHOWN).splitlines() if row.strip()]
+        rows = sheet.translate(_NOT_SHOWN).splitlines()
+        self.rows = [row for row in rows if row.strip()]
+        self._below_a_gap = _rows_below_a_gap(rows)
         self.words = [word for index, row in enumerate(self.rows) for word in words_in(row, index)]
         self._places: dict[str, list[int]] = {}
         self._words_of_row: dict[int, list[int]] = {}
@@ -81,6 +83,16 @@ class LaidLines:
         """The lines that cover some of the sheet's words, without those that are gone."""
         return tuple(self._lines[n] for n in self.texts_at(indexes) if n < len(self._lines))
 
+    def lines_with_all(self, indexes: Iterable[int]) -> frozenset[Statement]:
+        """The lines that cover every one of some words, without those that are gone."""
+        numbers = [self._texts_at.get(index, set()) for index in indexes]
+        in_all = set.intersection(*numbers) if numbers else set()
+        return frozenset(self._lines[n] for n in in_all if n < len(self._lines))
+
+    def follows_gap(self, row: int) -> bool:
+        """Whether an empty line comes before a row."""
+        return row in self._below_a_gap
+
     def words_in_row(self, row: int) -> list[int]:
         return self._words_of_row.get(row, [])
 
@@ -88,6 +100,10 @@ class LaidLines:
         """The words of a row, or of one column of it, with those of its mark."""
         words = self.words_in_row(cell.index)
         return [index for index in words if cell.start <= self.words[index].start < cell.end]
+
+    def words_behind_mark(self, cell: Row) -> list[int]:
+        """The words of a row, or of one column of it, without the "1" of "1. Second week"."""
+        return self.words_in_cell(cell)[len(list(words_in(cell.mark))) :]
 
     def seam_between(self, above: int, below: int) -> tuple[int, int] | None:
         """The last word of one row and the first word of another, if both have words."""
@@ -156,6 +172,19 @@ class LaidLines:
 
     def _says_what_it_is_about(self, run: _Run) -> bool:
         return bool(content_words(" ".join(self.words[index].text for index in run.of_the_sheet)))
+
+
+def _rows_below_a_gap(rows: list[str]) -> set[int]:
+    """Their numbers without the empty rows."""
+    below: set[int] = set()
+    number, is_empty = 0, False
+    for row in rows:
+        if row.strip():
+            if is_empty:
+                below.add(number)
+            number += 1
+        is_empty = not row.strip()
+    return below
 
 
 def _is_nearest(run: _Run, runs: list[_Run], anchors: list[_Run]) -> bool:
