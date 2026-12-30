@@ -19,6 +19,7 @@ from core.checks.sheet_rows import (
     stands_in_between,
     starts_something_new,
 )
+from core.headings import is_heading
 from core.limiting_headings import (
     asks_for_help,
     may_limit_its_rows,
@@ -87,7 +88,8 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
         is_the_first = row.index == 0 or len(cells_of(sheet.rows, row.index - 1)) == 1
         return is_the_first and below.is_in_a_table
     if row.mark:
-        return bool(below.mark) and below.style != row.style
+        has_smaller_marks_below = bool(below.mark) and below.style != row.style
+        return has_smaller_marks_below or _ends_with_a_colon_above(below, row)
     if not names_a_limit(row.text):
         is_decorated = not row.text[0].isalnum()  # "*** NEXT ***"
         is_of_a_page_end = is_decorated or _is_in_a_list(row, below, sheet)
@@ -95,6 +97,11 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
         return is_one and not is_of_a_page_end
     starts_a_part = row.index == 0 or sheet.follows_gap(row.index)
     return starts_a_part or starts_with_a_limit(row.text) or _is_set_apart(row, below)
+
+
+def _ends_with_a_colon_above(below: Row, row: Row) -> bool:
+    """ "• Second week:" above "• Drive", unlike "• Week 1:" above "• Week 2:"."""
+    return row.text.endswith(":") and not below.text.endswith(":")
 
 
 def _is_set_apart(row: Row, below: Row) -> bool:
@@ -128,7 +135,7 @@ def _column_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
 def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     first: Optional[Row] = None
     for row in _all_below(heading, sheet):
-        if (heading.mark and row.style == heading.style) or is_the_next_section(row, first):
+        if _is_its_equal(row, heading, first) or is_the_next_section(row, first):
             return
         if _opens_a_list(row, sheet):
             if not _could_be_under(row, heading):
@@ -140,6 +147,14 @@ def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
             return
         elif not first.mark:
             yield row
+
+
+def _is_its_equal(row: Row, heading: Row, first: Optional[Row]) -> bool:
+    """ "2. Third week:" and "2. Rest" below "1. Second week:", unless all its items look so."""
+    if not heading.mark or row.style != heading.style:
+        return False
+    has_items_like_it = (first or row).style == heading.style
+    return not (has_items_like_it and _ends_with_a_colon_above(row, heading))
 
 
 def _all_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
@@ -154,8 +169,9 @@ def _opens_a_list(row: Row, sheet: LaidLines) -> bool:
     if row.mark or row.index + 1 == len(sheet.rows):
         return False
     below = row_below(row, sheet.rows, row.index + 1)
-    is_a_heading = could_be_a_heading(row.text) and _is_set_apart(row, below)
-    return is_a_heading or starts_something_new(row)
+    is_a_topic = is_heading(row.text.upper()) or starts_something_new(row)
+    could_be_one = could_be_a_heading(row.text) and _is_set_apart(row, below)
+    return is_a_topic or (could_be_one and not _is_in_a_list(row, below, sheet))
 
 
 def _could_be_under(row: Row, heading: Row) -> bool:
@@ -172,8 +188,8 @@ def _size(heading: str) -> int:
 
 
 def _parts(row: Row, sheet: LaidLines) -> Iterator[Part]:
-    words = sheet.words_in_cell(row)
-    start, words_read = 0, len(list(words_in(row.mark)))
+    words = sheet.words_behind_mark(row)
+    start, words_read = 0, 0
     ends = [match.end() for match in ENDS_A_SENTENCE.finditer(row.text)]
     for end in dict.fromkeys([*ends, len(row.text)]):
         text = row.text[start:end].strip()

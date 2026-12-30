@@ -101,6 +101,10 @@ class LaidLines:
         words = self.words_in_row(cell.index)
         return [index for index in words if cell.start <= self.words[index].start < cell.end]
 
+    def words_behind_mark(self, cell: Row) -> list[int]:
+        """The words of a row, or of one column of it, without the "1" of "1. Second week"."""
+        return self.words_in_cell(cell)[len(list(words_in(cell.mark))) :]
+
     def seam_between(self, above: int, below: int) -> tuple[int, int] | None:
         """The last word of one row and the first word of another, if both have words."""
         words_above, words_below = self._words_of_row.get(above), self._words_of_row.get(below)
