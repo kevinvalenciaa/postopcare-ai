@@ -237,6 +237,12 @@ def _is_about_a_moment(heading: str) -> bool:
     return (names_a_moment and is_now) or _NAMES_A_CONDITION.fullmatch(heading) is not None
 
 
+def starts_at_once(heading: str) -> bool:
+    """ "TODAY" and "First 3 days", unlike "Week 6"."""
+    nearest = _nearest(heading)
+    return _ONLY_A_TIME.fullmatch(nearest) is not None and _STARTS_NOW.match(nearest) is not None
+
+
 def needs_a_clear_yes(item: str, heading: str) -> bool:
     """Whether "Drive" stands below a heading that doesn't allow it, such as "For your safety"."""
     return is_often_banned(item) and not (_has_its_own_side(item) or is_clear_about_it(heading))
@@ -244,7 +250,7 @@ def needs_a_clear_yes(item: str, heading: str) -> bool:
 
 def is_clear_about_it(heading: str) -> bool:
     nearest = _nearest(heading)
-    is_a_later_time = _ONLY_A_TIME.fullmatch(nearest) and not _STARTS_NOW.match(nearest)
+    is_a_later_time = _ONLY_A_TIME.fullmatch(nearest) and not starts_at_once(nearest)
     allows = is_a_later_time or _REASSURES.match(nearest) or sets_a_goal(nearest)
     gives_leave = _GIVES_LEAVE.search(nearest) and not says_no(nearest)
     return bool(allows or gives_leave) or side_of_items_below(nearest) is not None

@@ -48,6 +48,7 @@ class Need(StrEnum):
     blank = "what goes in the blank"  # or the line can be deleted
     whole_sentence = "the whole sentence in one line"
     do_or_dont = "whether patients may do this or not"
+    limit = "when or for whom this is"
     one_side = "a line for what is OK, and another for what isn't"
     pounds = "the most the patient may lift, in pounds"
     end = "when the limit ends, counted from surgery"

@@ -1,0 +1,150 @@
+"""Tell whether a heading limits what is below it: to a time, to a condition or to some people.
+
+"Take a bath" below "Second week" is wrong on the first day, and "Do the driving" below "For your
+family" isn't for the patient. A heading is surely no limit only if all of its words are known, and
+none of them limits anything. Any other one may be a limit, as "Open repair" is.
+"""
+
+from __future__ import annotations
+
+import re
+
+from core.commands import starts_with_a_command
+from core.harmless_words import AN_OPERATION
+from core.heading_words import ASKS_FOR_HELP
+from core.headings import without_topics
+from core.list_headings import could_be_an_item, is_unclear, points_below, side_of_items_below
+from core.page_details import is_a_name
+from core.quantities import Measure, quantities, vague_lengths
+from core.sides import Side
+from core.warning_headings import names_warnings
+from core.wording import donts, straight_quotes
+
+# "Recovery after surgery" is all of it, and "When to call us" asks for a time.
+_LIMITS_NOTHING = re.compile(
+    rf"\bafter\s+(?:[\w'-]+\s+){{0,3}}?{AN_OPERATION}"
+    r"|\bwhen\s+(?:to|can|should|will|may|do|does|is|are)\b"
+    r"|\b(?:at|from)\s+home\b|\b(?:day[\s-]to[\s-]day|early\s+signs?)\b"
+    r"|\bnext(?=\s+(?:steps?|visits?|appointments?|check-?ups?)\b)"
+    r"|\b(?:information|instructions|advice|guide|tips|care)\s+for\s+(?:(?:all|our)\s+)?patients$",
+    re.IGNORECASE,
+)
+_A_TIME = (
+    r"(?:today|tonight|tomorrow|mornings?|afternoons?|evenings?|nights?|noon|midnight|bedtime"
+    r"|days?|weeks?|weekends?|months?|years?|phases?|stages?|early|late|later|next|final|halfway"
+    r"|before|after|until|till|during|while|once|since|upon|prior\s+to|by\s+the\s+end)"
+)
+_A_CONDITION = (
+    r"(?:if|unless|when|whenever|only|except|provided|depending|as\s+needed|in\s+case|in\s+the\s+event"
+    r"|should\s+(?:you|your|the|an?)|diabet\w+|asthma\w*|pregnan\w+|breastfeeding|pacemakers?)"
+)
+_PEOPLE = (
+    r"(?:famil(?:y|ies)|friends?|helpers?|caregivers?|carers?|spouses?|partners?|husbands?|wives|wife"
+    r"|roommates?|drivers?|parents?|mothers?|fathers?|moms?|dads?|child|children|kids?|teens?"
+    r"|teenagers?|adults?|women|men|seniors?|smokers?|patients|people|persons?|anyone|everyone|those"
+    r"|athletes?|runners?|users?|employers?|visitors?)"
+)
+_SOMEBODY_ELSE = (
+    r"(?:for|to)\s+(?:(?:your|the|our|an?)\s+)(?:\w+\s+)?"
+    r"(?:nurse|therapist|doctor|dentist|surgeon|pharmacist|school|teacher)s?"
+)
+_A_VISIT = (
+    r"(?:(?:at|to|for|by|about)\s+(?:(?:your|the|each|every|our|next|first|follow-?up)\s+){1,3}"
+    r"(?:visits?|appointments?|check-?ups?)|questions?\s+(?:to|for))"
+)
+_NAMES_A_LIMIT = re.compile(
+    rf"\b(?:{_A_TIME}|{_A_CONDITION}|{_PEOPLE}|{_SOMEBODY_ELSE}|{_A_VISIT})\b", re.IGNORECASE
+)
+# "On crutches", "With a drain" and "For pain", unlike "For your comfort"
+_STARTS_WITH_A_LIMIT = re.compile(
+    rf"\W*(?:(?:the|your|our|my)\s+)?(?:{_A_TIME}|{_A_CONDITION}"
+    r"|(?:in|on|at|by|as|with|without|within|from|between|around|because|for(?!\s+(?:your|the)\b)|every|each)\b(?!\s+(?:general|short|summary|brief)\b)"
+    r"|(?:taking|using|wearing|having)\s+(?!(?:your|the|care|medicines?|medications?|pills)\b)\w+"
+    rf"|(?:for|to)\s+(?:(?:your|the|our|an?|any|all)\s+)*{_PEOPLE}|{_SOMEBODY_ELSE}|{_PEOPLE})\b",
+    re.IGNORECASE,
+)
+NAMES_BOTH_SIDES = re.compile(  # "Dos and don'ts", "What you can and can't do"
+    r"\bdo['’]?s?\s*(?:and|&|/|\+)\s*don['’]?t['’]?s?\b"
+    r"|\b(can|may|should)\s+(?:and|or)\s+(?:\1not|\1\s+not|(?:ca|should)n['’]t)\b",
+    re.IGNORECASE,
+)
+_TELLS_SOMETHING = re.compile(  # "You may shower after 2 days", unlike "After 2 days you may"
+    r"\b(?:you|it|they|we)\s+(?:may|can|should|must|will|need|are|is)\s+\w", re.IGNORECASE
+)
+_NAMES_AN_OPERATION = re.compile(rf"\b{AN_OPERATION}", re.IGNORECASE)
+_ASKS_FOR_HELP = re.compile(rf"\W*{ASKS_FOR_HELP}", re.IGNORECASE)
+_A_DOCTOR = re.compile(r"\W*Dr\b", re.IGNORECASE)
+_NAMES_A_DAY = re.compile(r"\b(?:today|tonight|tomorrow)\b", re.IGNORECASE)
+_A_CLINIC = re.compile(
+    r"\b(?:ortho\w*|institutes?|cent(?:er|re)|clinics?|hospitals?|health|healthcare|medical|surgical"
+    r"|surgeons|surgery|associates|group|team|partners|physicians|spine|sports?|joint)\b",
+    re.IGNORECASE,
+)
+
+
+def may_limit_its_rows(heading: str) -> bool:
+    """Whether a heading isn't surely about everyone, from the first day on."""
+    if names_a_limit(heading):
+        return True
+    has_unknown_words = is_unclear(without_topics(heading))
+    is_harmless = NAMES_BOTH_SIDES.search(heading) or _names_a_clinic(heading)
+    return has_unknown_words and is_unclear(heading) and not is_harmless
+
+
+def is_advice(heading: str) -> bool:
+    """ "Drive after 2 weeks", unlike "Exercises for week 2" and "Take these for a week"."""
+    if heading.endswith(":") or points_below(heading):
+        return False
+    tells_something = _TELLS_SOMETHING.search(heading) is not None or bool(donts(heading))
+    return tells_something or starts_with_a_command(heading) or could_be_an_item(heading)
+
+
+def names_a_limit(heading: str) -> bool:
+    """ "Goals for your third month", "With a drain" and "Questions to ask at your visit"."""
+    if _has_a_rule_of_its_own(heading):
+        return False
+    rest = _without_harmless_parts(heading)
+    return names_a_time(heading) or bool(
+        _NAMES_A_LIMIT.search(rest) or _STARTS_WITH_A_LIMIT.match(rest)
+    )
+
+
+def starts_with_a_limit(heading: str) -> bool:
+    """ "After your first visit" and "Parents", unlike "Caring for your child"."""
+    starts = _STARTS_WITH_A_LIMIT.match(_without_harmless_parts(heading)) is not None
+    return starts or names_a_time(heading)
+
+
+def names_a_time(heading: str) -> bool:
+    times = (amount for amount in quantities(heading) if amount.measure is Measure.time)
+    return any(not time.is_rate for time in times) or bool(vague_lengths(heading))
+
+
+def is_only_right_today(text: str) -> bool:
+    """ "TODAY" and "Rest tonight", which a patient may read on any day."""
+    return _NAMES_A_DAY.search(text) is not None
+
+
+def names_the_operation(title: str) -> bool:
+    """ "Caring for your child after tonsil surgery", unlike "Week 2 after surgery"."""
+    return _NAMES_AN_OPERATION.search(title) is not None and not starts_with_a_limit(title)
+
+
+def asks_for_help(text: str) -> bool:
+    """ "Call 911 if:" and "Warning signs". What is below them counts at any time."""
+    return _ASKS_FOR_HELP.match(text) is not None or names_warnings(text)
+
+
+def _has_a_rule_of_its_own(heading: str) -> bool:
+    """ "Do not:" and "Call 911 if:" have checks of their own."""
+    return asks_for_help(heading) or side_of_items_below(heading) is Side.dont
+
+
+def _without_harmless_parts(heading: str) -> str:
+    return _LIMITS_NOTHING.sub("", " ".join(straight_quotes(heading).split())).strip()
+
+
+def _names_a_clinic(heading: str) -> bool:
+    """ "Harbor Joint Institute" and "Dr. Osei and team", unlike "Open surgical repair"."""
+    is_a_clinic = is_a_name(heading) and _A_CLINIC.search(heading) is not None
+    return is_a_clinic or _A_DOCTOR.match(heading) is not None

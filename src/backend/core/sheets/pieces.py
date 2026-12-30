@@ -16,10 +16,12 @@ from typing import Iterator, Optional
 from core.answers import has_an_answer
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
+from core.limiting_headings import names_a_limit
 from core.list_headings import side_of_items_below
 from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
+from core.sheets.limiting_blocks import with_limiting_headings_marked
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import is_a_contact
 from core.sheets.tables import Table
@@ -92,7 +94,7 @@ class Piece:
 def split_into_pieces(text: str) -> list[Piece]:
     sheet = on_one_page(text)
     blocks = _with_page_headers_marked(without_arrows(read_blocks(sheet.text)))
-    blocks = with_unclear_headings_marked(blocks)
+    blocks = with_limiting_headings_marked(with_unclear_headings_marked(blocks))
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
         if _is_page_furniture(block, first=blocks[0]):
@@ -176,6 +178,11 @@ class _Scope:
         return only_gives_a_time(self.piece.text)
 
     @property
+    def only_limits(self) -> bool:
+        """ "Week 1" and "If you have a drain" say nothing about whether to do it."""
+        return self.only_gives_a_time or self.block.limits_its_rows
+
+    @property
     def is_unclear(self) -> bool:
         return self.block.is_unclear_heading
 
@@ -209,7 +216,7 @@ class _Reader:
             self._add_opening(block)
         elif refers_to_a_list(block.text) and not (opens_a_list(block.text) and is_followed):
             self._add_end_of_list(block)
-        elif opens_a_list(block.text):
+        elif _opens_a_list(block):
             self._add_opening(block)
         elif self._is_heading(block, following):
             self._add_heading(block)
@@ -364,7 +371,8 @@ class _Reader:
     def _needed(self, introductions: tuple[Introduction, ...], text: str) -> Iterator[Introduction]:
         """Without those that the words after them make superfluous.
 
-        "Restrictions" adds nothing to "No driving", unless it is "Restrictions for 2 weeks".
+        "Restrictions" adds nothing to "No driving", unlike "Restrictions for 2 weeks" and "If you
+        have a drain".
         """
         words = [self.pieces[introduction.number - 1].text for introduction in introductions]
         is_answered = has_an_answer(text)
@@ -375,7 +383,8 @@ class _Reader:
                 or any(map(says_what_to_do, words[index + 1 :]))
                 or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
-            if gives_a_time(words[index]) or not is_repeated:
+            is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
+            if is_a_limit or not is_repeated:
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
@@ -390,6 +399,10 @@ class _Reader:
         if not lists or is_section_name(block.text):
             return is_heading(block.text) or is_label_of_next
         return is_heading(block.text) and not _could_be_in(lists[-1], block, is_label_of_next)
+
+
+def _opens_a_list(block: Block) -> bool:
+    return opens_a_list(block.text) or block.limits_its_rows
 
 
 def _sentences(block: Block) -> list[str]:
@@ -427,7 +440,7 @@ def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
         return None
     if scope.block.is_item:
         return _certainty_under_item(scope, block)
-    if opens_a_list(block.text) and not block.is_item:
+    if _opens_a_list(block) and not block.is_item:
         return _certainty_for_opening(scope, block)
     if scope.piece.text.endswith("?") and scope.followers and not block.is_item:
         return None
@@ -477,7 +490,10 @@ def _is_nested(block: Block, parent: Block) -> bool:
 def _certainty_for_opening(scope: _Scope, block: Block) -> Optional[Certainty]:
     """ "FIRST WEEK" and then "Do not:". Both count for what comes next."""
     if scope.only_gives_a_time:
-        return None if only_gives_a_time(block.text) else _certainty_in_list(scope, block)
+        is_another_time = block.limits_its_rows and gives_a_time(block.text)
+        if is_another_time or only_gives_a_time(block.text):
+            return None
+        return _certainty_in_list(scope, block)
     if not scope.followers:
         return Certainty.sure
     has_parts = opens_a_list(scope.followers[0].text)
@@ -501,6 +517,8 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
     members = [follower for follower in scope.followers if not follower.may_be_page_header]
     if not members:
         return Certainty.likely
+    if scope.only_limits and _opens_a_list(members[0]):  # "Week 1", "Do not:", "• Drive"
+        members = members[1:] or [block]
     if scope.is_in_doubt or members[0].is_item != block.is_item:
         return Certainty.likely if block.text[0].islower() else Certainty.unlikely
     if is_a_ban(scope.piece.text) and _is_a_sentence_after_items(scope, block):
