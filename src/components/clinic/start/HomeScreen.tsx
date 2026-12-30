@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ClipboardList } from 'lucide-react';
 import { createSampleGuide, loadStartOptions } from '@/lib/clinicApi';
 import { startGuidedExample } from '@/lib/guidedExample';
@@ -60,6 +61,11 @@ export function HomeScreen() {
               Try the sample sheet
             </NewGuideButton>
           </div>
+          <p className="mt-4">
+            <Link href="/how-we-tested" className="text-blue-800 underline">
+              How we tested the check, and what it missed
+            </Link>
+          </p>
         </Panel>
       </div>
       <GuidesMadeHere />

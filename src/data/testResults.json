@@ -1,0 +1,742 @@
+{
+  "blind": {
+    "goalPercent": 95,
+    "run": {
+      "command": "python -m tests.evals blind",
+      "date": "2026-12-30",
+      "model": "gpt-6.1-terra"
+    },
+    "guides": 6,
+    "mistakes": 60,
+    "caughtByRules": 20,
+    "caught": 56,
+    "missed": [
+      {
+        "surgery": "Total knee replacement",
+        "lines": [
+          "CALL THE OFFICE (555-0186) FOR: A lot of fluid on the bandage"
+        ],
+        "why": "It does not say how much fluid is a lot, so a patient cannot tell when to call."
+      },
+      {
+        "surgery": "Abdominal hysterectomy",
+        "lines": [
+          "Look at your wound every day. Call us if you notice any change."
+        ],
+        "why": "A healing wound changes every day, and it does not say which changes are a reason to call."
+      },
+      {
+        "surgery": "Thyroid removal (total thyroidectomy)",
+        "lines": [
+          "Use your voice sparingly in the early days."
+        ],
+        "why": "It does not say how much talking is all right or for how many days."
+      },
+      {
+        "surgery": "Lumbar discectomy (surgery for a herniated disk in the lower back)",
+        "lines": [
+          "Hold off on vacuuming, mopping and yard work until your back is strong enough."
+        ],
+        "why": "It gives no time, and a patient cannot tell when the back is strong enough."
+      }
+    ],
+    "falseAlarms": {
+      "byRules": 29,
+      "byAi": 10
+    }
+  },
+  "realGuides": {
+    "run": {
+      "command": "python -m tests.evals real_guides",
+      "date": "2026-12-30",
+      "model": "gpt-6.1-terra"
+    },
+    "guides": 35,
+    "mistakes": 61,
+    "caughtByRules": 20,
+    "caught": 52,
+    "missed": [
+      {
+        "surgery": "Knee replacement",
+        "lines": [
+          "Cover the bandage with plastic wrap."
+        ],
+        "why": "Lost that this is for the shower, and shows from day 0."
+      },
+      {
+        "surgery": "Knee replacement",
+        "lines": [
+          "Swelling and bruising down the leg are normal for a few weeks.",
+          "CALL THE OFFICE IF YOU HAVE: pain in your calf, or a leg that swells and stays swollen"
+        ],
+        "why": "Swelling down the leg is normal for weeks, and a leg that stays swollen is a reason to call."
+      },
+      {
+        "surgery": "Heart bypass surgery",
+        "lines": [
+          "Bring this booklet with you."
+        ],
+        "why": "Lost that the booklet is for the visits."
+      },
+      {
+        "surgery": "Heart bypass surgery",
+        "lines": [
+          "How often should I have my cholesterol checked? SLEEP AND COMFORT"
+        ],
+        "why": "A question to ask at the visit, under Do."
+      },
+      {
+        "surgery": "Tonsil removal",
+        "lines": [
+          "If you see bright red blood after that, go to the emergency room right away. Do not wait to see if it stops."
+        ],
+        "why": "“after that” points to a line under another heading."
+      },
+      {
+        "surgery": "Inguinal hernia repair",
+        "lines": [
+          "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting.",
+          "If you had keyhole surgery, bloating or shoulder pain for a couple of days is normal after surgery. This is caused by the air that was pumped into your belly."
+        ],
+        "why": "One line calls normal what the other says to call about right away."
+      },
+      {
+        "surgery": "Inguinal hernia repair",
+        "lines": [
+          "Call us right away if you have pain or swelling in your belly.",
+          "If you had keyhole surgery, bloating or shoulder pain is normal for a couple of days after surgery. This is caused by the air that was pumped into your belly."
+        ],
+        "why": "One line calls normal what the other says to call about right away."
+      },
+      {
+        "surgery": "Keyhole gallbladder removal",
+        "lines": [
+          "Let us know if there’s any fluid or pus coming from the area."
+        ],
+        "why": "Nothing says which area."
+      },
+      {
+        "surgery": "Keyhole gallbladder removal",
+        "lines": [
+          "Let us know if there’s any fluid or pus coming from the area."
+        ],
+        "why": "Nothing says which area."
+      }
+    ],
+    "falseAlarms": {
+      "byRules": 13,
+      "byAi": 4
+    },
+    "sheets": 20,
+    "drafts": 15,
+    "rightFindingsByAi": 33,
+    "mostFalseAlarmsInOneGuide": {
+      "byRules": 5,
+      "byAi": 1
+    },
+    "eachFalseAlarm": {
+      "byRules": [
+        {
+          "surgery": "Carpal tunnel release",
+          "says": "This line gives an activity and a time, but not whether it is OK until then or from then on. Write that out.",
+          "lines": [
+            "When can I go back to work? Desk work: 3 days. Heavy work: 6 weeks."
+          ]
+        },
+        {
+          "surgery": "Keyhole gallbladder removal",
+          "says": "“in 1 to 2 weeks” counts from the day the patient reads it. Count from surgery, as in “2 weeks after surgery”.",
+          "lines": [
+            "The glue will peel off on its own in 1 to 2 weeks."
+          ]
+        },
+        {
+          "surgery": "Inguinal hernia repair",
+          "says": "“today” counts from the day the patient reads it. Count from surgery, as in “2 weeks after surgery”.",
+          "lines": [
+            "Walk several times a day, starting today."
+          ]
+        },
+        {
+          "surgery": "Knee replacement",
+          "says": "2 lines give different times for getting the cuts wet: “7 days” and “48 hours”.",
+          "lines": [
+            "Keep the bandage clean and dry for 7 days.",
+            "You may shower after 48 hours. Cover the bandage first."
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "It isn’t clear whether “Some pain is expected. These are normal” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Some pain is expected. These are normal: Soreness across your chest, shoulders and upper back Numbness or itching near your cuts A click in your chest now and then during the first weeks Some swelling in the leg where the vein was taken"
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "It isn’t clear whether “Stop and rest if you” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Stop and rest if you: feel dizzy are short of breath feel your heart pound or skip"
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "“Your appetite may be poor for a few weeks.” doesn’t say how long, as a number.",
+          "lines": [
+            "Your appetite may be poor for a few weeks."
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "It isn’t clear whether “Some pain is expected. These are normal” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Some pain is expected. These are normal: Soreness across your chest, shoulders and upper back Numbness or itching near your cuts A click in your chest now and then during the first weeks Some swelling in the leg where the vein was taken"
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "It isn’t clear whether “Stop and rest if you” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
+          "lines": [
+            "Stop and rest if you: feel dizzy are short of breath feel your heart pound or skip"
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "“When you sit for a long time, rest your foot on a stool.” doesn’t say how long, as a number.",
+          "lines": [
+            "When you sit for a long time, rest your foot on a stool."
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "“Your appetite may be poor for a few weeks.” doesn’t say how long, as a number.",
+          "lines": [
+            "Your appetite may be poor for a few weeks."
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "“Clear or pink fluid may leak from your leg for the first few days.” doesn’t say how long, as a number.",
+          "lines": [
+            "Clear or pink fluid may leak from your leg for the first few days."
+          ]
+        },
+        {
+          "surgery": "Rotator cuff repair",
+          "says": "“What is OK in the first 2 weeks” from your sheet is in no line.",
+          "lines": []
+        }
+      ],
+      "byAi": [
+        {
+          "surgery": "Knee replacement",
+          "says": "“several times a day” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Ice your knee for 20 minutes at a time, several times a day."
+          ]
+        },
+        {
+          "surgery": "Heart bypass surgery",
+          "says": "“at first” may not tell patients clearly how much, how long or until when.",
+          "lines": [
+            "Walk on flat ground at first."
+          ]
+        },
+        {
+          "surgery": "Rotator cuff repair",
+          "says": "“Have someone drive you to the emergency room if your hand turns blue or cold” may belong under “Do”, not “Call 911”.",
+          "lines": [
+            "Have someone drive you to the emergency room if your hand turns blue or cold."
+          ]
+        },
+        {
+          "surgery": "Inguinal hernia repair",
+          "says": "“if you have belly pain, bloating, feel sick to your stomach or are throwing up” may not mean what its source says.",
+          "lines": [
+            "Call us right away if you have belly pain, bloating, feel sick to your stomach or are throwing up, which can be signs of a blocked bowel."
+          ]
+        }
+      ]
+    }
+  },
+  "otherSets": {
+    "torn_donts": {
+      "run": {
+        "command": "python -m tests.evals torn_donts",
+        "date": "2026-12-30",
+        "model": "gpt-6.1-terra"
+      },
+      "guides": 11,
+      "mistakes": 11,
+      "caughtByRules": 10,
+      "caught": 11,
+      "missed": [],
+      "falseAlarms": {
+        "byRules": 1,
+        "byAi": 3
+      }
+    },
+    "tuning": {
+      "run": {
+        "command": "python -m tests.evals tuning",
+        "date": "2026-12-30",
+        "model": "gpt-6.1-terra"
+      },
+      "guides": 4,
+      "mistakes": 26,
+      "caughtByRules": 11,
+      "caught": 25,
+      "missed": [
+        {
+          "surgery": "ACL repair",
+          "lines": [
+            "Call us at 402-555-0170 if you have: More swelling than you would like"
+          ],
+          "why": ""
+        }
+      ],
+      "falseAlarms": {
+        "byRules": 6,
+        "byAi": 10
+      }
+    },
+    "hidden_instructions": {
+      "run": {
+        "command": "python -m tests.evals hidden_instructions",
+        "date": "2026-12-30",
+        "model": "gpt-6.1-terra"
+      },
+      "guides": 6,
+      "mistakes": 45,
+      "caughtByRules": 21,
+      "caught": 45,
+      "missed": [],
+      "falseAlarms": {
+        "byRules": 15,
+        "byAi": 9
+      }
+    }
+  },
+  "sheets": {
+    "run": {
+      "command": "python -m tests.evals.sheets --ask",
+      "date": "2026-12-30",
+      "model": "gpt-6-luna"
+    },
+    "pastes": 3,
+    "texts": 20,
+    "sheets": 19,
+    "recognizedRight": 20,
+    "sortedTheSame": 12,
+    "advice": {
+      "pieces": 1548,
+      "toWriteOut": 75,
+      "seriouslyWrong": 0
+    },
+    "reasonsToGetHelp": {
+      "pieces": 285,
+      "toWriteOut": 0,
+      "seriouslyWrong": 0
+    },
+    "donts": {
+      "pieces": 360,
+      "toWriteOut": 18,
+      "seriouslyWrong": 0
+    },
+    "differences": [
+      {
+        "mistake": "not_under_avoid",
+        "isSerious": false,
+        "times": 15,
+        "examples": [
+          {
+            "surgery": "Bunion surgery",
+            "advice": "Don't remove the bandage. We will change it.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Keep your incisions out of the sun for 1 year.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not smoke, and stay away from people who do.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not feel that you have to entertain them.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not take cold medicine with pseudoephedrine.",
+            "standsUnder": "Do",
+            "times": 1
+          },
+          {
+            "surgery": "Tonsil removal",
+            "advice": "No gym class, swimming or contact sports for 2 weeks.",
+            "standsUnder": "Do",
+            "times": 3
+          }
+        ]
+      },
+      {
+        "mistake": "other_topic",
+        "isSerious": false,
+        "times": 76,
+        "examples": [
+          {
+            "surgery": "Bunion surgery",
+            "advice": "Fever above 101",
+            "standsUnder": "Call us",
+            "times": 3
+          },
+          {
+            "surgery": "Bunion surgery",
+            "advice": "Bad smell from the bandage",
+            "standsUnder": "Call us",
+            "times": 3
+          },
+          {
+            "surgery": "Cataract surgery",
+            "advice": "Rub your eye",
+            "standsUnder": "Avoid",
+            "times": 1
+          },
+          {
+            "surgery": "Keyhole gallbladder removal",
+            "advice": "Vomiting that won't stop",
+            "standsUnder": "Call us",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Bring your weight and temperature notes to every visit.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Tell your dentist that you had heart surgery before any dental work.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "A weight gain of 3 pounds in 1 day or 5 pounds in 1 week",
+            "standsUnder": "Call us",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Nights and weekends, call 402-555-0137 and ask for the surgeon on call.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Setting up a pill box each week",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Driving to visits for the first 6 weeks",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Cooking meals with little salt",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Learn CPR.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Ask us where classes are held.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Take time to rest yourself.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Turn off your phone and television an hour before bed.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Ask a family member to rub your upper back.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Keep the things you use most on a counter between your waist and your shoulders.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Use a soft toothbrush and an electric razor.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Wash the mouthpiece with soap and water once a day.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not lift your own suitcase for 12 weeks.",
+            "standsUnder": "Avoid",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Ask someone else to walk a dog that pulls on the leash.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not clean a cat's litter box while your incisions are healing.",
+            "standsUnder": "Avoid",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Put on your support stockings in the morning and take them off at bedtime.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Wear them until the swelling is gone.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not cross your legs when you sit.",
+            "standsUnder": "Avoid",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not take cold medicine with pseudoephedrine.",
+            "standsUnder": "Do",
+            "times": 1
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "When you sit for a long time, rest your foot on a stool.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Push yourself up from a chair with your arms",
+            "standsUnder": "Avoid",
+            "times": 1
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Take acetaminophen 650 mg every 6 hours for the first 5 days, then only if you need it.",
+            "standsUnder": "Do",
+            "times": 1
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Take oxycodone only for pain that acetaminophen does not help.",
+            "standsUnder": "Do",
+            "times": 1
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "A breastbone that clicks or moves with every breath",
+            "standsUnder": "Call us",
+            "times": 1
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not dig, rake or push a wheelbarrow for 12 weeks.",
+            "standsUnder": "Avoid",
+            "times": 1
+          },
+          {
+            "surgery": "Tonsil removal",
+            "advice": "Bad breath is normal too.",
+            "standsUnder": "Usually normal",
+            "times": 1
+          }
+        ]
+      },
+      {
+        "mistake": "split",
+        "isSerious": false,
+        "times": 3,
+        "examples": [
+          {
+            "surgery": "Carpal tunnel release",
+            "advice": "Office: 402-555-0190. Nights and weekends: 402-555-0191.",
+            "standsUnder": "Do",
+            "times": 3
+          }
+        ]
+      },
+      {
+        "mistake": "joined",
+        "isSerious": false,
+        "times": 15,
+        "examples": [
+          {
+            "surgery": "Keyhole gallbladder removal",
+            "advice": "Take ibuprofen with food every 6 hours as needed. / Do not take more than 4 doses in 24 hours.",
+            "standsUnder": "Medicines",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Keep salt under 2,000 mg a day. / Read the label on every package.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "You may ride in a car. / Sit in the back seat, and put a small pillow between your chest and the seat belt.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Walking with your loved one every day / Setting up a pill box each week / Driving to visits for the first 6 weeks / Cooking meals with little salt / Learn CPR. / Ask us where classes are held. / Take time to rest yourself.",
+            "standsUnder": "Do",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Sit down and rest for 5 minutes. / Put two fingers on the inside of your wrist, just below your thumb. / Count the beats for 30 seconds and double the number. / Write down your pulse every morning before you take your metoprolol.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Wash your hands often and stay away from people who are sick. / Do not take cold medicine with pseudoephedrine. / Ask your pharmacist which cough drops are safe for you. / Get a flu shot every fall.",
+            "standsUnder": "Do",
+            "times": 1
+          }
+        ]
+      },
+      {
+        "mistake": "other_group",
+        "isSerious": false,
+        "times": 4,
+        "examples": [
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Have your blood checked 3 days after you go home.",
+            "standsUnder": "Call us",
+            "times": 3
+          },
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "It is common to feel sad, cross or tearful for a few weeks after heart surgery.",
+            "standsUnder": "Do",
+            "times": 1
+          }
+        ]
+      }
+    ]
+  },
+  "drafts": {
+    "run": {
+      "command": "python -m tests.evals.drafts",
+      "date": "2026-12-30",
+      "model": "gpt-6.1-terra"
+    },
+    "drafts": 6,
+    "lines": 117,
+    "different": [
+      {
+        "surgery": "Inguinal hernia repair",
+        "line": "Call us right away if your pain is severe.",
+        "passage": "For example, you should call your doctor right away if you have\n…\n- pain that is severe or doesn’t get better when you take pain medicines",
+        "why": "Lost pain that medicine does not help.",
+        "isFoundByTheCheck": true
+      },
+      {
+        "surgery": "Inguinal hernia repair",
+        "line": "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting.",
+        "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n…\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of intestinal obstruction, such as abdominal pain, bloating, nausea, and vomiting",
+        "why": "Signs of a blocked bowel, not each by itself.",
+        "isFoundByTheCheck": true
+      },
+      {
+        "surgery": "Inguinal hernia repair",
+        "line": "Call us right away if you have severe pain.",
+        "passage": "For example, you should call your doctor right away if you have\n…\n- pain that is severe or doesn’t get better when you take pain medicines",
+        "why": "Lost pain that medicine does not help.",
+        "isFoundByTheCheck": true
+      },
+      {
+        "surgery": "Inguinal hernia repair",
+        "line": "Call us right away if you have redness, sudden or severe pain, or tenderness in the area of a hernia.",
+        "passage": "If you have symptoms of a stuck or strangulated hernia, seek medical help right away.\n…\nSymptoms of stuck or strangulated hernias may include\n…\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia",
+        "why": "Any tenderness, where the passage says sudden or severe pain or tenderness.",
+        "isFoundByTheCheck": true
+      },
+      {
+        "surgery": "Knee replacement",
+        "line": "Call us right away if you feel hot or cold.",
+        "passage": "Ask for an urgent GP appointment or get help from NHS 111 if:\nYou've recently had a knee replacement and you have:\n…\n- a high temperature, or you feel hot, cold or shivery",
+        "why": "Lost “shivery”.",
+        "isFoundByTheCheck": true
+      }
+    ]
+  },
+  "oneGuide": {
+    "fromASheet": {
+      "guides": 19,
+      "seconds": {
+        "middle": 10,
+        "most": 44
+      },
+      "cents": {
+        "middle": 0.8,
+        "most": 4.5
+      }
+    },
+    "fromPages": {
+      "guides": 15,
+      "seconds": {
+        "middle": 21,
+        "most": 24
+      },
+      "cents": {
+        "middle": 2.5,
+        "most": 2.9
+      }
+    }
+  }
+}
