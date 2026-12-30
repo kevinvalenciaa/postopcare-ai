@@ -106,6 +106,33 @@ def test_smaller_heading_does_not_end_the_list():
     assert lost(sheet, "Bathing: Take a bath.")
 
 
+@pytest.mark.parametrize("mark", ["•\t", "\t•\t", "\t", "1.\t", "a.\t", "• ", "◆\t"])
+@pytest.mark.parametrize("between", ["Get well soon!", "Rivertown Ortho", "Lakeview Spine & Sport"])
+def test_row_in_the_middle_of_a_list_does_not_end_it(mark: str, between: str):
+    sheet = f"SECOND WEEK\n{mark}Take a bath\n{between}\n{mark}Drive"
+    problem = only(lost(sheet, "SECOND WEEK: Take a bath", f"{between} Drive"))
+    assert f"{between} Drive" in [line.text for line in problem.lines]
+
+
+def test_topic_in_the_middle_of_a_list_ends_it():
+    sheet = "SECOND WEEK\n• Take a bath\n• Walk\n\nDriving\n• Ask us first"
+    lines = ("SECOND WEEK: Take a bath", "SECOND WEEK: Walk", "Driving: Ask us first")
+    assert not lost(sheet, *lines)
+
+
+@pytest.mark.parametrize("heading", ["•\tSecond week:", "\tSecond week:", "1.\tSecond week:"])
+def test_items_with_the_mark_of_their_heading_belong_to_it(heading: str):
+    mark = heading.partition("Second")[0]
+    sheet = f"{heading}\n{mark}Take a bath\n{mark}Drive"
+    problem = only(lost(sheet, "Second week: Take a bath", "Drive"))
+    assert "“Drive” is below" in problem.message
+
+
+def test_heading_with_the_same_mark_ends_the_list():
+    sheet = "1. Second week:\n- Take a bath\n2. Third week:\n- Drive"
+    assert not lost(sheet, "Second week: Take a bath", "Third week: Drive")
+
+
 def test_empty_row_below_the_heading_does_not_end_the_list():
     assert lost("SECOND WEEK\n\n• Take a bath.", "Take a bath.")
 

@@ -9,14 +9,17 @@ from typing import Iterator, NamedTuple, Optional
 
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines, words_in
-from core.checks.sentence_ends import ENDS_A_SENTENCE, could_stand_in_between
+from core.checks.sentence_ends import ENDS_A_SENTENCE
 from core.checks.sheet_rows import (
     MAX_ROWS_BELOW,
     Row,
+    cells_of,
     is_the_next_section,
-    read_row,
+    row_below,
+    stands_in_between,
     starts_something_new,
 )
+from core.headings import is_heading
 from core.limiting_headings import (
     asks_for_help,
     may_limit_its_rows,
@@ -45,8 +48,9 @@ class LimitedList(NamedTuple):
 
 def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
     for heading in _limiting_headings(sheet):
-        is_in_a_table = "\t" in sheet.rows[heading.index]
-        rows = _column_below(heading, sheet) if is_in_a_table else _rows_below(heading, sheet)
+        rows = (
+            _column_below(heading, sheet) if heading.is_in_a_table else _rows_below(heading, sheet)
+        )
         yield LimitedList(heading, [part for row in rows for part in _parts(row, sheet)])
 
 
@@ -55,8 +59,7 @@ def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
 
 def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
     for index in range(len(sheet.rows) - 1):
-        for column in range(sheet.rows[index].count("\t") + 1):
-            cell = read_row(sheet.rows, index, column)
+        for cell in cells_of(sheet.rows, index):
             if not _is_a_whole_heading(cell.text) or not may_limit_its_rows(cell.text):
                 continue
             is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, sheet)
@@ -73,19 +76,20 @@ def _is_a_whole_heading(text: str) -> bool:
 def _is_the_title(row: Row, sheet: LaidLines) -> bool:
     if row.index == 0 and not names_a_limit(row.text):
         return True
-    above = [read_row(sheet.rows, index, 0) for index in range(row.index)]
+    above = [cells_of(sheet.rows, index)[0] for index in range(row.index)]
     is_on_top = not any(each.mark or ENDS_A_SENTENCE.search(each.text) for each in above)
     return is_on_top and names_the_operation(row.text)
 
 
 def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
     """Whether a row is the heading of those below it, and not one of them."""
-    below = read_row(sheet.rows, row.index + 1, row.column)
-    if "\t" in sheet.rows[row.index]:
-        is_the_first = row.index == 0 or "\t" not in sheet.rows[row.index - 1]
-        return is_the_first and "\t" in sheet.rows[row.index + 1]
+    below = row_below(row, sheet.rows, row.index + 1)
+    if row.is_in_a_table:
+        is_the_first = row.index == 0 or len(cells_of(sheet.rows, row.index - 1)) == 1
+        return is_the_first and below.is_in_a_table
     if row.mark:
-        return bool(below.mark) and below.style != row.style
+        has_smaller_marks_below = bool(below.mark) and below.style != row.style
+        return has_smaller_marks_below or _ends_with_a_colon_above(below, row)
     if not names_a_limit(row.text):
         is_decorated = not row.text[0].isalnum()  # "*** NEXT ***"
         is_of_a_page_end = is_decorated or _is_in_a_list(row, below, sheet)
@@ -93,6 +97,11 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
         return is_one and not is_of_a_page_end
     starts_a_part = row.index == 0 or sheet.follows_gap(row.index)
     return starts_a_part or starts_with_a_limit(row.text) or _is_set_apart(row, below)
+
+
+def _ends_with_a_colon_above(below: Row, row: Row) -> bool:
+    """ "• Second week:" above "• Drive", unlike "• Week 1:" above "• Week 2:"."""
+    return row.text.endswith(":") and not below.text.endswith(":")
 
 
 def _is_set_apart(row: Row, below: Row) -> bool:
@@ -110,7 +119,7 @@ def _is_in_a_list(row: Row, below: Row, sheet: LaidLines) -> bool:
     """ "Rivertown Ortho" between two bullets, where a page ends."""
     if row.index == 0 or sheet.follows_gap(row.index) or not is_a_name(row.text):
         return False
-    return read_row(sheet.rows, row.index - 1, 0).style == below.style
+    return cells_of(sheet.rows, row.index - 1)[0].style == below.style
 
 
 # The rows below them
@@ -118,7 +127,7 @@ def _is_in_a_list(row: Row, below: Row, sheet: LaidLines) -> bool:
 
 def _column_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     for row in _all_below(heading, sheet):
-        if "\t" not in sheet.rows[row.index]:
+        if not row.is_in_a_table:
             return
         yield row
 
@@ -126,7 +135,7 @@ def _column_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
 def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     first: Optional[Row] = None
     for row in _all_below(heading, sheet):
-        if (heading.mark and row.style == heading.style) or is_the_next_section(row, first):
+        if _is_its_equal(row, heading, first) or is_the_next_section(row, first):
             return
         if _opens_a_list(row, sheet):
             if not _could_be_under(row, heading):
@@ -140,21 +149,29 @@ def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
             yield row
 
 
+def _is_its_equal(row: Row, heading: Row, first: Optional[Row]) -> bool:
+    """ "2. Third week:" and "2. Rest" below "1. Second week:", unless all its items look so."""
+    if not heading.mark or row.style != heading.style:
+        return False
+    has_items_like_it = (first or row).style == heading.style
+    return not (has_items_like_it and _ends_with_a_colon_above(row, heading))
+
+
 def _all_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     last = min(heading.index + 1 + MAX_ROWS_BELOW, len(sheet.rows))
     for index in range(heading.index + 1, last):
-        row = read_row(sheet.rows, index, heading.column)
-        is_a_greeting = could_stand_in_between(row.text) and not row.text.endswith(".")
-        if row.text and not is_a_greeting and not is_of_a_page(sheet.rows, index):
+        row = row_below(heading, sheet.rows, index)
+        if row.text and not stands_in_between(row) and not is_of_a_page(sheet.rows, index):
             yield row
 
 
 def _opens_a_list(row: Row, sheet: LaidLines) -> bool:
     if row.mark or row.index + 1 == len(sheet.rows):
         return False
-    below = read_row(sheet.rows, row.index + 1, row.column)
-    is_a_heading = could_be_a_heading(row.text) and _is_set_apart(row, below)
-    return is_a_heading or starts_something_new(row)
+    below = row_below(row, sheet.rows, row.index + 1)
+    is_a_topic = is_heading(row.text.upper()) or starts_something_new(row)
+    could_be_one = could_be_a_heading(row.text) and _is_set_apart(row, below)
+    return is_a_topic or (could_be_one and not _is_in_a_list(row, below, sheet))
 
 
 def _could_be_under(row: Row, heading: Row) -> bool:
@@ -171,8 +188,8 @@ def _size(heading: str) -> int:
 
 
 def _parts(row: Row, sheet: LaidLines) -> Iterator[Part]:
-    words = sheet.words_in_row(row.index, row.column)
-    start, words_read = 0, len(list(words_in(row.mark)))
+    words = sheet.words_behind_mark(row)
+    start, words_read = 0, 0
     ends = [match.end() for match in ENDS_A_SENTENCE.finditer(row.text)]
     for end in dict.fromkeys([*ends, len(row.text)]):
         text = row.text[start:end].strip()
