@@ -352,7 +352,9 @@
     "If you have not passed gas in two days, your surgeon should be told.",
     "Our door is open for anyone whose wound has come apart.",
     "Severe headache when you sit up can be treated by the anesthesia team.",
-    "The catheter bag should never fill with clots. If it does, get to the clinic."
+    "The catheter bag should never fill with clots. If it does, get to the clinic.",
+    "In an emergency contact your surgeon, such as for yellow eyes.",
+    "If your cast cracks and does not feel right, you need an X-ray."
   ],
   "unclear": [
     "Same-day visits are open for wounds that leak.",
@@ -697,6 +699,18 @@
     "Cold weather can make the joint ache, even years after the surgery.",
     "You don't need to call us about bruises.",
     "If the bandage gets wet, it has to be replaced.",
-    "A blocked nose is “Usually normal”, not “Call us”."
+    "A blocked nose is “Usually normal”, not “Call us”.",
+    "You do not need an X-ray if your cast is wet.",
+    "If your cast cracks, it does not need to be replaced.",
+    "You won't need a scan if your knee swells a little.",
+    "No X-ray is needed if your toe turns purple.",
+    "If a stitch pops, it doesn't have to be fixed.",
+    "If your bandage falls off, your cut does not need to be looked at by us.",
+    "If your drain leaks a little, you don't need to be seen.",
+    "If a strip falls off, you do not have to come in.",
+    "You never need a blood test if your skin itches.",
+    "If your splint slips a little, there is no need for an X-ray.",
+    "If a staple falls out, it will not need to be replaced.",
+    "If your cast cracks, you no longer need a new cast."
   ]
 }

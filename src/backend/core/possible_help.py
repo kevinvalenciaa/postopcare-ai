@@ -20,8 +20,10 @@ _NOT_FOR_HEALTH = (
     r"(?:you\b|(?:(?:your|the|an?|for|out|of) )*(?:pharmacy|insur\w+|employer|boss|work|school"
     r"|store|friend|family|relative|ride|cab|taxi|airline)\b)"
 )
+# Not the noun, as in "Emergency contact: your sister" and "contact lens".
+_TO_CONTACT = r"(?:(?<!emergency )contact(?! lens)|contact(?= (?:us|the|your|our)\b))"
 _CONTACTS = (
-    rf"(?:\b(?:call|dial|ring|contact(?! lens)|notify|alert)(?:ing)?\b(?! {_NOT_FOR_HEALTH})"
+    rf"(?:\b(?:call|dial|ring|{_TO_CONTACT}|notify|alert)(?:ing)?\b(?! {_NOT_FOR_HEALTH})"
     r"|\b(?:phone|text|message|page) (?:the|us|our|your)\b)"
 )
 _HELPER = re.compile(
