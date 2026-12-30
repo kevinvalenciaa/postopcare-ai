@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Collection, Iterator, Mapping, Optional
 
 from core.ai_check.fingerprint import fingerprint
+from core.ai_check.found_twice import without_repeats
 from core.ai_check.record import Finding, ai_check_of
 from core.ai_check.reply import FindingKind
 from core.ai_check.said_by_rules import is_said_by
@@ -27,13 +28,17 @@ def problems_found_by_ai(version: GuideVersion, by_rules: Collection[Problem]) -
     """The findings about lines that are still as they were, without what a rule says already."""
     check = ai_check_of(version)
     lines_by_key = {seen_key(line): line for line in version.statements}
-    problems: dict[str, Problem] = {}
-    for finding in check.findings if check else ():
-        lines = _lines_of(finding, lines_by_key)
-        if lines and not any(is_said_by(rule, finding, lines) for rule in by_rules):
-            problem = _problem(finding, lines)
-            problems.setdefault(problem.key, problem)
-    return list(problems.values())
+    news = [
+        finding
+        for finding in (check.findings if check else ())
+        if _is_news(finding, _lines_of(finding, lines_by_key), by_rules)
+    ]
+    # Only now, or a finding that a rule hides would hide a wider one with it.
+    return [_problem(each, _lines_of(each, lines_by_key)) for each in without_repeats(news)]
+
+
+def _is_news(finding: Finding, lines: list[Statement], by_rules: Collection[Problem]) -> bool:
+    return bool(lines) and not any(is_said_by(rule, finding, lines) for rule in by_rules)
 
 
 def _lines_of(finding: Finding, lines_by_key: Mapping[str, Statement]) -> list[Statement]:
