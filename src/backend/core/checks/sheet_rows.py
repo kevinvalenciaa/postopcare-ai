@@ -54,7 +54,7 @@ class Row(NamedTuple):
     @property
     def first_sentence(self) -> str:
         end = ENDS_A_SENTENCE.search(self.text)
-        return self.text[: end.end()] if end else self.text
+        return self.text[: end.end()].rstrip() if end else self.text
 
 
 def cells_of(rows: list[str], index: int) -> list[Row]:
