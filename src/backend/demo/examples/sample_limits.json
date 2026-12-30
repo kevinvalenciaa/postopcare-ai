@@ -1,0 +1,200 @@
+{
+  "keyhole-gallbladder-removal": [
+    {
+      "value": "48 hours",
+      "line": "You may shower 48 hours after surgery.",
+      "source": "nhs-after-surgery",
+      "quote": "You can usually have a shower 48 hours after surgery, unless they’ve advised you not to.",
+      "less_strict": [
+        {
+          "source": "nhs-laparoscopy",
+          "quote": "keep your wound dry for the first 24 hours – you can shower after this, but make sure the water is not too hot, as it can make the wounds bleed"
+        }
+      ]
+    },
+    {
+      "value": "2 weeks",
+      "line": "Don’t take a bath or swim for at least 2 weeks after surgery, and not until your wounds have healed completely.",
+      "source": "nhs-laparoscopy",
+      "quote": "do not have a bath for the first 2 weeks, or until the wound has healed",
+      "less_strict": [],
+      "note": "The other pages give no number: “until it has completely healed” and “until your doctor says it’s OK”. The line has both."
+    },
+    {
+      "value": "48 hours",
+      "line": "Don’t drive for 48 hours after surgery.",
+      "source": "nhs-laparoscopy",
+      "quote": "do not drive for 48 hours or until you can do an emergency stop",
+      "less_strict": [],
+      "note": "Another line says when: not until the patient can brake hard without pain."
+    },
+    {
+      "value": "2 weeks",
+      "line": "You may go back to work 2 weeks after surgery.",
+      "source": "nhs-gallbladder-recovery",
+      "quote": "You may be able to return to work 1 to 2 weeks after having your gallbladder removed, depending on the type of work you do and the type of surgery you've had.",
+      "less_strict": [],
+      "note": "“Up to 3 weeks” on another page is about a laparoscopy that looks for a cause."
+    },
+    {
+      "value": "1 to 2 weeks",
+      "line": "Come back for your follow-up visit 1 to 2 weeks after surgery.",
+      "source": "ahrq-gallbladder",
+      "quote": "An appointment to see your surgeon or doctor in 1 to 2 weeks",
+      "less_strict": [
+        {
+          "source": "ahrq-gallbladder",
+          "quote": "An appointment to see your surgeon in about 1 month."
+        }
+      ],
+      "note": "For a visit, the sooner one is the stricter one."
+    },
+    {
+      "value": "48 hours",
+      "line": "Don’t drink alcohol for 48 hours after surgery, or while you still take pain medicine.",
+      "source": "nhs-laparoscopy",
+      "quote": "do not drink alcohol for 48 hours",
+      "less_strict": [],
+      "note": "“Do NOT drink alcohol while you still take any pain medication” is from the AHRQ booklet."
+    },
+    {
+      "value": "48 hours",
+      "line": "Don’t fly for 48 hours after surgery.",
+      "source": "nhs-laparoscopy",
+      "quote": "do not fly for 48 hours after having a laparoscopy",
+      "less_strict": []
+    },
+    {
+      "value": "4 weeks",
+      "line": "Don’t smoke, vape or chew tobacco for at least 4 weeks after surgery.",
+      "source": "ahrq-gallbladder",
+      "quote": "Do NOT smoke, vape, or chew tobacco for at least 4 weeks.",
+      "less_strict": []
+    }
+  ],
+  "inguinal-hernia-repair": [
+    {
+      "value": "6 weeks",
+      "line": "Don’t play sports or do hard exercise for 6 weeks after surgery.",
+      "source": "nhs-hernia-repair",
+      "quote": "do not do any heavy lifting or strenuous activity for at least 4 to 6 weeks",
+      "less_strict": []
+    },
+    {
+      "value": "6 weeks",
+      "line": "Don’t do any heavy lifting for 6 weeks after surgery.",
+      "source": "nhs-hernia-repair",
+      "quote": "do not do any heavy lifting or strenuous activity for at least 4 to 6 weeks",
+      "less_strict": [],
+      "note": "No page says how many pounds are heavy, so the line doesn’t either."
+    },
+    {
+      "value": "48 hours",
+      "line": "You may shower 48 hours after surgery if you have a waterproof dressing on.",
+      "source": "nhs-after-surgery",
+      "quote": "You can usually have a shower 48 hours after surgery, unless they’ve advised you not to.",
+      "less_strict": [],
+      "note": "The hernia page says “a few days”, which is no number, and asks for a waterproof dressing. The line has the dressing."
+    },
+    {
+      "value": "2 weeks",
+      "line": "Don’t take a bath or swim for at least 2 weeks after surgery, and not until your wound has healed completely.",
+      "source": "nhs-hernia-repair",
+      "quote": "do not have a bath or swim until your wound has healed (this usually takes around 2 weeks)",
+      "less_strict": []
+    },
+    {
+      "value": "2 weeks",
+      "line": "You may go back to work 2 weeks after surgery, or 6 weeks after surgery if your job involves heavy lifting.",
+      "source": "nhs-hernia-repair",
+      "quote": "stay off work for usually at least 1 to 2 weeks (or up to 6 weeks if your job involves heavy lifting)",
+      "less_strict": [
+        {
+          "source": "niddk-hernia",
+          "quote": "Many people can go back to work and resume daily activities within 3 to 5 days after hernia surgery."
+        }
+      ]
+    }
+  ],
+  "knee-replacement": [
+    {
+      "value": "48 hours",
+      "line": "You may shower 48 hours after surgery.",
+      "source": "nhs-after-surgery",
+      "quote": "You can usually have a shower 48 hours after surgery, unless they’ve advised you not to.",
+      "less_strict": []
+    },
+    {
+      "value": "8 weeks",
+      "line": "Don’t drive for 8 weeks after surgery, and not until we say it’s OK.",
+      "source": "ahrq-knee",
+      "quote": "Most people can drive a car with an automatic transmission 4 to 8 weeks after surgery.",
+      "less_strict": [
+        {
+          "source": "nhs-knee-recovery",
+          "quote": "wait at least 6 weeks to drive again if you've had a total knee replacement or 3 weeks if you've had a partial knee replacement"
+        }
+      ]
+    },
+    {
+      "value": "12 weeks",
+      "line": "You may go back to work 12 weeks after surgery.",
+      "source": "nhs-knee-recovery",
+      "quote": "return to work when you feel ready – this is usually after about 6 to 12 weeks",
+      "less_strict": [
+        {
+          "source": "ahrq-knee",
+          "quote": "Many people go back to work 4 to 12 weeks after surgery."
+        }
+      ]
+    },
+    {
+      "value": "4 weeks",
+      "line": "Come back for your follow-up visit 4 weeks after surgery.",
+      "source": "ahrq-knee",
+      "quote": "You’ll have a follow-up appointment about 4 weeks after surgery.This should be noted on your: After Visit Discharge Sheet.",
+      "less_strict": [
+        {
+          "source": "nhs-knee-recovery",
+          "quote": "You'll also have a follow-up appointment about 6 weeks after the operation"
+        }
+      ],
+      "note": "For a visit, the sooner one is the stricter one."
+    },
+    {
+      "value": "3 months",
+      "line": "Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.",
+      "source": "nhs-knee-recovery",
+      "quote": "do not do household tasks that involve lifting or moving anything heavy for the first 3 months, like vacuuming or carrying shopping",
+      "less_strict": [],
+      "note": "No page says how many pounds are heavy, so the line doesn’t either."
+    },
+    {
+      "value": "6 months",
+      "line": "Don’t have any dental work done, including tooth cleaning, for 6 months after surgery.",
+      "source": "ahrq-knee",
+      "quote": "Most people need to wait 4 to 6 months.",
+      "less_strict": []
+    },
+    {
+      "value": "4 months",
+      "line": "Don’t have any other surgery or medical procedure for 4 months after surgery without asking us first.",
+      "source": "ahrq-knee",
+      "quote": "And do NOT have any kind of surgery or medical procedures for 3 or 4 months.",
+      "less_strict": []
+    },
+    {
+      "value": "10 days",
+      "line": "If you have stitches or staples, a nurse will take them out about 10 days after surgery.",
+      "source": "nhs-knee-recovery",
+      "quote": "A nurse will take out your stitches or clips after about 10 days.",
+      "less_strict": [
+        {
+          "source": "ahrq-knee",
+          "quote": "If you have any surgical staples, these will be removed in a couple of weeks when you see your surgeon for your follow-up visit."
+        }
+      ],
+      "note": "For a visit, the sooner one is the stricter one."
+    }
+  ]
+}

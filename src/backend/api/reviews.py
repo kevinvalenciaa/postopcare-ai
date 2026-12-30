@@ -13,7 +13,8 @@ DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
 DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept, line skipped or topic confirmed
 POST   /api/guides/{id}/ai-check           let the AI model check the guide again
 POST   /api/guides/{id}/approval           lock the draft and open its patient page
-POST   /api/guides/{id}/draft              start a draft from the approved version
+POST   /api/guides/{id}/draft              start a draft from the approved version, but not from
+                                           an example's: api/guides.py copies those
 
 Every change names the revision it was made on, in If-Match, and answers with the new review. It
 is refused if the guide has changed since, so nobody changes or approves what they haven't seen.
@@ -43,6 +44,7 @@ from core.review.audiences import Audience
 from core.review.state import Review, Suggestion, review_of
 from db.guides import (
     DEMO_REVIEWER,
+    ExampleIsFixed,
     begin_change,
     copy_to_draft,
     latest_version,
@@ -125,6 +127,11 @@ def report_refusal(_request: Request, error: ChangeRefused) -> JSONResponse:
 
 def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -> JSONResponse:
     detail = "This source’s terms don’t allow other words. Use its exact words, or write your own."
+    return JSONResponse(status_code=409, content={"detail": detail})
+
+
+def report_example_is_fixed(_request: Request, _error: ExampleIsFixed) -> JSONResponse:
+    detail = "This is an example guide, so nobody can change it. Start a copy of it instead."
     return JSONResponse(status_code=409, content={"detail": detail})
 
 
