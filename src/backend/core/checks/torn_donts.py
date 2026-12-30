@@ -51,11 +51,13 @@ def _torn_lists(sheet: LaidLines) -> Iterator[tuple[Row, list[Row]]]:
 
 def _torn_off(opening: Row, sheet: LaidLines) -> Iterator[Row]:
     """The rows that may belong to a don't, but are in lines without it, and its items in none."""
+    is_in_a_table = "\t" in sheet.rows[opening.index]
     with_it = sheet.texts_at(sheet.words_in_row(opening.index, opening.column)).keys()
     for row in rows_below(opening, sheet.rows):
         texts = sheet.texts_at(_words_of(row, sheet))
         says_no = texts.keys() & with_it or any(_bans(text, row) for text in texts.values())
-        if (texts or row.mark) and not says_no and _could_be_banned(row.first_sentence, opening):
+        is_an_item = is_in_a_table or row.mark
+        if (texts or is_an_item) and not says_no and _could_be_banned(row.first_sentence, opening):
             yield row
 
 

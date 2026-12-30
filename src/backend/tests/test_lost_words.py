@@ -262,6 +262,12 @@ def test_rest_of_a_dont_with_a_capital_is_a_problem():
     assert problem.kind is Kind.dropped_dont
 
 
+def test_rest_of_a_dont_may_share_its_row_with_the_next_sentence():
+    sheet = "Do not lift\nTurn over\nanything heavy. You may\nwalk."
+    problem = only(lost(sheet, "Do not lift", "Turn over anything heavy.", "You may walk."))
+    assert problem.kind is Kind.dropped_dont
+
+
 def test_number_that_a_dont_waits_for_ends_it():
     sheet = "Do not lift a child before week\n12\nDrink water."
     assert lost(sheet, "Do not lift a child before week 12.", "Drink water.") == []
@@ -271,6 +277,12 @@ def test_column_below_dont_is_a_problem_once_its_items_stand_alone():
     sheet = "Do\tDon't\nWalk\tKneel\nRest\tSwim"
     problem = only(lost(sheet, "Do: Walk", "Kneel", "Do: Rest", "Don't: Swim"))
     assert [line.text for line in problem.lines] == ["Kneel"]
+
+
+def test_row_below_dont_that_is_in_no_line_is_a_problem():
+    sheet = "Do\tDon't\nWalk\tKneel\nRest\tSwim"
+    problem = only(lost(sheet, "Do: Walk", "Don't: Kneel", "Do: Rest"))
+    assert (problem.lines, problem.missing) == ((), "other")
 
 
 # Guides without a pasted sheet

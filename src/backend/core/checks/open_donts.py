@@ -144,6 +144,8 @@ def _up_to_the_end(rows: Iterable[Row]) -> Iterator[Row]:
 
 def _starts_something_new(row: Row) -> bool:
     """ "Wound care", "Week 2" and "You may:", unlike "Rivertown Ortho" and "Kneel"."""
+    if row.first_sentence != row.text:
+        return False
     if side_of_items_below(row.text) is not None or row.text.endswith(":"):
         return True
     if is_cut_off(row.text) and not row.mark:

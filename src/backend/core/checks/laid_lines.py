@@ -140,14 +140,15 @@ class LaidLines:
 
     def _is_a_whole_sentence(self, run: _Run) -> bool:
         first, last = run.of_the_sheet[0], run.of_the_sheet[-1]
-        starts = first in (0, self.words_in_row(self.words[first].row)[0])
-        ends = last == len(self.words) - 1 or self._ends_after(last)
-        return (starts or self._ends_after(first - 1)) and ends
+        return self._ends_after(first - 1) and self._ends_after(last)
 
     def _ends_after(self, index: int) -> bool:
-        """Whether a sentence or a row ends with a word."""
-        is_last_in_row = self.words[index].row != self.words[index + 1].row
-        return is_last_in_row or ENDS_A_SENTENCE.search(self.between(index)) is not None
+        """Whether a sentence, a row or one of its columns ends with a word."""
+        is_at_an_end = index in (-1, len(self.words) - 1)
+        if is_at_an_end or self.words[index].row != self.words[index + 1].row:
+            return True
+        between = self.between(index)
+        return "\t" in between or ENDS_A_SENTENCE.search(between) is not None
 
     def _says_what_it_is_about(self, run: _Run) -> bool:
         return bool(content_words(" ".join(self.words[index].text for index in run.of_the_sheet)))
