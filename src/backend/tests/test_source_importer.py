@@ -73,7 +73,12 @@ GOOD_PACKET = {
             "wording": "Don’t run for 10 days.",
             "covered_by": [["run", "running"], ["days", "weeks"]],
         },
-        {"topic": "pain", "passage": "ahrq-rest", "wording": None, "covered_by": [["rest"]]},
+        {
+            "topic": "pain",
+            "passage": "ahrq-rest",
+            "wording": None,
+            "covered_by": [["rest"]],
+        },
     ],
 }
 
@@ -109,7 +114,9 @@ def packet(read_changed: ReadChanged) -> Packet:
 
 
 def test_lines_of_a_page_are_joined(packet: Packet):
-    assert packet.sources[1].text == "Rest your toe.\nMost people can run after 14 days."
+    assert (
+        packet.sources[1].text == "Rest your toe.\nMost people can run after 14 days."
+    )
 
 
 def test_line_with_wording_shows_the_wording(packet: Packet):
@@ -125,9 +132,18 @@ def test_line_without_wording_shows_its_passage(packet: Packet):
 
 @pytest.mark.parametrize(
     "licence",
-    ["CC BY-NC 4.0", "CC BY-ND 4.0", "CC BY-SA 4.0", "CC BY-NC-ND 4.0", "All rights reserved", ""],
+    [
+        "CC BY-NC 4.0",
+        "CC BY-ND 4.0",
+        "CC BY-SA 4.0",
+        "CC BY-NC-ND 4.0",
+        "All rights reserved",
+        "",
+    ],
 )
-def test_licence_that_is_not_allowed_is_refused(read_changed: ReadChanged, licence: str):
+def test_licence_that_is_not_allowed_is_refused(
+    read_changed: ReadChanged, licence: str
+):
     with pytest.raises(BadPacket, match=r"sources\.0\.licence"):
         read_changed(lambda raw: raw["sources"][0].update(licence=licence))
 
@@ -145,20 +161,26 @@ def test_licence_of_another_site_is_refused(read_changed: ReadChanged):
 @pytest.mark.parametrize(
     "text", ["do not run for 12 days", "do not run for 1", "run for 10 days if you can"]
 )
-def test_passage_that_is_not_on_its_page_is_refused(read_changed: ReadChanged, text: str):
+def test_passage_that_is_not_on_its_page_is_refused(
+    read_changed: ReadChanged, text: str
+):
     with pytest.raises(BadPacket, match="not word for word on “Toe surgery”"):
         read_changed(lambda raw: raw["passages"][0].update(text=text))
 
 
 def test_rewording_ahrq_text_is_refused(read_changed: ReadChanged):
     with pytest.raises(BadPacket, match="must be quoted word for word"):
-        read_changed(lambda raw: raw["suggested_lines"][1].update(wording="Rest your sore toe."))
+        read_changed(
+            lambda raw: raw["suggested_lines"][1].update(wording="Rest your sore toe.")
+        )
 
 
 def use_label(raw: dict, **line) -> None:
     """Turn the second source into a drug label with one passage, quoted by one line."""
     raw["sources"][1].update(LABEL)
-    raw["passages"] = [passage for passage in raw["passages"] if passage["id"] != "ahrq-run"]
+    raw["passages"] = [
+        passage for passage in raw["passages"] if passage["id"] != "ahrq-run"
+    ]
     raw["disagreements"] = []
     raw["suggested_lines"][1].update(line)
 
@@ -176,7 +198,9 @@ def test_rewording_a_drug_label_is_refused(read_changed: ReadChanged, wording: s
         read_changed(lambda raw: use_label(raw, wording=wording))
 
 
-def test_drug_label_that_does_not_name_its_product_is_refused(read_changed: ReadChanged):
+def test_drug_label_that_does_not_name_its_product_is_refused(
+    read_changed: ReadChanged,
+):
     def drop_product(raw: dict) -> None:
         use_label(raw)
         raw["sources"][1].update(text=["Rest your toe."])
@@ -200,9 +224,12 @@ def test_line_that_its_own_phrases_miss_is_refused(read_changed: ReadChanged):
     "change",
     [
         pytest.param(lambda raw: raw["passages"][0].update(source="who"), id="source"),
-        pytest.param(lambda raw: raw["suggested_lines"][0].update(passage="who"), id="passage"),
         pytest.param(
-            lambda raw: raw["disagreements"][0].update(passages=["nhs-run", "who"]), id="answer"
+            lambda raw: raw["suggested_lines"][0].update(passage="who"), id="passage"
+        ),
+        pytest.param(
+            lambda raw: raw["disagreements"][0].update(passages=["nhs-run", "who"]),
+            id="answer",
         ),
     ],
 )
@@ -257,7 +284,9 @@ def test_line_the_sheet_does_not_cover_is_offered(packet: Packet, sheet: list[st
 
 
 def test_line_the_sheet_covers_is_not_offered(packet: Packet):
-    assert packet.suggested_lines[0] not in packet.lines_to_offer(["No RUNNING for 3 weeks."])
+    assert packet.suggested_lines[0] not in packet.lines_to_offer(
+        ["No RUNNING for 3 weeks."]
+    )
 
 
 # Copying into a draft
@@ -271,7 +300,9 @@ def test_sources_are_copied_whole(session: Session, packet: Packet):
     fields = ["publisher", "title", "url", "licence", "text"]
     fields += ["fetched_on", "last_reviewed_on", "review_due_on"]
     copied = [[getattr(row, field) for field in fields] for row in draft.sources]
-    assert copied == [[getattr(source, field) for field in fields] for source in packet.sources]
+    assert copied == [
+        [getattr(source, field) for field in fields] for source in packet.sources
+    ]
 
 
 def test_each_version_keeps_its_own_copy(session: Session, packet: Packet):

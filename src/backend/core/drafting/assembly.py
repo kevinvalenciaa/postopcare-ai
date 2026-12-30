@@ -155,7 +155,9 @@ def _fault_of(line: DraftedLine) -> Optional[Fault]:
         quote=line.quote,
     )
     alone = GuideVersion(statements=[statement], drafting={})
-    return fault_in(Line(statement), CheckedGuide(alone, packet=None, today=date.today()))
+    return fault_in(
+        Line(statement), CheckedGuide(alone, packet=None, today=date.today())
+    )
 
 
 _TOPICS = list(Topic)
@@ -174,5 +176,6 @@ def _unused(page: Page, lines: list[DraftedLine]) -> UnusedPieces:
         for piece in page.pieces_in(line.quote)
     }
     return UnusedPieces(
-        page.source, tuple(piece.text for piece in page.pieces if piece.index not in used)
+        page.source,
+        tuple(piece.text for piece in page.pieces if piece.index not in used),
     )

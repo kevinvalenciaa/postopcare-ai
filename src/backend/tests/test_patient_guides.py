@@ -35,7 +35,9 @@ def open_link(client: TestClient, session: Session, version: GuideVersion) -> di
 
 def only_line(client: TestClient, session: Session, **line: object) -> dict:
     """The one line of a guide, as the patient page gets it."""
-    content = GALLBLADDER_SHEET | {"lines": [{"topic": "other", "text": "Rest today."} | line]}
+    content = GALLBLADDER_SHEET | {
+        "lines": [{"topic": "other", "text": "Rest today."} | line]
+    }
     return open_link(client, session, demo_guide(session, content))["lines"][0]
 
 
@@ -52,7 +54,9 @@ def test_approved_link_opens_and_is_not_a_demo(client: TestClient, session: Sess
     assert (guide["status"], guide["isDemo"]) == ("open", False)
 
 
-@pytest.mark.parametrize("publish, was_demo", [(demo_guide, True), (approved_guide, False)])
+@pytest.mark.parametrize(
+    "publish, was_demo", [(demo_guide, True), (approved_guide, False)]
+)
 def test_withdrawn_link_returns_only_the_phone_numbers(
     client: TestClient, session: Session, publish, was_demo: bool
 ):
@@ -87,7 +91,10 @@ def test_lines_keep_their_stored_text_and_order(client: TestClient, session: Ses
 
 @pytest.mark.parametrize(
     "text, is_timed_in_hours",
-    [("You may shower after 24 hours.", True), ("Keep the cuts dry for 2 days.", False)],
+    [
+        ("You may shower after 24 hours.", True),
+        ("Keep the cuts dry for 2 days.", False),
+    ],
 )
 def test_line_says_whether_its_time_is_in_hours(
     client: TestClient, session: Session, text: str, is_timed_in_hours: bool
@@ -117,18 +124,25 @@ def test_line_without_an_action_level_is_grouped_by_its_wording(
     assert only_line(client, session, text=text)["group"] == group
 
 
-@pytest.mark.parametrize("text", ["May cause stomach bleeding.", "Don't take more than 6 a day."])
+@pytest.mark.parametrize(
+    "text", ["May cause stomach bleeding.", "Don't take more than 6 a day."]
+)
 def test_medicines_line_has_its_own_group_whatever_its_wording(
     client: TestClient, session: Session, text: str
 ):
-    assert only_line(client, session, topic="medicines", text=text)["group"] == "medicines"
+    assert (
+        only_line(client, session, topic="medicines", text=text)["group"] == "medicines"
+    )
 
 
 @pytest.mark.parametrize("level", ["call_911", "call_clinic", "normal"])
 def test_medicines_line_with_an_action_level_is_grouped_by_the_level(
     client: TestClient, session: Session, level: str
 ):
-    assert only_line(client, session, topic="medicines", action_level=level)["group"] == level
+    assert (
+        only_line(client, session, topic="medicines", action_level=level)["group"]
+        == level
+    )
 
 
 @pytest.mark.parametrize("level", ["call_911", "call_clinic"])
@@ -143,7 +157,10 @@ def test_warning_goes_in_the_warning_section_whatever_its_topic(
 def test_other_line_goes_in_the_section_of_its_topic(
     client: TestClient, session: Session, level: str
 ):
-    assert only_line(client, session, topic="food", action_level=level)["section"] == "food"
+    assert (
+        only_line(client, session, topic="food", action_level=level)["section"]
+        == "food"
+    )
 
 
 @pytest.mark.parametrize("topic", Topic)
@@ -156,7 +173,9 @@ def test_every_option_has_a_condition_to_show(option: Option):
     assert CONDITION_OF_OPTION[option].endswith(":")
 
 
-def test_line_for_some_patients_carries_its_condition(client: TestClient, session: Session):
+def test_line_for_some_patients_carries_its_condition(
+    client: TestClient, session: Session
+):
     line = only_line(client, session, option="stitches")
     assert line["condition"] == "If you have stitches to remove:"
 
@@ -183,8 +202,15 @@ REWORDED_NHS_CREDIT = (
 )
 
 
-def test_each_credit_shows_once_in_the_order_of_the_lines(client: TestClient, session: Session):
-    nhs = {"publisher": "NHS website", "title": "Page", "licence": Licence.nhs, "credit": "Stored"}
+def test_each_credit_shows_once_in_the_order_of_the_lines(
+    client: TestClient, session: Session
+):
+    nhs = {
+        "publisher": "NHS website",
+        "title": "Page",
+        "licence": Licence.nhs,
+        "credit": "Stored",
+    }
     content = GALLBLADDER_SHEET | {
         "sources": GALLBLADDER_SHEET["sources"] | {"nhs": nhs},
         "lines": [
@@ -196,14 +222,20 @@ def test_each_credit_shows_once_in_the_order_of_the_lines(client: TestClient, se
     assert guide["credits"] == ["Your clinic", REWORDED_NHS_CREDIT]
 
 
-def test_source_that_no_line_quotes_is_not_credited(client: TestClient, session: Session):
+def test_source_that_no_line_quotes_is_not_credited(
+    client: TestClient, session: Session
+):
     content = GALLBLADDER_SHEET | {"lines": [{"topic": "other", "text": "Rest today."}]}
     assert open_link(client, session, demo_guide(session, content))["credits"] == []
 
 
 def guide_quoting(source: dict, **line: object) -> dict:
     """A guide with one line, which quotes one source."""
-    page = {"publisher": "Publisher", "title": "Page", "credit": "Stored credit"} | source
+    page = {
+        "publisher": "Publisher",
+        "title": "Page",
+        "credit": "Stored credit",
+    } | source
     quoting = {"topic": "medicines", "text": "Take one.", "source": "page"} | line
     return GALLBLADDER_SHEET | {"sources": {"page": page}, "lines": [quoting]}
 
@@ -230,7 +262,9 @@ def published_before_wording_was_checked(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 @pytest.mark.parametrize(
-    "content", GUIDES_THAT_CANNOT_BE_CREDITED.values(), ids=GUIDES_THAT_CANNOT_BE_CREDITED
+    "content",
+    GUIDES_THAT_CANNOT_BE_CREDITED.values(),
+    ids=GUIDES_THAT_CANNOT_BE_CREDITED,
 )
 def test_guide_opens_with_the_stored_credit_when_a_line_cannot_be_credited(
     client: TestClient,
@@ -250,18 +284,25 @@ def test_line_that_cannot_be_credited_is_logged(
 ):
     version = demo_guide(session, GUIDES_THAT_CANNOT_BE_CREDITED["unknown licence"])
     open_link(client, session, version)
-    [record] = [record for record in caplog.records if record.name == "api.patient_guides"]
+    [record] = [
+        record for record in caplog.records if record.name == "api.patient_guides"
+    ]
     assert (record.levelname, record.args) == ("ERROR", (version.statements[0].id,))
 
 
 def test_approved_guide_names_who_signed_it(client: TestClient, session: Session):
     version = approved_guide(session, GALLBLADDER_GUIDE)
     guide = open_link(client, session, version)
-    assert (guide["signedByName"], guide["signedByRole"]) == ("Dr. Ada Okafor", "Surgeon")
+    assert (guide["signedByName"], guide["signedByRole"]) == (
+        "Dr. Ada Okafor",
+        "Surgeon",
+    )
     assert date.fromisoformat(guide["signedOn"]) == version.signed_at.date()
 
 
-def test_qr_code_is_an_image_of_the_patient_page_address(client: TestClient, session: Session):
+def test_qr_code_is_an_image_of_the_patient_page_address(
+    client: TestClient, session: Session
+):
     version = demo_guide(session, GALLBLADDER_GUIDE)
     guide = open_link(client, session, version)
     assert guide["patientUrl"] == f"http://localhost:3000/h/{version.patient_slug}"

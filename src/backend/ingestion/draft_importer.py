@@ -24,12 +24,15 @@ def add_drafted_guide(
         pages[unused.source.url].left_out = list(unused.texts)
     draft.sources = list(pages.values())
     draft.statements = [
-        _statement(line, position, pages) for position, line in enumerate(result.draft.lines)
+        _statement(line, position, pages)
+        for position, line in enumerate(result.draft.lines)
     ]
     draft.drafting = Drafting(
         page_count=len(result.draft.unused),
         dropped=dict(result.draft.dropped),
-        line_keys=[line_key(line.text) for line in result.draft.lines if not blanks(line.text)],
+        line_keys=[
+            line_key(line.text) for line in result.draft.lines if not blanks(line.text)
+        ],
     ).to_store()
     session.flush()
     return guide

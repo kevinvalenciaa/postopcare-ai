@@ -30,7 +30,14 @@ from core.permissions import (
     says_what_to_expect,
     without_alternatives,
 )
-from core.quantities import HOURS_IN_DAY, NUMBER, Bound, Quantity, quantities, vague_lengths
+from core.quantities import (
+    HOURS_IN_DAY,
+    NUMBER,
+    Bound,
+    Quantity,
+    quantities,
+    vague_lengths,
+)
 from core.warning_headings import is_listed_as_a_warning
 from core.wording import sentences, straight_quotes
 from db.models import Topic
@@ -67,9 +74,12 @@ _CHANGES_THE_TIME = re.compile(
 
 # What can come after it. "2 days after the drain comes out" doesn't count from the surgery.
 _AFTER_SURGERY = re.compile(
-    r" (?:after|following|from|of) (?:your |the )?(?:surgery|operation|procedure)\b", re.IGNORECASE
+    r" (?:after|following|from|of) (?:your |the )?(?:surgery|operation|procedure)\b",
+    re.IGNORECASE,
 )
-_PURPOSE = re.compile(r"to (?:help|prevent|avoid|allow|let|protect|reduce)\b", re.IGNORECASE)
+_PURPOSE = re.compile(
+    r"to (?:help|prevent|avoid|allow|let|protect|reduce)\b", re.IGNORECASE
+)
 _LEADS_TO_THE_RULE = re.compile(r"\s*[:,]\s*|\s+")
 
 
@@ -121,7 +131,9 @@ def _is_counted_in_days(time: Quantity) -> bool:
 def _comes_on_top(time: Quantity, sentence: str) -> bool:
     before = _words_in(sentence[: time.start])[-1:]
     within_or_after = _words_in(time.words) + _words_in(sentence[time.end :])[:1]
-    return bool(_ON_TOP.intersection(before) or _ON_TOP_AFTER.intersection(within_or_after))
+    return bool(
+        _ON_TOP.intersection(before) or _ON_TOP_AFTER.intersection(within_or_after)
+    )
 
 
 def _words_in(text: str) -> list[str]:
@@ -160,7 +172,9 @@ def _rule_around(before: str, after: str) -> Optional[_Rule]:
         return _Rule(before)
     leads = _LEADS_TO_THE_RULE.match(rest)
     if leads and not without_labels(before):
-        return _Rule(rest[leads.end() :].rstrip(" .!"), is_under_its_time=":" in leads[0])
+        return _Rule(
+            rest[leads.end() :].rstrip(" .!"), is_under_its_time=":" in leads[0]
+        )
     return None
 
 
@@ -186,7 +200,11 @@ def _can_wait(rule: _Rule, time: Quantity) -> bool:
 
 def _can_wait_after_surgery(before: str, time: Quantity, after: str) -> bool:
     """ "You may drive 1 week after surgery". "Rest 2 days after surgery" leaves out "for"."""
-    if not _AFTER_SURGERY.match(after) or time.bound or _CHANGES_THE_TIME.search(before):
+    if (
+        not _AFTER_SURGERY.match(after)
+        or time.bound
+        or _CHANGES_THE_TIME.search(before)
+    ):
         return False
     rule = _rule_around(before, after)
     if rule is None or not is_surely_for_later(rule.words):
@@ -195,7 +213,9 @@ def _can_wait_after_surgery(before: str, time: Quantity, after: str) -> bool:
 
 
 def _is_clear(rule: _Rule) -> bool:
-    return is_one_rule(rule.words) or (rule.is_under_its_time and is_plain_list(rule.words))
+    return is_one_rule(rule.words) or (
+        rule.is_under_its_time and is_plain_list(rule.words)
+    )
 
 
 def _first_day_after(time: Quantity) -> int:

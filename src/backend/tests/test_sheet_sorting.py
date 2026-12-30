@@ -21,7 +21,11 @@ WRONG_ANSWERS_PER_SHEET = 100
 # Words that need what introduces them, by sheet. Without it each says the opposite, or nothing.
 INTRODUCED = {
     "carpal_tunnel_by_day": {
-        "AVOID": ["gripping hard", "lifting more than 1 pound", "using vibrating tools"],
+        "AVOID": [
+            "gripping hard",
+            "lifting more than 1 pound",
+            "using vibrating tools",
+        ],
         "DAYS 2 TO 10": ["lifting more than 1 pound", "Keep the bandage clean and dry"],
         "AFTER 2 WEEKS": ["Then you can wash your hand"],
         "WHEN TO CALL": ["Fingers that are blue", "Fever or chills"],
@@ -37,7 +41,11 @@ INTRODUCED = {
     },
     "knee_replacement_bullets": {
         "Do not": ["lift more than 10 lb", "kneel", "drive until", "drive while"],
-        "CALL THE OFFICE": ["a fever over 101", "redness that spreads", "pain in your calf"],
+        "CALL THE OFFICE": [
+            "a fever over 101",
+            "redness that spreads",
+            "pain in your calf",
+        ],
         "CALL 911": ["you have chest pain", "you have trouble breathing"],
     },
     "knee_replacement_table": {
@@ -53,7 +61,9 @@ INTRODUCED = {
 
 def lazy_reply(sheet: SampleSheet) -> SortReply:
     """It leaves everything out."""
-    return SortReply(lines=[], left_out=[p.number for p in split_into_pieces(sheet.text)])
+    return SortReply(
+        lines=[], left_out=[p.number for p in split_into_pieces(sheet.text)]
+    )
 
 
 def wrong_reply(sheet: SampleSheet, seed: int) -> SortReply:
@@ -129,7 +139,9 @@ def test_no_answer_can_take_an_introduction_away(sheet: SampleSheet):
 def test_only_the_words_send_the_patient_to_emergency_care(sheet: SampleSheet):
     for result in sorted_with_every_answer(sheet):
         for line in result.lines:
-            says_so = re.search(r"911|emergency room", line.text, re.IGNORECASE) is not None
+            says_so = (
+                re.search(r"911|emergency room", line.text, re.IGNORECASE) is not None
+            )
             assert (line.action_level is ActionLevel.call_911) == says_so, line.text
 
 
@@ -137,7 +149,9 @@ def test_forgotten_piece_becomes_a_line_of_its_own():
     pieces = split_into_pieces("Rest at home. Walk every hour.")
     [first, forgotten] = pieces
     reply = SortReply(
-        lines=[SortedLine(pieces=[1], topic=Topic.activity, action_level=ActionLevel.none)],
+        lines=[
+            SortedLine(pieces=[1], topic=Topic.activity, action_level=ActionLevel.none)
+        ],
         left_out=[],
     )
     assert [(line.text, line.topic) for line in assemble(pieces, reply).lines] == [

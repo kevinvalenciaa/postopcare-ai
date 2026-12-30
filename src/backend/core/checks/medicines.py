@@ -43,7 +43,11 @@ def check(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
     found = mentions(line)
     if found:
         yield Problem(
-            key=key_for(Kind.medicine, words_key(" ".join(found)), words_key(line.statement.quote)),
+            key=key_for(
+                Kind.medicine,
+                words_key(" ".join(found)),
+                words_key(line.statement.quote),
+            ),
             kind=Kind.medicine,
             message=(
                 f"This reworded line gives a medicine, dose or schedule: {_listed(found)}. "
@@ -71,7 +75,9 @@ def mentions_in(text: str) -> list[str]:
         found += [amount.words for amount in amounts if amount.measure is Measure.dose]
         if _TAKING.search(sentence):
             found += [
-                f"every {q.words}" for q in amounts if q.is_rate and q.measure is Measure.time
+                f"every {q.words}"
+                for q in amounts
+                if q.is_rate and q.measure is Measure.time
             ]
             found += [match[0] for match in _SCHEDULE.finditer(sentence)]
     return found

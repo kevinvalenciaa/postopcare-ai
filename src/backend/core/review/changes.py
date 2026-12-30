@@ -64,8 +64,13 @@ def change_line(session: Session, line: Statement, written: WrittenLine) -> None
     """New words are the reviewer's own, so they lose the source. The first words bring it back."""
     before, record = _fields(line), _record_of(line)
     first = (record.before or record.added_as) if record else before
-    same = next((each for each in (first, before) if same_words(each["text"], written.text)), None)
-    _credit(line, same or {"origin": Origin.clinician, "source_id": None, "quote": None})
+    same = next(
+        (each for each in (first, before) if same_words(each["text"], written.text)),
+        None,
+    )
+    _credit(
+        line, same or {"origin": Origin.clinician, "source_id": None, "quote": None}
+    )
     line.action_level = _group_after(line, written)
     _write(line, written)
     require_allowed_wording(line)
@@ -125,7 +130,8 @@ def _write(line: Statement, written: WrittenLine) -> None:
 def _credit(line: Statement, fields: Fields) -> None:
     line.origin = Origin(fields["origin"])
     line.source = next(
-        (source for source in line.version.sources if source.id == fields["source_id"]), None
+        (source for source in line.version.sources if source.id == fields["source_id"]),
+        None,
     )
     line.quote = fields["quote"]
 
@@ -164,7 +170,9 @@ def _keep_record(line: Statement, before: Fields) -> None:
     """A line that is back to what it was needs no record."""
     record, now = _record_of(line), _fields(line)
     if record is None and now != before:
-        line.version.edits.append(StatementEdit(statement=line, before=before, after=now))
+        line.version.edits.append(
+            StatementEdit(statement=line, before=before, after=now)
+        )
     elif record and now == record.before:
         line.version.edits.remove(record)
     elif record:

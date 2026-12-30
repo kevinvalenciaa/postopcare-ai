@@ -38,12 +38,18 @@ class Line:
 
     @property
     def has_quote(self) -> bool:
-        return self.is_from_source and bool(self.statement.source and self.statement.quote)
+        return self.is_from_source and bool(
+            self.statement.source and self.statement.quote
+        )
 
     @property
     def is_drug_label(self) -> bool:
         source = self.statement.source
-        return self.is_from_source and source is not None and source.licence == Licence.openfda
+        return (
+            self.is_from_source
+            and source is not None
+            and source.licence == Licence.openfda
+        )
 
     @property
     def is_for_everyone(self) -> bool:
@@ -75,8 +81,12 @@ class Line:
         """The topic it is filed under, and every other one its words cover."""
         filed_under = self.statement.topic
         if self.level in (ActionLevel.call_911, ActionLevel.call_clinic):
-            return frozenset({filed_under})  # "call us if you can't eat" isn't about what to eat
-        in_words = {TOPIC_OF[subject] for subject in self.subjects if subject in TOPIC_OF}
+            return frozenset(
+                {filed_under}
+            )  # "call us if you can't eat" isn't about what to eat
+        in_words = {
+            TOPIC_OF[subject] for subject in self.subjects if subject in TOPIC_OF
+        }
         if has_another_meaning(filed_under, self.text):
             return frozenset(in_words)
         return frozenset({filed_under, *in_words})
@@ -120,7 +130,8 @@ class CheckedGuide:
         return _limits_first(
             source_passage(passage, wanted)
             for passage in self._all_passages
-            if wanted & _subjects_of(passage) and passage.source.licence != Licence.openfda
+            if wanted & _subjects_of(passage)
+            and passage.source.licence != Licence.openfda
         )
 
     def suggested_lines(self, topic: Topic) -> tuple[SuggestedLine, ...]:
@@ -128,7 +139,9 @@ class CheckedGuide:
         if self.packet is None:
             return ()
         offered = self.packet.lines_to_offer(line.text for line in self.lines)
-        return tuple(line for line in offered if line.topic is topic and line.option is None)
+        return tuple(
+            line for line in offered if line.topic is topic and line.option is None
+        )
 
     def is_a_passage(self, quote: str, source: Source) -> bool:
         """A draft's own passages are whole pieces of a page. Any other is one of the packet's."""
@@ -153,7 +166,9 @@ def source_passage(
     def is_about_it(row: str) -> bool:
         return bool(subjects & subjects_in(row) or named and mentions_any(row, named))
 
-    return SourcePassage(passage.text, passage.source, excerpt(passage.text, is_about_it))
+    return SourcePassage(
+        passage.text, passage.source, excerpt(passage.text, is_about_it)
+    )
 
 
 def _limits_first(passages: Iterable[SourcePassage]) -> tuple[SourcePassage, ...]:
@@ -167,7 +182,10 @@ def quoted_passage_first(line: Line, guide: CheckedGuide) -> tuple[SourcePassage
     others = [
         passage
         for passage in guide.passages_about(line.text)
-        if not (passage.source.url == quoted.source.url and same_words(passage.text, quoted.text))
+        if not (
+            passage.source.url == quoted.source.url
+            and same_words(passage.text, quoted.text)
+        )
     ]
     return (quoted, *others)
 
@@ -182,4 +200,6 @@ _PAIRS_OF_WORDS = {
 
 
 def _subjects_of(passage: Passage) -> frozenset[Subject]:
-    return subjects_in(". ".join(passage.about)) | (subjects_in(passage.text) & _PAIRS_OF_WORDS)
+    return subjects_in(". ".join(passage.about)) | (
+        subjects_in(passage.text) & _PAIRS_OF_WORDS
+    )

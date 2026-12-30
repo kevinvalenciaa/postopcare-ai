@@ -20,7 +20,11 @@ from ingestion.source_importer import (
 )
 
 PACKETS = load_packets()
-SURGERIES = ["inguinal_hernia_repair", "keyhole_gallbladder_removal", "knee_replacement"]
+SURGERIES = [
+    "inguinal_hernia_repair",
+    "keyhole_gallbladder_removal",
+    "knee_replacement",
+]
 SUGGESTED_LINES = [
     pytest.param(line, id=f"{surgery}: {line.text[:40]}")
     for surgery, packet in PACKETS.items()
@@ -67,7 +71,9 @@ GALLBLADDER_SHEET = [
 UK_TERMS = r"\b(999|111|GP|A&E|NHS|paracetamol|tummy|kg|physiotherapist)\b|°C"
 UK_PHONE_NUMBERS = {"999", "111"}
 LENGTH_OF_TIME = r"\b(hours?|days?|weeks?|months?)\b"
-COUNTS_FROM_TODAY = r"\b(today|tonight|tomorrow|now|yet|at first|next (day|week|month))\b"
+COUNTS_FROM_TODAY = (
+    r"\b(today|tonight|tomorrow|now|yet|at first|next (day|week|month))\b"
+)
 
 
 @pytest.fixture
@@ -135,11 +141,15 @@ def test_page_used_by_several_surgeries_is_the_same_in_each():
     assert len(urls) == len(set(urls))
 
 
-def test_laparoscopy_page_is_overdue_on_25_december_2026(session: Session, gallbladder: Packet):
+def test_laparoscopy_page_is_overdue_on_25_december_2026(
+    session: Session, gallbladder: Packet
+):
     draft = start_draft(session, Guide(operation_name=gallbladder.name))
     add_sources(session, draft, gallbladder)
     overdue = [
-        page.title for page in draft.sources if is_overdue_for_review(page, date(2026, 12, 25))
+        page.title
+        for page in draft.sources
+        if is_overdue_for_review(page, date(2026, 12, 25))
     ]
     assert overdue == ["Laparoscopy (keyhole surgery)"]
 
@@ -157,19 +167,32 @@ def test_laparoscopy_page_is_overdue_on_25_december_2026(session: Session, gallb
             "When can they go back to work?",
             ["within 3 to 5 days", "at least 1 to 2 weeks"],
         ),
-        ("knee_replacement", "When can they drive?", ["at least 6 weeks", "4 to 8 weeks"]),
+        (
+            "knee_replacement",
+            "When can they drive?",
+            ["at least 6 weeks", "4 to 8 weeks"],
+        ),
     ],
 )
-def test_known_disagreements_are_included(surgery: str, question: str, answers: list[str]):
-    found = {item.question: item.passages for item in PACKETS[surgery].disagreements}[question]
-    assert all(answer in passage.text for answer, passage in zip(answers, found, strict=True))
+def test_known_disagreements_are_included(
+    surgery: str, question: str, answers: list[str]
+):
+    found = {item.question: item.passages for item in PACKETS[surgery].disagreements}[
+        question
+    ]
+    assert all(
+        answer in passage.text for answer, passage in zip(answers, found, strict=True)
+    )
 
 
 # Suggested lines
 
 
 def test_sheet_is_offered_only_the_gallbladder_lines_it_lacks(gallbladder: Packet):
-    offered = [(line.option, line.text) for line in gallbladder.lines_to_offer(GALLBLADDER_SHEET)]
+    offered = [
+        (line.option, line.text)
+        for line in gallbladder.lines_to_offer(GALLBLADDER_SHEET)
+    ]
     assert offered[:-1] == [
         (None, "Have someone stay with you for the first 24 hours after surgery."),
         (None, "Get exercise a few times a day. Walking is good."),
@@ -199,14 +222,25 @@ def test_sheet_is_offered_only_the_gallbladder_lines_it_lacks(gallbladder: Packe
     )
 
 
-def test_braking_line_is_not_offered_once_the_sheet_mentions_braking(gallbladder: Packet):
+def test_braking_line_is_not_offered_once_the_sheet_mentions_braking(
+    gallbladder: Packet,
+):
     sheet = [*GALLBLADDER_SHEET, "You can drive once you can brake without pain."]
-    before, after = gallbladder.lines_to_offer(GALLBLADDER_SHEET), gallbladder.lines_to_offer(sheet)
-    assert [line.passage.id for line in before if line not in after] == ["drive-when-you-can-brake"]
+    before, after = (
+        gallbladder.lines_to_offer(GALLBLADDER_SHEET),
+        gallbladder.lines_to_offer(sheet),
+    )
+    assert [line.passage.id for line in before if line not in after] == [
+        "drive-when-you-can-brake"
+    ]
 
 
-def test_limit_for_another_drug_does_not_hide_the_acetaminophen_limit(gallbladder: Packet):
-    offered = gallbladder.lines_to_offer(["Ibuprofen: do not exceed 6 caplets in 24 hours."])
+def test_limit_for_another_drug_does_not_hide_the_acetaminophen_limit(
+    gallbladder: Packet,
+):
+    offered = gallbladder.lines_to_offer(
+        ["Ibuprofen: do not exceed 6 caplets in 24 hours."]
+    )
     assert "acetaminophen-daily-limit" in [line.passage.id for line in offered]
 
 
@@ -218,14 +252,18 @@ def test_lines_already_added_are_not_offered_again(surgery: str):
 
 @pytest.mark.parametrize("surgery", SURGERIES)
 def test_every_required_topic_has_a_line_for_all_patients(surgery: str):
-    for_everyone = {line.topic for line in PACKETS[surgery].suggested_lines if not line.option}
+    for_everyone = {
+        line.topic for line in PACKETS[surgery].suggested_lines if not line.option
+    }
     assert REQUIRED_TOPICS - for_everyone == TOPICS_WITHOUT_A_LINE[surgery]
 
 
 @pytest.mark.parametrize("surgery", SURGERIES)
 def test_line_for_some_patients_does_not_hide_a_line_for_all(surgery: str):
     for_some = [line.text for line in PACKETS[surgery].suggested_lines if line.option]
-    for_everyone = [line for line in PACKETS[surgery].suggested_lines if not line.option]
+    for_everyone = [
+        line for line in PACKETS[surgery].suggested_lines if not line.option
+    ]
     offered = PACKETS[surgery].lines_to_offer(for_some)
     assert [line for line in for_everyone if line not in offered] == []
 

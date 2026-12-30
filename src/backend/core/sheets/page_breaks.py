@@ -34,7 +34,12 @@ from core.sheets.page_rows import (
     names_a_place,
     takes_a_number,
 )
-from core.sheets.wording import ends_sentence, is_heading, is_unfinished, starts_mid_sentence
+from core.sheets.wording import (
+    ends_sentence,
+    is_heading,
+    is_unfinished,
+    starts_mid_sentence,
+)
 from core.wording import donts
 
 _LOOKS_LIKE_A_TABLE = re.compile(r"\t|\S {3,}\S")
@@ -42,7 +47,9 @@ _MIN_WORDS_OF_A_SENTENCE = 6
 _MAX_ROWS_OF_A_SENTENCE = 12
 _STARTS_WITH_NOT = re.compile(r"\s*(?P<word>not|NOT)(?:\s+(?P<rest>[a-z].*)|\s*$)")
 _ENDS_WITH_DO = re.compile(r"\b(?:[Dd]o|DO|should|must|may)\s*$")
-_IN_BETWEEN = re.compile(r"(?<=\S)\s+[•●▪■|]\s+")  # "Harbor Joint Institute • 402-555-0136"
+_IN_BETWEEN = re.compile(
+    r"(?<=\S)\s+[•●▪■|]\s+"
+)  # "Harbor Joint Institute • 402-555-0136"
 _TAKES_A_DATE = re.compile(
     r"\b(?:until|before|after|on|since|by|from|to|through"
     r"|(?:visit|appointment|surgery|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: is)?,?)$",
@@ -54,7 +61,8 @@ _TAKES_A_NAME = re.compile(
     re.IGNORECASE,
 )
 _TAKES_A_PHONE = re.compile(
-    r"\b(?:call|(?<!to )contact|phone)\b(?:[^.]* (?:and|or|at)|(?: the| our| us)?)$", re.IGNORECASE
+    r"\b(?:call|(?<!to )contact|phone)\b(?:[^.]* (?:and|or|at)|(?: the| our| us)?)$",
+    re.IGNORECASE,
 )
 _GOES_ON_AFTER_A_DATE = re.compile(
     r"(?:and|or|at|if|unless|when|to|for|but|with|then|by|in|on)\b|[^a-z]|$"
@@ -63,7 +71,9 @@ _GOES_ON_AFTER_A_DATE = re.compile(
 
 class OnePage(NamedTuple):
     text: str
-    page_furniture: tuple[str, ...]  # page numbers, and what a page repeats at its top or bottom
+    page_furniture: tuple[
+        str, ...
+    ]  # page numbers, and what a page repeats at its top or bottom
 
 
 def on_one_page(text: str) -> OnePage:
@@ -71,15 +81,23 @@ def on_one_page(text: str) -> OnePage:
     pages = _Pages(rows)
     kept: list[str] = []
     furniture: list[str] = []
-    for is_between_pages, stretch in groupby(range(len(rows)), key=pages.may_be_between_pages):
+    for is_between_pages, stretch in groupby(
+        range(len(rows)), key=pages.may_be_between_pages
+    ):
         indexes = list(stretch)
         out = pages.furniture_in(indexes, kept) if is_between_pages else set()
-        goes_on = is_between_pages and pages.goes_on_below(indexes, kept, has_furniture=bool(out))
+        goes_on = is_between_pages and pages.goes_on_below(
+            indexes, kept, has_furniture=bool(out)
+        )
         for index in indexes:
             if index in out:
                 furniture.append(" ".join(rows[index].split()))
             elif rows[index].strip():
-                kept.append(_IN_BETWEEN.sub(", ", rows[index]) if is_between_pages else rows[index])
+                kept.append(
+                    _IN_BETWEEN.sub(", ", rows[index])
+                    if is_between_pages
+                    else rows[index]
+                )
             elif not goes_on:
                 kept.append(rows[index])
     return OnePage("\n".join(with_lists_of_donts_whole(kept)), tuple(furniture))
@@ -131,14 +149,21 @@ class _Pages:
     def furniture_in(self, indexes: list[int], kept: list[str]) -> set[int]:
         """The rows of a stretch that surely aren't part of the text around it."""
         names = {index for index in indexes if self._rows[index].strip()}
-        above, below = _sentence_at_the_end(kept), _sentence_at_the_start(self._below(indexes))
+        above, below = (
+            _sentence_at_the_end(kept),
+            _sentence_at_the_start(self._below(indexes)),
+        )
         is_cut = stops_in_a_dont(above) or (bool(above) and is_unfinished(above))
         goes_on = _is_open(above) and starts_mid_sentence(below)
         heads = names & self._running_heads
         if is_in_a_list_of_donts(kept, self._below(indexes)):
             heads |= self._letterhead_in_a_list(indexes)
         if numbers := names & self._numbers:
-            others = {index for index in names if not _belongs_to(above, self._rows[index], below)}
+            others = {
+                index
+                for index in names
+                if not _belongs_to(above, self._rows[index], below)
+            }
             return numbers | heads | (others if is_cut or goes_on else set())
         is_a_cut_dont = is_cut or (goes_on and bool(donts(f"{above} {below}")))
         may_fit = any(self._could_fit(above, index, below) for index in names)
@@ -166,13 +191,21 @@ class _Pages:
         is_what_it_bans = can_head_a_list(above) and not is_letterhead(row)
         return bool(takes_a_name) or is_what_it_bans or _belongs_to(above, row, below)
 
-    def goes_on_below(self, indexes: list[int], kept: list[str], has_furniture: bool) -> bool:
+    def goes_on_below(
+        self, indexes: list[int], kept: list[str], has_furniture: bool
+    ) -> bool:
         """Whether the sentence above goes on below, for all that its words tell."""
-        above, below = _sentence_at_the_end(kept), _sentence_at_the_start(self._below(indexes))
+        above, below = (
+            _sentence_at_the_end(kept),
+            _sentence_at_the_start(self._below(indexes)),
+        )
         if not (below and _is_open(above)):
             return False
         if starts_mid_sentence(below):
-            is_long = len(above.split()) >= _MIN_WORDS_OF_A_SENTENCE and not above[0].islower()
+            is_long = (
+                len(above.split()) >= _MIN_WORDS_OF_A_SENTENCE
+                and not above[0].islower()
+            )
             return has_furniture or is_long or leaves_a_dont_open(above)
         return has_furniture and leaves_a_dont_open(above) and could_be_the_rest(below)
 
@@ -212,7 +245,9 @@ def _sentence_at_the_start(rows: list[str]) -> str:
     """The words below a page break, up to an empty row, a list mark or the end of a sentence."""
     paragraph: list[str] = []
     for row in rows[:_MAX_ROWS_OF_A_SENTENCE]:
-        is_apart = read_row(row).is_item or _LOOKS_LIKE_A_TABLE.search(row) or not row.strip()
+        is_apart = (
+            read_row(row).is_item or _LOOKS_LIKE_A_TABLE.search(row) or not row.strip()
+        )
         if is_apart or (paragraph and ends_sentence(paragraph[-1])):
             break
         paragraph.append(row.strip())

@@ -1,5 +1,3 @@
-
-
 # pubmed_scraper.py
 """
 PubMed API Scraper for PostopCare
@@ -21,6 +19,7 @@ PubMed API returns XML by default. Key endpoints:
     - esearch: Search and get PMIDs
     - efetch: Get full article details by PMID
 """
+
 # make sure to install python-dotenv and requests to ensure dependencies work properly
 import argparse
 import requests
@@ -41,19 +40,19 @@ API_KEY = os.getenv("PUBMED_API_KEY")
 def search_pubmed(query: str, max_results: int = 10) -> list[str]:
     """
     Search PubMed and return list of PMIDs.
-    
+
     Uses the esearch endpoint: {BASE_URL}/esearch.fcgi
-    
+
     Input:
         query = "knee replacement post operative care"
         max_results = 10
-    
+
     Output:
         ["39847123", "39845678", "39842345", ...]  # List of PMIDs
-    
+
     Example API URL:
         https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=knee+replacement&retmax=10&retmode=json&api_key=YOUR_KEY
-    
+
     Example Response (JSON mode):
         {
             "esearchresult": {
@@ -69,31 +68,22 @@ def search_pubmed(query: str, max_results: int = 10) -> list[str]:
     # 3. Make GET request
     # 4. Parse JSON response
     # 5. Return idlist
-    
+
     # Build request parameters
-    params = {
-        'db': 'pubmed',
-        'term': query,
-        'retmax': max_results,
-        'retmode': 'json'
-    }
-    
-    #adding the api key
+    params = {"db": "pubmed", "term": query, "retmax": max_results, "retmode": "json"}
+
+    # adding the api key
     if API_KEY:
-        params['api_key'] = API_KEY
-    
+        params["api_key"] = API_KEY
+
     # Make GET request to esearch endpoint
     url = f"{BASE_URL}/esearch.fcgi"
     response = requests.get(url, params=params)
     response.raise_for_status()
-    
+
     # Parse JSON response and return idlist
     data = response.json()
-    return data['esearchresult']['idlist']
-
-
-
-
+    return data["esearchresult"]["idlist"]
 
     pass
 
@@ -101,12 +91,12 @@ def search_pubmed(query: str, max_results: int = 10) -> list[str]:
 def fetch_article_details(pmids: list[str]) -> list[dict]:
     """
     Fetch citation details for given PMIDs, without the abstracts.
-    
+
     Uses the efetch endpoint: {BASE_URL}/efetch.fcgi
-    
+
     Input:
         pmids = ["39847123", "39845678"]
-    
+
     Output:
         [
             {
@@ -118,10 +108,10 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
             },
             ...
         ]
-    
+
     Example API URL:
         https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=39847123,39845678&retmode=xml&api_key=YOUR_KEY
-    
+
     XML Structure to Parse:
         <PubmedArticleSet>
             <PubmedArticle>
@@ -153,86 +143,84 @@ def fetch_article_details(pmids: list[str]) -> list[dict]:
     # 4. Loop through each PubmedArticle element
     # 5. Extract: PMID, ArticleTitle, Authors, Journal Title, Year
     # 6. Return list of article dicts
-    
-    #coma seperated list of pmids
-    pmid_list = ','.join(pmids)
-    
-    # request parameters 
-    params = {
-        'db': 'pubmed',
-        'id': pmid_list,
-        'retmode': 'xml'
-    }
-    
-    #add api key if it's available 
+
+    # coma seperated list of pmids
+    pmid_list = ",".join(pmids)
+
+    # request parameters
+    params = {"db": "pubmed", "id": pmid_list, "retmode": "xml"}
+
+    # add api key if it's available
     if API_KEY:
-        params['api_key'] = API_KEY
-    
-    #make the GET request to efetch the endpoint
+        params["api_key"] = API_KEY
+
+    # make the GET request to efetch the endpoint
     url = f"{BASE_URL}/efetch.fcgi"
     response = requests.get(url, params=params)
     response.raise_for_status()
-    
-    #parse through the xml response 
+
+    # parse through the xml response
     root = ET.fromstring(response.text)
     articles = []
-    
+
     # Loop through each PubmedArticle element
-    for article_elem in root.findall('.//PubmedArticle'):
-        medline_citation = article_elem.find('MedlineCitation')
+    for article_elem in root.findall(".//PubmedArticle"):
+        medline_citation = article_elem.find("MedlineCitation")
         if medline_citation is None:
             continue
-        
-        # Extract the pmid 
-        pmid_elem = medline_citation.find('PMID')
+
+        # Extract the pmid
+        pmid_elem = medline_citation.find("PMID")
         pmid = pmid_elem.text if pmid_elem is not None else ""
-        
+
         # get article information
-        article = medline_citation.find('Article')
+        article = medline_citation.find("Article")
         if article is None:
             continue
-        
-        # take the tile 
-        title_elem = article.find('ArticleTitle')
+
+        # take the tile
+        title_elem = article.find("ArticleTitle")
         title = title_elem.text if title_elem is not None else ""
-        
+
         # get author name
         authors = []
-        author_list = article.find('AuthorList')
+        author_list = article.find("AuthorList")
         if author_list is not None:
-            for author in author_list.findall('Author'):
-                last_name_elem = author.find('LastName')
-                initials_elem = author.find('Initials')
+            for author in author_list.findall("Author"):
+                last_name_elem = author.find("LastName")
+                initials_elem = author.find("Initials")
                 if last_name_elem is not None and initials_elem is not None:
                     authors.append(f"{last_name_elem.text} {initials_elem.text}")
                 elif last_name_elem is not None:
                     authors.append(last_name_elem.text)
-        
-        # take journla title 
+
+        # take journla title
         journal_title = ""
-        journal = article.find('Journal')
+        journal = article.find("Journal")
         if journal is not None:
-            journal_title_elem = journal.find('Title')
-            journal_title = journal_title_elem.text if journal_title_elem is not None else ""
-        
-        # take year 
+            journal_title_elem = journal.find("Title")
+            journal_title = (
+                journal_title_elem.text if journal_title_elem is not None else ""
+            )
+
+        # take year
         year = ""
-        date_completed = medline_citation.find('DateCompleted')
+        date_completed = medline_citation.find("DateCompleted")
         if date_completed is not None:
-            year_elem = date_completed.find('Year')
+            year_elem = date_completed.find("Year")
             year = year_elem.text if year_elem is not None else ""
-        
-        #article dictionary with all the article key features
+
+        # article dictionary with all the article key features
         article_dict = {
             "pmid": pmid,
             "title": title,
             "authors": authors,
             "journal": journal_title,
-            "year": year
+            "year": year,
         }
-        
+
         articles.append(article_dict)
-    
+
     return articles
 
 
@@ -255,8 +243,12 @@ def name_for_pubmed(typed: str) -> str:
 
 def main() -> None:
     """Print the papers PubMed finds for one procedure."""
-    parser = argparse.ArgumentParser(description="List PubMed papers about recovery from a procedure.")
-    parser.add_argument("--procedure", required=True, help='for example "knee replacement" or TKR')
+    parser = argparse.ArgumentParser(
+        description="List PubMed papers about recovery from a procedure."
+    )
+    parser.add_argument(
+        "--procedure", required=True, help='for example "knee replacement" or TKR'
+    )
     try:
         procedure = name_for_pubmed(parser.parse_args().procedure)
     except ValueError as error:

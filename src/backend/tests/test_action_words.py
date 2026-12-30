@@ -2,7 +2,11 @@
 
 import pytest
 
-from core.action_words import action_level_of, says_to_call_the_clinic, sends_to_emergency_care
+from core.action_words import (
+    action_level_of,
+    says_to_call_the_clinic,
+    sends_to_emergency_care,
+)
 from db.models import ActionLevel
 
 
@@ -64,7 +68,11 @@ def test_says_to_call_the_clinic(text: str):
 
 @pytest.mark.parametrize(
     "text",
-    ["You don’t need to call us about bruises.", "Bring this sheet to your doctor.", "Call 911."],
+    [
+        "You don’t need to call us about bruises.",
+        "Bring this sheet to your doctor.",
+        "Call 911.",
+    ],
 )
 def test_does_not_say_to_call_the_clinic(text: str):
     assert not says_to_call_the_clinic(text)
@@ -82,7 +90,11 @@ def test_does_not_say_to_call_the_clinic(text: str):
         ("Call us for a fever.", ActionLevel.none, ActionLevel.call_clinic),
         ("Call us for a fever.", ActionLevel.call_911, ActionLevel.call_clinic),
         ("Call us with questions.", ActionLevel.none, ActionLevel.none),
-        ("Call us if your fingers turn blue.", ActionLevel.call_clinic, ActionLevel.call_clinic),
+        (
+            "Call us if your fingers turn blue.",
+            ActionLevel.call_clinic,
+            ActionLevel.call_clinic,
+        ),
         ("Some bruising is normal.", ActionLevel.normal, ActionLevel.normal),
         ("Eat your normal diet.", ActionLevel.none, ActionLevel.none),
         ("A fever is not normal.", ActionLevel.normal, ActionLevel.none),

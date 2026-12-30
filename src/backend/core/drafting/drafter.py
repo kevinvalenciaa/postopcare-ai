@@ -24,9 +24,14 @@ from core.licences import Licence
 from core.llm_client import UnusableReplyError, generate_json
 from ingestion.source_importer import Packet, PacketSource
 
+# It says something else than its passage less often than the sorter's model, and misses fewer warning
+# signs. It costs about nine times as much, but a clinic drafts a surgery about once.
+DEFAULT_MODEL = "gpt-6.1-terra"
 TIMEOUT_SECONDS = 120
 
-_PROMPT = (Path(__file__).parents[2] / "prompts" / "draft_guide.txt").read_text(encoding="utf-8")
+_PROMPT = (Path(__file__).parents[2] / "prompts" / "draft_guide.txt").read_text(
+    encoding="utf-8"
+)
 _SCHEMA = DraftReply.model_json_schema()
 _FINGERPRINT = hashlib.sha256((_PROMPT + json.dumps(_SCHEMA)).encode()).hexdigest()
 PROMPT_VERSION = f"draft_guide@{_FINGERPRINT[:12]}"
@@ -61,16 +66,21 @@ def draft_guide(packet: Packet) -> DraftResult:
         schema_name="drafted_guide",
         schema=_SCHEMA,
         timeout_seconds=TIMEOUT_SECONDS,
+        default_model=DEFAULT_MODEL,
     )
     draft = assemble(numbered, _read(reply.text))
     if not any(line.source for line in draft.lines):
-        raise UnusableReplyError("The model's answer held no line that its passages support.")
+        raise UnusableReplyError(
+            "The model's answer held no line that its passages support."
+        )
     return DraftResult(draft, reply.model, PROMPT_VERSION)
 
 
 def pages_to_draft_from(packet: Packet) -> list[PacketSource]:
     """The drug labels stay out: they are about medicines, which the model may not write about."""
-    return [source for source in packet.sources if source.licence is not Licence.openfda]
+    return [
+        source for source in packet.sources if source.licence is not Licence.openfda
+    ]
 
 
 def as_shown_to_the_model(numbered: NumberedPages) -> str:
@@ -99,7 +109,9 @@ def _read(answer: str) -> list[Proposal]:
         reply = DraftReply.model_validate_json(answer)
     except ValidationError:
         # Not chained: the error quotes the answer, and it would end up in a log.
-        raise UnusableReplyError("The model's answer did not have the right form.") from None
+        raise UnusableReplyError(
+            "The model's answer did not have the right form."
+        ) from None
     return [
         Proposal(tuple(line.pieces), line.topic, line.action_level, line.wording)
         for line in reply.lines

@@ -61,7 +61,9 @@ def test_a_no_to_something_unknown_is_a_problem():
     assert is_a_problem("Pets in bed: No")
 
 
-@pytest.mark.parametrize("row", ["Drain: No", "Allergies: No", "Walking: Yes", "Shower: OK"])
+@pytest.mark.parametrize(
+    "row", ["Drain: No", "Allergies: No", "Walking: Yes", "Shower: OK"]
+)
 def test_an_answer_that_forbids_nothing_is_no_problem(row: str):
     assert not is_a_problem(row)
 
@@ -146,7 +148,9 @@ def test_ticks_can_be_the_bullets_above_each_item():
     assert not any(map(is_a_problem, lines_of(sheet)))
 
 
-@pytest.mark.parametrize("heading", ["ACTIVITY", "First 2 weeks:", "Going Home After Surgery"])
+@pytest.mark.parametrize(
+    "heading", ["ACTIVITY", "First 2 weeks:", "Going Home After Surgery"]
+)
 def test_a_heading_above_signs_does_not_make_them_unclear(heading: str):
     lines = lines_of(f"{heading}\n✗\nDrive\n✓\nWalk")
     assert not any(map(is_a_problem, lines))

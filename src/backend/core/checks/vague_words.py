@@ -40,9 +40,12 @@ _HEAVY = re.compile(
     re.IGNORECASE,
 )
 _GIVES_A_REASON = re.compile(
-    r"\b(?:can|may|might|could) (?:\w+ )?(?:cause|hurt|strain|tear|open|slow|make)\b", re.IGNORECASE
+    r"\b(?:can|may|might|could) (?:\w+ )?(?:cause|hurt|strain|tear|open|slow|make)\b",
+    re.IGNORECASE,
 )
-_COMPARISON = re.compile(r"\bheavier than (?:a|an|your|one)\b|\bnot even\b", re.IGNORECASE)
+_COMPARISON = re.compile(
+    r"\bheavier than (?:a|an|your|one)\b|\bnot even\b", re.IGNORECASE
+)
 _HAS_AN_END = re.compile(
     r"\b(?:until|till|while|when|whenever|once|unless|if|before|after|during|again|as long as"
     r"|permanently|for good|ever|yourself|home|today|tonight|tomorrow)\b",
@@ -113,7 +116,8 @@ def _heavy_without_pounds(line: Line) -> Optional[str]:
 
 def _gives_a_weight(line: Line) -> bool:
     return any(q.measure is Measure.weight for q in line.quantities) or bool(
-        mentions(Subject.lifting, line.text) and (line.has_blank or _COMPARISON.search(line.text))
+        mentions(Subject.lifting, line.text)
+        and (line.has_blank or _COMPARISON.search(line.text))
     )
 
 
@@ -130,7 +134,11 @@ def _sets_a_limit(sentence: str) -> bool:
     """ "Keep dry for a few days" does. "You may be sore for a few days" doesn't."""
     return bool(
         donts(sentence)
-        or re.search(r"\b(?:until|wait|able to|won't)\b", straight_quotes(sentence), re.IGNORECASE)
+        or re.search(
+            r"\b(?:until|wait|able to|won't)\b",
+            straight_quotes(sentence),
+            re.IGNORECASE,
+        )
         or not _DESCRIBES.search(sentence)
     )
 
@@ -139,8 +147,12 @@ def _ban_without_an_end(line: Line, ended: frozenset[Subject]) -> Optional[str]:
     if _has_an_end(line):
         return None
     for sentence in line.sentences:
-        banned = {subject for dont in donts(sentence) for subject in subjects_in(dont)} & _PAUSED
-        limits_weight = Subject.lifting in subjects_in(sentence) and _gives_a_weight(line)
+        banned = {
+            subject for dont in donts(sentence) for subject in subjects_in(dont)
+        } & _PAUSED
+        limits_weight = Subject.lifting in subjects_in(sentence) and _gives_a_weight(
+            line
+        )
         if limits_weight:
             banned.add(Subject.lifting)
         if banned - ended:
@@ -211,4 +223,6 @@ def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
 
 
 def _gives_a_temperature(line: Line) -> bool:
-    return line.has_blank or any(q.measure is Measure.temperature for q in line.quantities)
+    return line.has_blank or any(
+        q.measure is Measure.temperature for q in line.quantities
+    )

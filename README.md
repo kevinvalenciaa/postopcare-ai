@@ -196,7 +196,7 @@ The backend reads these variables:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | only to paste a sheet or draft a guide | Sorts the pasted text into lines, and drafts lines from published pages. Without it, both are off |
-| `OPENAI_MODEL` | no | Model that sorts and drafts. Defaults to `gpt-6-luna` |
+| `OPENAI_MODEL` | no | One model for both. Without it, `gpt-6-luna` sorts a sheet and `gpt-6.1-terra` drafts a guide |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
@@ -250,7 +250,7 @@ python -m core.sheets my_sheet.txt
 
 ### Draft a guide from its sources
 
-With a key and the backend running, this drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. It takes about 10 seconds and a fraction of a cent.
+With a key and the backend running, this drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. It takes about 10 seconds and costs about a cent.
 
 ```bash
 curl -X POST http://localhost:8000/api/guides/drafts \

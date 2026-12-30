@@ -23,13 +23,21 @@ from core.sheets.wording import (
     says_what_to_do,
     sends_for_help,
 )
-from core.sides import Side, both_headings_in, side_of_heading, side_of_mark, without_marks
+from core.sides import (
+    Side,
+    both_headings_in,
+    side_of_heading,
+    side_of_mark,
+    without_marks,
+)
 from core.warning_headings import names_warnings
 
 
 class Cell(NamedTuple):
     text: str
-    column: Optional[int]  # None for rows kept whole. Their text starts with all the headings
+    column: Optional[
+        int
+    ]  # None for rows kept whole. Their text starts with all the headings
 
 
 class Table(NamedTuple):
@@ -40,7 +48,9 @@ class Table(NamedTuple):
 
 
 _CAPITAL_INSIDE = re.compile(r"[a-z] (?=[A-Z][a-z])")  # "Use a walker Climb ladders"
-_NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell)$", re.IGNORECASE)  # "until you see / Dr. Lee"
+_NEEDS_A_NAME = re.compile(
+    r"\b(?:see|call|ask|tell)$", re.IGNORECASE
+)  # "until you see / Dr. Lee"
 _BEFORE_A_MARK = re.compile(rf"(?<=\S)\s*(?=[{TICKS}{CROSSES}])")
 
 
@@ -53,7 +63,9 @@ def split_at_marks(row: str) -> list[str]:
 
 def read_table(lines: list[str]) -> Optional[Table]:
     """The table that starts on the first line, if one does."""
-    header = _tabbed_header(lines) or _header_on_one_line(lines[0]) or _stacked_header(lines)
+    header = (
+        _tabbed_header(lines) or _header_on_one_line(lines[0]) or _stacked_header(lines)
+    )
     if header is None:
         return None
     rows = _rows_below(header, lines)
@@ -95,7 +107,9 @@ def _tabbed_header(lines: list[str]) -> Optional[_Header]:
 
 def _says_what_is_below(heading: str) -> bool:
     opens_a_known_list = opens_a_list(heading) and (
-        only_gives_a_time(heading) or says_what_to_do(heading) or names_warnings(heading)
+        only_gives_a_time(heading)
+        or says_what_to_do(heading)
+        or names_warnings(heading)
     )
     return side_of_heading(heading) is not None or opens_a_known_list
 
@@ -106,7 +120,9 @@ def _header_on_one_line(line: str) -> Optional[_Header]:
 
 
 def _stacked_header(lines: list[str]) -> Optional[_Header]:
-    second = next((index for index, line in enumerate(lines[1:], 1) if line.strip()), None)
+    second = next(
+        (index for index, line in enumerate(lines[1:], 1) if line.strip()), None
+    )
     if second is None:
         return None
     header = _Header((lines[0], lines[second]), length=second + 1, is_stacked=True)
@@ -135,7 +151,9 @@ def _goes_on(rows: list[str], paragraph: list[str]) -> bool:
         return False
     first = paragraph[0]
     tabbed = next((row for row in paragraph if "\t" in row), None)
-    if tabbed and tabbed.partition("\t")[0].rstrip().endswith(":"):  # "Daytime phone:<tab>555-0100"
+    if tabbed and tabbed.partition("\t")[0].rstrip().endswith(
+        ":"
+    ):  # "Daytime phone:<tab>555-0100"
         return False
     may_have_lost_its_tab = tabbed or _CAPITAL_INSIDE.search(first)
     comparable = [row for row in rows if may_have_lost_its_tab or "\t" not in row]
@@ -167,7 +185,12 @@ def _is_next_heading(line: str, header: _Header, rows: list[str]) -> bool:
         return False
     is_new_style = text.isupper() and not any(map(str.isupper, rows))
     is_section = is_section_name(text) and (header.tabs > 0 or is_new_style)
-    return text.endswith(":") or is_section or bool(side_of_heading(text)) or names_warnings(text)
+    return (
+        text.endswith(":")
+        or is_section
+        or bool(side_of_heading(text))
+        or names_warnings(text)
+    )
 
 
 def _cells_by_marks(header: _Header, rows: list[str]) -> list[Cell]:
@@ -175,7 +198,11 @@ def _cells_by_marks(header: _Header, rows: list[str]) -> list[Cell]:
     whole_rows = _with_wrapped_rows_joined(rows) if header.is_stacked else rows
     items = [item for row in whole_rows if row.strip() for item in _items(row)]
     sides = [side_of_mark(item) for item in items]
-    if not (header.has_both_sides and set(sides) == set(Side) and all(map(_has_words, items))):
+    if not (
+        header.has_both_sides
+        and set(sides) == set(Side)
+        and all(map(_has_words, items))
+    ):
         return []
     return [Cell(item, header.sides.index(side)) for item, side in zip(items, sides)]
 
@@ -184,7 +211,11 @@ def _with_wrapped_rows_joined(rows: list[str]) -> list[str]:
     """ "your surgeon" joins "✗ Drive until you see"."""
     joined: list[str] = []
     for row in filter(str.strip, rows):
-        if joined and not side_of_mark(row) and (_starts_small(row) or is_unfinished(joined[-1])):
+        if (
+            joined
+            and not side_of_mark(row)
+            and (_starts_small(row) or is_unfinished(joined[-1]))
+        ):
             joined[-1] += f" {row.strip()}"
         else:
             joined.append(row)
@@ -194,7 +225,9 @@ def _with_wrapped_rows_joined(rows: list[str]) -> list[str]:
 def _cells_by_tabs(header: _Header, rows: list[str]) -> list[Cell]:
     cells: list[Cell] = []
     whole_rows = _with_split_cells_joined(header, rows)
-    for shows_columns, group in groupby(_with_columns_checked(header, whole_rows), itemgetter(0)):
+    for shows_columns, group in groupby(
+        _with_columns_checked(header, whole_rows), itemgetter(0)
+    ):
         some_rows = [row for _, row in group]
         if shows_columns:
             cells += [
@@ -215,7 +248,9 @@ def _with_split_cells_joined(header: _Header, rows: list[str]) -> list[str]:
         can_go_on = not _is_empty(above) and _has_all_tabs(header, joined[-1], row)
         if can_go_on and all(_cells_that_go_on(joined[-1], row)):
             pairs = zip(joined[-1].split("\t"), row.split("\t"))
-            joined[-1] = "\t".join(f"{cell} {rest.strip()}".strip() for cell, rest in pairs)
+            joined[-1] = "\t".join(
+                f"{cell} {rest.strip()}".strip() for cell, rest in pairs
+            )
         else:
             joined.append(row)
     return joined
@@ -228,17 +263,25 @@ def _has_all_tabs(header: _Header, *rows: str) -> bool:
 def _cells_that_go_on(above: str, row: str) -> list[Optional[bool]]:
     """Whether each cell goes on with the one above it. None if that can't be told."""
     pairs = zip(above.split("\t"), row.split("\t"))
-    return [_goes_on_with(cell.strip(), rest.strip()) for cell, rest in pairs if rest.strip()]
+    return [
+        _goes_on_with(cell.strip(), rest.strip())
+        for cell, rest in pairs
+        if rest.strip()
+    ]
 
 
 def _goes_on_with(cell: str, rest: str) -> Optional[bool]:
-    is_cut_off = bool(cell) and (is_unfinished(cell) or _NEEDS_A_NAME.search(cell) is not None)
+    is_cut_off = bool(cell) and (
+        is_unfinished(cell) or _NEEDS_A_NAME.search(cell) is not None
+    )
     if is_cut_off or (_starts_small(rest) and cell[:1].isupper()):
         return True
     return None if _starts_midway(rest) else False
 
 
-def _with_columns_checked(header: _Header, rows: list[str]) -> Iterator[tuple[bool, str]]:
+def _with_columns_checked(
+    header: _Header, rows: list[str]
+) -> Iterator[tuple[bool, str]]:
     """Each row, and whether its tabs show the columns. A row broken in two doesn't."""
     rows = [row for row in rows if row.strip()]
     empty_row = "\t" * header.tabs
@@ -265,7 +308,8 @@ def _fits(header: _Header, row: str) -> bool:
         header.tabs > 0
         and len(items) == len(header.cells)
         and all(
-            not item.strip() or (_has_words(item) and {side_of_mark(item), side} != set(Side))
+            not item.strip()
+            or (_has_words(item) and {side_of_mark(item), side} != set(Side))
             for item, side in zip(items, header.sides)
         )
     )
@@ -280,7 +324,9 @@ def _plain(text: str) -> str:
 
 
 def _is_empty(line: str) -> bool:
-    return not line.strip() and "\t" not in line  # an empty row of a table still has its tabs
+    return (
+        not line.strip() and "\t" not in line
+    )  # an empty row of a table still has its tabs
 
 
 def _starts_small(row: str) -> bool:

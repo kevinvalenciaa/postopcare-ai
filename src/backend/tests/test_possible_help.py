@@ -13,7 +13,9 @@ from core.action_words import action_level_of
 from core.guide_days import EVERY_DAY, days_in
 from db.models import ActionLevel, Topic
 
-LINES = json.loads((Path(__file__).parent / "fixtures" / "help_lines.json").read_text("utf-8"))
+LINES = json.loads(
+    (Path(__file__).parent / "fixtures" / "help_lines.json").read_text("utf-8")
+)
 
 
 @pytest.mark.parametrize("text", LINES["call_911"])

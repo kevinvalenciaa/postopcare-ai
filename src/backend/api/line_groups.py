@@ -36,7 +36,9 @@ class LineGroupOut(CamelModel):
 
 @router.post("/api/guides/line-group", response_model=LineGroupOut)
 def show_line_group(line: TypedLineIn) -> LineGroupOut:
-    return LineGroupOut(group=_untouched_group(line), choices=groups_to_choose_from(line.text))
+    return LineGroupOut(
+        group=_untouched_group(line), choices=groups_to_choose_from(line.text)
+    )
 
 
 def _untouched_group(line: TypedLineIn) -> ActionLevel:

@@ -38,7 +38,11 @@ _TAKES_IT_BACK = re.compile(
 
 def asks_for_help(text: str) -> bool:
     """Whether a line sends the patient for help, or may."""
-    return names_emergency_care(text) or may_send_for_help(text) or says_to_call_the_clinic(text)
+    return (
+        names_emergency_care(text)
+        or may_send_for_help(text)
+        or says_to_call_the_clinic(text)
+    )
 
 
 def says_to_call_the_clinic(text: str) -> bool:
@@ -48,7 +52,8 @@ def says_to_call_the_clinic(text: str) -> bool:
 def _orders(pattern: re.Pattern[str], text: str) -> bool:
     plain = " ".join(straight_quotes(text).split())
     return any(
-        not _TAKES_IT_BACK.search(plain[: match.start()]) for match in pattern.finditer(plain)
+        not _TAKES_IT_BACK.search(plain[: match.start()])
+        for match in pattern.finditer(plain)
     )
 
 

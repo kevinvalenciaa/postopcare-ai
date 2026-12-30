@@ -23,19 +23,25 @@ _NAMED_DAY = re.compile(
     rf"\b(?:tomorrow|tonight|yesterday|week after next|(?:this|coming|next) {_A_DAY})\b",
     re.IGNORECASE,
 )
-_REST_OF_THE_DAY = re.compile(r"\bthe (?:rest|remainder) of the (?:day|week)\b", re.IGNORECASE)
+_REST_OF_THE_DAY = re.compile(
+    r"\bthe (?:rest|remainder) of the (?:day|week)\b", re.IGNORECASE
+)
 # "On Tuesday" could be any week. "On Tuesday, March 3" and "closed on Sunday" are clear.
 _WEEKDAY = re.compile(
     r"\b(?:on|by|until|before|after|from) (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b"
     r"(?!,? (?:\w+ )?\d| through| to| and| or)",
     re.IGNORECASE,
 )
-_NOW = re.compile(r"\b(?:starting|beginning|as of|for|right) now\b(?! on)", re.IGNORECASE)
+_NOW = re.compile(
+    r"\b(?:starting|beginning|as of|for|right) now\b(?! on)", re.IGNORECASE
+)
 _OPENING_HOURS = re.compile(r"\b(?:open|closed?)\b", re.IGNORECASE)
 _TODAY = re.compile(r"\btoday\b(?!'s|’s)", re.IGNORECASE)
 _CALL = re.compile(r"\b(?:call|phone|contact)\b", re.IGNORECASE)
 
-_NEXT = re.compile(r"\b(?:the|these|your) (?:next|coming)\s+(?:about\s+)?$", re.IGNORECASE)
+_NEXT = re.compile(
+    r"\b(?:the|these|your) (?:next|coming)\s+(?:about\s+)?$", re.IGNORECASE
+)
 _IN = re.compile(
     r"\b(?:in|within)\s+(?:about\s+|around\s+|another\s+|the next\s+)?$", re.IGNORECASE
 )
@@ -104,6 +110,8 @@ def _length_from_today(sentence: str) -> Optional[str]:
 
 
 def _more_time(sentence: str) -> Optional[str]:
-    match = re.search(r"\b\w+ more (?:days?|nights?|weeks?|months?)\b", sentence, re.IGNORECASE)
+    match = re.search(
+        r"\b\w+ more (?:days?|nights?|weeks?|months?)\b", sentence, re.IGNORECASE
+    )
     is_staged = _THEN.search(sentence)
     return match[0] if match and not is_staged else None

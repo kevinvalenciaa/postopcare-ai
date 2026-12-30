@@ -188,7 +188,9 @@ def product_on_label(label: str) -> str:
     """
     found = _ONE_ACTIVE_INGREDIENT.search(label)
     if found is None:
-        raise ValueError(f"no single drug and strength found on the label: {label[:80]}")
+        raise ValueError(
+            f"no single drug and strength found on the label: {label[:80]}"
+        )
     return f"{found['drug_and_strength']} {found['form']}s"
 
 
@@ -239,7 +241,11 @@ def credit_to_store(source: LicensedSource) -> Credit:
     Where rewording is allowed this is the reworded credit, so that such a page can
     never name the NHS as the source of our wording.
     """
-    return credit_for_rewording(source) if may_reword(source.licence) else credit_for_quote(source)
+    return (
+        credit_for_rewording(source)
+        if may_reword(source.licence)
+        else credit_for_quote(source)
+    )
 
 
 def is_overdue_for_review(source: LicensedSource, today: date) -> bool:

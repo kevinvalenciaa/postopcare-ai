@@ -37,7 +37,11 @@ class Spelling:
         fewest = min(distances.values(), default=None)
         if fewest is None or fewest > _mistakes_allowed(word):
             return word
-        closest = {singular(known) for known, distance in distances.items() if distance == fewest}
+        closest = {
+            singular(known)
+            for known, distance in distances.items()
+            if distance == fewest
+        }
         return closest.pop() if len(closest) == 1 else word
 
     @staticmethod
@@ -55,7 +59,9 @@ def _mistakes_allowed(word: str) -> int:
 
 
 def _kind_of_operation(word: str) -> str | None:
-    return next((ending for ending in KINDS_OF_OPERATION if word.endswith(ending)), None)
+    return next(
+        (ending for ending in KINDS_OF_OPERATION if word.endswith(ending)), None
+    )
 
 
 def mistakes_between(one: str, other: str) -> int:

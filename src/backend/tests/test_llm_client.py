@@ -1,13 +1,17 @@
+from typing import Callable
+
 import pytest
 from openai import APITimeoutError
 
+from core.drafting.drafter import draft_guide
 from core.llm_client import (
-    DEFAULT_TEXT_MODEL,
     ModelReply,
     RefusedError,
     UnusableReplyError,
     generate_json,
 )
+from core.sheets.sorter import sort_sheet
+from ingestion.source_importer import packet_for
 from tests.fake_openai import (
     ANSWERING_MODEL,
     CUT_OFF_REPLY,
@@ -20,12 +24,25 @@ from tests.fake_openai import (
 
 # https://developers.openai.com/api/docs/guides/reasoning
 RECOMMENDED_ROOM_FOR_REASONING = 25_000
+TASK_MODEL = "model-for-this-task"
 
-SCHEMA = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+SCHEMA = {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": False,
+}
 
 
 def ask(timeout_seconds: float = 5) -> ModelReply:
-    return generate_json("Any prompt", "Any role", "answer", SCHEMA, timeout_seconds)
+    return generate_json(
+        "Any prompt",
+        "Any role",
+        "answer",
+        SCHEMA,
+        timeout_seconds,
+        default_model=TASK_MODEL,
+    )
 
 
 def sent_request(fake_model: FakeModel) -> dict:
@@ -33,16 +50,31 @@ def sent_request(fake_model: FakeModel) -> dict:
     return fake_model.requests[-1]
 
 
-def test_default_model_is_requested_when_none_is_set(fake_model: FakeModel):
-    assert sent_request(fake_model)["model"] == DEFAULT_TEXT_MODEL
+def test_model_of_the_task_is_requested_when_none_is_set(fake_model: FakeModel):
+    assert sent_request(fake_model)["model"] == TASK_MODEL
 
 
-def test_model_setting_replaces_the_default(
+def test_model_setting_replaces_the_model_of_the_task(
     fake_model: FakeModel, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setenv("OPENAI_MODEL", "another-model")
 
     assert sent_request(fake_model)["model"] == "another-model"
+
+
+@pytest.mark.parametrize(
+    ("do_task", "model"),
+    [
+        (lambda: sort_sheet("Walk a little every day."), "gpt-6-luna"),
+        (lambda: draft_guide(packet_for("knee-replacement")), "gpt-6.1-terra"),
+    ],
+    ids=["sort", "draft"],
+)
+def test_each_task_has_a_model_of_its_own(
+    fake_model: FakeModel, do_task: Callable[[], object], model: str
+):
+    do_task()
+    assert fake_model.requests[-1]["model"] == model
 
 
 @pytest.mark.parametrize("parameter", ["temperature", "max_tokens"])
@@ -73,7 +105,9 @@ def test_reply_names_the_model_that_answered(fake_model: FakeModel):
 
 
 @pytest.mark.parametrize(
-    "reply", [EMPTY_REPLY, Reply(content=None), Reply(content=" \n")], ids=["empty", "null", "blank"]
+    "reply",
+    [EMPTY_REPLY, Reply(content=None), Reply(content=" \n")],
+    ids=["empty", "null", "blank"],
 )
 def test_empty_reply_is_an_error(fake_model: FakeModel, reply: Reply):
     fake_model.queue(reply)
@@ -94,7 +128,9 @@ def test_empty_reply_is_an_error(fake_model: FakeModel, reply: Reply):
 def test_cut_off_reply_is_an_error(fake_model: FakeModel, reply: Reply):
     fake_model.queue(reply)
 
-    with pytest.raises(UnusableReplyError, match=f"did not finish.*{reply.finish_reason}"):
+    with pytest.raises(
+        UnusableReplyError, match=f"did not finish.*{reply.finish_reason}"
+    ):
         ask()
 
 

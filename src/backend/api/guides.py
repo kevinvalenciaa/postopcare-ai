@@ -101,10 +101,17 @@ def create_sample_guide(session: DatabaseSession) -> NewGuideOut:
     responses={409: {"model": PatientDetailsOut}},
 )
 def create_guide(pasted: PastedSheetIn, session: DatabaseSession) -> NewGuideOut:
-    typed = (pasted.surgery, pasted.daytime_phone, pasted.after_hours_phone, pasted.sheet)
+    typed = (
+        pasted.surgery,
+        pasted.daytime_phone,
+        pasted.after_hours_phone,
+        pasted.sheet,
+    )
     refuse_patient_details(typed, pasted.confirmed_details)
     if not has_api_key():
-        raise HTTPException(status_code=503, detail="Pasting is off: the app has no OpenAI key.")
+        raise HTTPException(
+            status_code=503, detail="Pasting is off: the app has no OpenAI key."
+        )
 
     guide = add_pasted_sheet(
         session,
@@ -129,10 +136,13 @@ def draft_from_sources(chosen: SurgeryIn, session: DatabaseSession) -> NewGuideO
     packet = packet_for(surgery.id)
     if packet is None:
         raise HTTPException(
-            status_code=409, detail="We have no published sources on this surgery to draft from."
+            status_code=409,
+            detail="We have no published sources on this surgery to draft from.",
         )
     if not has_api_key():
-        raise HTTPException(status_code=503, detail="Drafting is off: the app has no OpenAI key.")
+        raise HTTPException(
+            status_code=503, detail="Drafting is off: the app has no OpenAI key."
+        )
 
     result = _answer_from_the_model("draft a guide", lambda: draft_guide(packet))
     guide = add_drafted_guide(session, surgery, packet, result)
@@ -143,10 +153,22 @@ def draft_from_sources(chosen: SurgeryIn, session: DatabaseSession) -> NewGuideO
 # The first match counts, so a kind of error comes before the kinds it belongs to.
 _FAILURES: tuple[tuple[type[Exception], int, str], ...] = (
     (RefusedError, 502, "The AI model refused to do this."),
-    (UnusableReplyError, 502, "The AI model’s answer was empty, cut off or not usable."),
-    (openai.APITimeoutError, 504, "The AI model took longer than two minutes, so we stopped."),
+    (
+        UnusableReplyError,
+        502,
+        "The AI model’s answer was empty, cut off or not usable.",
+    ),
+    (
+        openai.APITimeoutError,
+        504,
+        "The AI model took longer than two minutes, so we stopped.",
+    ),
     (openai.APIConnectionError, 503, "The app couldn’t reach the AI model."),
-    (openai.RateLimitError, 503, "The AI service is busy, or the account is out of credit."),
+    (
+        openai.RateLimitError,
+        503,
+        "The AI service is busy, or the account is out of credit.",
+    ),
     (openai.AuthenticationError, 503, "The AI service didn’t accept the app’s key."),
     (openai.PermissionDeniedError, 503, "The AI service didn’t accept the app’s key."),
     (openai.OpenAIError, 502, "The AI service had a problem."),

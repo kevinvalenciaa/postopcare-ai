@@ -32,7 +32,9 @@ def main() -> None:
     text = options.file.read_text(encoding="utf-8")
     details = find_patient_details(text)
     if details and not options.not_about_a_patient:
-        listed = "\n".join(f"  {each.before}[{each.text}]{each.after}" for each in details)
+        listed = "\n".join(
+            f"  {each.before}[{each.text}]{each.after}" for each in details
+        )
         sys.exit(
             f"These may be about a patient:\n{listed}\n"
             "Nothing was sent. Remove them, or add --not-about-a-patient if none of them is."

@@ -14,14 +14,14 @@ from core.checks.guide import CheckedGuide, Line
 
 _DASH = r"[-‐‑–.]"
 _BETWEEN = rf" ?(?:{_DASH}|/)? ?"
-_WITH_AN_AREA_CODE = (
-    rf"(?:\+?1{_BETWEEN})?(?:\([2-9]\d\d\)|[2-9]\d\d){_BETWEEN}[2-9]\d\d{_BETWEEN}\d{{4}}"
-)
+_WITH_AN_AREA_CODE = rf"(?:\+?1{_BETWEEN})?(?:\([2-9]\d\d\)|[2-9]\d\d){_BETWEEN}[2-9]\d\d{_BETWEEN}\d{{4}}"
 # "500-1000 mg" is an amount.
 _ENDS = r"(?![\d-]|\s*(?:mg|mcg|ml|units?|steps?|calories)\b)"
 _NUMBER = rf"(?<![\d-])(?:{_WITH_AN_AREA_CODE}|[2-9]\d\d{_DASH}\d{{4}}){_ENDS}"
 # Without a dash, seven digits can be part of an address, unless the line says to call them.
-_TO_CALL = rf"\b(?:call|phone|dial|text)\b[^\d.;\n]*(?P<to_call>[2-9]\d\d ?\d{{4}}){_ENDS}"
+_TO_CALL = (
+    rf"\b(?:call|phone|dial|text)\b[^\d.;\n]*(?P<to_call>[2-9]\d\d ?\d{{4}}){_ENDS}"
+)
 # Nobody calls a fax, so its number is matched without a name.
 _PHONE_NUMBER = re.compile(
     rf"\bfax\b[^\d.;\n]*{_NUMBER}|(?P<number>{_NUMBER})|{_TO_CALL}", re.IGNORECASE
@@ -78,7 +78,9 @@ def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
     full_numbers = [m.digits for m in mentions if len(m.digits) == _WITH_AREA_CODE]
     groups: dict[str, list[_Mention]] = {}
     for mention in mentions:
-        same = (number for number in full_numbers if _is_same_number(mention.digits, number))
+        same = (
+            number for number in full_numbers if _is_same_number(mention.digits, number)
+        )
         groups.setdefault(next(same, mention.digits), []).append(mention)
     return groups
 
@@ -99,5 +101,9 @@ def _is_same_number(one: str, other: str) -> bool:
 def _message(mentions: list[_Mention]) -> str:
     first = mentions[0]
     lines = {mention.line for mention in mentions}
-    opening = f"“{first.sentence}” gives" if len(lines) == 1 else f"{len(lines)} lines give"
-    return f"{opening} {first.number}, which isn’t the daytime or the after-hours number."
+    opening = (
+        f"“{first.sentence}” gives" if len(lines) == 1 else f"{len(lines)} lines give"
+    )
+    return (
+        f"{opening} {first.number}, which isn’t the daytime or the after-hours number."
+    )

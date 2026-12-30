@@ -56,10 +56,16 @@ LAYOUTS = {
     "a row of its own": "Keep it dry.\n{}\nSee us in 2 weeks.",
 }
 
-at_every_break = pytest.mark.parametrize("page_break", BREAKS.values(), ids=BREAKS.keys())
-in_every_layout = pytest.mark.parametrize("layout", LAYOUTS.values(), ids=LAYOUTS.keys())
+at_every_break = pytest.mark.parametrize(
+    "page_break", BREAKS.values(), ids=BREAKS.keys()
+)
+in_every_layout = pytest.mark.parametrize(
+    "layout", LAYOUTS.values(), ids=LAYOUTS.keys()
+)
 for_every_half = pytest.mark.parametrize(
-    ("first_half", "rest"), FIRST_HALF_AND_REST, ids=[first for first, _ in FIRST_HALF_AND_REST]
+    ("first_half", "rest"),
+    FIRST_HALF_AND_REST,
+    ids=[first for first, _ in FIRST_HALF_AND_REST],
 )
 
 
@@ -105,7 +111,11 @@ def test_the_two_halves_of_a_dont_are_one_sentence_again(
 # Rows that may or may not belong to the page
 
 
-UNKNOWN_ROWS = ["Rivertown Ortho", "Questions? Call 402-555-0136", "Call us with questions."]
+UNKNOWN_ROWS = [
+    "Rivertown Ortho",
+    "Questions? Call 402-555-0136",
+    "Call us with questions.",
+]
 
 
 @pytest.mark.parametrize("between", UNKNOWN_ROWS)
@@ -122,16 +132,22 @@ UNKNOWN_ROWS = ["Rivertown Ortho", "Questions? Call 402-555-0136", "Call us with
 def test_halves_that_may_belong_together_are_one_problem_to_settle(
     first_half: str, rest: str, between: str
 ):
-    sheet = f"1. Rest at home.\n2. Wound care. Keep it dry. {first_half}\n{between}\n{rest}"
+    sheet = (
+        f"1. Rest at home.\n2. Wound care. Keep it dry. {first_half}\n{between}\n{rest}"
+    )
     for result in results_of(sheet):
-        [cut] = [each.text for each in result.lines if words_of(rest) in words_of(each.text)]
+        [cut] = [
+            each.text for each in result.lines if words_of(rest) in words_of(each.text)
+        ]
         assert first_half in cut
         assert is_avoid_line(cut) or ProblemKind.mixed_sides in kinds(line(cut))
 
 
 @pytest.mark.parametrize("opening", ["Do not", "Never take", "Avoid the"])
 def test_what_follows_half_a_dont_is_never_advice(opening: str):
-    for result in results_of(f"Keep it dry. {opening}\n\nTylenol PM\n\nSee us in 2 weeks."):
+    for result in results_of(
+        f"Keep it dry. {opening}\n\nTylenol PM\n\nSee us in 2 weeks."
+    ):
         [line_] = [each.text for each in result.lines if "Tylenol PM" in each.text]
         assert opening in line_
 
@@ -171,7 +187,9 @@ FOOTERS_OF_A_LIST = {
 }
 
 
-@pytest.mark.parametrize("footer", FOOTERS_OF_A_LIST.values(), ids=FOOTERS_OF_A_LIST.keys())
+@pytest.mark.parametrize(
+    "footer", FOOTERS_OF_A_LIST.values(), ids=FOOTERS_OF_A_LIST.keys()
+)
 @pytest.mark.parametrize(("heading", "row"), LISTS.values(), ids=LISTS.keys())
 @pytest.mark.parametrize("rows_above", [1, 2, 3])
 def test_a_page_break_in_a_list_of_donts_makes_none_of_them_advice(
@@ -179,10 +197,14 @@ def test_a_page_break_in_a_list_of_donts_makes_none_of_them_advice(
 ):
     rows = [heading, *map(row.format, ITEMS)]
     above, below = "\n".join(rows[:rows_above]), "\n".join(rows[rows_above:])
-    for result in results_of(f"Rest at home.\n\n{above}\n{footer}{below}\n\nSee us in 2 weeks."):
+    for result in results_of(
+        f"Rest at home.\n\n{above}\n{footer}{below}\n\nSee us in 2 weeks."
+    ):
         for text in (each.text for each in result.lines):
             if any(item in text for item in ITEMS):
-                assert is_avoid_line(text) or ProblemKind.mixed_sides in kinds(line(text)), text
+                assert is_avoid_line(text) or ProblemKind.mixed_sides in kinds(
+                    line(text)
+                ), text
 
 
 def test_an_unknown_row_above_the_items_does_not_take_their_heading():
@@ -204,7 +226,9 @@ def test_an_item_that_looks_like_a_name_stays_in_its_list(item: str):
 
 
 def test_not_goes_with_do_across_a_page_break():
-    sheet = on_one_page("Do\n\nPage 2 of 3\nHarbor Joint Institute\n\nnot put cream on it.")
+    sheet = on_one_page(
+        "Do\n\nPage 2 of 3\nHarbor Joint Institute\n\nnot put cream on it."
+    )
     assert sheet.text == "Do not\nput cream on it."
 
 
@@ -232,7 +256,10 @@ Page 2 of 2"""
 
 def test_what_a_page_adds_is_left_out_whatever_the_model_says():
     for result in results_of(HIP_SHEET):
-        assert " ".join(each.text for each in result.lines) == "Rest at home. Walk every hour."
+        assert (
+            " ".join(each.text for each in result.lines)
+            == "Rest at home. Walk every hour."
+        )
         assert result.left_out == (
             "Harbor Joint Institute • 402-555-0136",
             "Page 1 of 2",
@@ -280,12 +307,18 @@ def test_a_row_that_belongs_to_the_text_stays(sheet: str):
     ("above", "row", "below"),
     [
         ("Do not drive until", "March 3, 2026", "or lift."),
-        ("If you have a fever, call", "Harbor Joint Institute, 402-555-0136", "right away."),
+        (
+            "If you have a fever, call",
+            "Harbor Joint Institute, 402-555-0136",
+            "right away.",
+        ),
         ("Take these:", "Tylenol 500 mg", "Tylenol 500 mg"),
         ("Do not take", "Tylenol 3", "with alcohol."),
     ],
 )
-def test_only_the_page_number_is_taken_out_of_such_a_text(above: str, row: str, below: str):
+def test_only_the_page_number_is_taken_out_of_such_a_text(
+    above: str, row: str, below: str
+):
     sheet = on_one_page(f"{above}\nPage 1 of 2\n{row}\n{below}")
     assert sheet == (f"{above}\n{row}\n{below}", ("Page 1 of 2",))
 

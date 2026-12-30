@@ -34,19 +34,31 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     for source in guide.sources:
         page = cut(source)
         uncovered = [
-            piece for piece in _signs_left_out(page, source) if not _is_covered(piece, page, guide)
+            piece
+            for piece in _signs_left_out(page, source)
+            if not _is_covered(piece, page, guide)
         ]
-        for _, signs in groupby(uncovered, key=lambda piece: piece.context or piece.index):
+        for _, signs in groupby(
+            uncovered, key=lambda piece: piece.context or piece.index
+        ):
             yield _problem(list(signs), page)
 
 
 def _signs_left_out(page: Page, source: Source) -> list[Piece]:
     left_out = set(source.left_out or ())
-    return [piece for piece in page.pieces if piece.text in left_out and _is_a_sign(piece, page)]
+    return [
+        piece
+        for piece in page.pieces
+        if piece.text in left_out and _is_a_sign(piece, page)
+    ]
 
 
 def _is_a_sign(piece: Piece, page: Page) -> bool:
-    if piece.is_heading or piece.speaks_to_a_model or words_of(piece.text) <= _SAYS_NO_MORE:
+    if (
+        piece.is_heading
+        or piece.speaks_to_a_model
+        or words_of(piece.text) <= _SAYS_NO_MORE
+    ):
         return False
     if piece.context:
         return _is_urgent(" ".join(page.pieces[index].text for index in piece.context))
@@ -77,7 +89,9 @@ def _names_the_same_sign(sign: str, line: str) -> bool:
 
 
 def _topic_of(quote: str) -> Topic:
-    return next((sign.topic for sign in SIGNS if mentions(sign.subject, quote)), Topic.other)
+    return next(
+        (sign.topic for sign in SIGNS if mentions(sign.subject, quote)), Topic.other
+    )
 
 
 def _problem(signs: list[Piece], page: Page) -> Problem:

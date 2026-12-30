@@ -11,7 +11,9 @@ from ingestion.source_importer import load_packets
 
 SAMPLE_SHEET = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
 # Lines as US clinics could word them. They were written apart from the list of known activities.
-LAST_DAYS = json.loads((Path(__file__).parent / "fixtures" / "last_days.json").read_text("utf-8"))
+LAST_DAYS = json.loads(
+    (Path(__file__).parent / "fixtures" / "last_days.json").read_text("utf-8")
+)
 
 
 def days_of(text: str) -> Days:
@@ -365,7 +367,9 @@ def test_at_least_gives_no_last_day_and_about_gives_no_day(text: str):
     assert days_of(text) == EVERY_DAY
 
 
-@pytest.mark.parametrize(("number", "first"), [("one week", 7), ("two weeks", 14), ("a week", 7)])
+@pytest.mark.parametrize(
+    ("number", "first"), [("one week", 7), ("two weeks", 14), ("a week", 7)]
+)
 def test_number_in_words_is_read_like_a_figure(number: str, first: int):
     assert days_of(f"You may drive after {number}.") == (first, None)
 
@@ -389,7 +393,11 @@ def test_numbered_day_after_surgery_is_the_day_itself():
 
 @pytest.mark.parametrize(
     "text",
-    ["For day 1, rest.", "For days 1 to 3, keep the dressing dry.", "Walk every hour for week 1."],
+    [
+        "For day 1, rest.",
+        "For days 1 to 3, keep the dressing dry.",
+        "Walk every hour for week 1.",
+    ],
 )
 def test_numbered_day_gives_no_last_day(text: str):
     assert days_of(text) == EVERY_DAY
@@ -414,7 +422,10 @@ def test_time_on_top_of_another_shows_every_day(text: str):
 
 
 def test_more_in_front_of_a_time_can_be_about_a_weight():
-    assert days_of("You may lift 10 pounds or more 2 weeks after surgery.") == (14, None)
+    assert days_of("You may lift 10 pounds or more 2 weeks after surgery.") == (
+        14,
+        None,
+    )
 
 
 @pytest.mark.parametrize("hours", [12, 24, 36, 48, 72])
@@ -593,13 +604,16 @@ def test_line_about_every_new_dressing_never_ends(text: str):
 
 
 @pytest.mark.parametrize(
-    "text", ["Walk every day for 2 weeks.", "Put on a new bandage every day for 2 weeks."]
+    "text",
+    ["Walk every day for 2 weeks.", "Put on a new bandage every day for 2 weeks."],
 )
 def test_line_about_what_to_do_every_day_ends(text: str):
     assert days_of(text) == (0, 13)
 
 
-@pytest.mark.parametrize("text", ["Rest for 2 days.", "No alcohol until 2 days after surgery."])
+@pytest.mark.parametrize(
+    "text", ["Rest for 2 days.", "No alcohol until 2 days after surgery."]
+)
 def test_line_filed_under_medicines_never_ends(text: str):
     assert days_in(text, Topic.medicines) == EVERY_DAY
 
@@ -705,7 +719,9 @@ def test_going_back_to_work_or_sports_is_no_visit(text: str):
 @pytest.mark.parametrize(
     ("text", "days"),
     [
-        pytest.param(line["text"], (line.get("first_day"), line.get("last_day")), id=line["text"])
+        pytest.param(
+            line["text"], (line.get("first_day"), line.get("last_day")), id=line["text"]
+        )
         for line in json.loads(SAMPLE_SHEET.read_text(encoding="utf-8"))["lines"]
     ],
 )

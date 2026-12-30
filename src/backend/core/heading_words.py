@@ -62,7 +62,9 @@ AFTER_A_BAN = (
     rf"(?:\s+{TIME_TAIL}|\s*\([^()]*\))?"
 )
 
-FINE = r"(?:ok|okay|fine|safe|allowed|permitted|recommended|encouraged|cleared|ready|free)"
+FINE = (
+    r"(?:ok|okay|fine|safe|allowed|permitted|recommended|encouraged|cleared|ready|free)"
+)
 _FROM_WHEN = (
     r"(?:\s+(?:right\s+away|now|today|any\s?time|(?:as\s+soon\s+as|from|starting)\b[^:;,.?!]*"
     rf"|{TIME_TAIL}))"
@@ -88,7 +90,9 @@ _A_DOCTOR = (
     r"(?:us|me|911|dr\b|(?:your|our|the|an?)\s+(?:[\w-]+\s+)?"
     r"(?:doctor|surgeon|nurse|clinic|office|team|provider|hospital|pharmacist|therapist)s?)"
 )
-_A_HOSPITAL = r"(?:(?:the|your|an?)\s+)?(?:nearest|closest|local|er|ed|emergency|hospital|urgent)"
+_A_HOSPITAL = (
+    r"(?:(?:the|your|an?)\s+)?(?:nearest|closest|local|er|ed|emergency|hospital|urgent)"
+)
 ASKS_FOR_HELP = (
     r"(?:seek|get\s+(?:help|(?:medical|emergency|immediate|urgent)\s+\w+)"
     rf"|(?:call|ask|tell|notify|contact|phone|see)\s+(?:{_A_DOCTOR}|if|when|about|for|\(?\d{{3}}"
@@ -100,9 +104,7 @@ REASSURES = (
     r"(?:(?:please\s+)?(?:do\s+not|don't|never)\s+(?:forget|hesitate|worry|skip\s+(?:these|any|a))\b"
     r"|(?:.*\s)?you\s+(?:do\s+not|don't)\s+(?:need|have)\s+to\b).*"
 )
-_GOOD_TO_DO_WITH_TROUBLE = (
-    r"(?:avoid|prevent|lower|reduc|reliev|eas|treat|manag|controll?|lessen|limit|stopp?)"
-)
+_GOOD_TO_DO_WITH_TROUBLE = r"(?:avoid|prevent|lower|reduc|reliev|eas|treat|manag|controll?|lessen|limit|stopp?)"
 # "To prevent constipation", "How to avoid falls" and "Preventing falls" say what the items are
 # good for.
 GIVES_A_PURPOSE = (

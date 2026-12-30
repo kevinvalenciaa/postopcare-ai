@@ -22,7 +22,9 @@ SURGERIES_FILE = Path(__file__).with_name("surgeries.json")
 
 Name = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 Names = tuple[Name, ...]
-SurgeryId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=80)]
+SurgeryId = Annotated[
+    str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=80)
+]
 
 
 class _Entry(BaseModel):

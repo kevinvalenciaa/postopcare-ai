@@ -37,16 +37,22 @@ def read_lone_signs(lines: list[str]) -> Optional[SignedRows]:
     if not any(map(_is_a_sign, lines[:length])):
         return None
     length += len(_more_items(lines[length:]))
-    above, rows, below = _without_text_around([line for line in lines[:length] if line.strip()])
+    above, rows, below = _without_text_around(
+        [line for line in lines[:length] if line.strip()]
+    )
     if len(rows) < 2 or _is_a_cut_sentence(rows, below):
         return None
     starts_with_a_sign, ends_with_a_sign = _is_a_sign(rows[0]), _is_a_sign(rows[-1])
     signed = None
-    if _is_the_heading_of_a_list(rows, [line for line in lines[length:] if line.strip()]):
+    if _is_the_heading_of_a_list(
+        rows, [line for line in lines[length:] if line.strip()]
+    ):
         return SignedRows(None, length)
     if starts_with_a_sign and not ends_with_a_sign:
         if not any(map(_is_a_yes_or_no, rows)):
-            return SignedRows(None, length)  # each sign is the heading of what comes below it
+            return SignedRows(
+                None, length
+            )  # each sign is the heading of what comes below it
         signed = _with_their_answers(rows)
     elif ends_with_a_sign and not starts_with_a_sign:
         signed = _with_the_signs_below(rows) or [_whole(rows)]
@@ -68,7 +74,8 @@ def _is_the_heading_of_a_list(rows: list[str], below: list[str]) -> bool:
     *sentences, sign = rows
     is_the_only_sign = _is_a_sign(sign) and all(map(_is_text, sentences))
     has_items_below = bool(below) and (
-        _LIST_MARK.match(below[0]) is not None or names_an_activity(below[0].strip(" ."))
+        _LIST_MARK.match(below[0]) is not None
+        or names_an_activity(below[0].strip(" ."))
     )
     return is_the_only_sign and has_items_below and not _LIST_MARK.match(sentences[-1])
 
@@ -127,7 +134,9 @@ def _without_text_around(rows: list[str]) -> tuple[list[str], list[str], list[st
 def _tells_text_from_items(rows: list[str]) -> Callable[[str], bool]:
     """ "Rest at home." is no item if the items are no sentences, or if they have bullets."""
     others = [row for row in rows if not (_is_a_sign(row) or _is_text(row))]
-    have_marks = bool(others) and all(map(_LIST_MARK.match, others[1:])) and len(others) > 1
+    have_marks = (
+        bool(others) and all(map(_LIST_MARK.match, others[1:])) and len(others) > 1
+    )
 
     def is_apart(row: str) -> bool:
         has_no_mark = have_marks and not _LIST_MARK.match(row)
@@ -163,9 +172,16 @@ def _says_no(row: str) -> bool:
 def _with_the_signs_below(rows: list[str]) -> Optional[list[str]]:
     """ "Drive ✗" and "Driving: No", if every item has a sign of its own."""
     items, signs = rows[::2], rows[1::2]
-    if len(items) != len(signs) or any(map(_is_a_sign, items)) or not all(map(_is_a_sign, signs)):
+    if (
+        len(items) != len(signs)
+        or any(map(_is_a_sign, items))
+        or not all(map(_is_a_sign, signs))
+    ):
         return None
-    return [f"{item.rstrip()}{_colon(sign)} {sign.strip()}" for item, sign in zip(items, signs)]
+    return [
+        f"{item.rstrip()}{_colon(sign)} {sign.strip()}"
+        for item, sign in zip(items, signs)
+    ]
 
 
 def _colon(sign: str) -> str:

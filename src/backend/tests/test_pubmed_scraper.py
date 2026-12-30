@@ -87,4 +87,6 @@ def test_saves_no_files(hip_command, tmp_path):
 
 
 def test_leaves_out_the_abstract(searches):
-    assert "Invented abstract wording." not in str(pubmed_scraper.fetch_article_details(["12345678"]))
+    assert "Invented abstract wording." not in str(
+        pubmed_scraper.fetch_article_details(["12345678"])
+    )

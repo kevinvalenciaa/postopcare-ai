@@ -91,7 +91,9 @@ def search_surgeries(typed: TypedNameIn, session: DatabaseSession) -> AnswerOut:
         case Match(surgery):
             return _found(session, surgery)
         case AskWhich(choices):
-            return AskWhichOut(choices=[_found(session, surgery) for surgery in choices])
+            return AskWhichOut(
+                choices=[_found(session, surgery) for surgery in choices]
+            )
         case NotAnOperation(name=name):
             return NotAnOperationOut(name=name)
         case _:
@@ -105,7 +107,9 @@ def _found(session: Session, surgery: Surgery) -> FoundSurgeryOut:
     return FoundSurgeryOut(
         result="ready" if guide else without_guide,
         surgery=_surgery(surgery),
-        guide=FinishedGuideOut.model_validate(guide, from_attributes=True) if guide else None,
+        guide=FinishedGuideOut.model_validate(guide, from_attributes=True)
+        if guide
+        else None,
         publishers=packet.publishers if packet else [],
     )
 

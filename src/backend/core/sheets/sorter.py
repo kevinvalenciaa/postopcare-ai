@@ -14,9 +14,12 @@ from core.sheets.assembly import SortedSheet, assemble
 from core.sheets.pieces import Certainty, Kind, Piece, split_into_pieces
 from core.sheets.reply import SortReply
 
+DEFAULT_MODEL = "gpt-6-luna"
 TIMEOUT_SECONDS = 120
 
-_PROMPT = (Path(__file__).parents[2] / "prompts" / "sort_sheet.txt").read_text(encoding="utf-8")
+_PROMPT = (Path(__file__).parents[2] / "prompts" / "sort_sheet.txt").read_text(
+    encoding="utf-8"
+)
 _SCHEMA = SortReply.model_json_schema()
 _FINGERPRINT = hashlib.sha256((_PROMPT + json.dumps(_SCHEMA)).encode()).hexdigest()
 PROMPT_VERSION = f"sort_sheet@{_FINGERPRINT[:12]}"
@@ -44,8 +47,11 @@ def sort_sheet(text: str) -> SortResult:
         schema_name="sorted_sheet",
         schema=_SCHEMA,
         timeout_seconds=TIMEOUT_SECONDS,
+        default_model=DEFAULT_MODEL,
     )
-    return SortResult(assemble(pieces, _read(reply.text, to_sort)), reply.model, PROMPT_VERSION)
+    return SortResult(
+        assemble(pieces, _read(reply.text, to_sort)), reply.model, PROMPT_VERSION
+    )
 
 
 def _numbered(piece: Piece) -> str:
@@ -67,7 +73,9 @@ def _read(answer: str, pieces: list[Piece]) -> SortReply:
         reply = SortReply.model_validate_json(answer)
     except ValidationError:
         # Not chained: the error quotes the answer, and it would end up in a log.
-        raise UnusableReplyError("The model's answer did not have the right form.") from None
+        raise UnusableReplyError(
+            "The model's answer did not have the right form."
+        ) from None
     known = {piece.number for piece in pieces}
     if not any(known.intersection(line.pieces) for line in reply.lines):
         raise UnusableReplyError("The model's answer held no lines.")

@@ -9,7 +9,9 @@ from tests.fake_openai import FakeModel
 
 
 @pytest.fixture
-def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+def run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
     def run_on(sheet: str, *options: str) -> str:
         path = tmp_path / "sheet.txt"
         path.write_text(sheet)

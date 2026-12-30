@@ -22,7 +22,9 @@ _SENTENCE_BREAK = re.compile(r"(?<=[.!])(?<!\bDr\.)\s+(?=[A-Z“])")
 _ENDS_A_SENTENCE = re.compile(r"[.!:;][”\"’)]*$")
 _MAX_HEADING_WORDS = 14
 # "Call us if:" and "You should call your doctor right away if you have"
-_OPENS_A_LIST = re.compile(r"(?::|\b(?:are|as|by|have|if|in|include|includes|is|when|with))$")
+_OPENS_A_LIST = re.compile(
+    r"(?::|\b(?:are|as|by|have|if|in|include|includes|is|when|with))$"
+)
 # "If you experience any of these symptoms, seek medical help immediately."
 _SAYS_WHOM_TO_CALL_FOR_A_LIST = re.compile(
     r"^(?=.*\b(?:these symptoms|any of these|any of the above)\b)"
@@ -79,7 +81,11 @@ class Page:
         """The pieces, and all of each list that one of them belongs to or introduces."""
         wanted = set(indexes)
         in_lists = [piece for piece in self.pieces if piece.context]
-        lists = {piece.context for piece in in_lists if wanted & {piece.index, *piece.context}}
+        lists = {
+            piece.context
+            for piece in in_lists
+            if wanted & {piece.index, *piece.context}
+        }
         for piece in in_lists:
             if piece.context in lists:
                 wanted.update(piece.context, {piece.index})
@@ -115,7 +121,9 @@ class Page:
         return None
 
     def _unbroken(self, indexes: Iterable[int]) -> str:
-        rows = groupby((self.pieces[index] for index in indexes), key=lambda piece: piece.row)
+        rows = groupby(
+            (self.pieces[index] for index in indexes), key=lambda piece: piece.row
+        )
         return "\n".join(_row(list(pieces)) for _, pieces in rows)
 
 
@@ -178,7 +186,9 @@ def _closing(after: list[Piece]) -> tuple[int, ...]:
     """What the text right below a list tells the patient to do about all of its items."""
     text = takewhile(lambda piece: not piece.is_item and not piece.is_heading, after)
     return tuple(
-        piece.index for piece in text if _SAYS_WHOM_TO_CALL_FOR_A_LIST.search(piece.text)
+        piece.index
+        for piece in text
+        if _SAYS_WHOM_TO_CALL_FOR_A_LIST.search(piece.text)
     )
 
 

@@ -14,7 +14,9 @@ from core.sheets.wording import introduction_of
 from db.models import ActionLevel, Topic
 
 
-def lines_from(sheet: str, *groups: list[str], left_out: tuple[str, ...] = ()) -> list[str]:
+def lines_from(
+    sheet: str, *groups: list[str], left_out: tuple[str, ...] = ()
+) -> list[str]:
     """The lines when the model groups pieces like this. Each piece is named by its text."""
     pieces = split_into_pieces(sheet)
     numbers = {piece.text: piece.number for piece in pieces}
@@ -49,7 +51,10 @@ def lines_without_help(sheet: str) -> list[str]:
         ("AVOID THE FOLLOWING:\n* Driving", ["AVOID THE FOLLOWING: Driving"]),
         ("Things to avoid\n• Driving", ["Things to avoid: Driving"]),
         ("Activity restrictions\n• Driving", ["Activity restrictions: Driving"]),
-        ("You should not do any of these.\n• Drive", ["You should not do any of these: Drive"]),
+        (
+            "You should not do any of these.\n• Drive",
+            ["You should not do any of these: Drive"],
+        ),
         ("Call 911 if\n• you can't breathe", ["Call 911 if: you can't breathe"]),
         ("Call 911 if you have:\n• chest pain", ["Call 911 if you have: chest pain"]),
         ("When to call us\n• Fever over 101", ["When to call us: Fever over 101"]),
@@ -61,7 +66,9 @@ def lines_without_help(sheet: str) -> list[str]:
         ("Do not:\n•\ndrive\n•\nswim", ["Do not: drive", "Do not: swim"]),
     ],
 )
-def test_marked_item_keeps_its_introduction_without_the_models_help(sheet: str, lines: list[str]):
+def test_marked_item_keeps_its_introduction_without_the_models_help(
+    sheet: str, lines: list[str]
+):
     assert lines_without_help(sheet) == lines
 
 
@@ -128,7 +135,9 @@ def test_page_number_does_not_end_a_list():
 
 
 def test_sign_in_two_lists_keeps_both_introductions():
-    sheet = "Call 911 if you have:\nChest pain\n\nCall us if you have:\nFever\nChest pain"
+    sheet = (
+        "Call 911 if you have:\nChest pain\n\nCall us if you have:\nFever\nChest pain"
+    )
     assert lines_without_help(sheet) == [
         "Call 911 if you have: Chest pain",
         "Call us if you have:\nFever\nChest pain",
@@ -136,7 +145,9 @@ def test_sign_in_two_lists_keeps_both_introductions():
 
 
 def test_dont_in_two_lists_keeps_both_introductions():
-    sheet = "WEEK 1\nDo not:\nLift over 10 pounds\n\nWEEK 2\nDo not:\nLift over 10 pounds"
+    sheet = (
+        "WEEK 1\nDo not:\nLift over 10 pounds\n\nWEEK 2\nDo not:\nLift over 10 pounds"
+    )
     assert lines_without_help(sheet) == [
         "WEEK 1: Do not: Lift over 10 pounds",
         "WEEK 2: Do not: Lift over 10 pounds",
@@ -154,7 +165,10 @@ LEE ORTHOPEDICS
 
 def test_page_header_does_not_end_a_list():
     lines = lines_from(PAGE_HEADER_IN_A_LIST, ["Do not:", "drive", "swim"])
-    assert [line for line in lines if "Do not:" in line] == ["Do not: drive", "Do not: swim"]
+    assert [line for line in lines if "Do not:" in line] == [
+        "Do not: drive",
+        "Do not: swim",
+    ]
 
 
 def test_list_with_a_page_header_stays_whole_without_the_models_help():
@@ -185,7 +199,10 @@ def test_introduction_cannot_be_left_out():
 
 def test_items_of_one_list_are_separate_lines():
     sheet = "Do not:\n• drive\n• swim"
-    assert lines_from(sheet, ["Do not:", "drive", "swim"]) == ["Do not: drive", "Do not: swim"]
+    assert lines_from(sheet, ["Do not:", "drive", "swim"]) == [
+        "Do not: drive",
+        "Do not: swim",
+    ]
 
 
 # Lists whose bullets were lost when the sheet was copied
@@ -221,7 +238,9 @@ def test_list_without_bullets_stays_whole_without_the_models_help():
 
 def test_paragraph_after_a_gap_is_not_part_of_the_list():
     sheet = "Do not:\nDrive\nSwim\n\nWalk every day."
-    lines = lines_from(sheet, ["Do not:", "Drive"], ["Do not:", "Swim"], ["Walk every day."])
+    lines = lines_from(
+        sheet, ["Do not:", "Drive"], ["Do not:", "Swim"], ["Walk every day."]
+    )
     assert lines == ["Do not: Drive", "Do not: Swim", "Walk every day."]
 
 
@@ -240,7 +259,9 @@ def test_model_cannot_put_a_dont_before_a_paragraph_that_stands_apart():
         "Call 911 or go to the emergency room for any of these: chest pain or trouble breathing.",
     ],
 )
-def test_signs_do_not_move_under_911_with_the_paragraph_after_them(signs: str, paragraph: str):
+def test_signs_do_not_move_under_911_with_the_paragraph_after_them(
+    signs: str, paragraph: str
+):
     opening = "When to call us"
     lines = lines_from(
         f"{opening}\n{signs}\n\n{paragraph}",
@@ -268,7 +289,10 @@ def test_a_list_ends_at_an_empty_line_and_a_sentence_of_advice(signs: str):
 def test_a_dont_after_an_empty_line_stays_in_its_list():
     sheet = "Do not:\nDrive.\nSwim.\n\nTake a tub bath."
     lines = lines_from(
-        sheet, ["Do not:", "Drive."], ["Do not:", "Swim."], ["Do not:", "Take a tub bath."]
+        sheet,
+        ["Do not:", "Drive."],
+        ["Do not:", "Swim."],
+        ["Do not:", "Take a tub bath."],
     )
     assert lines == ["Do not: Drive.", "Do not: Swim.", "Do not: Take a tub bath."]
 
@@ -309,7 +333,9 @@ def test_words_that_need_their_heading_keep_it(sheet: str, line: str):
 
 
 def test_heading_is_not_repeated_where_the_line_is_clear():
-    assert lines_without_help("WOUND CARE\nKeep the cuts dry.") == ["Keep the cuts dry."]
+    assert lines_without_help("WOUND CARE\nKeep the cuts dry.") == [
+        "Keep the cuts dry."
+    ]
 
 
 # Sentences
@@ -355,7 +381,9 @@ def test_sentences_the_model_joins_are_one_line():
         ("Call Dr. Lee if you have:", "a fever at 8:00 or later"),
     ],
 )
-def test_introduction_of_a_line_is_everything_before_its_item(introduction: str, item: str):
+def test_introduction_of_a_line_is_everything_before_its_item(
+    introduction: str, item: str
+):
     assert introduction_of(f"{introduction} {item}") == introduction
 
 
@@ -375,8 +403,12 @@ def test_line_that_may_not_be_one_item_has_no_introduction(text: str):
 
 
 def test_every_item_of_a_sheet_gets_back_the_introduction_it_was_joined_with():
-    lines = lines_without_help("AVOID THE FOLLOWING:\n• Driving\n• Swimming\n\nRest today.")
-    assert [introduction_of(line) for line in lines] == ["AVOID THE FOLLOWING:"] * 2 + [None]
+    lines = lines_without_help(
+        "AVOID THE FOLLOWING:\n• Driving\n• Swimming\n\nRest today."
+    )
+    assert [introduction_of(line) for line in lines] == ["AVOID THE FOLLOWING:"] * 2 + [
+        None
+    ]
 
 
 @pytest.mark.parametrize(
@@ -403,7 +435,10 @@ def test_whom_to_call_after_a_list_is_apart_from_the_headings_above_it():
     sheet = f"WHEN TO GET HELP\nCall us if you have:\n• Fever\n• Chills\n{contact}"
     headings = ["WHEN TO GET HELP", "Call us if you have:"]
     assert lines_from(
-        sheet, [*headings, "Fever"], [*headings, "Chills"], ["WHEN TO GET HELP", contact]
+        sheet,
+        [*headings, "Fever"],
+        [*headings, "Chills"],
+        ["WHEN TO GET HELP", contact],
     ) == [
         "Call us if you have: Fever",
         "Call us if you have: Chills",
@@ -421,7 +456,11 @@ def test_time_that_may_go_with_a_ban_is_dropped_if_the_model_drops_it():
         ["Weeks 1 to 6", "Don't drive."],
         ["DO NOT:", "smoke"],
     )
-    assert lines == ["Weeks 1 to 6: Wear the shoe.", "Weeks 1 to 6: Don't drive.", "DO NOT: smoke"]
+    assert lines == [
+        "Weeks 1 to 6: Wear the shoe.",
+        "Weeks 1 to 6: Don't drive.",
+        "DO NOT: smoke",
+    ]
 
 
 def test_time_that_may_go_with_a_ban_stays_if_the_model_forgets_the_ban():

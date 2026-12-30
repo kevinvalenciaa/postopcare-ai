@@ -12,8 +12,12 @@ from db.models import GuideVersion
 @dataclass(frozen=True)
 class Drafting:
     page_count: int  # how many pages the model was given
-    dropped: dict[str, int]  # how many of its lines failed a check, by core.drafting.faults.Fault
-    line_keys: list[str]  # the lines nobody has written or chosen, so someone has to confirm them
+    dropped: dict[
+        str, int
+    ]  # how many of its lines failed a check, by core.drafting.faults.Fault
+    line_keys: list[
+        str
+    ]  # the lines nobody has written or chosen, so someone has to confirm them
 
     def to_store(self) -> dict[str, Any]:
         return asdict(self)

@@ -29,7 +29,9 @@ from core.sheets.wording import (
 )
 from core.sides import side_of_heading
 
-_NUMBER_OR_DATE = re.compile(r"\d{3}[-. ]\d{4}\b|\b\d{1,2}/\d{1,2}\b")  # a phone number, or 3/14
+_NUMBER_OR_DATE = re.compile(
+    r"\d{3}[-. ]\d{4}\b|\b\d{1,2}/\d{1,2}\b"
+)  # a phone number, or 3/14
 _PAGE = re.compile(r"\bpage \d", re.IGNORECASE)
 _WIDE_GAP = re.compile(r"(?<=[^\s.:!?])[ ]{3,}(?=\S)")
 _LIST_MARK = re.compile(r"\s*(?:[^\w\s\"'“‘(]|\d{1,2}[.)])")
@@ -50,7 +52,9 @@ def read_other_table(lines: list[str]) -> Optional[Table]:
 
 def _with_tabs(lines: list[str]) -> list[str]:
     """A PDF can have spaces between its columns. One such row alone is no table."""
-    if len(lines) > 1 and all(is_in_columns(_WIDE_GAP.sub("\t", line)) for line in lines[:2]):
+    if len(lines) > 1 and all(
+        is_in_columns(_WIDE_GAP.sub("\t", line)) for line in lines[:2]
+    ):
         return [_WIDE_GAP.sub("\t", line) for line in lines]
     return lines
 
@@ -68,7 +72,9 @@ def _lost_its_tabs(above: str, row: str) -> bool:
     text = " ".join(row.split())
     if text[0].islower() or is_unfinished(above):
         return True
-    is_a_heading = is_section_name(text) or opens_a_list(text) or side_of_heading(text) is not None
+    is_a_heading = (
+        is_section_name(text) or opens_a_list(text) or side_of_heading(text) is not None
+    )
     is_text = ends_sentence(text) or _LIST_MARK.match(row) or sends_for_help(text)
     return not (is_a_heading or is_text)
 
@@ -77,14 +83,17 @@ def _is_a_line_of_its_own(rows: list[str]) -> bool:
     """ "Oakwood Surgical Center<tab>Page 1", a line that every printed page has."""
     cells = cells_in(rows[0])
     return len(rows) == 1 and any(
-        is_title(cell) or _PAGE.search(cell) or _NUMBER_OR_DATE.search(cell) for cell in cells
+        is_title(cell) or _PAGE.search(cell) or _NUMBER_OR_DATE.search(cell)
+        for cell in cells
     )
 
 
 def _cells_of(rows: list[str], has_tabs: bool) -> list[list[str]]:
     """The cells of every row. Tabs also show which ones at the end of a row are empty."""
     header = rows[0]
-    columns = header.count("\t") + 1 if header.startswith("\t") else len(cells_in(header))
+    columns = (
+        header.count("\t") + 1 if header.startswith("\t") else len(cells_in(header))
+    )
     cells = [cells_in(row, columns) for row in rows]
     is_clear = has_tabs and not any(row.startswith("\t") for row in rows)
     return [row + [""] * (columns - len(row)) for row in cells] if is_clear else cells
@@ -101,7 +110,9 @@ def _read_row_by_row(rows: list[list[str]]) -> Optional[Table]:
         return _table_of([], rows) if all(map(says_it_all, rows)) else None
     headings = rows[0]
     below = [with_times_for_ticks(row, headings) for row in rows[1:]]
-    is_clear = bans_nothing(headings, below) and all(says_it_all(row, headings) for row in below)
+    is_clear = bans_nothing(headings, below) and all(
+        says_it_all(row, headings) for row in below
+    )
     return _table_of(headings, below) if is_clear and below else None
 
 

@@ -85,8 +85,13 @@ def test_item_is_quoted_with_what_is_said_below_its_list():
 
 
 def test_list_can_open_without_a_colon():
-    page = cut(page_source(["You should call your doctor right away if you have", "- a fever"]))
-    assert page.quote([1]) == "You should call your doctor right away if you have\n- a fever"
+    page = cut(
+        page_source(["You should call your doctor right away if you have", "- a fever"])
+    )
+    assert (
+        page.quote([1])
+        == "You should call your doctor right away if you have\n- a fever"
+    )
 
 
 def test_heading_above_a_list_is_no_part_of_its_items():
@@ -104,7 +109,9 @@ def test_whole_passage_has_the_rows_that_a_quote_leaves_out():
 def test_every_quote_is_on_its_page_word_for_word(url: str):
     page = cut(ALL_PAGES[url])
     quotes = [page.quote([piece.index]) for piece in page.pieces]
-    assert [quote for quote in quotes if not is_quoted_from(quote, page.source.text)] == []
+    assert [
+        quote for quote in quotes if not is_quoted_from(quote, page.source.text)
+    ] == []
 
 
 @pytest.mark.parametrize(
@@ -144,7 +151,9 @@ def test_number_says_whether_a_piece_may_be_reworded(name: str):
 
 def test_model_never_sees_the_drug_labels():
     for packet in load_packets().values():
-        assert Licence.openfda not in {page.licence for page in pages_to_draft_from(packet)}
+        assert Licence.openfda not in {
+            page.licence for page in pages_to_draft_from(packet)
+        }
 
 
 @pytest.mark.parametrize(

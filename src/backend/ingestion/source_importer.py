@@ -132,7 +132,9 @@ class SuggestedLine(_Part):
         source = self.passage.source
         is_reworded = not is_unchanged(source, self.text, self.passage.text)
         if is_reworded and not may_reword(source.licence):
-            raise ValueError(f"“{source.title}” must be quoted word for word, not: {self.text}")
+            raise ValueError(
+                f"“{source.title}” must be quoted word for word, not: {self.text}"
+            )
         return self
 
     @model_validator(mode="after")
@@ -172,7 +174,9 @@ class Packet(_Part):
 
     def passages_about(self, line: str) -> list[Passage]:
         """The passages on a line's subject. They may still give a different limit, or none."""
-        return [passage for passage in self.passages if mentions_any(line, passage.about)]
+        return [
+            passage for passage in self.passages if mentions_any(line, passage.about)
+        ]
 
     def lines_to_offer(self, sheet_lines: Iterable[str]) -> list[SuggestedLine]:
         """The suggested lines that no line of the clinic's sheet covers."""
@@ -217,7 +221,9 @@ def _surgery_of(path: Path) -> Surgery:
 
 def read_packet(path: Path) -> Packet:
     try:
-        return Packet.model_validate(_follow_ids(json.loads(path.read_text(encoding="utf-8"))))
+        return Packet.model_validate(
+            _follow_ids(json.loads(path.read_text(encoding="utf-8")))
+        )
     except (ValidationError, json.JSONDecodeError) as error:
         raise BadPacket(f"{path.name} was refused: {error}") from error
 
@@ -230,7 +236,9 @@ def add_sources(session: Session, draft: GuideVersion, packet: Packet) -> None:
 
 def to_row(source: PacketSource) -> Source:
     """A draft's own copy of a page, not yet saved."""
-    return Source(**source.model_dump(exclude={"id"}), credit=str(credit_to_store(source)))
+    return Source(
+        **source.model_dump(exclude={"id"}), credit=str(credit_to_store(source))
+    )
 
 
 def _merge(surgery: Surgery, packets: list[Packet]) -> SurgeryPacket:
@@ -254,7 +262,8 @@ def _follow_ids(raw: dict) -> dict:
     return raw | {
         "passages": linked,
         "disagreements": [
-            each | {"passages": [passages.get(id, id) for id in each.get("passages", [])]}
+            each
+            | {"passages": [passages.get(id, id) for id in each.get("passages", [])]}
             for each in raw.get("disagreements", [])
         ],
         "suggested_lines": [

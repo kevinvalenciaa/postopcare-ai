@@ -61,11 +61,11 @@ _MONTH = r"(?:0?[1-9]|1[0-2])"
 _DAY = r"(?:0?[1-9]|[12]\d|3[01])"
 _NTH = rf"{_DAY}(?:st|nd|rd|th)?\b"
 _YEAR = r"(?:19|20)\d{2}\b"
-_A_UNIT = (
-    r"\ ?-?(?:tab|tablets?|pills?|caps?|cups?|doses?|hours?|inch|mg|ml|lbs?|pounds?|times|pain)\b"
-)
+_A_UNIT = r"\ ?-?(?:tab|tablets?|pills?|caps?|cups?|doses?|hours?|inch|mg|ml|lbs?|pounds?|times|pain)\b"
 _WEEKDAY = r"(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?"
-_DATE_CUE = rf"(?:on|by|until|before|after|from|date|visit|appointment|surgery|{_WEEKDAY})"
+_DATE_CUE = (
+    rf"(?:on|by|until|before|after|from|date|visit|appointment|surgery|{_WEEKDAY})"
+)
 _NUMERIC_DAY = rf"(?:{_MONTH}\ ?[/.-]\ ?{_DAY}|{_DAY}\ ?[/.-]\ ?{_MONTH})"
 _DATE = rf"""
     (?<![\d/.-]){_NUMERIC_DAY}\ ?[/.-]\ ?(?:{_YEAR}|\d{{2}}\b)(?![/.-]?\d)
@@ -96,7 +96,9 @@ def find_patient_details(text: str) -> tuple[PatientDetail, ...]:
     for kind, pattern in _PATTERNS.items():
         for match in pattern.finditer(text):
             start, end = match.span("short") if _is_short_date(match) else match.span()
-            if not any(start < other_end and other < end for other, other_end, _ in found):
+            if not any(
+                start < other_end and other < end for other, other_end, _ in found
+            ):
                 found.append((start, end, kind))
     return tuple(_detail(text, *place) for place in sorted(found))
 

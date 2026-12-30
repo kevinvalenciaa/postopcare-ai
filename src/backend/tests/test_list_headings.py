@@ -111,7 +111,9 @@ NAMES_SOMETHING_GOOD = [
     "Foods high in fiber",
     "Handy things to own",
 ]
-in_every_list_style = pytest.mark.parametrize("mark", ["", "• ", "- "], ids=["bare", "•", "-"])
+in_every_list_style = pytest.mark.parametrize(
+    "mark", ["", "• ", "- "], ids=["bare", "•", "-"]
+)
 
 
 def is_a_problem(text: str) -> bool:
@@ -154,7 +156,9 @@ def test_a_heading_that_names_something_good_is_clear(heading: str, mark: str):
 
 
 def test_a_good_word_allows_what_is_often_banned():
-    assert not any(map(is_a_problem, lines_of("Good exercises:\n- Swimming\n- Cycling")))
+    assert not any(
+        map(is_a_problem, lines_of("Good exercises:\n- Swimming\n- Cycling"))
+    )
 
 
 @pytest.mark.parametrize("heading", HARMLESS)
@@ -166,7 +170,9 @@ def test_items_below_a_harmless_heading_are_no_problem(heading: str, mark: str):
 
 @in_every_list_style
 def test_what_nobody_forbids_is_clear_below_any_heading(mark: str):
-    lines = lines_of(f"Pearls from our nurses:\n{mark}Drink plenty of water\n{mark}Rest often")
+    lines = lines_of(
+        f"Pearls from our nurses:\n{mark}Drink plenty of water\n{mark}Rest often"
+    )
     assert not any(map(is_a_problem, lines))
 
 
@@ -205,7 +211,9 @@ def test_a_ban_that_ends_a_sentence_opens_bare_rows_too():
 
 
 def test_a_ban_that_ends_a_sentence_counts_for_the_table_below_it():
-    lines = lines_of("Do not do these for 6 weeks.\nExercise\tHow often\nSquats\tEvery day")
+    lines = lines_of(
+        "Do not do these for 6 weeks.\nExercise\tHow often\nSquats\tEvery day"
+    )
     assert lines == ["Do not do these for 6 weeks: Squats: Every day"]
 
 
@@ -224,7 +232,9 @@ def test_any_other_sentence_above_a_list_is_a_problem(opening: str):
 
 
 def test_a_sentence_that_allows_what_is_below_it_is_no_problem():
-    lines = lines_of("It is fine to go back to your usual activities.\n• Driving\n• Swimming")
+    lines = lines_of(
+        "It is fine to go back to your usual activities.\n• Driving\n• Swimming"
+    )
     assert not any(map(is_a_problem, lines))
 
 
@@ -237,7 +247,9 @@ def test_a_known_ban_above_rows_in_one_line_is_a_problem():
     assert is_a_problem("Activity restrictions\nDriving\nLifting")
 
 
-@pytest.mark.parametrize("item", ["Prednisolone, 1 drop 4 times a day", "Billing, 555-0142"])
+@pytest.mark.parametrize(
+    "item", ["Prednisolone, 1 drop 4 times a day", "Billing, 555-0142"]
+)
 def test_a_dose_or_a_phone_number_is_clear_below_any_heading(item: str):
     assert not any(map(is_a_problem, lines_of(f"Pearls from our nurses:\n• {item}")))
 
@@ -273,14 +285,18 @@ def test_an_item_after_an_empty_line_stays_below_an_unclear_heading():
     assert lines_of("Red light:\nDrive\n\nSwim") == ["Red light:\nDrive\nSwim"]
 
 
-@pytest.mark.parametrize("item", ["Contact sports", "Go to the gym", "Watch TV", "Get wet"])
+@pytest.mark.parametrize(
+    "item", ["Contact sports", "Go to the gym", "Watch TV", "Get wet"]
+)
 @pytest.mark.parametrize("sheet", ["Do not:\n• {}\n• Drive", "✗ {}\n✗ Drive"])
 def test_an_activity_is_no_call_for_help(sheet: str, item: str):
     lines = lines_of(sheet.format(item))
     assert len(lines) == 2 and all(map(is_avoid_line, lines))
 
 
-@pytest.mark.parametrize("title", ["LEE SURGICAL CENTER", "Discharge Instructions: Knee"])
+@pytest.mark.parametrize(
+    "title", ["LEE SURGICAL CENTER", "Discharge Instructions: Knee"]
+)
 def test_the_title_of_a_sheet_is_no_unclear_heading(title: str):
     lines = lines_of(f"{title}\nDriving\nNo driving for 2 weeks.")
     assert not any(map(is_a_problem, lines))

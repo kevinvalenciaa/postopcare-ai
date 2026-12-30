@@ -81,7 +81,9 @@ CONDITION_OF_OPTION = {
 
 
 class LineOut(DatedLine):
-    introduction: Optional[str]  # the start of the text, if it introduces one item of a list
+    introduction: Optional[
+        str
+    ]  # the start of the text, if it introduces one item of a list
     condition: Optional[str]  # set when the line is for some patients only
     group: LineGroup
     section: GuideSection
@@ -101,7 +103,9 @@ class OpenGuideOut(CamelModel):
     signed_by_role: Optional[str]
     signed_on: date
     patient_url: str
-    qr_code: str  # an image of patient_url, as a data URL, so it prints without a request
+    qr_code: (
+        str  # an image of patient_url, as a data URL, so it prints without a request
+    )
 
 
 class WithdrawnGuideOut(CamelModel):
@@ -111,11 +115,15 @@ class WithdrawnGuideOut(CamelModel):
     after_hours_phone: str
 
 
-PatientGuideOut = Annotated[Union[OpenGuideOut, WithdrawnGuideOut], Field(discriminator="status")]
+PatientGuideOut = Annotated[
+    Union[OpenGuideOut, WithdrawnGuideOut], Field(discriminator="status")
+]
 
 
 @router.get("/api/patient-guides/{slug}", response_model=PatientGuideOut)
-def get_patient_guide(slug: str, session: DatabaseSession) -> OpenGuideOut | WithdrawnGuideOut:
+def get_patient_guide(
+    slug: str, session: DatabaseSession
+) -> OpenGuideOut | WithdrawnGuideOut:
     opened = open_patient_link(session, slug)
     if opened is None:
         raise HTTPException(status_code=404, detail="No guide has this link")

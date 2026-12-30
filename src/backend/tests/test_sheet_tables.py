@@ -142,7 +142,11 @@ def test_a_cell_broken_before_its_tab_keeps_its_rows_whole():
 
 def test_a_paragraph_right_below_a_table_leaves_its_last_row_alone():
     sheet = "DO\tDON'T\nWalk\tDrive\nCall us with questions."
-    assert lines_of(sheet) == ["Walk", "DON'T: Drive", "DO\nDON'T\nCall us with questions."]
+    assert lines_of(sheet) == [
+        "Walk",
+        "DON'T: Drive",
+        "DO\nDON'T\nCall us with questions.",
+    ]
 
 
 def test_a_wrapped_item_with_a_mark_stays_one_item():
@@ -200,7 +204,9 @@ def test_a_table_ends_at_an_empty_line_or_the_next_heading(after: str):
 @pytest.mark.parametrize(
     "paragraph", ["If you have chest pain, call 911.", "Keep your incision dry."]
 )
-def test_a_table_with_a_gap_below_its_headings_ends_before_a_paragraph(table: str, paragraph: str):
+def test_a_table_with_a_gap_below_its_headings_ends_before_a_paragraph(
+    table: str, paragraph: str
+):
     aspirin = "Take aspirin daily."
     assert lines_of(f"{table}\n\n{paragraph}\n{aspirin}")[-2:] == [paragraph, aspirin]
 
@@ -232,7 +238,9 @@ def test_a_crossed_out_item_does_not_carry_the_heading_of_what_is_allowed():
         "• Walk\n✗ Drive\nIf you have any of these, call us.",
     ],
 )
-def test_no_line_puts_a_cross_after_the_heading_of_what_is_allowed(heading: str, below: str):
+def test_no_line_puts_a_cross_after_the_heading_of_what_is_allowed(
+    heading: str, below: str
+):
     crossed = [line for line in lines_of(f"{heading}\n{below}") if "✗" in line]
     assert crossed and not any(line.startswith(heading) for line in crossed)
 
@@ -256,7 +264,15 @@ def test_a_cross_on_a_line_of_its_own_counts_for_what_is_below_it():
 
 @pytest.mark.parametrize(
     "heading",
-    ["NOT OK", "Not safe", "Not permitted", "Not yet", "Off limits", "Forbidden", "DON'T DO"],
+    [
+        "NOT OK",
+        "Not safe",
+        "Not permitted",
+        "Not yet",
+        "Off limits",
+        "Forbidden",
+        "DON'T DO",
+    ],
 )
 def test_every_heading_for_a_dont_bans_its_items(heading: str):
     [line] = lines_of(f"{heading}\n• Drive")
@@ -268,7 +284,9 @@ def test_every_heading_for_a_dont_bans_its_items(heading: str):
 def test_every_word_of_a_table_is_in_a_line_or_was_left_out(layout: str, marks: str):
     sheet = layout.format(do="DO", dont="DON'T").translate(str.maketrans("✓✗", marks))
     sorted_sheet = sort(sheet)
-    shown = " ".join([*(line.text for line in sorted_sheet.lines), *sorted_sheet.left_out])
+    shown = " ".join(
+        [*(line.text for line in sorted_sheet.lines), *sorted_sheet.left_out]
+    )
     assert set(re.findall(r"[\w']+", sheet)) == set(re.findall(r"[\w']+", shown))
 
 
@@ -295,7 +313,10 @@ def test_every_word_of_a_table_is_in_a_line_or_was_left_out(layout: str, marks: 
     ],
 )
 def test_a_table_with_other_headings_stays_whole_with_its_tabs(table: str):
-    assert lines_of(f"{table}\n\nKeep your incision dry.") == [table, "Keep your incision dry."]
+    assert lines_of(f"{table}\n\nKeep your incision dry.") == [
+        table,
+        "Keep your incision dry.",
+    ]
 
 
 def test_a_table_with_wide_gaps_for_columns_stays_whole():
@@ -400,7 +421,10 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "If you have\tDo this\nFever over 101 F\tCall the office",
             "Fever over 101 F: Call the office",
         ),
-        ("7 a.m.\tBreakfast and pills\n9 p.m.\tEye drops, then bed", "7 a.m.: Breakfast and pills"),
+        (
+            "7 a.m.\tBreakfast and pills\n9 p.m.\tEye drops, then bed",
+            "7 a.m.: Breakfast and pills",
+        ),
         (
             "Medicine\tWhat it is for\tNext dose due\nTramadol\tPain\t6 PM",
             "Tramadol: Pain, 6 PM (Next dose due)",
@@ -426,7 +450,10 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "After shower: Pat dry, Clean towel",
         ),
         ("Week\tGoal\n6\tDrive", "Week 6: Drive (Goal)"),
-        ("Service\tPhone\nBilling\t(402) 555-0170", "Billing (Service): (402) 555-0170"),
+        (
+            "Service\tPhone\nBilling\t(402) 555-0170",
+            "Billing (Service): (402) 555-0170",
+        ),
         (
             "If you notice\tThen\nCalf swelling\tCall right away",
             "Calf swelling: Call right away",
@@ -447,7 +474,10 @@ def test_a_cell_that_may_go_on_in_the_next_row_keeps_its_rows_whole():
             "Dr. Lee\t2 weeks after surgery\nWound check\t10 days after your operation",
             "Dr. Lee: 2 weeks after surgery",
         ),
-        ("Appointment\tWhen\nSurgeon\t2 weeks after surgery", "Surgeon: 2 weeks after surgery"),
+        (
+            "Appointment\tWhen\nSurgeon\t2 weeks after surgery",
+            "Surgeon: 2 weeks after surgery",
+        ),
         ("Doctor\tWhen\nDr. Lee\t2 weeks", "Dr. Lee: 2 weeks"),
     ],
 )
@@ -456,12 +486,20 @@ def test_a_table_of_facts_goes_row_by_row(table: str, first: str):
 
 
 def test_an_empty_cell_is_left_out_if_the_others_keep_their_headings():
-    table = "Medicine\tMorning\tNoon\tNight\nSenna\t\t\t2 tablets\nDocusate\t1 capsule\t\t"
-    assert lines_of(table) == ["Senna: 2 tablets (Night)", "Docusate: 1 capsule (Morning)"]
+    table = (
+        "Medicine\tMorning\tNoon\tNight\nSenna\t\t\t2 tablets\nDocusate\t1 capsule\t\t"
+    )
+    assert lines_of(table) == [
+        "Senna: 2 tablets (Night)",
+        "Docusate: 1 capsule (Morning)",
+    ]
 
 
 def test_an_empty_corner_of_a_table_is_not_left_out_as_a_heading():
-    assert sort("\tMorning\tNight\nIbuprofen\t600 mg\t").left_out == ("Morning", "Night")
+    assert sort("\tMorning\tNight\nIbuprofen\t600 mg\t").left_out == (
+        "Morning",
+        "Night",
+    )
 
 
 def test_answers_below_times_are_no_lists_of_what_to_do():

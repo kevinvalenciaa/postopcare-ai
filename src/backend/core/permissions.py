@@ -36,12 +36,16 @@ _ACTIVITY = (
     r"|go (?:swimming|running|jogging|hiking|biking|dancing|up|down|to (?:the gym|work|school))"
     r"|get (?:[\w-]+ ){1,3}wet|(?:get|sit) in(?:to)? (?:a|the) (?:[\w-]+ )?(?:pool|tub|bath))\b"
 )
-_ALLOWS_AN_ACTIVITY = re.compile(rf"{_PERMITS}(?:{_STARTS}|{_REMOVES}|{_ACTIVITY})", re.IGNORECASE)
+_ALLOWS_AN_ACTIVITY = re.compile(
+    rf"{_PERMITS}(?:{_STARTS}|{_REMOVES}|{_ACTIVITY})", re.IGNORECASE
+)
 _STARTS_OR_REMOVES = re.compile(
-    rf"(?:{_PERMITS}|you (?:should|must) |please )?(?:{_STARTS}|{_REMOVES})", re.IGNORECASE
+    rf"(?:{_PERMITS}|you (?:should|must) |please )?(?:{_STARTS}|{_REMOVES})",
+    re.IGNORECASE,
 )
 _ASKS_WHEN = re.compile(
-    rf"(?:when|how soon) (?:can|may) I (?:{_STARTS}|{_REMOVES}|{_ACTIVITY})", re.IGNORECASE
+    rf"(?:when|how soon) (?:can|may) I (?:{_STARTS}|{_REMOVES}|{_ACTIVITY})",
+    re.IGNORECASE,
 )
 
 # "You may lift only light things 2 weeks after surgery" and "Remove the stockings at night 2 weeks
@@ -81,7 +85,8 @@ _AND = re.compile(r"\band\b|&", re.IGNORECASE)
 _OR_BETWEEN = re.compile(r"\s*,\s*(?:or\s+)?|\s+or\s+", re.IGNORECASE)
 # "You may walk now or drive after 1 week", "You may take a sponge bath, or shower after 2 days".
 _ALLOWS_ONE_NOW = re.compile(
-    r"\b(?:now|today|right away|immediately|already|sponge)\b|^[^,]*,\s*or\b", re.IGNORECASE
+    r"\b(?:now|today|right away|immediately|already|sponge)\b|^[^,]*,\s*or\b",
+    re.IGNORECASE,
 )
 
 
@@ -98,7 +103,9 @@ def says_what_to_expect(text: str) -> bool:
 
 def is_surely_for_later(text: str) -> bool:
     """Whether "2 weeks after surgery" beside this can't mean "for 2 weeks after surgery"."""
-    begins_then = _STARTS_OR_REMOVES.match(without_labels(text)) or _ASKS_WHEN.match(text)
+    begins_then = _STARTS_OR_REMOVES.match(without_labels(text)) or _ASKS_WHEN.match(
+        text
+    )
     if not (begins_then or allows_an_activity(text)):
         return False
     return not (_MAY_LAST_UNTIL_ITS_TIME.search(text) or says_what_to_expect(text))

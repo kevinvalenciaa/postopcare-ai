@@ -40,8 +40,12 @@ _BOTH_HEADINGS = [
     for one, other in ((_DO_HEADING, _DONT_HEADING), (_DONT_HEADING, _DO_HEADING))
 ]
 
-_TICK_IN_BETWEEN = re.compile(rf"(?:.*:\s)?[^{TICKS}:]*\w[^{TICKS}:]*[{TICKS}].*\w[^{TICKS}\w]*")
-_LONE_SIGN = re.compile(rf"\s*(?:[{TICKS}{CROSSES}{NULL_SIGNS}]|yes|no)\s*", re.IGNORECASE)
+_TICK_IN_BETWEEN = re.compile(
+    rf"(?:.*:\s)?[^{TICKS}:]*\w[^{TICKS}:]*[{TICKS}].*\w[^{TICKS}\w]*"
+)
+_LONE_SIGN = re.compile(
+    rf"\s*(?:[{TICKS}{CROSSES}{NULL_SIGNS}]|yes|no)\s*", re.IGNORECASE
+)
 _ALLOWED = r"ok(?:ay)?|allowed|permitted|safe|recommended"
 # A table in one row: "DO DON'T Rest Lift". Only a heading and its opposite, so that
 # "You can avoid this by resting" is not a table.
@@ -57,7 +61,10 @@ _BOTH_IN_FRONT = re.compile(
 def side_of_heading(text: str) -> Optional[Side]:
     """ "✓ OK to do" and "Not allowed", by their words. A mark only counts where there are none."""
     plain = " ".join(straight_quotes(text).split())
-    return next((side for side, heading in _HEADING_OF.items() if heading.fullmatch(plain)), None)
+    return next(
+        (side for side, heading in _HEADING_OF.items() if heading.fullmatch(plain)),
+        None,
+    )
 
 
 def side_of_mark(text: str) -> Optional[Side]:
@@ -96,7 +103,9 @@ def both_headings_in(row: str) -> Optional[tuple[str, str]]:
 
 def is_below_both_headings(text: str) -> bool:
     """Whether a line holds a table with one heading for each side, as "DO DON'T" above "Walk"."""
-    rows = [row.rpartition(": ")[2] for row in text.split("\n")]  # "First 2 weeks: DO DON'T"
+    rows = [
+        row.rpartition(": ")[2] for row in text.split("\n")
+    ]  # "First 2 weeks: DO DON'T"
     has_a_row_for_each = {side_of_heading(row) for row in rows} >= set(Side)
     has_a_row_with_both = any(map(both_headings_in, rows))
     is_one_row = bool(_BOTH_IN_FRONT.search(straight_quotes(text)))

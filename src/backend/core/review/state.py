@@ -30,7 +30,9 @@ class Review:
     findings: Findings
     open_problems: tuple[Problem, ...]
     suggestions: tuple[Suggestion, ...]
-    steps: tuple[TopicStep, ...]  # a drafted guide only: its topics, each with what is left to do
+    steps: tuple[
+        TopicStep, ...
+    ]  # a drafted guide only: its topics, each with what is left to do
     decisions: tuple[ReviewDecision, ...]  # the ones that still settle something
 
     @property
@@ -68,11 +70,15 @@ def _suggestions(draft: GuideVersion, packet: Packet) -> Iterator[Suggestion]:
     """The lines to offer, and the ones already added, in the packet's order."""
     offered = packet.lines_to_offer(line.text for line in draft.statements)
     for line in packet.suggested_lines:
-        added_as = next((each for each in draft.statements if _is_from(each, line)), None)
+        added_as = next(
+            (each for each in draft.statements if _is_from(each, line)), None
+        )
         if added_as or line in offered:
             key = suggestion_key(line)
             decision = decision_on(draft, key)
-            is_skipped = added_as is None and decision and decision.choice is Choice.skipped
+            is_skipped = (
+                added_as is None and decision and decision.choice is Choice.skipped
+            )
             yield Suggestion(key, line, added_as, decision if is_skipped else None)
 
 

@@ -41,7 +41,12 @@ def problems(*lines: dict[str, Any], packet: Optional[str] = None):
 
 
 def missing(*lines: dict[str, Any], **phones: str) -> set[str]:
-    guide = {"packet": None, "daytime_phone": "1", "after_hours_phone": "1", "lines": list(lines)}
+    guide = {
+        "packet": None,
+        "daytime_phone": "1",
+        "after_hours_phone": "1",
+        "lines": list(lines),
+    }
     return {problem.key for problem in find_problems(guide | phones) if problem.missing}
 
 
@@ -53,7 +58,10 @@ def missing(*lines: dict[str, Any], **phones: str) -> set[str]:
     [
         (SHOWER_AFTER_48_HOURS, "You can shower 2 days after surgery."),
         (NO_BATH_FOR_2_WEEKS, "Don’t take a bath for the first 14 days after surgery."),
-        ("back-to-work", "You may be able to go back to work 7 to 14 days after surgery."),
+        (
+            "back-to-work",
+            "You may be able to go back to work 7 to 14 days after surgery.",
+        ),
     ],
 )
 def test_same_time_in_another_unit_is_not_a_change(passage: str, text: str):
@@ -64,9 +72,17 @@ def test_same_time_in_another_unit_is_not_a_change(passage: str, text: str):
     ("packet", "passage", "text"),
     [
         (GALLBLADDER, SHOWER_AFTER_48_HOURS, "You can shower 24 hours after surgery."),
-        (GALLBLADDER, NO_BATH_FOR_2_WEEKS, "Don’t take a bath for the first week after surgery."),
+        (
+            GALLBLADDER,
+            NO_BATH_FOR_2_WEEKS,
+            "Don’t take a bath for the first week after surgery.",
+        ),
         (GALLBLADDER, SHOWER_AFTER_48_HOURS, "You can shower after surgery."),
-        (KNEE, WAIT_TO_DRIVE, "Wait up to 6 weeks to drive after a total knee replacement."),
+        (
+            KNEE,
+            WAIT_TO_DRIVE,
+            "Wait up to 6 weeks to drive after a total knee replacement.",
+        ),
         (
             KNEE,
             WAIT_TO_DRIVE,
@@ -123,7 +139,9 @@ def test_unless_we_told_you_not_to_is_kept():
 
 
 def test_dropped_not_that_bans_nothing_is_a_problem():
-    turned_around = quoting("stitches-dissolve", "Some stitches dissolve and need to be removed.")
+    turned_around = quoting(
+        "stitches-dissolve", "Some stitches dissolve and need to be removed."
+    )
     assert kinds(turned_around, packet=GALLBLADDER) == [Kind.dropped_dont]
 
 
@@ -143,7 +161,9 @@ def test_quote_from_no_passage_is_a_problem():
 def test_rewording_a_source_that_forbids_it_is_a_problem():
     reworded = quoting(AHRQ_LIFTING, "Do NOT lift anything that makes you strain.")
     found = problems(reworded, packet=GALLBLADDER)
-    assert (Kind.source_rights, (Need.exact_words,)) in [(p.kind, p.needs) for p in found]
+    assert (Kind.source_rights, (Need.exact_words,)) in [
+        (p.kind, p.needs) for p in found
+    ]
 
 
 @pytest.mark.parametrize(
@@ -156,7 +176,9 @@ def test_rewording_a_source_that_forbids_it_is_a_problem():
     ids=["name", "dose", "schedule"],
 )
 def test_medicine_in_reworded_text_is_a_problem(text: str):
-    assert Kind.medicine in kinds(quoting("keyhole-painkillers", text), packet=GALLBLADDER)
+    assert Kind.medicine in kinds(
+        quoting("keyhole-painkillers", text), packet=GALLBLADDER
+    )
 
 
 def test_line_the_clinician_wrote_is_not_compared_with_a_source():
@@ -199,7 +221,9 @@ def test_ban_after_an_introduction_needs_an_end():
 
 
 def test_ban_after_an_introduction_is_kept_from_its_source():
-    kept = quoting(NO_BATH_FOR_2_WEEKS, "Do not: take a bath for the first 2 weeks after surgery")
+    kept = quoting(
+        NO_BATH_FOR_2_WEEKS, "Do not: take a bath for the first 2 weeks after surgery"
+    )
     assert kinds(kept, packet=GALLBLADDER) == []
 
 
@@ -219,7 +243,9 @@ def test_item_with_another_time_after_an_introduction_is_a_contradiction():
 
 
 def test_heading_is_not_what_its_item_is_about():
-    assert "missing:activity" in missing(line("Activity restrictions: no driving for 1 week"))
+    assert "missing:activity" in missing(
+        line("Activity restrictions: no driving for 1 week")
+    )
 
 
 @pytest.mark.parametrize(
@@ -301,7 +327,9 @@ def test_table_without_its_columns_is_a_problem(table: str):
 def test_table_that_kept_its_columns_asks_for_a_line_for_each_row(table: str):
     [problem] = problems(line(table, origin="clinic"))
     assert (problem.kind, problem.needs) == (Kind.mixed_sides, (Need.one_side,))
-    assert problem.message.startswith("Patients can’t read this table as it is. Write a line")
+    assert problem.message.startswith(
+        "Patients can’t read this table as it is. Write a line"
+    )
 
 
 @pytest.mark.parametrize("text", ["✓ Walk ✗ Smoke", "✅ Walk\n❌ Smoke"])
@@ -341,7 +369,9 @@ def test_list_of_donts_without_a_clear_end_is_a_problem(text: str):
 )
 def test_dont_that_stops_in_the_middle_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
-    assert problem.message.startswith("This line has a “don’t” that stops in the middle")
+    assert problem.message.startswith(
+        "This line has a “don’t” that stops in the middle"
+    )
 
 
 @pytest.mark.parametrize(
@@ -365,7 +395,9 @@ def test_dont_with_its_end_does_not_stop_in_the_middle(text: str):
 @pytest.mark.parametrize("text", ["Walk ✗ Smoke", "Smoke ✗ Kneel ✗", "✗ Smoke. Kneel."])
 def test_cross_that_may_belong_to_other_words_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
-    assert problem.message.startswith("It isn’t clear what the ✗ in this line crosses out")
+    assert problem.message.startswith(
+        "It isn’t clear what the ✗ in this line crosses out"
+    )
 
 
 @pytest.mark.parametrize("text", ["Smoke û", "Walk \uf0fd Smoke"])
@@ -396,7 +428,9 @@ def test_sign_that_can_mean_no_is_a_problem(text: str):
 )
 def test_activity_with_only_a_time_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
-    assert problem.message.startswith("This line gives an activity and a time, but not whether")
+    assert problem.message.startswith(
+        "This line gives an activity and a time, but not whether"
+    )
 
 
 @pytest.mark.parametrize(
@@ -418,7 +452,8 @@ def test_time_that_can_only_mean_one_thing_is_not_mixed(text: str):
 
 def test_crosses_can_mark_the_signs_of_an_emergency():
     signs = line(
-        "Call 911 if you have:\n✗ Chest pain\n✗ Trouble breathing", action_level="call_911"
+        "Call 911 if you have:\n✗ Chest pain\n✗ Trouble breathing",
+        action_level="call_911",
     )
     assert Kind.mixed_sides not in kinds(signs)
 
@@ -476,16 +511,22 @@ def test_number_that_is_not_the_clinics_is_a_problem(number: str):
 
 
 def test_other_number_is_named_with_its_line():
-    [problem] = problems(line("Walk."), line("Rest a lot. Call our office at 555-0142."))
+    [problem] = problems(
+        line("Walk."), line("Rest a lot. Call our office at 555-0142.")
+    )
     assert problem.message == (
         "“Call our office at 555-0142.” gives 555-0142, "
         "which isn’t the daytime or the after-hours number."
     )
-    assert [each.text for each in problem.lines] == ["Rest a lot. Call our office at 555-0142."]
+    assert [each.text for each in problem.lines] == [
+        "Rest a lot. Call our office at 555-0142."
+    ]
 
 
 def test_other_number_in_two_lines_is_one_problem():
-    [problem] = problems(line("Call 555-0142."), line("Questions? Call (402) 555-0142."))
+    [problem] = problems(
+        line("Call 555-0142."), line("Questions? Call (402) 555-0142.")
+    )
     assert len(problem.lines) == 2
 
 
@@ -495,7 +536,11 @@ def test_two_other_numbers_are_two_problems():
 
 
 def test_numbers_with_other_area_codes_are_two_problems():
-    three = [line("Call 555-0142."), line("Call (402) 555-0142."), line("Call (712) 555-0142.")]
+    three = [
+        line("Call 555-0142."),
+        line("Call (402) 555-0142."),
+        line("Call (712) 555-0142."),
+    ]
     assert [len(problem.lines) for problem in problems(*three)] == [2, 1]
 
 
@@ -523,7 +568,9 @@ def test_number_patients_may_call_is_not_a_problem(text: str):
     ("number", "is_a_problem"),
     [("402.555.0142", False), ("555-0142", False), ("(712) 555-0142", True)],
 )
-def test_area_codes_are_compared_when_both_numbers_have_one(number: str, is_a_problem: bool):
+def test_area_codes_are_compared_when_both_numbers_have_one(
+    number: str, is_a_problem: bool
+):
     guide = {
         "packet": None,
         "daytime_phone": "(402) 555-0142 ext. 12",
@@ -536,7 +583,8 @@ def test_area_codes_are_compared_when_both_numbers_have_one(number: str, is_a_pr
 
 def test_other_number_waits_until_the_clinic_has_given_both_of_its_own():
     assert not any(
-        "other_number" in key for key in missing(line("Call 555-0142."), after_hours_phone="")
+        "other_number" in key
+        for key in missing(line("Call 555-0142."), after_hours_phone="")
     )
 
 
@@ -547,12 +595,18 @@ def test_other_number_waits_until_the_clinic_has_given_both_of_its_own():
     ("one", "other"),
     [
         ("You may shower after 24 hours.", "Keep the cuts dry for 2 days."),
-        ("Don’t lift more than 10 pounds for 4 weeks.", "Don’t lift over 20 lb for 4 weeks."),
+        (
+            "Don’t lift more than 10 pounds for 4 weeks.",
+            "Don’t lift over 20 lb for 4 weeks.",
+        ),
         ("Don’t fly for 2 weeks.", "You can fly a week after surgery."),
         ("You can climb stairs right away.", "No stairs for 3 days."),
         ("Call for a fever over 101°F.", "Call for a temperature over 100.4°F."),
         ("Change the bandage once a day.", "Change your dressing twice a day."),
-        ("Don’t lift over 10 lb for 4 weeks.", "Keep grocery bags under 20 pounds for 4 weeks."),
+        (
+            "Don’t lift over 10 lb for 4 weeks.",
+            "Keep grocery bags under 20 pounds for 4 weeks.",
+        ),
     ],
 )
 def test_two_answers_to_one_question_are_a_problem(one: str, other: str):
@@ -573,10 +627,19 @@ def test_one_line_can_contradict_itself():
         ("You may shower after 24 hours.", "No baths for 2 weeks."),
         ("Don’t lift anything for 1 week.", "Lift no more than 10 lb until week 4."),
         ("Desk work is fine after 1 week.", "Physical work can start after 6 weeks."),
-        ("Don’t drive for 24 hours after your last opioid pill.", "Don’t drive for 1 week."),
+        (
+            "Don’t drive for 24 hours after your last opioid pill.",
+            "Don’t drive for 1 week.",
+        ),
         ("Walk 3 times a day.", "Do your breathing exercises 10 times a day."),
-        ("Stitches come out after 10 days.", "No pools until 3 days after the stitches come out."),
-        ("Your first visit is 2 weeks after surgery.", "Your second visit is at 6 weeks."),
+        (
+            "Stitches come out after 10 days.",
+            "No pools until 3 days after the stitches come out.",
+        ),
+        (
+            "Your first visit is 2 weeks after surgery.",
+            "Your second visit is at 6 weeks.",
+        ),
     ],
     ids=[
         "same time",
@@ -603,7 +666,10 @@ NO_BATH_FOR_4_WEEKS = "Do not take a bath or swim for 4 weeks."
         ("Bathing: 2 days for showers, 4 weeks for tubs.", NO_BATH_FOR_4_WEEKS),
         ("Bathing: Wait 2 days. Then you may shower.", NO_BATH_FOR_4_WEEKS),
         ("Activity: Bathing: You may shower after 2 days.", NO_BATH_FOR_4_WEEKS),
-        ("WORK: No lifting over 10 lb for 6 weeks.", "You can go back to work after 2 weeks."),
+        (
+            "WORK: No lifting over 10 lb for 6 weeks.",
+            "You can go back to work after 2 weeks.",
+        ),
     ],
 )
 def test_heading_is_not_the_subject_when_its_line_names_one(headed: str, other: str):
@@ -618,7 +684,10 @@ def test_heading_is_not_the_subject_when_its_line_names_one(headed: str, other: 
         ("Driving: Not for 2 weeks. Then you may drive.", "Do not drive for 1 week."),
         ("SHOWER: OK after 48 hours with the bandage on.", "Do not shower for 1 week."),
         ("Baths: 2 weeks, showers: 2 days", NO_BATH_FOR_4_WEEKS),
-        ("Stitches: see us in 2 weeks to have them out.", "Your stitches come out in 10 days."),
+        (
+            "Stitches: see us in 2 weeks to have them out.",
+            "Your stitches come out in 10 days.",
+        ),
     ],
 )
 def test_heading_is_the_subject_when_its_line_names_none(headed: str, other: str):
@@ -655,12 +724,19 @@ def test_until_a_visit_with_its_own_time_can_contradict_another(text: str):
 
 
 def test_one_answer_goes_beside_its_heading():
-    [problem] = problems(line("Driving: not for 2 weeks"), line("Do not drive for 1 week."))
-    assert problem.fill_in.lines[0].parts == ("Driving: not for ", NumberBox(Amount.time))
+    [problem] = problems(
+        line("Driving: not for 2 weeks"), line("Do not drive for 1 week.")
+    )
+    assert problem.fill_in.lines[0].parts == (
+        "Driving: not for ",
+        NumberBox(Amount.time),
+    )
 
 
 def test_time_for_showers_under_a_heading_does_not_end_a_ban_on_baths():
-    [problem] = problems(line("Bathing: You may shower after 2 days."), line("Do not take a bath."))
+    [problem] = problems(
+        line("Bathing: You may shower after 2 days."), line("Do not take a bath.")
+    )
     assert (problem.kind, problem.needs) == (Kind.vague, (Need.end,))
 
 
@@ -804,7 +880,9 @@ def test_empty_guide_lacks_every_required_topic_once():
 
 
 def test_one_line_covers_every_topic_in_its_words():
-    both = line("You can drive and go back to work 2 weeks after surgery.", topic="other")
+    both = line(
+        "You can drive and go back to work 2 weeks after surgery.", topic="other"
+    )
     assert missing() - missing(both) == {"missing:driving", "missing:work"}
 
 
@@ -840,7 +918,9 @@ def test_word_with_another_meaning_covers_no_topic(text: str, topic: str):
 
 
 def test_warning_covers_no_advice_topic():
-    warning = line("Call us if you can’t eat.", topic="nausea", action_level="call_clinic")
+    warning = line(
+        "Call us if you can’t eat.", topic="nausea", action_level="call_clinic"
+    )
     assert "missing:food" in missing(warning)
 
 
@@ -869,7 +949,9 @@ def test_emergency_sign_that_says_to_call_the_clinic_is_a_problem():
 
 
 def test_severe_sign_called_normal_is_a_problem():
-    called_normal = line("Bleeding that soaks the bandage is normal.", action_level="normal")
+    called_normal = line(
+        "Bleeding that soaks the bandage is normal.", action_level="normal"
+    )
     assert kinds(called_normal) == [Kind.warning_level]
 
 

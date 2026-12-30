@@ -18,7 +18,8 @@ _CREW = r"(?:ambulances?|paramedics?|EMS|EMTs?)"
 _ER = r"(?-i:\bER\b|\bED\b|\bE\.[RD]\.)"
 _PLACE = rf"(?:emergency (?:room|department|dept|care|center|services?)\b|{_ER})"
 _NAMES_IT = re.compile(
-    rf"{_911}|\b{_CREW}\b|\bemergenc(?:y|ies)\b|\blife-?threatening\b|{_ER}", re.IGNORECASE
+    rf"{_911}|\b{_CREW}\b|\bemergenc(?:y|ies)\b|\blife-?threatening\b|{_ER}",
+    re.IGNORECASE,
 )
 _SENDS_THERE = re.compile(
     rf"{_911}|\b(?:call|phone|dial|get)(?:ing)? (?:for )?(?:the |an? )?(?:{_CREW}\b|{_PLACE})"
@@ -101,17 +102,23 @@ def _answers_a_symptom_with_the_hospital(sentence: str) -> bool:
 
 def sends_to_emergency_care(text: str) -> bool:
     """Whether the words clearly send the patient there, so that no reviewer can move the line."""
-    return any(_SENDS_THERE.search(sentence) for sentence in _sentences_about_care(text))
+    return any(
+        _SENDS_THERE.search(sentence) for sentence in _sentences_about_care(text)
+    )
 
 
 def _sentences_about_care(text: str) -> list[str]:
     """Each sentence without the words that surely send nobody to emergency care."""
-    plain = (" ".join(sentence.split()) for sentence in sentences(straight_quotes(text)))
+    plain = (
+        " ".join(sentence.split()) for sentence in sentences(straight_quotes(text))
+    )
     return [_SENDS_NOBODY.sub("_", _without_pills(sentence)) for sentence in plain]
 
 
 def _without_pills(sentence: str) -> str:
-    return _NAME_AND_ER.sub(lambda match: "_" if _is_a_pill(match) else match[0], sentence)
+    return _NAME_AND_ER.sub(
+        lambda match: "_" if _is_a_pill(match) else match[0], sentence
+    )
 
 
 def _is_a_pill(match: re.Match) -> bool:

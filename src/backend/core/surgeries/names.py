@@ -12,7 +12,9 @@ from typing import Iterable, Iterator, Mapping
 
 SIDES = frozenset("left right both bilateral sided side l r lt rt b/l".split())
 SMALL_WORDS = frozenset("the a an of my her his their got had has".split())
-CLINIC_WORDS = frozenset("patient pt s/p status post postop op elective scheduled".split())
+CLINIC_WORDS = frozenset(
+    "patient pt s/p status post postop op elective scheduled".split()
+)
 IGNORED_WORDS = SIDES | SMALL_WORDS | CLINIC_WORDS
 
 _IN_BRACKETS = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
@@ -76,7 +78,11 @@ class SameWords:
     def _length_of_phrase_at(self, words: list[str], position: int) -> int:
         """The longest phrase wins: "robotic assisted" before "robotic"."""
         lengths = range(self._longest, 0, -1)
-        fits = (n for n in lengths if tuple(words[position : position + n]) in self._replacements)
+        fits = (
+            n
+            for n in lengths
+            if tuple(words[position : position + n]) in self._replacements
+        )
         return next(fits, 0)
 
 

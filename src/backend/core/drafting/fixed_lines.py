@@ -33,7 +33,10 @@ LIMITS = tuple(
         ("You may shower [ ] after surgery.", Topic.showering),
         ("Don’t take a bath or swim for [ ] after surgery.", Topic.showering),
         ("You may go back to work [ ] after surgery.", Topic.work),
-        ("Don’t play sports or do hard exercise for [ ] after surgery.", Topic.activity),
+        (
+            "Don’t play sports or do hard exercise for [ ] after surgery.",
+            Topic.activity,
+        ),
         ("Come back for your follow-up visit [ ] after surgery.", Topic.follow_up),
     )
 )

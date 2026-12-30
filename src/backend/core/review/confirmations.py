@@ -14,7 +14,15 @@ from core.checks import Problem
 from core.checks.missing_topics import PHONE_NUMBERS
 from core.drafting.record import drafting_of, line_key
 from core.review.decisions import decision_on
-from db.models import Choice, GuideVersion, Origin, ReviewDecision, Statement, Topic, utc_now
+from db.models import (
+    Choice,
+    GuideVersion,
+    Origin,
+    ReviewDecision,
+    Statement,
+    Topic,
+    utc_now,
+)
 
 
 @dataclass(frozen=True)
@@ -54,11 +62,15 @@ def _fits_our_patients(count: int, is_first: bool) -> str:
     if is_first:
         lines = "This line is" if count == 1 else f"These {count} lines are"
     else:
-        lines = "the line without one is" if count == 1 else f"the {count} without one are"
+        lines = (
+            "the line without one is" if count == 1 else f"the {count} without one are"
+        )
     return f"{lines} right for our patients"
 
 
-def steps_of(draft: GuideVersion, open_problems: tuple[Problem, ...]) -> tuple[TopicStep, ...]:
+def steps_of(
+    draft: GuideVersion, open_problems: tuple[Problem, ...]
+) -> tuple[TopicStep, ...]:
     """The topics of a drafted guide that have something to settle or confirm."""
     drafting = drafting_of(draft)
     if drafting is None:
@@ -82,7 +94,10 @@ def steps_of(draft: GuideVersion, open_problems: tuple[Problem, ...]) -> tuple[T
 
 
 def _step(
-    draft: GuideVersion, topic: Topic, problems: tuple[Problem, ...], lines: tuple[Statement, ...]
+    draft: GuideVersion,
+    topic: Topic,
+    problems: tuple[Problem, ...],
+    lines: tuple[Statement, ...],
 ) -> TopicStep:
     decision = decision_on(draft, _key(topic))
     read = set(decision.confirmed_lines or ()) if decision else set()
