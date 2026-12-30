@@ -457,6 +457,9 @@ DRESSING = "Call us right away if the dressing falls off."
 QUESTIONS = "Call us with questions."
 LISTED_SIGN = "Warning signs: Yellow skin or eyes."
 SENDS_FOR_HELP = "Get help if you feel faint."
+SENDS_TO_THE_ER = "Have someone drive you to the emergency room if your belly gets hard."
+NAMES_AN_EMERGENCY = "A blue foot is a medical emergency."
+MAY_SEND_FOR_HELP = "Give us a ring if your bandage gets soaked."
 
 
 @pytest.mark.parametrize(
@@ -466,6 +469,12 @@ SENDS_FOR_HELP = "Get help if you feel faint."
         (PASS_OUT, "none", "call_911"),
         (PASS_OUT, "normal", "call_911"),
         (PASS_OUT, "call_clinic", "call_911"),
+        (SENDS_TO_THE_ER, None, "call_911"),
+        (SENDS_TO_THE_ER, "none", "call_911"),
+        (NAMES_AN_EMERGENCY, None, "call_911"),
+        (NAMES_AN_EMERGENCY, "none", "none"),
+        (MAY_SEND_FOR_HELP, None, "call_clinic"),
+        (MAY_SEND_FOR_HELP, "none", "none"),
         (DRESSING, None, "call_clinic"),
         ("Call us for a fever.", "none", "call_clinic"),
         (LISTED_SIGN, None, "call_clinic"),

@@ -138,6 +138,17 @@ def test_sentence_that_sends_for_help_is_filed_under_call_us(
     ]
 
 
+def test_line_that_names_emergency_care_is_filed_under_911(
+    client: TestClient, fake_model: FakeModel
+):
+    sheet = "Have someone drive you to the ER if you faint.\nDo not call 911 for refills."
+    guide = review(client, paste(client, sheet))
+    assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [
+        ("Have someone drive you to the ER if you faint.", "call_911"),
+        ("Do not call 911 for refills.", "none"),
+    ]
+
+
 def test_warning_signs_are_filed_under_call_us(client: TestClient, fake_model: FakeModel):
     guide = review(client, paste(client, "Warning signs:\n• Yellow skin or eyes"))
     assert [(line["text"], line["actionLevel"]) for line in guide["lines"]] == [

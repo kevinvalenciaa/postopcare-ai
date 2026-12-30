@@ -1,7 +1,7 @@
 """What a line's own words tell the patient to do: get emergency care, or call the clinic.
 
 "Get help if you feel faint" counts as a call to the clinic: it sends the patient for help, and
-only the words "911" or "emergency room" can mean more.
+only words that name emergency care can mean more.
 """
 
 from __future__ import annotations
@@ -10,22 +10,13 @@ import re
 from typing import Optional
 
 from core.checks.warning_signs import names_a_sign
+from core.emergency_care import names_emergency_care, sends_to_emergency_care
 from core.help_sentences import sends_for_help
+from core.possible_help import may_send_for_help
 from core.warning_headings import is_listed_as_a_warning
 from core.wording import straight_quotes
 from db.models import ActionLevel
 
-_EMERGENCY_CARE = (
-    r"(?:emergency (?:room|department|dept|care|center|services?)|(?-i:\bER\b|\bED\b|\bE\.R\.))"
-)
-_SENDS_TO_EMERGENCY_CARE = re.compile(
-    r"\b(?:call(?:ing)?|dial(?:ing)?|phone) (?:for )?(?:9-1-1|911|an ambulance)\b"
-    r"|\b911\b"
-    r"|\b(?:go|get|come|head|return|report|proceed|visit|seek|taken|take \w+)\b"
-    rf"[^.;:]{{0,40}}?{_EMERGENCY_CARE}"
-    r"|\b(?:get|seek) emergency (?:help|care|treatment)\b",
-    re.IGNORECASE,
-)
 _PHONE_NUMBER = r"\(?\b\d{3}\)?[-. ] ?\d{3,4}\b"
 _CLINIC = (
     r"\b(?:us|office|clinic|surgeon|doctor|physician|nurse|provider|team|hospital|practice)s?\b"
@@ -38,15 +29,16 @@ _SAYS_TO_CALL = re.compile(
     r"|\blet us know\b",
     re.IGNORECASE,
 )
-# "Do not call 911 for refills" and "If you go to the emergency room, bring this sheet".
+# "You don't need to call us about bruises".
 _TAKES_IT_BACK = re.compile(
     r"\b(?:do not|don't|never|not|no need to|not need to|don't need to|don't have to|if you)\s+$",
     re.IGNORECASE,
 )
 
 
-def sends_to_emergency_care(text: str) -> bool:
-    return _orders(_SENDS_TO_EMERGENCY_CARE, text)
+def asks_for_help(text: str) -> bool:
+    """Whether a line sends the patient for help, or may."""
+    return names_emergency_care(text) or may_send_for_help(text) or says_to_call_the_clinic(text)
 
 
 def says_to_call_the_clinic(text: str) -> bool:
@@ -71,19 +63,32 @@ _SAYS_NOT_NORMAL = re.compile(
 
 
 def action_level_of(text: str, suggested: Optional[ActionLevel]) -> ActionLevel:
-    """What the line's own words tell the patient to do about a symptom.
+    """The group for a line that no reviewer has filed yet. Any doubt is for getting help.
 
-    Only the words can file a line under 911. What someone suggests decides between the two
-    readings of a line such as "Call us with questions".
+    Only the words can file a line under 911. If someone suggests that a line is about getting
+    help, it is at least under "Call us", even if its words don't show it.
+    """
+    if names_emergency_care(text):
+        return ActionLevel.call_911
+    is_about_help = suggested in (ActionLevel.call_clinic, ActionLevel.call_911)
+    if is_about_help or may_send_for_help(text):
+        return ActionLevel.call_clinic
+    return least_urgent_level(text, suggested)
+
+
+def least_urgent_level(text: str, chosen: Optional[ActionLevel]) -> ActionLevel:
+    """The least urgent group that the words leave a reviewer.
+
+    The choice decides between the two readings of a line such as "Call us with questions".
     """
     if sends_to_emergency_care(text):
         return ActionLevel.call_911
     if is_listed_as_a_warning(text) or sends_for_help(text):
         return ActionLevel.call_clinic
     if says_to_call_the_clinic(text):
-        is_no_warning = suggested is ActionLevel.none and not names_a_sign(text)
+        is_no_warning = chosen is ActionLevel.none and not names_a_sign(text)
         return ActionLevel.none if is_no_warning else ActionLevel.call_clinic
-    if suggested is ActionLevel.normal and _says_it_is_normal(text):
+    if chosen is ActionLevel.normal and _says_it_is_normal(text):
         return ActionLevel.normal
     return ActionLevel.none
 

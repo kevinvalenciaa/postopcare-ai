@@ -20,7 +20,6 @@ WARNING_HEADINGS = [
     "Danger signs after surgery",
     "Serious symptoms",
     "Red flags",
-    "Emergencies",
     "Signs of infection",
     "Signs and symptoms of a blood clot",
     "Infection symptoms",
@@ -92,6 +91,7 @@ def test_other_heading_does_not_say_to_call(heading: str):
         "Warning signs: Call 911 for chest pain",
         "Danger signs: Go to the emergency room if you faint",
         "When to get emergency help: Chest pain",
+        "Emergencies: Chest pain",
     ],
 )
 def test_listed_warning_goes_under_911_only_if_its_words_say_so(text: str):
