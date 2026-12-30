@@ -1,13 +1,14 @@
 'use client';
 
 import { ClipboardList } from 'lucide-react';
-import { loadStartOptions } from '@/lib/clinicApi';
+import { createSampleGuide, loadStartOptions } from '@/lib/clinicApi';
 import { keepTypedName, sourcePagePath } from '@/lib/typedName';
 import { Panel } from '../Panel';
 import { GuidesMadeHere } from './GuidesMadeHere';
 import { ModelIsOff } from './ModelIsOff';
+import { NewGuideButton } from './NewGuideButton';
 import { NextStep } from './NextStep';
-import { SampleSheetButton } from './SampleSheetButton';
+import { ReadyGuide } from './ReadyGuide';
 import { SurgerySearchBox } from './SurgerySearchBox';
 import { useLoaded } from './useLoaded';
 import { Choice, SurgerySearch, surgeryIdOf, useSurgerySearch } from './useSurgerySearch';
@@ -53,7 +54,11 @@ export function HomeScreen() {
             See the check on a gallbladder surgery sheet with four problems in it. It uses no AI
             model.
           </p>
-          <SampleSheetButton />
+          <div className="mt-3">
+            <NewGuideButton create={createSampleGuide} failureTitle="We couldn’t open the sample">
+              Try the sample sheet
+            </NewGuideButton>
+          </div>
         </Panel>
       </div>
       <GuidesMadeHere />
@@ -63,7 +68,8 @@ export function HomeScreen() {
 
 function stepFor(choice: Choice, search: SurgerySearch, isModelOff: boolean) {
   if (choice !== 'none-of-these' && choice.guide) {
-    return <NextStep href={`/h/${choice.guide.patientSlug}`}>Open the guide</NextStep>;
+    const ownGuide = { ...toSourcePage(search), isOff: isModelOff };
+    return <ReadyGuide guide={choice.guide} ownGuide={ownGuide} />;
   }
   const canBeDrafted = choice !== 'none-of-these' && choice.result === 'can_be_drafted';
   return (

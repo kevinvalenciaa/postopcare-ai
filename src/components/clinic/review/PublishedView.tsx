@@ -2,14 +2,18 @@ import Link from 'next/link';
 import { ArrowRight, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { fitPath } from '@/lib/copyAddress';
+import { copyExample } from '@/lib/clinicApi';
 import { startNewDraft } from '@/lib/guideChanges';
 import { longDate } from '@/lib/longDate';
 import { PublishedReview } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
 import { primaryButtonClass } from '../buttonStyles';
+import { NewGuideButton } from '../start/NewGuideButton';
 import { ChangeButton } from './ChangeButton';
 import { ChangesPanel } from './ChangesPanel';
 import { GUIDE_HEADING } from './anchors';
+
+const CHANGE_THIS_GUIDE = 'Change this guide';
 
 export function PublishedView({ id, review }: { id: string; review: PublishedReview }) {
   const { versionNumber, signedByName, signedOn, patientPath } = review;
@@ -37,16 +41,39 @@ export function PublishedView({ id, review }: { id: string; review: PublishedRev
           </Button>
         </div>
         <div className="mt-6 border-t pt-4">
-          <p className="mb-3 text-gray-700">
-            To change anything, start a new version. Patients keep seeing version {versionNumber}{' '}
-            until you approve the new one.
-          </p>
-          <ChangeButton change={startNewDraft()} focusAfter={() => GUIDE_HEADING}>
-            Change this guide
-          </ChangeButton>
+          {review.isExample ? <ChangeACopy id={id} /> : <StartNewVersion replaces={versionNumber} />}
         </div>
       </Panel>
       <ChangesPanel />
     </div>
+  );
+}
+
+function StartNewVersion({ replaces }: { replaces: number }) {
+  return (
+    <>
+      <p className="mb-3 text-gray-700">
+        To change anything, start a new version. Patients keep seeing version {replaces} until you
+        approve the new one.
+      </p>
+      <ChangeButton change={startNewDraft()} focusAfter={() => GUIDE_HEADING}>
+        {CHANGE_THIS_GUIDE}
+      </ChangeButton>
+    </>
+  );
+}
+
+/** Every visitor sees the same example, so what one of them changes is a guide of its own. */
+function ChangeACopy({ id }: { id: string }) {
+  return (
+    <>
+      <p className="mb-3 text-gray-700">
+        Everyone sees this example, so it stays as it is. You change a copy, which gets an address
+        of its own.
+      </p>
+      <NewGuideButton create={() => copyExample(id)} failureTitle="We couldn’t start a copy">
+        {CHANGE_THIS_GUIDE}
+      </NewGuideButton>
+    </>
   );
 }

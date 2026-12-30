@@ -32,9 +32,22 @@ function Guide({ id }: { id: string }) {
       >
         {review.operationName}
       </h1>
-      <WayBack id={id} />
+      {isExample(review) ? <ComesWithTheApp /> : <WayBack id={id} />}
       {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
     </>
+  );
+}
+
+function isExample(review: GuideReview): boolean {
+  return review.status === 'published' && review.isExample;
+}
+
+function ComesWithTheApp() {
+  return (
+    <p className="mt-2 text-gray-700">
+      This example comes with the app. It was drafted from published pages and settled here, like
+      any other guide.
+    </p>
   );
 }
 
