@@ -14,7 +14,7 @@ from db.guides import wording_is_allowed
 from db.models import Choice, GuideVersion, ReviewDecision
 from ingestion.source_importer import SuggestedLine
 
-_SETTLED_BY_A_CHANGE_ONLY = {Kind.blank, Kind.quote, Kind.source_rights}
+_SETTLED_BY_A_CHANGE_ONLY = {Kind.blank, Kind.mixed_sides, Kind.quote, Kind.source_rights}
 _CHOICES = {
     Kind.missing: Choice.not_needed,
     Kind.contradiction: Choice.both_right,

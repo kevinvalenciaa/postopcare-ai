@@ -8,12 +8,18 @@ from __future__ import annotations
 
 import re
 
-_ACTIVITIES = (
+ACTIVITIES = (
     r"(?:driving|lifting|(?:tub\s+)?bath(?:s|ing)?|(?:hot\s+|bath)?tubs?|pools?|swimming|soaking"
     r"|shower(?:s|ing)?|work(?:ing)?|school|jobs?|activit(?:y|ies)|exercises?|exercising|sports?"
     r"|gym|running|jogging|walking|stairs|climbing|kneeling|squatting|bending|twisting|reaching"
     r"|pushing|pulling|gripping|housework|chores|yard\s+work|sex|intercourse|travel(?:ing)?"
     r"|flying|smoking|vaping|tobacco|nicotine|alcohol|drinking|eating|food)"
+)
+ACTIVITY_VERBS = (
+    r"(?:drive|lift|carry|bathe|swim|soak|climb|kneel|squat|bend|twist|reach|push|pull|run|jog|bike"
+    r"|bicycle|golf|smoke|vape|fly|sit|stand|cross|return|go|get|take|use|put|apply|remove|play|have"
+    r"|sleep|lie|eat|drink|shower|exercise|wash|travel|work|mow|vacuum|garden|strain|scrub|touch"
+    r"|pick|heat)"
 )
 _OTHER_TOPICS = (
     r"(?:diet|medicines?|medications?|meds|pills?|narcotics|opioids?|pain|wounds?|incisions?|cuts?"
@@ -44,16 +50,16 @@ TIME_WORDS = (
 _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WORDS}"
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"
 
-_HEADING = rf"(?:(?:{_made_of(rf'(?:{_ACTIVITIES}|{_OTHER_TOPICS})')}|{_TIME}){_ENDS_A_HEADING})"
+_HEADING = rf"(?:(?:{_made_of(rf'(?:{ACTIVITIES}|{_OTHER_TOPICS})')}|{_TIME}){_ENDS_A_HEADING})"
 _HEADINGS = re.compile(rf"^{_HEADING}+", re.IGNORECASE)
 # "Driving: not for 2 weeks" and "SMOKING: Don't" ban what the heading names.
 _BANS_ITS_HEADING = re.compile(
-    rf"^{_HEADING}*?(?P<activity>{_made_of(_ACTIVITIES)}){_ENDS_A_HEADING}"
+    rf"^{_HEADING}*?(?P<activity>{_made_of(ACTIVITIES)}){_ENDS_A_HEADING}"
     r"(?:not|none|no|avoid|never|don't|do\s+not)"
     r"(?=\W*$|\s+(?:for|x|until|before|during|while|yet|allowed|permitted|recommended|safe)\b)",
     re.IGNORECASE,
 )
-_ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{_ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE)
+_ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE)
 
 
 def read_without_heading(sentence: str) -> str:

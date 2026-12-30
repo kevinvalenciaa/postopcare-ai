@@ -57,7 +57,8 @@ def _numbered(piece: Piece) -> str:
         is_sure = introduction.certainty is Certainty.sure
         notes.append(f"{'under' if is_sure else 'maybe under'} {introduction.number}")
     note = f" ({', '.join(notes)})" if notes else ""
-    return f"[{piece.number}]{note} {piece.text}"
+    text = " ".join(piece.text.split("\n"))  # a table kept whole has more rows
+    return f"[{piece.number}]{note} {text}"
 
 
 def _read(answer: str, pieces: list[Piece]) -> SortReply:

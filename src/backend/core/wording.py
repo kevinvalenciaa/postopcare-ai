@@ -13,6 +13,7 @@ from core.introductions import (
     CROSSES,
     LEAD_IN,
     STEP,
+    TICKS,
     read_through_introduction,
     without_listed_signs,
 )
@@ -41,7 +42,7 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 # "Dr." and "ext." end no sentence. A tick or a cross opens one: "✓ Walk ✗ Drive".
 _SENTENCE_BREAK = re.compile(
     r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])|\s*\n\s*|\s+•\s+"
-    rf"|(?<![\d:])\s+(?=[✓✔✅☑{CROSSES}])"
+    rf"|(?<![\d:])\s+(?=[{TICKS}{CROSSES}])"
 )
 _LIST_MARK = re.compile(r"^(?:[-*•]|\d{1,2}[.)])\s+")
 

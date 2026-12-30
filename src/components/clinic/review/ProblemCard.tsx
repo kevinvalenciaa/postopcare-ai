@@ -31,9 +31,10 @@ export function ProblemCard({ problem }: { problem: Problem }) {
 }
 
 function Sources({ problem }: { problem: Problem }) {
-  const { passages, disagreement } = problem;
+  const { kind, passages, disagreement } = problem;
   if (isAboutPhones(problem)) return null;
   if (passages.length === 0) {
+    if (kind === 'mixed_sides') return null; // no source could say which column an item was in
     return <p className="mt-5 text-sm text-gray-700">No published source we have covers this.</p>;
   }
   return (

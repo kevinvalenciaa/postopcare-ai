@@ -231,6 +231,55 @@ def test_model_cannot_put_a_dont_before_a_paragraph_that_stands_apart():
     assert "Do not: Walk every day." not in lines
 
 
+@pytest.mark.parametrize("signs", ["Fever\nPus", "• Fever\n• Pus", "\nFever\n\nPus"])
+@pytest.mark.parametrize(
+    "paragraph",
+    [
+        "If you have chest pain or trouble breathing, call 911.",
+        "For chest pain or trouble breathing, go to the emergency room.",
+        "Call 911 or go to the emergency room for any of these: chest pain or trouble breathing.",
+    ],
+)
+def test_signs_do_not_move_under_911_with_the_paragraph_after_them(signs: str, paragraph: str):
+    opening = "When to call us"
+    lines = lines_from(
+        f"{opening}\n{signs}\n\n{paragraph}",
+        [opening, "Fever"],
+        [opening, "Pus"],
+        [opening, paragraph],
+    )
+    assert lines == [f"{opening}: Fever", f"{opening}: Pus", paragraph]
+
+
+@pytest.mark.parametrize("signs", ["Fever\nPus", "• Fever\n• Pus"])
+def test_a_list_ends_at_an_empty_line_and_a_sentence_of_advice(signs: str):
+    opening = "When to call us"
+    advice = ["Keep the bandage dry.", "Ice your knee for 20 minutes"]
+    lines = lines_from(
+        f"{opening}\n{signs}\n\n{advice[0]}\n{advice[1]}",
+        [opening, "Fever"],
+        [opening, "Pus"],
+        [opening, advice[0]],
+        [opening, advice[1]],
+    )
+    assert lines == [f"{opening}: Fever", f"{opening}: Pus", *advice]
+
+
+def test_a_dont_after_an_empty_line_stays_in_its_list():
+    sheet = "Do not:\nDrive.\nSwim.\n\nTake a tub bath."
+    lines = lines_from(
+        sheet, ["Do not:", "Drive."], ["Do not:", "Swim."], ["Do not:", "Take a tub bath."]
+    )
+    assert lines == ["Do not:\nDrive. Swim. Take a tub bath."]
+
+
+def test_any_of_these_after_an_empty_line_keeps_its_list():
+    sheet = "When to call us\n• Fever\n• Pus\n\nIf you have any of these, call us."
+    assert lines_without_help(sheet) == [
+        "When to call us\nFever\nPus\nIf you have any of these, call us."
+    ]
+
+
 def test_model_cannot_put_a_dont_before_a_permission():
     sheet = "Do not:\n• drive\nYou may shower."
     assert "You may shower." in lines_from(

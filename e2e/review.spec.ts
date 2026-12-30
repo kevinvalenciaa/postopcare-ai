@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import {
   alert,
@@ -427,6 +427,61 @@ test.describe('A blank', () => {
     await expect(problems(page).filter({ hasText: /blank/i })).toHaveCount(0);
   });
 });
+
+test.describe('A table that lost its columns', () => {
+  test.beforeEach(async ({ page }) => {
+    await openPasted(page, "DO DON'T\nRest often Lift a child\nUse a walker Climb ladders");
+    await openProblemAbout(page, /lost its columns/);
+  });
+
+  test('can’t be kept', async ({ page }) => {
+    await expect(openProblem(page).getByRole('button')).toHaveText(['Edit', 'Delete']);
+  });
+
+  test('says nothing about published sources', async ({ page }) => {
+    await expect(openProblem(page)).not.toContainText('published source');
+  });
+
+  test('is written out as what isn’t OK', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+    await openProblem(page).getByLabel(LINE_TEXT).fill('Do not lift a child.');
+    await openProblem(page).getByRole('button', { name: 'Save' }).click();
+    await expect(sheetLines(page).first()).toContainText('Do not lift a child.');
+    await expect(problems(page).filter({ hasText: /lost its columns/ })).toHaveCount(0);
+  });
+
+  test('goes away with its line', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Delete line 1' }).click();
+    await expect(sheetLines(page)).toHaveCount(0);
+    await expect(problems(page).filter({ hasText: /lost its columns/ })).toHaveCount(0);
+  });
+});
+
+test.describe('A table that kept its columns', () => {
+  test.beforeEach(async ({ page }) => {
+    await openPasted(page, 'Activity\tWeeks 1 to 2\tWeeks 3 to 6\nDriving\tNo\tYes');
+    await openProblemAbout(page, /Patients can’t read this table as it is/);
+  });
+
+  test('has every answer below its heading', async ({ page }) => {
+    await expectAnswerBelowItsHeading(sheetLines(page).getByRole('table'));
+    await expectAnswerBelowItsHeading(openProblem(page).getByRole('table'));
+  });
+
+  test('is still a table in the changes', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+    await openProblem(page).getByLabel(LINE_TEXT).fill('Do not drive for 2 weeks.');
+    await openProblem(page).getByRole('button', { name: 'Save' }).click();
+    await expect(changes(page)).toContainText('Do not drive for 2 weeks.');
+    await expectAnswerBelowItsHeading(changes(page).getByRole('table'));
+  });
+});
+
+async function expectAnswerBelowItsHeading(table: Locator) {
+  const heading = await table.getByRole('cell', { name: 'Weeks 3 to 6' }).boundingBox();
+  const answer = await table.getByRole('cell', { name: 'Yes' }).boundingBox();
+  expect(answer?.x).toBe(heading?.x);
+}
 
 test.describe('A phone number that isn’t one of the clinic’s two', () => {
   test.beforeEach(async ({ page }) => {

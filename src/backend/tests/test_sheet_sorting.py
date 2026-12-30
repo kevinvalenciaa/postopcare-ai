@@ -40,6 +40,10 @@ INTRODUCED = {
         "CALL THE OFFICE": ["a fever over 101", "redness that spreads", "pain in your calf"],
         "CALL 911": ["you have chest pain", "you have trouble breathing"],
     },
+    "knee_replacement_table": {
+        "NOT OK": ["Drive until", "Take a tub bath", "Put a pillow", "Kneel"],
+        "Call 911": ["chest pain", "trouble breathing"],
+    },
     "shoulder_blanks": {
         "NOTIFY US": ["Fever greater", "Numbness", "Drainage"],
         "EMERGENCY ROOM": ["Chest pain", "Shortness of breath"],

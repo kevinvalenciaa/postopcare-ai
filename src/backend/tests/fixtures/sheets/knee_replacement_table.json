@@ -1,0 +1,64 @@
+{
+  "surgery": "Knee replacement",
+  "lines": [
+    {
+      "text": "First 2 weeks: Ice your knee for 20 minutes, 4 times a day.",
+      "topic": "pain",
+      "action_level": "none"
+    },
+    {
+      "text": "OK TO DO: Walk with your walker every 2 hours",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "NOT OK: Drive until you see your surgeon",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "OK TO DO: Shower after 3 days",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "NOT OK: Take a tub bath for 4 weeks",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "OK TO DO: Sleep on your back",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "NOT OK: Put a pillow under your knee",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "NOT OK: Kneel",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Keep the bandage clean and dry.",
+      "topic": "wound_care",
+      "action_level": "none"
+    },
+    {
+      "text": "Call 911 if you have: chest pain",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "Call 911 if you have: trouble breathing",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    }
+  ],
+  "left_out": [
+    "HARBORVIEW JOINT CENTER",
+    "Going Home After Your Knee Replacement"
+  ]
+}

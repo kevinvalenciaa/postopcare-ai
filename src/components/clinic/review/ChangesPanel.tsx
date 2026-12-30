@@ -2,6 +2,7 @@ import { undoDecision, undoEdit } from '@/lib/guideChanges';
 import { Decision, Edit } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
 import { ChangeButton } from './ChangeButton';
+import { LineText } from './LineText';
 import { useReview } from './ReviewContext';
 import { Tag } from './Tag';
 import { CHANGES_HEADING } from './anchors';
@@ -70,9 +71,9 @@ function EditDetails({ edit: { before, after } }: { edit: Edit }) {
   return (
     <>
       <Described tag="Changed" text={after.text} />
-      <p className="text-sm whitespace-pre-line text-gray-700 wrap-anywhere">
-        It said: {before.text}
-      </p>
+      <div className="text-sm text-gray-700 wrap-anywhere">
+        It said: <LineText text={before.text} />
+      </div>
     </>
   );
 }
@@ -85,7 +86,9 @@ function Described({ tag, text }: { tag: string; text: string }) {
   return (
     <>
       <Tag tone="gray">{tag}</Tag>
-      <p className="whitespace-pre-line wrap-anywhere">{text}</p>
+      <div className="wrap-anywhere">
+        <LineText text={text} />
+      </div>
     </>
   );
 }
