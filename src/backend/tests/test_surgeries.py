@@ -1,27 +1,14 @@
 """The list of surgeries, and the search for a typed name in it."""
 
-import json
-from pathlib import Path
-
 import pytest
 
-from core.surgeries import (
-    Answer,
-    AskWhich,
-    Match,
-    NotAnOperation,
-    find_surgery,
-    listed_surgeries,
-    surely_named,
-)
+from core.surgeries import AskWhich, Match, find_surgery, listed_surgeries, surely_named
 from core.surgeries.catalog import Catalog, load_catalog
 from core.surgeries.search import SurgerySearch
 from ingestion.source_importer import load_packets, packet_for
+from tests.typed_names import SETS, Outcome, best_outcome, meaning, outcome_of
 
-TYPED_NAMES = json.loads(
-    (Path(__file__).parent / "fixtures" / "typed_surgery_names.json").read_text(encoding="utf-8")
-)
-NOT_FOUND_YET = {each["typed"] for each in TYPED_NAMES if each.get("not_found_yet")}
+TYPED_NAMES = [each for typed_names in SETS.values() for each in typed_names]
 SURGERIES = listed_surgeries()
 HERNIA_REPAIRS = [
     "inguinal-hernia-repair",
@@ -29,19 +16,6 @@ HERNIA_REPAIRS = [
     "incisional-hernia-repair",
     "hiatal-hernia-repair",
 ]
-
-
-def meaning(answer: Answer | None) -> str | list[str] | None:
-    """An answer as the fixtures write it."""
-    match answer:
-        case Match(surgery):
-            return surgery.id
-        case AskWhich(choices):
-            return [surgery.id for surgery in choices]
-        case NotAnOperation():
-            return "not_an_operation"
-        case _:
-            return None
 
 
 def found(typed: str) -> str | list[str] | None:
@@ -105,13 +79,13 @@ def test_choice_that_is_not_listed_is_refused():
 
 @pytest.mark.parametrize("each", TYPED_NAMES, ids=lambda each: each["typed"])
 def test_typed_name_is_never_answered_wrong(each: dict):
-    answer, means = found(each["typed"]), each["means"]
-    if each["typed"] in NOT_FOUND_YET:
-        assert answer is None
-    elif isinstance(means, list):
-        assert isinstance(answer, list) and set(means) <= set(answer)
-    else:
-        assert answer == means
+    assert outcome_of(each["typed"], each["means"]) is not Outcome.wrong
+
+
+@pytest.mark.parametrize("each", TYPED_NAMES, ids=lambda each: each["typed"])
+def test_typed_name_is_found_unless_it_is_a_known_miss(each: dict):
+    expected = each.get("miss", best_outcome(each["means"]))
+    assert outcome_of(each["typed"], each["means"]) == expected
 
 
 @pytest.mark.parametrize(
@@ -127,6 +101,7 @@ def test_typed_name_is_never_answered_wrong(each: dict):
         "knee replacement surgery",
         "knee-replacement procedure",
         "patient's knee replacement",
+        "had her knee replaced",
     ],
 )
 def test_case_order_and_words_that_change_nothing_are_forgiven(typed: str):
@@ -142,6 +117,7 @@ def test_case_order_and_words_that_change_nothing_are_forgiven(typed: str):
         ("cesarian section", "c-section"),
         ("rigth knee replacment", "knee-replacement"),
         ("concusion", "not_an_operation"),
+        ("heart bypas", "heart-bypass"),
     ],
 )
 def test_small_misspelling_is_forgiven(typed: str, meant: str | list[str]):
@@ -157,6 +133,7 @@ def test_small_misspelling_is_forgiven(typed: str, meant: str | list[str]):
         "cervical corpectomy",
         "urethroscopy",
         "pacemaker infection",
+        "pacemaker inspection",
         "angle surgery",
         "thr repair",
     ],

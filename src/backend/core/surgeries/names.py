@@ -11,10 +11,9 @@ import re
 from typing import Iterable, Iterator, Mapping
 
 SIDES = frozenset("left right both bilateral sided side l r lt rt b/l".split())
-WORDS_WITHOUT_MEANING = frozenset(
-    "the a an of my patient pt had has s/p status post postop op elective scheduled".split()
-)
-IGNORED_WORDS = SIDES | WORDS_WITHOUT_MEANING
+SMALL_WORDS = frozenset("the a an of my her his their got had has".split())
+CLINIC_WORDS = frozenset("patient pt s/p status post postop op elective scheduled".split())
+IGNORED_WORDS = SIDES | SMALL_WORDS | CLINIC_WORDS
 
 _IN_BRACKETS = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
 _POSSESSIVE = re.compile(r"['’]s?\b|['’]")
@@ -22,6 +21,7 @@ _POSSESSIVE = re.compile(r"['’]s?\b|['’]")
 _PAIR_OF_LETTERS = r"(?<![^\W_])[a-z][&/][a-z](?![^\W_])"
 _WORD = re.compile(rf"{_PAIR_OF_LETTERS}|[^\W_]+|[&+]")
 _AND = {"&": "and", "+": "and"}
+_WITH = re.compile(r"\bw/")
 # "L4-L5", "C5-6" and "L5/S1" say which part of the spine.
 _SPINE_LEVEL = re.compile(r"\b([ctls])\d{1,2}(?:\s*[-–/]\s*[ctls]?\d{1,2})*\b")
 _SPINE_PARTS = {"c": "cervical", "t": "thoracic", "l": "lumbar", "s": "sacral"}
@@ -35,11 +35,12 @@ def parts_of(name: str) -> list[str]:
 
 
 def split_words(name: str) -> list[str]:
-    """In lower case and in the singular, without punctuation."""
+    """In lower case, without punctuation."""
     text = _POSSESSIVE.sub("", name.casefold().replace(".", ""))
+    text = _WITH.sub("with ", text)
     text = _SPINE_LEVEL.sub(lambda level: f" {_SPINE_PARTS[level[1]]} ", text)
     text = _COUNT.sub(" ", text)
-    return [_AND.get(word, singular(word)) for word in _WORD.findall(text)]
+    return [_AND.get(word, word) for word in _WORD.findall(text)]
 
 
 def singular(word: str) -> str:
@@ -55,13 +56,14 @@ class SameWords:
 
     def __init__(self, same_words: Mapping[str, str]):
         self._replacements = {
-            tuple(split_words(phrase)): split_words(meaning)
+            tuple(map(singular, split_words(phrase))): split_words(meaning)
             for phrase, meaning in same_words.items()
         }
         self._longest = max(map(len, self._replacements), default=0)
 
-    def replace_in(self, words: list[str]) -> list[str]:
-        return list(self._replaced(words))
+    def replace_in(self, words: Iterable[str]) -> list[str]:
+        """The words in the singular, with each phrase replaced."""
+        return list(self._replaced([singular(word) for word in words]))
 
     def _replaced(self, words: list[str]) -> Iterator[str]:
         position = 0

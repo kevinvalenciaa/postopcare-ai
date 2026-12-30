@@ -60,7 +60,7 @@
     {
       "id": "ankle-fracture-repair",
       "name": "Ankle fracture repair",
-      "medical_names": ["ankle fracture fixation", "ORIF ankle", "ankle fracture ORIF", "open reduction internal fixation ankle"],
+      "medical_names": ["ankle fracture fixation", "ORIF ankle", "ankle fracture ORIF", "ORIF bimalleolar fracture", "ORIF trimalleolar fracture", "ORIF bimalleolar ankle fracture", "ORIF trimalleolar ankle fracture", "open reduction internal fixation ankle"],
       "other_names": ["ankle fracture surgery"],
       "specialty": "Orthopedics"
     },
@@ -75,7 +75,7 @@
     {
       "id": "total-shoulder-replacement",
       "name": "Total shoulder replacement",
-      "medical_names": ["total shoulder arthroplasty", "anatomic total shoulder arthroplasty"],
+      "medical_names": ["total shoulder arthroplasty", "anatomic total shoulder arthroplasty", "anatomic TSA"],
       "other_names": ["anatomic total shoulder replacement"],
       "short_forms": ["TSA", "TSR"],
       "specialty": "Orthopedics",
@@ -225,7 +225,7 @@
     {
       "id": "partial-colon-removal",
       "name": "Partial colon removal",
-      "medical_names": ["partial colectomy", "hemicolectomy", "sigmoid colectomy", "segmental colectomy", "partial colon resection"],
+      "medical_names": ["partial colectomy", "hemicolectomy", "sigmoid colectomy", "segmental colectomy", "partial colon resection", "sigmoid resection"],
       "specialty": "General surgery"
     },
     {
@@ -289,7 +289,7 @@
     {
       "id": "keyhole-hysterectomy",
       "name": "Keyhole hysterectomy",
-      "medical_names": ["laparoscopic hysterectomy", "total laparoscopic hysterectomy", "robotic hysterectomy", "robotic laparoscopic hysterectomy"],
+      "medical_names": ["laparoscopic hysterectomy", "total laparoscopic hysterectomy", "robotic hysterectomy", "robotic laparoscopic hysterectomy", "robotic total laparoscopic hysterectomy", "robotic TLH"],
       "short_forms": ["TLH"],
       "specialty": "Obstetrics and gynecology"
     },
@@ -374,14 +374,13 @@
       "id": "tonsil-removal",
       "name": "Tonsil removal",
       "medical_names": ["tonsillectomy"],
-      "other_names": ["tonsils out", "tonsils removed", "tonsil surgery"],
+      "other_names": ["tonsil surgery"],
       "specialty": "Ear, nose and throat"
     },
     {
       "id": "tonsil-and-adenoid-removal",
       "name": "Tonsil and adenoid removal",
       "medical_names": ["tonsillectomy and adenoidectomy", "adenotonsillectomy"],
-      "other_names": ["tonsils and adenoids out", "tonsils and adenoids removed"],
       "short_forms": ["T&A"],
       "specialty": "Ear, nose and throat"
     },
@@ -411,7 +410,7 @@
     {
       "id": "cataract-surgery",
       "name": "Cataract surgery",
-      "medical_names": ["phacoemulsification", "cataract extraction", "cataract extraction with IOL", "cataract extraction with intraocular lens", "phacoemulsification with IOL"],
+      "medical_names": ["phacoemulsification", "cataract extraction", "cataract extraction with IOL", "cataract extraction with intraocular lens", "phacoemulsification with IOL", "phaco with IOL"],
       "other_names": ["cataract removal"],
       "short_forms": ["phaco"],
       "specialty": "Eye surgery",
@@ -450,7 +449,7 @@
     {
       "id": "pacemaker-placement",
       "name": "Pacemaker placement",
-      "medical_names": ["pacemaker implantation", "pacemaker insertion", "permanent pacemaker implantation"],
+      "medical_names": ["pacemaker implantation", "pacemaker insertion", "pacemaker implant", "permanent pacemaker implantation"],
       "short_forms": ["PPM placement"],
       "specialty": "Heart and blood vessels"
     },
@@ -484,7 +483,7 @@
       "id": "wisdom-tooth-removal",
       "name": "Wisdom tooth removal",
       "medical_names": ["third molar extraction", "third molar removal"],
-      "other_names": ["wisdom tooth extraction", "wisdom tooth surgery", "wisdom teeth out"],
+      "other_names": ["wisdom tooth extraction", "wisdom tooth surgery"],
       "specialty": "Oral surgery"
     }
   ],
@@ -542,7 +541,7 @@
     { "names": ["lumbar disc surgery", "lower back herniated disc", "lumbar herniated disc"], "could_be": ["lower-back-disc-removal"] },
     { "names": ["laminectomy", "decompressive laminectomy", "spinal decompression"], "could_be": ["lower-back-decompression"] },
     {
-      "names": ["back surgery", "lower back surgery", "lumbar surgery", "lumbar spine surgery"],
+      "names": ["back surgery", "lumbar back surgery", "lower back surgery", "lumbar surgery", "lumbar spine surgery"],
       "could_be": ["lower-back-fusion", "lower-back-disc-removal", "lower-back-decompression"]
     },
     {
@@ -564,7 +563,7 @@
     { "names": ["breast cancer surgery", "breast lump removal"], "could_be": ["lumpectomy", "mastectomy"] },
     { "names": ["breast surgery"], "could_be": ["lumpectomy", "mastectomy", "breast-reduction", "breast-augmentation"] },
     { "names": ["breast implants"], "could_be": ["breast-augmentation"] },
-    { "names": ["modified radical mastectomy", "radical mastectomy", "skin sparing mastectomy", "nipple sparing mastectomy"], "could_be": ["mastectomy"] },
+    { "names": ["modified radical mastectomy", "MRM", "MRM breast", "radical mastectomy", "skin sparing mastectomy", "nipple sparing mastectomy"], "could_be": ["mastectomy"] },
     { "names": ["weight loss surgery", "bariatric surgery"], "could_be": ["gastric-sleeve", "gastric-bypass"] },
     { "names": ["bypass", "bypass surgery"], "could_be": ["heart-bypass", "gastric-bypass"] },
     {
@@ -632,10 +631,19 @@
     "low back": "lower back",
     "teeth": "tooth",
     "shockwave": "shock wave",
+    "removed": "removal",
+    "taken out": "removal",
+    "out": "removal",
+    "replaced": "replacement",
+    "repaired": "repair",
+    "fixed": "repair",
+    "released": "release",
+    "aug": "augmentation",
+    "lami": "laminectomy",
     "operation": "surgery",
     "procedure": "surgery"
   },
   "not_misspellings": [
-    "angle", "colpectomy", "confusion", "contusion", "convulsion", "corpectomy", "costectomy", "infection", "injection", "inversion", "malar", "patent", "radial", "retention", "tenon", "urethroscopic", "urethroscopy", "vagectomy", "vagus", "waist"
+    "angle", "colpectomy", "confusion", "contusion", "convulsion", "corpectomy", "costectomy", "infection", "injection", "inspection", "inversion", "malar", "patent", "radial", "rejection", "retention", "tenon", "urethroscopic", "urethroscopy", "vagectomy", "vagus", "waist"
   ]
 }

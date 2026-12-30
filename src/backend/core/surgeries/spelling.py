@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Iterable
 
+from core.surgeries.names import singular
+
 SHORTEST_CORRECTED = 5
 SHORTEST_WITH_TWO_MISTAKES = 9
 KINDS_OF_OPERATION = (
@@ -18,11 +20,14 @@ KINDS_OF_OPERATION = (
 
 class Spelling:
     def __init__(self, known_words: Iterable[str], not_misspellings: Iterable[str]):
-        self._known_words = frozenset(known_words)
-        self._left_alone = self._known_words | frozenset(not_misspellings)
+        known_words = set(known_words)
+        self._known_words = known_words | set(map(singular, known_words))
+        self._left_alone = self._known_words | set(not_misspellings)
 
     def corrected(self, word: str) -> str:
-        if word in self._left_alone or len(word) < SHORTEST_CORRECTED:
+        """The word in the list that this one is a misspelling of, or the word as it is."""
+        is_left_alone = not self._left_alone.isdisjoint({word, singular(word)})
+        if is_left_alone or len(word) < SHORTEST_CORRECTED:
             return word
         distances = {
             known: mistakes_between(word, known)
@@ -32,8 +37,8 @@ class Spelling:
         fewest = min(distances.values(), default=None)
         if fewest is None or fewest > _mistakes_allowed(word):
             return word
-        closest = [known for known, distance in distances.items() if distance == fewest]
-        return closest[0] if len(closest) == 1 else word
+        closest = {singular(known) for known, distance in distances.items() if distance == fewest}
+        return closest.pop() if len(closest) == 1 else word
 
     @staticmethod
     def _could_be(word: str, known: str) -> bool:

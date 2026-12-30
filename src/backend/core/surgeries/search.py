@@ -70,7 +70,7 @@ class SurgerySearch:
         return self._read_words(split_words(name))
 
     def _read_words(self, words: Iterable[str]) -> Words:
-        return telling_words(self._same_words.replace_in(list(words)))
+        return telling_words(self._same_words.replace_in(words))
 
     def _index(self, catalog: Catalog) -> dict[Words, Answer]:
         surgeries = {surgery.id: surgery for surgery in catalog.surgeries}
