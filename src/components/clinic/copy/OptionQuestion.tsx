@@ -22,7 +22,7 @@ export function OptionQuestion({ question, answer, linesForSome, onAnswer }: Opt
       <p id={hintId} className="mt-1 text-sm text-gray-700">
         {hintFor(answer, changesNothing)}
       </p>
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <Tap
           type="checkbox"
           label={none}

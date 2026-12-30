@@ -15,7 +15,7 @@ export function ThisCopy({ id, copy }: { id: string; copy: GuideCopy }) {
       </h2>
       {code === null ? (
         <p className="mt-2 text-gray-700">
-          It isn’t fitted to anyone. It has every line of the guide, and a line for some patients
+          It isn’t fitted to a patient. It has every line of the guide, and a line for some patients
           says for whom it is.
         </p>
       ) : (
@@ -26,7 +26,9 @@ export function ThisCopy({ id, copy }: { id: string; copy: GuideCopy }) {
         </dl>
       )}
       <p className="mt-3 flex flex-wrap gap-x-6">
-        <FitLink href={fitPath(id, code)}>Change the choices</FitLink>
+        <FitLink href={fitPath(id, code)}>
+          {code === null ? 'Fit it to a patient' : 'Change the choices'}
+        </FitLink>
         {code !== null && <FitLink href={fitPath(id)}>Start again for another patient</FitLink>}
       </p>
     </>

@@ -15,7 +15,7 @@ export function ReaderQuestion({ reader, onChoose }: ReaderQuestionProps) {
   return (
     <fieldset>
       <legend className="text-lg font-semibold">Who will read it</legend>
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {(Object.keys(READERS) as Reader[]).map((each) => (
           <Tap
             key={each}
