@@ -24,6 +24,13 @@ HALVES = [
     ("You may have sex", "2 weeks after surgery."),
     ("Take the pills", "With food."),
     ("YOU MAY DRIVE", "AFTER 6 WEEKS IF YOUR SURGEON AGREES."),
+    ("You may drive", "not before 6 weeks."),
+    ("You may shower", "not sooner than 2 days after surgery."),
+    ("Take ibuprofen", "not more than 3 times a day."),
+    ("Take Tylenol", "not to exceed 4 pills a day."),
+    ("You may eat", "not until the numbness is gone."),
+    ("Ice your knee", "not directly on the skin."),
+    ("Take Advil", "Not more than 4 a day."),
 ]
 
 
@@ -50,8 +57,9 @@ def test_halves_in_two_lines_are_a_problem(first: str, second: str, between: str
 
 
 @pytest.mark.parametrize("between", ["Rivertown Ortho\n", "\n"])
-def test_time_limit_below_a_page_break_is_never_lost_in_silence(between: str):
-    first, second = HALVES[0]
+@pytest.mark.parametrize("second", ["after 6 weeks.", "not before 6 weeks."])
+def test_time_limit_below_a_page_break_is_never_lost_in_silence(between: str, second: str):
+    first = "You may drive"
     assert is_always_asked_about(first, second, f"ACTIVITY\n{first}\n{between}{second}")
 
 
@@ -61,6 +69,22 @@ def test_layout_around_the_first_half_does_not_matter(above: str):
         f"{above}\nwith someone beside you.", "Use stairs", "with someone beside you."
     )
     assert "“with someone beside you.”" in asked
+
+
+def test_sentence_behind_the_second_half_does_not_matter():
+    [asked] = questions(
+        "Take Advil\nRivertown Ortho\nNot more than 4 a day. Rest often.",
+        "Take Advil",
+        "Not more than 4 a day.",
+        "Rest often.",
+    )
+    assert "“Take Advil” may go on with" in asked
+
+
+def test_half_that_waits_for_a_not_comes_before_other_advice():
+    sheet = "Please do\nUse stairs\nnot remove the tape."
+    [asked] = questions(sheet, "Please do", "Use stairs", "not remove the tape.")
+    assert "“Please do” may go on with “not remove the tape.”" in asked
 
 
 def test_second_half_that_is_in_no_line_is_lost():
@@ -85,6 +109,8 @@ def test_halves_in_one_line_are_no_problem(first: str, second: str):
         "Bathing\nafter 2 days you may shower.",
         "Use stairs\nAfter 2 days you may shower.",
         "Use stairs\nIf it hurts, stop.",
+        "Use stairs\nNot sure how? Ask us.",
+        "Use stairs\nNot all pain is bad.",
         "Call us if:\nyour cut opens\nafter 2 days it still hurts",
         "You can go home:\nafter you drink\nwhen you feel well\nwith a friend",
         "• Use stairs\n• with someone beside you",
