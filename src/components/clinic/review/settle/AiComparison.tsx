@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { AiFinding, Problem } from '@/types/clinicGuide';
-import { MarkedText } from '../MarkedText';
 import { PassageCard } from '../Passages';
 import { useDraft } from '../ReviewContext';
+import { SheetQuote } from '../SheetQuote';
 import { linesOf } from '../anchors';
 import { KeepButton } from './KeepButton';
 import { LineToSettle } from './LineToSettle';
@@ -51,9 +51,7 @@ function Basis({ problem, finding: { basisWords, isFromTheSheet } }: AiCompariso
   }
   return (
     <Side heading="Your sheet says">
-      <blockquote className="rounded-lg bg-gray-100 p-3 whitespace-pre-line wrap-anywhere">
-        <MarkedText text={passage.text} words={basisWords} />
-      </blockquote>
+      <SheetQuote text={passage.text} words={basisWords} />
     </Side>
   );
 }

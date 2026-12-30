@@ -13,6 +13,7 @@ from tests.evals.cases import Case, Fault, Sort
 _ABOUT_THE_BASIS = {
     Kind.changed_number,
     Kind.dropped_dont,
+    Kind.lost_words,
     Kind.medicine,
     Kind.mixed_sides,
     Kind.source_rights,

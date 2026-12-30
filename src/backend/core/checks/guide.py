@@ -10,6 +10,7 @@ from typing import Iterable, Optional
 from core.blanks import blanks
 from core.checks.excerpts import excerpt
 from core.checks.findings import SourcePassage
+from core.checks.laid_lines import LaidLines
 from core.checks.subjects import TOPIC_OF, Subject, has_another_meaning, subjects_in
 from core.drafting.pieces import is_made_of_whole_pieces
 from core.introductions import words_it_is_about
@@ -88,6 +89,7 @@ class CheckedGuide:
         self.after_hours_phone = version.after_hours_phone
         self.is_drafted = version.drafting is not None
         self.sources = version.sources
+        self._version = version
         self.packet = packet
         self.today = today
         in_order = sorted(version.statements, key=lambda statement: statement.position)
@@ -96,6 +98,22 @@ class CheckedGuide:
     @property
     def source_lines(self) -> list[Line]:
         return [line for line in self.lines if line.is_from_source]
+
+    @cached_property
+    def laid_sheets(self) -> list[LaidLines]:
+        """The clinic's own sheet, if the guide was made from one, under the guide's lines."""
+        lines = [line.statement for line in self.lines]
+        return [
+            LaidLines(source.text, lines, self._former_texts())
+            for source in self.sources
+            if source.licence == Licence.clinic
+        ]
+
+    def _former_texts(self) -> list[str]:
+        """What a reviewer changed or deleted on purpose, in this version or an earlier one."""
+        guide = self._version.guide
+        versions = guide.versions if guide else [self._version]
+        return [edit.before["text"] for each in versions for edit in each.edits if edit.before]
 
     def lines_read_with(self, line: Line) -> list[Line]:
         """The line itself, and every other one that all of its readers get."""
