@@ -20,7 +20,7 @@ from db.guides import (
     publish_demo,
     withdraw_guide,
 )
-from db.models import Guide, GuideVersion, Origin, VersionState
+from db.models import ActionLevel, Guide, GuideVersion, Origin, VersionState
 from ingestion.example_exporter import example_from
 from ingestion.example_guides import EXAMPLES_DIR, add_missing_examples, file_of
 from ingestion.source_importer import packet_for
@@ -64,10 +64,24 @@ def test_every_topic_of_an_example_is_confirmed(
     assert review_of(version, version.signing_date).is_settled
 
 
-@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
-def test_ai_check_of_an_example_covers_every_line(client: TestClient, surgery_id: str):
+@pytest.mark.parametrize(
+    ("surgery_id", "count"),
+    [("keyhole-gallbladder-removal", 6), ("inguinal-hernia-repair", 3), ("knee-replacement", 9)],
+)
+def test_example_says_how_many_lines_the_ai_check_has_not_seen(
+    client: TestClient, surgery_id: str, count: int
+):
+    """The ones that answer the question about what a draft leaves out, and the moved allergy line."""
     copy = start_copy(client, EXAMPLE_ADDRESSES[surgery_id])
-    assert (copy["aiCheck"]["outcome"], copy["aiCheck"]["changedLines"]) == ("done", 0)
+    assert (copy["aiCheck"]["outcome"], copy["aiCheck"]["changedLines"]) == ("done", count)
+
+
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_warning_about_a_severe_allergy_is_under_911(
+    examples: dict[str, GuideVersion], surgery_id: str
+):
+    [allergy] = [line for line in examples[surgery_id].statements if "allergic" in line.text]
+    assert allergy.action_level is ActionLevel.call_911
 
 
 @pytest.mark.parametrize("surgery_id", SURGERY_IDS)

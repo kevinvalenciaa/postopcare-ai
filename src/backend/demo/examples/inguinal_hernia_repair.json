@@ -1,6 +1,6 @@
 {
   "operation_name": "Inguinal hernia repair",
-  "signed_at": "2026-12-30T18:30:57.057119",
+  "signed_at": "2026-12-30T19:46:33.557615",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -782,7 +782,7 @@
       "position": 37,
       "topic": "medicines",
       "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-      "action_level": "call_clinic",
+      "action_level": "call_911",
       "first_day": null,
       "last_day": null,
       "origin": "clinician",
@@ -860,6 +860,30 @@
       "origin": "source",
       "page": "label-ibuprofen",
       "quote": "Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you\n• are age 60 or older\n• have had stomach ulcers or bleeding problems\n• take a blood thinning (anticoagulant) or steroid drug\n• take other drugs containing prescription or nonprescription NSAIDs [aspirin, ibuprofen, naproxen, or others]\n• have 3 or more alcoholic drinks every day while using this product\n• take more or for a longer time than directed",
+      "option": null
+    },
+    {
+      "position": 44,
+      "topic": "activity",
+      "text": "You should only do as much as you feel able to in the days after your operation.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-after-surgery",
+      "quote": "You should only do as much as you feel able to in the days after your operation.",
+      "option": null
+    },
+    {
+      "position": 45,
+      "topic": "driving",
+      "text": "Do not drive to the emergency room.",
+      "action_level": "call_911",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-hernia-repair",
+      "quote": "Do not drive to A&E.",
       "option": null
     }
   ],
@@ -1095,7 +1119,7 @@
         "position": 37,
         "topic": "medicines",
         "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-        "action_level": "call_clinic",
+        "action_level": "call_911",
         "first_day": null,
         "last_day": null,
         "origin": "clinician",
@@ -1197,6 +1221,38 @@
         "origin": "source",
         "page": "label-ibuprofen",
         "quote": "Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you\n• are age 60 or older\n• have had stomach ulcers or bleeding problems\n• take a blood thinning (anticoagulant) or steroid drug\n• take other drugs containing prescription or nonprescription NSAIDs [aspirin, ibuprofen, naproxen, or others]\n• have 3 or more alcoholic drinks every day while using this product\n• take more or for a longer time than directed",
+        "option": null
+      }
+    },
+    {
+      "line": 44,
+      "before": null,
+      "added_as": {
+        "position": 44,
+        "topic": "activity",
+        "text": "You should only do as much as you feel able to in the days after your operation.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-after-surgery",
+        "quote": "You should only do as much as you feel able to in the days after your operation.",
+        "option": null
+      }
+    },
+    {
+      "line": 45,
+      "before": null,
+      "added_as": {
+        "position": 45,
+        "topic": "driving",
+        "text": "Do not drive to the emergency room.",
+        "action_level": "call_911",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-hernia-repair",
+        "quote": "Do not drive to A&E.",
         "option": null
       }
     }

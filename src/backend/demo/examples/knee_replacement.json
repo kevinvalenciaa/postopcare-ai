@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-30T18:30:59.775223",
+  "signed_at": "2026-12-30T19:46:35.594529",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -808,18 +808,6 @@
       "option": null
     },
     {
-      "position": 36,
-      "topic": "activity",
-      "text": "Don’t play sports where you could get hit or fall, such as football, basketball, hockey or soccer.",
-      "action_level": "none",
-      "first_day": null,
-      "last_day": null,
-      "origin": "clinician",
-      "page": null,
-      "quote": null,
-      "option": null
-    },
-    {
       "position": 37,
       "topic": "activity",
       "text": "Don’t run or jog until we say it’s OK.",
@@ -907,7 +895,7 @@
       "position": 44,
       "topic": "medicines",
       "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-      "action_level": "call_clinic",
+      "action_level": "call_911",
       "first_day": null,
       "last_day": null,
       "origin": "clinician",
@@ -973,6 +961,102 @@
       "origin": "source",
       "page": "label-ibuprofen",
       "quote": "Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you\n• are age 60 or older\n• have had stomach ulcers or bleeding problems\n• take a blood thinning (anticoagulant) or steroid drug\n• take other drugs containing prescription or nonprescription NSAIDs [aspirin, ibuprofen, naproxen, or others]\n• have 3 or more alcoholic drinks every day while using this product\n• take more or for a longer time than directed",
+      "option": null
+    },
+    {
+      "position": 50,
+      "topic": "activity",
+      "text": "You should only do as much as you feel able to in the days after your operation.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-after-surgery",
+      "quote": "You should only do as much as you feel able to in the days after your operation.",
+      "option": null
+    },
+    {
+      "position": 51,
+      "topic": "activity",
+      "text": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+      "option": null
+    },
+    {
+      "position": 52,
+      "topic": "activity",
+      "text": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+      "option": null
+    },
+    {
+      "position": 53,
+      "topic": "activity",
+      "text": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+      "option": null
+    },
+    {
+      "position": 54,
+      "topic": "driving",
+      "text": "Do not drive to the emergency room.",
+      "action_level": "call_911",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-knee-complications",
+      "quote": "Do not drive to A&E.",
+      "option": null
+    },
+    {
+      "position": 55,
+      "topic": "food",
+      "text": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+      "option": null
+    },
+    {
+      "position": 56,
+      "topic": "other",
+      "text": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+      "option": null
+    },
+    {
+      "position": 57,
+      "topic": "other",
+      "text": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
       "option": null
     }
   ],
@@ -1088,22 +1172,6 @@
         "option": null
       },
       "added_as": null
-    },
-    {
-      "line": 36,
-      "before": null,
-      "added_as": {
-        "position": 36,
-        "topic": "activity",
-        "text": "Don’t play sports where you could get hit or fall, such as football, basketball, hockey or soccer.",
-        "action_level": "none",
-        "first_day": null,
-        "last_day": null,
-        "origin": "clinician",
-        "page": null,
-        "quote": null,
-        "option": null
-      }
     },
     {
       "line": 37,
@@ -1224,7 +1292,7 @@
         "position": 44,
         "topic": "medicines",
         "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-        "action_level": "call_clinic",
+        "action_level": "call_911",
         "first_day": null,
         "last_day": null,
         "origin": "clinician",
@@ -1310,6 +1378,134 @@
         "origin": "source",
         "page": "label-ibuprofen",
         "quote": "Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you\n• are age 60 or older\n• have had stomach ulcers or bleeding problems\n• take a blood thinning (anticoagulant) or steroid drug\n• take other drugs containing prescription or nonprescription NSAIDs [aspirin, ibuprofen, naproxen, or others]\n• have 3 or more alcoholic drinks every day while using this product\n• take more or for a longer time than directed",
+        "option": null
+      }
+    },
+    {
+      "line": 50,
+      "before": null,
+      "added_as": {
+        "position": 50,
+        "topic": "activity",
+        "text": "You should only do as much as you feel able to in the days after your operation.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-after-surgery",
+        "quote": "You should only do as much as you feel able to in the days after your operation.",
+        "option": null
+      }
+    },
+    {
+      "line": 51,
+      "before": null,
+      "added_as": {
+        "position": 51,
+        "topic": "activity",
+        "text": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+        "option": null
+      }
+    },
+    {
+      "line": 52,
+      "before": null,
+      "added_as": {
+        "position": 52,
+        "topic": "activity",
+        "text": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+        "option": null
+      }
+    },
+    {
+      "line": 53,
+      "before": null,
+      "added_as": {
+        "position": 53,
+        "topic": "activity",
+        "text": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+        "option": null
+      }
+    },
+    {
+      "line": 54,
+      "before": null,
+      "added_as": {
+        "position": 54,
+        "topic": "driving",
+        "text": "Do not drive to the emergency room.",
+        "action_level": "call_911",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-knee-complications",
+        "quote": "Do not drive to A&E.",
+        "option": null
+      }
+    },
+    {
+      "line": 55,
+      "before": null,
+      "added_as": {
+        "position": 55,
+        "topic": "food",
+        "text": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+        "option": null
+      }
+    },
+    {
+      "line": 56,
+      "before": null,
+      "added_as": {
+        "position": 56,
+        "topic": "other",
+        "text": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+        "option": null
+      }
+    },
+    {
+      "line": 57,
+      "before": null,
+      "added_as": {
+        "position": 57,
+        "topic": "other",
+        "text": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
         "option": null
       }
     }
@@ -1424,6 +1620,30 @@
         "8cf384fe7252",
         "c7e27d6c9738"
       ]
+    },
+    {
+      "key": "left_out:2d539a693654",
+      "choice": "left_out",
+      "about": "You’ll be able to go up and down a few stairs right away. And you’ll be able to go up and down stairs between floors in about a week.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:7c7d468ead29",
+      "choice": "left_out",
+      "about": "To help prevent blood clots, you'll most likely take blood thinners and wear special socks or coverings on your legs for a short time after surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:71e165ee9cad",
+      "choice": "left_out",
+      "about": "You may need to use a cane or walker for several weeks after the surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:c2a81f020b82",
+      "choice": "left_out",
+      "about": "Most people who follow their recovery instructions can get back to nearly all of their normal daily activities within 3 to 6 weeks after surgery.",
+      "confirmed_lines": null
     }
   ]
 }

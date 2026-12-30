@@ -1,6 +1,6 @@
 {
   "operation_name": "Laparoscopic gallbladder removal",
-  "signed_at": "2026-12-30T18:30:54.913499",
+  "signed_at": "2026-12-30T19:46:33.036939",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -910,7 +910,7 @@
       "position": 40,
       "topic": "medicines",
       "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-      "action_level": "call_clinic",
+      "action_level": "call_911",
       "first_day": null,
       "last_day": null,
       "origin": "clinician",
@@ -1006,6 +1006,66 @@
       "position": 48,
       "topic": "showering",
       "text": "When you shower, make sure the water is not too hot, as it can make your wounds bleed.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
+      "option": null
+    },
+    {
+      "position": 49,
+      "topic": "activity",
+      "text": "You should only do as much as you feel able to in the days after your operation.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-after-surgery",
+      "quote": "You should only do as much as you feel able to in the days after your operation.",
+      "option": null
+    },
+    {
+      "position": 50,
+      "topic": "activity",
+      "text": "Do NOT sit for long periods of time.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-gallbladder",
+      "quote": "Do NOT sit for long periods of time.",
+      "option": null
+    },
+    {
+      "position": 51,
+      "topic": "driving",
+      "text": "Do not drive to the emergency room.",
+      "action_level": "call_911",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-gallbladder-complications",
+      "quote": "Do not drive to A&E.",
+      "option": null
+    },
+    {
+      "position": 52,
+      "topic": "food",
+      "text": "In the weeks after surgery:\n- Avoid soda and fizzy drinks. These can cause gas.\n- You may feel like you want to eat, but you may get full easily.\n- You may not feel like eating because food doesn’t taste or smell right to you.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-gallbladder",
+      "quote": "In the weeks after surgery:\n- Avoid soda and fizzy drinks. These can cause gas.\n- You may feel like you want to eat, but you may get full easily.\n- You may not feel like eating because food doesn’t taste or smell right to you.",
+      "option": null
+    },
+    {
+      "position": 53,
+      "topic": "wound_care",
+      "text": "Ask us when you can take your bandage off.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -1231,7 +1291,7 @@
         "position": 40,
         "topic": "medicines",
         "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-        "action_level": "call_clinic",
+        "action_level": "call_911",
         "first_day": null,
         "last_day": null,
         "origin": "clinician",
@@ -1367,6 +1427,86 @@
         "quote": null,
         "option": null
       }
+    },
+    {
+      "line": 49,
+      "before": null,
+      "added_as": {
+        "position": 49,
+        "topic": "activity",
+        "text": "You should only do as much as you feel able to in the days after your operation.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-after-surgery",
+        "quote": "You should only do as much as you feel able to in the days after your operation.",
+        "option": null
+      }
+    },
+    {
+      "line": 50,
+      "before": null,
+      "added_as": {
+        "position": 50,
+        "topic": "activity",
+        "text": "Do NOT sit for long periods of time.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-gallbladder",
+        "quote": "Do NOT sit for long periods of time.",
+        "option": null
+      }
+    },
+    {
+      "line": 51,
+      "before": null,
+      "added_as": {
+        "position": 51,
+        "topic": "driving",
+        "text": "Do not drive to the emergency room.",
+        "action_level": "call_911",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-gallbladder-complications",
+        "quote": "Do not drive to A&E.",
+        "option": null
+      }
+    },
+    {
+      "line": 52,
+      "before": null,
+      "added_as": {
+        "position": 52,
+        "topic": "food",
+        "text": "In the weeks after surgery:\n- Avoid soda and fizzy drinks. These can cause gas.\n- You may feel like you want to eat, but you may get full easily.\n- You may not feel like eating because food doesn’t taste or smell right to you.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-gallbladder",
+        "quote": "In the weeks after surgery:\n- Avoid soda and fizzy drinks. These can cause gas.\n- You may feel like you want to eat, but you may get full easily.\n- You may not feel like eating because food doesn’t taste or smell right to you.",
+        "option": null
+      }
+    },
+    {
+      "line": 53,
+      "before": null,
+      "added_as": {
+        "position": 53,
+        "topic": "wound_care",
+        "text": "Ask us when you can take your bandage off.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
     }
   ],
   "decisions": [
@@ -1484,6 +1624,24 @@
         "d6f85a047e32",
         "e8396a1ae048"
       ]
+    },
+    {
+      "key": "left_out:115fede02766",
+      "choice": "left_out",
+      "about": "Get exercise a few times a day. Walking is good. Exercise a little more each day over the next 4 weeks until you’re back to your normal level of activity.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:7db038e55504",
+      "choice": "left_out",
+      "about": "You will probably be able to return to normal physical activity in about a week.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:cf465de2c51a",
+      "choice": "left_out",
+      "about": "Follow the advice given by your care team about caring for your wound – you may be able to remove your dressing a few days after surgery.",
+      "confirmed_lines": null
     }
   ]
 }

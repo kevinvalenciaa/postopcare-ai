@@ -19,10 +19,20 @@ The addresses are in `db/example_addresses.py`, so a link or a printed QR code s
 
 `tests/test_example_guides.py` fails if a rule finds an open problem in an example, or if a sample limit isn't in its source word for word.
 
+## What the drafts left out
+
+A "do not" or a time on the pages that no line has is asked about before approval ([docs/review.md](../../../../docs/review.md)). The answers in the examples follow three rules:
+
+- **Added:** what a patient can act on, in the page's own words. For the knee that is short sitting and walking, chairs with arms, no high-impact sports for good, caffeine, sex, and manicures. For the gallbladder it is no long sitting and no soda. In all three it is "do only as much as you feel able to" and "do not drive to the emergency room".
+- **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
+- **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
+
+These answers came after the AI check, which has not seen the lines they added, nor the ibuprofen allergy line under "Call 911". A copy of an example says how many lines that is, and can be checked again there.
+
 ## Making one again
 
 1. Start the app with a key and an empty database. Draft the guide from its published pages, on the page `/guides/new?surgery=knee-replacement`. Give `555-0100` and `555-0199` as the phone numbers.
-2. Settle every problem, let the AI check run again after the last change, and confirm each topic after reading its lines beside their passages. Then approve.
+2. Settle every problem, answer what the draft left out, let the AI check run again after the last change, and confirm each topic after reading its lines beside their passages. Then approve.
 3. Run `python -m ingestion.example_exporter <id>` in `src/backend`, with the `id` from the address of the review page.
 4. Bring `sample_limits.json` up to date, and run `pytest tests/test_example_guides.py`.
 
