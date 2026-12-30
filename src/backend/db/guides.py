@@ -25,6 +25,14 @@ OPEN_STATES = (VersionState.demo, VersionState.approved)
 
 
 @dataclass(frozen=True)
+class Phones:
+    """The clinic's numbers for patients to call. Empty until someone gives them."""
+
+    daytime: Optional[str]
+    after_hours: Optional[str]
+
+
+@dataclass(frozen=True)
 class WithdrawnGuide:
     """All a withdrawn link may show. It leaves out the content on purpose."""
 

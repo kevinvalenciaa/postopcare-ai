@@ -13,9 +13,16 @@ from httpx import Response
 from sqlalchemy import func, select
 
 from core.checks import Kind
-from core.sheets import sorter
+from core.sheets import recognizer, sorter
 from db.models import Guide, GuideVersion, Origin, Source, get_session
-from tests.fake_openai import CUT_OFF_REPLY, EMPTY_REPLY, REFUSAL, FakeModel, Reply
+from tests.fake_openai import (
+    CUT_OFF_REPLY,
+    EMPTY_REPLY,
+    REFUSAL,
+    SOUP_RECIPE,
+    FakeModel,
+    Reply,
+)
 from tests.sheets import SHEETS, SampleSheet, careful_reply
 
 SHEET = "Do not:\n• lift more than 10 lb\nCall 911 for chest pain."
@@ -105,11 +112,26 @@ def test_pasted_sheet_is_shown_line_by_line(
     assert guide["leftOut"] == list(sheet.left_out)
 
 
-def test_sheet_is_sorted_once_and_checked_twice(
+def test_sheet_is_recognized_and_sorted_once_and_checked_twice(
     client: TestClient, fake_model: FakeModel
 ):
     paste(client)
-    assert fake_model.tasks == ["sorted_sheet", "checked_guide", "checked_guide"]
+    assert fake_model.tasks == [
+        "recognized_text",
+        "sorted_sheet",
+        "checked_guide",
+        "checked_guide",
+    ]
+
+
+def test_new_guide_comes_with_its_name(client: TestClient, fake_model: FakeModel):
+    assert paste(client, surgery=" tonsil removal ").json()["operationName"] == "Tonsil removal"
+    sample = client.post("/api/guides/sample").json()
+    assert sample["operationName"] == "Keyhole gallbladder removal"
+
+
+def test_api_never_lists_the_guides(client: TestClient):
+    assert client.get("/api/guides").status_code == 405
 
 
 def test_line_says_what_the_patient_has_to_do(client: TestClient, fake_model: FakeModel):
@@ -227,16 +249,6 @@ def test_person_is_told_which_sources_the_sheet_is_compared_with(
     [note] = [note for note in guide["notes"] if note["kind"] == "compared_with"]
     assert note["message"].startswith("We compared your sheet with sources on knee replacement")
     assert "Agency for Healthcare Research and Quality (AHRQ)" in note["message"]
-
-
-def test_form_offers_the_surgeries_with_sources(client: TestClient):
-    surgeries = client.get("/api/guides/options").json()["surgeries"]
-    assert [surgery["name"] for surgery in surgeries] == [
-        "Inguinal hernia repair",
-        "Keyhole gallbladder removal",
-        "Knee replacement",
-    ]
-    assert all("NHS website" in surgery["publishers"] for surgery in surgeries)
 
 
 def test_other_surgery_is_checked_without_sources(client: TestClient, fake_model: FakeModel):
@@ -358,6 +370,53 @@ def test_confirmation_does_not_cover_a_detail_added_later(
     assert [detail["text"] for detail in refused.json()["patientDetails"]] == ["MRN: 12345678"]
 
 
+# A text that is no recovery sheet
+
+
+def test_text_that_is_something_else_is_said_so_before_it_is_sorted(
+    client: TestClient, fake_model: FakeModel, nothing_is_stored: None
+):
+    refused = paste(client, SOUP_RECIPE)
+    assert refused.status_code == 409
+    assert refused.json()["isNoRecoverySheet"] is True
+    assert fake_model.tasks == ["recognized_text"]
+
+
+def test_person_can_use_it_anyway(client: TestClient, fake_model: FakeModel):
+    assert paste(client, SOUP_RECIPE, isConfirmedSheet=True).status_code == 201
+    assert "recognized_text" not in fake_model.tasks
+
+
+def test_text_that_the_model_is_unsure_about_is_sorted(client: TestClient, fake_model: FakeModel):
+    fake_model.queue_text_kind(Reply(content='{"kind": "unclear"}'))
+    assert paste(client).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        REFUSAL,
+        EMPTY_REPLY,
+        CUT_OFF_REPLY,
+        Reply(content='{"kind": "xylophone"}'),
+        Reply(status_code=429),
+        Reply(seconds=0.5),
+    ],
+    ids=["refused", "empty", "cut-off", "unknown-kind", "busy", "slow"],
+)
+def test_sheet_is_sorted_if_nobody_can_tell_what_it_is(
+    client: TestClient,
+    fake_model: FakeModel,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    reply: Reply,
+):
+    monkeypatch.setattr(recognizer, "TIMEOUT_SECONDS", 0.1)
+    fake_model.queue_text_kind(reply)
+    assert paste(client, MARKED_SHEET).status_code == 201
+    assert "xylophone" not in caplog.text
+
+
 # Failures
 
 
@@ -408,7 +467,7 @@ def test_next_try_can_work(client: TestClient, fake_model: FakeModel):
 
 
 def test_pasting_is_off_without_a_key(client: TestClient, nothing_is_stored: None, no_key: None):
-    assert client.get("/api/guides/options").json()["canPaste"] is False
+    assert client.get("/api/guides/options").json()["canAskModel"] is False
     assert paste(client).status_code == 503
 
 

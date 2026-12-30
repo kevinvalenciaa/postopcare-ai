@@ -11,6 +11,7 @@ import time
 from collections import deque
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from threading import Thread
 from typing import Iterator
 
@@ -18,7 +19,11 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 
 from core.ai_check.checker import ANSWERS_PER_CHECK
+from core.sheets.recognizer import TextKind
 from tests import ai_checks, drafts
+
+# The one text that isn't taken for a recovery sheet. e2e/new-guide.spec.ts pastes it too.
+SOUP_RECIPE = (Path(__file__).parent / "fixtures" / "soup_recipe.txt").read_text(encoding="utf-8")
 
 FAKE_REPLY = "This is a test reply from the fake model."
 
@@ -48,6 +53,7 @@ class FakeModel:
         self.requests: list[dict] = []
         self._queued_replies: deque[Reply] = deque()
         self._queued_checks: deque[Reply] = deque()
+        self._queued_text_kinds: deque[Reply] = deque()
 
     @property
     def tasks(self) -> list[str]:
@@ -56,6 +62,10 @@ class FakeModel:
 
     def queue(self, *replies: Reply) -> None:
         self._queued_replies.extend(replies)
+
+    def queue_text_kind(self, reply: Reply) -> None:
+        """For the question whether a text is a recovery sheet, which comes before the others."""
+        self._queued_text_kinds.append(reply)
 
     def queue_checks(self, *replies: Reply) -> None:
         """One reply for each check of a guide, given to all of its requests."""
@@ -69,11 +79,14 @@ class FakeModel:
     def answer(self, request: dict) -> Reply:
         self.requests.append(request)
         task = _task_of(request)
+        sent = request["messages"][-1]["content"]
+        if task == "recognized_text":
+            queued = self._queued_text_kinds
+            return queued.popleft() if queued else Reply(content=_recognized(sent))
         if task == "checked_guide" and self._queued_checks:
             return self._queued_checks.popleft()
         if self._queued_replies:
             return self._queued_replies.popleft()
-        sent = request["messages"][-1]["content"]
         match task:
             case "drafted_guide":
                 return Reply(content=drafts.answer_about(sent))
@@ -86,6 +99,11 @@ class FakeModel:
 
 def _task_of(request: dict) -> str:
     return request["response_format"]["json_schema"]["name"]
+
+
+def _recognized(text: str) -> str:
+    is_soup = text.strip() == SOUP_RECIPE.strip()
+    return json.dumps({"kind": TextKind.something_else if is_soup else TextKind.recovery_sheet})
 
 
 _NUMBERED_PIECE = re.compile(
