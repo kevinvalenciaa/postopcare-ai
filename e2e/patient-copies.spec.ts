@@ -392,17 +392,22 @@ test.describe('Hand over', () => {
     });
   }
 
-  test('has the same QR code and lines on paper', async ({ page, request }) => {
-    const { path } = await handOverWithTwoChoices(page, request);
-    await page.goto(path);
+  test.describe('On paper', () => {
+    // The code is an inch wide. Drawn with 104 pixels, the test can't read one in a few hundred.
+    test.use({ deviceScaleFactor: 2 });
 
-    const paper = joined(await printedPages(page));
-    expect(timesIn(paper, STITCHES_LINE)).toBe(1);
-    expect(timesIn(paper, IF_STITCHES)).toBe(0);
-    expect(timesIn(paper, ACETAMINOPHEN_LINE)).toBe(0);
-    expect(paper).toContain(withoutSpaces(path));
-    await page.emulateMedia({ media: 'print' });
-    expect(await readQrCode(page.getByAltText('QR code for this guide'))).toBe(APP_URL + path);
+    test('has the same QR code and lines', async ({ page, request }) => {
+      const { path } = await handOverWithTwoChoices(page, request);
+      await page.goto(path);
+
+      const paper = joined(await printedPages(page));
+      expect(timesIn(paper, STITCHES_LINE)).toBe(1);
+      expect(timesIn(paper, IF_STITCHES)).toBe(0);
+      expect(timesIn(paper, ACETAMINOPHEN_LINE)).toBe(0);
+      expect(paper).toContain(withoutSpaces(path));
+      await page.emulateMedia({ media: 'print' });
+      expect(await readQrCode(page.getByAltText('QR code for this guide'))).toBe(APP_URL + path);
+    });
   });
 
   test('prints the patient page of the copy', async ({ page, request }) => {
