@@ -12,6 +12,7 @@ from typing import Sequence
 from core.ai_check.exact_words import find_words
 from core.ai_check.record import Finding
 from core.ai_check.reply import FindingKind
+from core.ai_check.shown import basis_of
 from core.checks.findings import Kind, Problem
 from core.quantities import quantities
 from db.models import Statement
@@ -36,10 +37,32 @@ def is_said_by(rule: Problem, finding: Finding, lines: Sequence[Statement]) -> b
         return False
     if not all(line in rule.lines for line in lines):
         return False
+    if rule.kind is Kind.changed_number and not _differs_only_in_number(rule, finding, lines[0]):
+        return False
     said = [(quoted.words, rule.words) for quoted in finding.lines if rule.words]
     if rule.source_words:
         said.append((finding.basis_words or "", rule.source_words))
     return bool(said) and all(_says_no_more(quote, words) for quote, words in said)
+
+
+def _differs_only_in_number(rule: Problem, finding: Finding, line: Statement) -> bool:
+    """Whether the line and its source say the same in the quotes, once the number is taken out."""
+    basis = basis_of(line)
+    if basis is None:
+        return False
+    text, words = (_without(rule.words, each) for each in (line.text, finding.lines[0].words))
+    source_text, source_words = (
+        _without(rule.source_words, each) for each in (basis.text, finding.basis_words or "")
+    )
+    return _has(source_text, words) and _has(text, source_words)
+
+
+def _has(text: str, words: str) -> bool:
+    return not re.search(r"\w", words) or find_words(words, text) is not None
+
+
+def _without(number: Sequence[str], text: str) -> str:
+    return _with_marks_for(number, text).replace(_MARK, " ")
 
 
 def _says_no_more(quote: str, rule_words: Sequence[str]) -> bool:
