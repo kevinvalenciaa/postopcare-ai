@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Collection, Iterable, Iterator, Optional
+from typing import Collection, Iterator, Mapping, Optional
 
+from core.ai_check.fingerprint import fingerprint
 from core.ai_check.record import Finding, ai_check_of
 from core.ai_check.reply import FindingKind
 from core.ai_check.said_by_rules import is_said_by
@@ -23,29 +24,28 @@ _ROWS_BEFORE, _ROWS_AFTER = 3, 1
 
 
 def problems_found_by_ai(version: GuideVersion, by_rules: Collection[Problem]) -> list[Problem]:
-    """The findings about lines that still read as they did, without what a rule says already."""
+    """The findings about lines that are still as they were, without what a rule says already."""
     check = ai_check_of(version)
+    lines_by_key = {seen_key(line): line for line in version.statements}
     problems: dict[str, Problem] = {}
     for finding in check.findings if check else ():
-        lines = _lines_of(finding, version.statements)
+        lines = _lines_of(finding, lines_by_key)
         if lines and not any(is_said_by(rule, finding, lines) for rule in by_rules):
             problem = _problem(finding, lines)
             problems.setdefault(problem.key, problem)
     return list(problems.values())
 
 
-def _lines_of(finding: Finding, lines: Iterable[Statement]) -> list[Statement]:
+def _lines_of(finding: Finding, lines_by_key: Mapping[str, Statement]) -> list[Statement]:
     """Empty if one of them has changed or is gone."""
-    by_key = {seen_key(line): line for line in lines}
-    found = [by_key.get(quoted.key) for quoted in finding.lines]
+    found = [lines_by_key.get(quoted.key) for quoted in finding.lines]
     return found if all(found) else []
 
 
 def _problem(finding: Finding, lines: list[Statement]) -> Problem:
     basis = basis_of(lines[0]) if finding.basis_words else None
-    keys = sorted(quoted.key for quoted in finding.lines)
     return Problem(
-        key=key_for(_KIND_OF[finding.kind], "ai", *keys),
+        key=_key(finding),
         kind=_KIND_OF[finding.kind],
         message=_message(finding, lines[0], basis),
         needs=(),
@@ -57,6 +57,13 @@ def _problem(finding: Finding, lines: list[Statement]) -> Problem:
             is_from_the_sheet=basis is not None and basis.kind is BasisKind.sheet,
         ),
     )
+
+
+def _key(finding: Finding) -> str:
+    """Made of all that a finding says, because a line can have two mistakes of one kind."""
+    quotes = sorted((quoted.key, quoted.words) for quoted in finding.lines)
+    said = fingerprint(quotes, finding.basis_words, finding.belongs_under)
+    return key_for(_KIND_OF[finding.kind], "ai", said)
 
 
 def _message(finding: Finding, line: Statement, basis: Optional[Basis]) -> str:

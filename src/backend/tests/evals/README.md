@@ -41,8 +41,8 @@ Every finding on the 35 guides of `real_guides` was judged one by one, right or 
 
 | | Rules | `gpt-6.1-terra` once | `gpt-6.1-terra` twice | `gpt-6.2-sol` once |
 | --- | --- | --- | --- | --- |
-| Right findings | 21 | 22 and 25 | 27 | 42 and 40 |
-| False alarms | 12 | 4 and 6 | 7 | 28 and 34 |
+| Right findings | 21 | 22 and 25 | 27 | 43 and 40 |
+| False alarms | 12 | 4 and 6 | 7 | 29 and 34 |
 | False alarms per guide | 0.3 | 0.1 and 0.2 | **0.2** | 0.8 and 1.0 |
 | Guides with more than one | 2 | 0 and 0 | **0** | 7 and 7 |
 | Most in one guide | 5 | 1 and 1 | **1** | 5 and 9 |
@@ -62,7 +62,7 @@ The command marks a problem as a false alarm if it touches no line with a known 
 | | Rules alone | `gpt-6-luna` once | `gpt-6.1-terra` once | `gpt-6.1-terra` twice | `gpt-6.2-sol` once |
 | --- | --- | --- | --- | --- | --- |
 | Mistakes caught, with the rules | 20 of 60 | 42 of 60 | 55 and 55 of 60 | **55 of 60** | 58 and 58 of 60 |
-| False alarms per guide, by the AI | – | 2.3 | 0.8 and 1.2 | 1.2 | 2.5 |
+| False alarms per guide, by the AI | – | 2.3 | 0.8 and 1.2 | 1.2 | 2.8 |
 | False alarms per guide, by the rules | 4.8 | 3.5 | 3.5 | 3.5 | 3.5 |
 | Seconds per guide, middle and slowest | – | 11 and 11 | 14 and 17 | 15 and 17 | 13 and 18 |
 | Dollars per guide | – | 0.001 | 0.009 | 0.019 | 0.019 |
