@@ -8,12 +8,22 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Collection
 
+from core.blanks import blanks
 from core.checks.guide import Line
 from core.checks.subjects import Subject, subjects_in
-from core.drafting.same_meaning import share_of_words
+from core.checks.surgeons_limits import (
+    PAIN_PILLS,
+    RUNNING,
+    SURGEONS_LIMITS,
+    SWIMMING,
+    covers,
+    has_a_rule_on,
+    said_apart,
+)
+from core.drafting.same_meaning import share_of_words, words_of
 from core.guide_days import days_in
 from core.own_conditions import names_what_it_is_about
 from core.quantities import Quantity, quantities, sets_a_limit
@@ -31,21 +41,8 @@ _IN_BRACKETS = re.compile(r"\([^)]*\)")
 # How many of its words a line has to have, to be about the same thing.
 _ENOUGH = 0.6
 
-# Every draft has a line with a blank for each of these, and only the surgeon can fill it in
-# (core/drafting/fixed_lines.py). So no time from a page has to be in the line.
-_SET_BY_THE_SURGEON = frozenset(
-    {
-        Subject.lifting,
-        Subject.driving,
-        Subject.getting_wet,
-        Subject.bathing,
-        Subject.work,
-        Subject.strenuous,
-        Subject.visit,
-    }
-)
 # What a guide has one rule for, however the rule is worded.
-_HAS_ONE_RULE = _SET_BY_THE_SURGEON | {
+_HAS_ONE_RULE = SURGEONS_LIMITS.keys() | {
     Subject.alcohol,
     Subject.smoking,
     Subject.flying,
@@ -55,17 +52,17 @@ _HAS_ONE_RULE = _SET_BY_THE_SURGEON | {
     Subject.stitches,
     Subject.stockings,
     Subject.company,
+    Subject.dental_work,
 }
-# "Don't play sports" says nothing about running, and "Don't drive for 2 weeks" nothing about
-# driving yourself to the emergency room, or on pain pills in week 3.
-_ONLY_IF_NAMED = (
-    re.compile(r"\b(?:run|jog)(?:n?ing|ging)?\b", re.IGNORECASE),
-    re.compile(r"\bemergency room\b", re.IGNORECASE),
-    re.compile(
-        r"\b(?:opioids?|narcotics?|pain (?:medicines?|medications?|pills?|killers?)|painkillers?)\b",
-        re.IGNORECASE,
-    ),
+# What a line has to name too, if the limit does. "Don't play sports" says nothing about running,
+# and "Don't drive for 2 weeks" nothing about driving yourself to the emergency room, or on pain
+# pills in week 3.
+_ONLY_IF_NAMED = tuple(
+    re.compile(words, re.IGNORECASE)
+    for words in (RUNNING, SWIMMING, PAIN_PILLS, r"\bemergency room\b")
 )
+# "Do not sit for long periods" is about how long, and "Do not sit in a bathtub" isn't.
+_FOR_LONG = re.compile(r"\b(?:(?<!as )long|at a time|at once)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -78,9 +75,14 @@ class SaidLimit:
     def forbids(self) -> bool:
         return bool(_FORBIDS.search(self.text) or donts(self.text))
 
-    @property
-    def subjects(self) -> frozenset[Subject]:
+    @cached_property
+    def named(self) -> frozenset[Subject]:
         return subjects_in(self.text) & _HAS_ONE_RULE
+
+    @cached_property
+    def subjects(self) -> frozenset[Subject]:
+        """What it is about. "Do not drive to the emergency room" only names driving."""
+        return frozenset(each for each in self.named if has_a_rule_on(each, self.text))
 
     @property
     def times(self) -> tuple[Quantity, ...]:
@@ -112,18 +114,19 @@ def limits_in(text: str, said_before: str = "") -> tuple[SaidLimit, ...]:
             # "Most people need to wait 4 to 6 months" says what for in the sentence before it.
             limit = SaidLimit(f"{before} {instruction}")
             found = [each for each in found if each.text != before]
-        if limit.forbids or gives_a_time:
+        if gives_a_time or limit.forbids and words_of(instruction):  # not "It's not safe"
             found.append(limit)
         before = limit.text
     return tuple(found)
 
 
 def is_said_in(limit: SaidLimit, lines: Collection[Line]) -> bool:
-    lines = [line for line in lines if _is_for_its_readers(limit, line)]
-    if any(_shares_words(limit, line) and _has_its_terms(limit, line) for line in lines):
+    texts = [line.text for line in lines if _is_for_its_readers(limit, line)]
+    parts = [_part_about(limit.subjects, words_of(limit.text), text) for text in texts]
+    if any(_says_the_same(limit, part) and _has_its_terms(limit, part) for part in parts):
         return True
     return bool(limit.subjects) and all(
-        any(_limits(subject, limit, line) for line in lines) for subject in limit.subjects
+        any(_limits(subject, limit, text) for text in texts) for subject in limit.subjects
     )
 
 
@@ -133,46 +136,73 @@ def _is_for_its_readers(limit: SaidLimit, line: Line) -> bool:
     return option is None or names_what_it_is_about(limit.text, option)
 
 
-def _shares_words(limit: SaidLimit, line: Line) -> bool:
-    text = _IN_BRACKETS.sub("", limit.text)
-    return limit.subjects <= line.subjects and share_of_words(text, line.text) >= _ENOUGH
+@lru_cache(maxsize=16384)
+def _part_about(subjects: frozenset[Subject], words: frozenset[str], text: str) -> SaidLimit:
+    """The sentences of a line on the same thing. Another one's "not" or time isn't about it.
+
+    "This is for 48 hours" goes with the sentence before it, and "For 48 hours:" with every one.
+    """
+    kept: list[str] = []
+    is_on_it = True
+    for sentence in said_apart(text):
+        if words_of(sentence):
+            own = SaidLimit(sentence).subjects
+            is_on_it = bool(own & subjects if own and subjects else words_of(sentence) & words)
+        if is_on_it:
+            kept.append(sentence)
+    return SaidLimit(" ".join(kept))
 
 
-def _limits(subject: Subject, limit: SaidLimit, line: Line) -> bool:
-    """Whether a line has the guide's rule on a subject, for what the limit is about."""
-    if subject not in line.subjects or _leaves_unnamed(limit, line):
+def _says_the_same(limit: SaidLimit, part: SaidLimit) -> bool:
+    if not limit.named <= part.named or _leaves_unnamed(limit, part):
         return False
-    is_a_rule = line.has_blank or bool(limits_in(line.text))
+    if not all(_covers(subject, limit, part) for subject in limit.subjects):
+        return False
+    if _FOR_LONG.search(limit.text) and not _FOR_LONG.search(part.text):
+        return False
+    return share_of_words(_IN_BRACKETS.sub("", limit.text), part.text) >= _ENOUGH
+
+
+def _covers(subject: Subject, limit: SaidLimit, part: SaidLimit) -> bool:
+    is_a_surgeons = subject in SURGEONS_LIMITS
+    return covers(subject, part.text, limit.text) if is_a_surgeons else subject in part.subjects
+
+
+def _limits(subject: Subject, limit: SaidLimit, text: str) -> bool:
+    """Whether a line has the guide's rule on a subject, for what the limit is about."""
+    part = _part_about(frozenset({subject}), frozenset(), text)
+    if not _covers(subject, limit, part) or _leaves_unnamed(limit, part):
+        return False
+    is_a_rule = bool(blanks(part.text) or limits_in(part.text))
     if not is_a_rule:
         return False
-    if subject in _SET_BY_THE_SURGEON:
-        return not (limit.is_for_good and _ends(line))
-    return _has_its_terms(limit, line)
+    if subject in SURGEONS_LIMITS:  # the surgeon sets the time, so no page's has to be in the line
+        return not (limit.is_for_good and _ends(part))
+    return _has_its_terms(limit, part)
 
 
-def _leaves_unnamed(limit: SaidLimit, line: Line) -> bool:
-    return any(name.search(limit.text) and not name.search(line.text) for name in _ONLY_IF_NAMED)
+def _leaves_unnamed(limit: SaidLimit, part: SaidLimit) -> bool:
+    return any(name.search(limit.text) and not name.search(part.text) for name in _ONLY_IF_NAMED)
 
 
-def _ends(line: Line) -> bool:
-    return line.has_blank or SaidLimit(line.text).has_an_end
+def _ends(part: SaidLimit) -> bool:
+    return part.has_an_end or bool(blanks(part.text))
 
 
-def _has_its_terms(limit: SaidLimit, line: Line) -> bool:
+def _has_its_terms(limit: SaidLimit, said: SaidLimit) -> bool:
     """Whether a line holds for as long as the limit, and in the same case."""
-    said = SaidLimit(line.text)
     if _is_the_opposite(limit, said):
         return False
     if limit.is_for_good:
-        return not _ends(line)
-    if limit.forbids and said.forbids and not _ends(line):
+        return not _ends(said)
+    if limit.forbids and said.forbids and not _ends(said):
         return True  # "Don't smoke" is stricter than "Don't smoke for 4 weeks"
-    if not limit.forbids and not sets_a_limit(line.text):
+    if not limit.forbids and not sets_a_limit(said.text):
         return False
     is_long_enough = all(any(own.high >= time.low for own in said.times) for time in limit.times)
     # "Don't drink alcohol while you take pain medicine", but not "Walk without a cane after 6
     # weeks if you feel ready".
-    has_the_condition = share_of_words(limit.condition, line.text) >= _ENOUGH
+    has_the_condition = share_of_words(limit.condition, said.text) >= _ENOUGH
     return is_long_enough and (has_the_condition or not limit.forbids)
 
 

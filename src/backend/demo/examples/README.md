@@ -21,11 +21,12 @@ The addresses are in `db/example_addresses.py`, so a link or a printed QR code s
 
 ## What the drafts left out
 
-A "do not" or a time on the pages that no line has is asked about before approval ([docs/review.md](../../../../docs/review.md)). The answers in the examples follow three rules:
+A "do not" or a time on the pages that no line has is asked about before approval ([docs/review.md](../../../../docs/review.md)). The answers in the examples follow these rules:
 
 - **Added:** what a patient can act on, in the page's own words. For the knee that is short sitting and walking, chairs with arms, no high-impact sports for good, caffeine, sex, and manicures. For the gallbladder it is no long sitting and no soda. For both of them it is no driving while taking opioids. In all three it is "do only as much as you feel able to" and "do not drive to the emergency room".
 - **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
+- **Not needed:** a line on when patients may play sports or do hard exercise after a knee replacement. The guide says which sports are off limits for good, and that running waits until we say it's OK.
 
 ## What the AI check found
 

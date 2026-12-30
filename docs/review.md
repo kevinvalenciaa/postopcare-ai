@@ -20,10 +20,11 @@ A model fails by leaving things out, and nobody misses what they never see. So e
 - **There is one question for each topic,** with every passage on it. **Add this line** puts the passage in the guide, in its own words and with its credit, and **Leave it out** records that it was left out on purpose. Both can be undone. No model is asked.
 - **Two pages that say the same are one passage,** with both sources below it. "No alcohol for 48 hours" and "no alcohol while you take pain medicine" are two, for one doesn't cover the other.
 - **What has a line with a blank isn't asked again.** Lifting, driving, showers, baths, work, sports and the follow-up visit show below the blank what the sources say. A line on driving still doesn't cover driving on pain pills or to the emergency room, and one on sports doesn't cover running, or sports that are off limits for good.
+- **Those seven limits can't go missing unnoticed.** If a reviewer deletes one, the guide says so: "No line says when patients may drive." A line on one case doesn't stand in for it, such as "Do not drive to the emergency room", "Never drive on pain pills" or "Don't run". Neither does one that only names the subject, such as "When you shower, make sure the water is not too hot".
 - **What isn't for this patient at home isn't asked:** advice for another surgery, for the days before the surgery or for the hospital stay, and sentences that only describe, such as "pain for a few days". The [source packets](../src/backend/ingestion/source_packets/README.md) list each of these with its reason. Anything that isn't on that list is asked.
 - **A line can bring up a problem of its own.** "In about a week" doesn't say from which day, and "several weeks" isn't a number. An added passage meets the same checks as any other line.
 
-The rule compares words, in [`core/checks/left_out_limits.py`](../src/backend/core/checks/left_out_limits.py). It can't tell whether advice is right. If it isn't sure that a line says the same, it asks. A line for some patients only doesn't count for the others.
+The rule compares words, in [`core/checks/left_out_limits.py`](../src/backend/core/checks/left_out_limits.py). It can't tell whether advice is right. If it isn't sure that a line says the same, it asks. It reads one sentence at a time, so in "You can fly. Do not lift for 48 hours." the time says nothing about flying. A line for some patients only doesn't count for the others.
 
 ## Changes, and the approved version
 

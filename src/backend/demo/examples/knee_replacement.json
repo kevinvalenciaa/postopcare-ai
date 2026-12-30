@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-30T20:19:04.055583",
+  "signed_at": "2026-12-30T22:11:47.544428",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -1713,6 +1713,12 @@
       "key": "vague:ai:fb247b15982d:Do",
       "choice": "as_it_is",
       "about": "“Only drink a little coffee, tea or soda during the day” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "missing:activity:strenuous",
+      "choice": "not_needed",
+      "about": "No line says when patients may play sports or do hard exercise.",
       "confirmed_lines": null
     }
   ]

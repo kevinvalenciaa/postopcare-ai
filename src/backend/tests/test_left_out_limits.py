@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
+from functools import lru_cache
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from core.action_words import asks_for_help
+from core.blanks import blanks
 from core.checks import Kind
 from core.checks.left_out_limits import limits_of
 from core.checks.rules import check_guide
+from core.checks.said_limits import limits_in
 from core.drafting.drafter import pages_to_draft_from
 from core.drafting.pieces import cut
 from core.licences import Licence
@@ -211,6 +216,85 @@ def test_every_part_that_is_not_asked_would_be_asked_otherwise(surgery_id: str):
     for page in map(cut, load_packets()[surgery_id.replace("-", "_")].sources):
         for index in page.pieces_with(page.source.not_asked.texts):
             assert limits_of(page.pieces[index], page), page.pieces[index].text
+
+
+# Deleting a line
+
+# The only lines with a "not" or a time that nobody misses, and why.
+NOT_MISSED = {
+    "Don’t drive for 48 hours after surgery.": "the line on braking hard limits driving too",
+    "Don’t drive until you can brake hard without any pain or discomfort.": "so does 48 hours",
+    "It may take several months or longer to fully recover.": "it tells what to expect",
+    "When going up and down stairs:\n- Have someone help you.\n- Use the handrail on the side you did"
+    " NOT have surgery on.\n- Go up or down one step at a time.": "its “not” is about which side",
+    "Acetaminophen 500 mg caplets: “do not take more than 6 caplets in 24 hours, unless directed by"
+    " a doctor”": "a drug label, and the patient has a medicine list",
+}
+
+
+def with_every_passage(surgery_id: str) -> GuideVersion:
+    return a_draft(pages_to_draft_from(packet_for(surgery_id)), *_every_line(surgery_id))
+
+
+@lru_cache
+def _every_line(surgery_id: str) -> tuple[str, ...]:
+    version = version_of(surgery_id)
+    while asked := [each.text for ask in asked_about(version, surgery_id) for each in ask.left_out]:
+        lines = [*(line.text for line in version.statements), *asked]
+        version = a_draft(pages_to_draft_from(packet_for(surgery_id)), *lines)
+    return tuple(line.text for line in version.statements)
+
+
+def lines_nobody_misses(version: GuideVersion, surgery_id: str) -> list[str]:
+    """Those with a limit that raise no problem at all when a reviewer deletes them."""
+    lines, before = list(version.statements), what_is_raised(version, surgery_id)
+    silent = []
+    for line in filter(gives_a_limit, lines):
+        version.statements = [other for other in lines if other is not line]
+        if what_is_raised(version, surgery_id) <= before:
+            silent.append(line.text)
+    version.statements = lines
+    return silent
+
+
+def gives_a_limit(line: Statement) -> bool:
+    """A warning sign has a check of its own."""
+    is_a_warning = asks_for_help(line.text) and line.text != EMERGENCY_ROOM
+    says_what_is_normal = re.search(r"\b(?:is|are) normal\b", line.text)
+    has_one = limits_in(line.text) or blanks(line.text)
+    return bool(has_one) and not (is_a_warning or says_what_is_normal)
+
+
+def what_is_raised(version: GuideVersion, surgery_id: str) -> set[str]:
+    problems = check_guide(version, packet_for(surgery_id), date(2026, 12, 1)).problems
+    passages = {passage.text for problem in problems for passage in problem.left_out}
+    return passages | {problem.key for problem in problems if not problem.left_out}
+
+
+@pytest.mark.parametrize("surgery_id", SURGERIES)
+def test_deleting_any_limit_of_a_draft_is_asked_about(surgery_id: str):
+    silent = lines_nobody_misses(with_every_passage(surgery_id), surgery_id)
+    assert set(silent) <= NOT_MISSED.keys()
+
+
+@pytest.mark.parametrize(
+    ("limit", "message"),
+    [
+        ("Don’t lift more than", "No line says how much patients may lift."),
+        ("Don’t drive for", "No line says when patients may drive."),
+        ("You may shower", "No line says when patients may shower."),
+        ("Don’t take a bath", "No line says when patients may take a bath or swim."),
+        ("You may go back to work", "No line says when patients may go back to work."),
+        ("Don’t play sports", "No line says when patients may play sports or do hard exercise."),
+        ("Come back for", "No line says when to come back for a visit."),
+    ],
+)
+@pytest.mark.parametrize("surgery_id", SURGERIES)
+def test_draft_without_a_limit_of_the_surgeon_says_so(surgery_id: str, limit: str, message: str):
+    version = with_every_passage(surgery_id)
+    version.statements = [line for line in version.statements if not line.text.startswith(limit)]
+    problems = check_guide(version, packet_for(surgery_id), date(2026, 12, 1)).problems
+    assert message in [problem.message for problem in problems]
 
 
 # Answering

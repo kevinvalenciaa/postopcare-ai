@@ -35,6 +35,7 @@ class Subject(StrEnum):
     stockings = auto()
     walking_aid = auto()
     company = auto()
+    dental_work = auto()
     sex = auto()
     bandage = auto()
     pain = auto()
@@ -228,6 +229,7 @@ _PATTERNS: dict[Subject, str] = {
     Subject.stockings: r"\bstockings?\b|\bcompression socks?\b|\bted hose\b",
     Subject.walking_aid: r"\bwalkers?\b|\bcrutch(?:es)?\b|\bcanes?\b",
     Subject.company: r"\b(?:stay|be|is) with you\b",
+    Subject.dental_work: r"\bdent(?:al|ists?)\b|\b(?:teeth|tooth) cleaning\b",
     Subject.sex: r"\bsex(?:ual)?\b|\bintercourse\b",
     Subject.bandage: r"\bbandages?\b|\bdressings?\b|\bgauze\b",
     Subject.pain: r"\bpain\w*\b|\bsore\w*\b|\bhurts?\b|\bach(?:e|es|ing)\b",
