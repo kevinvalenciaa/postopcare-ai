@@ -67,6 +67,25 @@ def test_contradiction_is_not_caught_by_a_finding_on_one_line(case: Case):
     assert fault in score(case, found(FindingKind.vague, fault.lines[0])).missed
 
 
+@pytest.fixture
+def score_with_a_question() -> Score:
+    """Of a long sheet. A rule asks whether six lines with other mistakes are reasons to call."""
+    case = next(case for case in read_cases("real_guides") if case.id == "sheet/long")
+    return score(case, NOTHING_FOUND)
+
+
+QUESTION = "Do they belong to that rule?"
+
+
+def test_question_about_a_call_catches_no_other_mistake(score_with_a_question: Score):
+    assert "9:30" in [fault.words for fault in score_with_a_question.missed]
+
+
+def test_question_about_a_call_is_a_false_alarm(score_with_a_question: Score):
+    alarms = [problem.message for problem in score_with_a_question.false_alarms_by_rules]
+    assert len([message for message in alarms if QUESTION in message]) == 2
+
+
 def score_with_a_false_alarm(case: Case) -> Score:
     faulty = [line for fault in case.faults for line in fault.lines]
     good_line = next(line for line in case.version.statements if line not in faulty)
