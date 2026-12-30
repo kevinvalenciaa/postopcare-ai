@@ -123,6 +123,8 @@ def test_turn_over_can_be_advice():
             "You may drive after week 6.",
         ),
         ("You may drive after week\n6.\nYou may shower daily.", "You may drive after week 6."),
+        ("You may drive after week\n6.\tYou may shower daily.", "You may drive after week 6."),
+        ("You may drive after week\n6.\tYou may shower daily.", "You may shower daily."),
         ("You may drive after week\n6\nYou may shower daily.", "You may drive after week 6"),
         ("You may drive again after week\n12.\nCall us.", "You may drive again after week 12."),
         ("Keep it dry. You may drive after week\n6. Call us.", "You may drive after week 6."),
