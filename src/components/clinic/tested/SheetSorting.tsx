@@ -28,9 +28,9 @@ export function SheetSorting({ sheets }: { sheets: SortedSheets }) {
     <TestSection id="sorting" title="Is a pasted sheet sorted right?" run={sheets.run}>
       <p>
         We pasted {texts} made-up texts {pastes} times each: {sheets.sheets} recovery sheets and a
-        soup recipe. Some sheets have tables, blanks, lost bullets or page breaks. For each we had
-        written down where every piece of advice belongs, and on which days. The counts are for all
-        pastes together.
+        soup recipe. Some sheets have tables, blanks, lost bullets or page breaks. Then we compared
+        each draft with a list of where every piece of advice belongs, and on which days. The
+        counts are for all pastes together.
       </p>
       <ResultTable
         caption="Pieces of advice after sorting"
