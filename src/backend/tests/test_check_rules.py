@@ -325,6 +325,43 @@ def test_list_of_donts_without_a_clear_end_is_a_problem(text: str):
     assert problem.message.startswith("It isn’t clear where this list of don’ts ends")
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not",
+        "Never take",
+        "Avoid the",
+        "Keep it dry. Do not",
+        "Do not kneel or",
+        "Do not kneel for 6",
+        "Do not kneel until your",
+        "Do not\nOakwood Surgical Center\nput cream on it.",
+        "Do not take Advil or\nCall us with questions.\nMotrin.",
+    ],
+)
+def test_dont_that_stops_in_the_middle_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("This line has a “don’t” that stops in the middle")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not kneel",
+        "Do not kneel.",
+        "Do not kneel for 6 weeks",
+        "Do not:\nKneel\nSmoke",
+        "Do not\nKneel\nSmoke",
+        "Do not kneel\n\nRest today.",
+        "Can I kneel? No",
+        "Call us if the bleeding does not stop",
+    ],
+)
+def test_dont_with_its_end_does_not_stop_in_the_middle(text: str):
+    messages = [problem.message for problem in problems(line(text))]
+    assert not any("stops in the middle" in message for message in messages)
+
+
 @pytest.mark.parametrize("text", ["Walk ✗ Smoke", "Smoke ✗ Kneel ✗", "✗ Smoke. Kneel."])
 def test_cross_that_may_belong_to_other_words_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]

@@ -11,8 +11,8 @@ import {
 import { SurgeryAnswer } from '@/types/surgery';
 
 const OPTIONS_TIMEOUT_MS = 10_000;
-// The API gives the model a minute. This only ends a request that will never be answered.
-const NEW_GUIDE_TIMEOUT_MS = 90_000;
+// The API gives the model two minutes. This only ends a request that will never be answered.
+const NEW_GUIDE_TIMEOUT_MS = 150_000;
 const CHANGE_TIMEOUT_MS = 20_000;
 
 export class PatientDetailsFound extends Error {

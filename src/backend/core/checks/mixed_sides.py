@@ -18,6 +18,7 @@ from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
 from core.columns import has_columns
+from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import unclear_heading_of
@@ -71,6 +72,10 @@ _UNCLEAR_CROSS = (
     "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
     "in lines of their own."
 )
+_CUT_IN_TWO = (
+    "This line has a “don’t” that stops in the middle, as at the end of a page. Write out what "
+    "not to do, and take out what doesn’t belong to it."
+)
 _UNREAD_MARK = (
     "Word draws a letter in this line as a ✓ or a ✗, and it isn’t clear what it marks. Write out "
     "what is OK and what isn’t in lines of their own."
@@ -122,6 +127,8 @@ def _what_is_mixed(line: Line) -> Optional[str]:
         return _NULL_SIGN
     if _LONE_WORD_MARK.search(line.text):
         return _UNREAD_MARK
+    if is_cut_in_two(line.text):
+        return _CUT_IN_TWO
     if is_avoid_line(line.text):
         return None
     if any(map(_is_a_sign, line.text.split("\n")[1:])):

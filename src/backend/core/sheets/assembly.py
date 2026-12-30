@@ -13,15 +13,18 @@ from itertools import groupby
 from typing import Iterable, Iterator, NamedTuple
 
 from core.action_words import action_level_of
+from core.cut_donts import stops_in_a_dont
 from core.guide_days import Days, days_in
 from core.list_headings import is_a_shouted_ban
 from core.sheets.pieces import Certainty, Introduction, Kind, Piece
 from core.sheets.reply import SortedLine, SortReply
 from core.sheets.wording import (
     ends_sentence,
+    is_a_ban,
     joined,
     needs_its_heading,
     only_gives_a_time,
+    only_names_a_subject,
     points_back,
     reads_like_advice,
 )
@@ -90,6 +93,8 @@ class _Sheet:
             yield group
 
     def _stays_out(self, piece: Piece) -> bool:
+        if piece.kind is Kind.page_furniture:
+            return True
         if piece.kind is not Kind.text:
             return False
         if not any(map(str.isalnum, piece.text)):
@@ -99,12 +104,13 @@ class _Sheet:
             and not only_gives_a_time(self._text(introduction.number))
             for introduction in piece.introductions
         )
-        is_kept_whole = "\n" in piece.text  # rows that lost their meaning, for the clinician
-        is_advice = is_in_a_list or is_kept_whole or reads_like_advice(piece.text)
-        return piece.number in self._not_wanted and not is_advice
+        needs_a_look = "\n" in piece.text or stops_in_a_dont(piece.text)
+        is_advice = reads_like_advice(piece.text) and not only_names_a_subject(piece.text)
+        has_to_stay = is_in_a_list or needs_a_look or is_advice
+        return piece.number in self._not_wanted and not has_to_stay
 
     def _go_together(self, before: Piece, piece: Piece) -> bool:
-        if piece.is_next_step:
+        if piece.is_next_step or stops_in_a_dont(before.text):
             return True
         claim = self._claims.get(piece.number)
         is_one_line = claim is not None and claim is self._claims.get(before.number)
@@ -121,6 +127,8 @@ class _Sheet:
         claimed = self._claimed_with(group)
         applied = []
         for introduction in first.introductions:
+            if introduction.number not in claimed and self._only_ends_a_ban(introduction, claimed):
+                continue
             match self._verdict(introduction, introduction.number in claimed):
                 case Certainty.sure:
                     applied.append(introduction.number)
@@ -134,6 +142,12 @@ class _Sheet:
         """The headings and introductions that the model puts in the same line."""
         claims = (self._claims.get(piece.number) for piece in group)
         return {number for claim in claims if claim for number in claim.pieces}
+
+    def _only_ends_a_ban(self, introduction: Introduction, claimed: set[int]) -> bool:
+        """Whether "Weeks 1 to 6" may be above "Do not:". Without it, the don't lasts longer."""
+        is_in_doubt = introduction.certainty is Certainty.likely
+        is_a_time = only_gives_a_time(self._text(introduction.number))
+        return is_in_doubt and is_a_time and any(is_a_ban(self._text(n)) for n in claimed)
 
     def _verdict(self, introduction: Introduction, is_claimed: bool) -> Certainty:
         """Sure if the layout and the model agree, and only likely if they don't."""

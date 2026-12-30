@@ -21,7 +21,7 @@ from core.list_headings import (
     points_below,
     says_no,
 )
-from core.sheets.blocks import Block
+from core.sheets.block import Block
 from core.sheets.wording import (
     ends_sentence,
     is_a_command,

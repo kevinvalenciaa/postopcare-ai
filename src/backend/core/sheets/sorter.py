@@ -14,7 +14,7 @@ from core.sheets.assembly import SortedSheet, assemble
 from core.sheets.pieces import Certainty, Kind, Piece, split_into_pieces
 from core.sheets.reply import SortReply
 
-TIMEOUT_SECONDS = 60
+TIMEOUT_SECONDS = 120
 
 _PROMPT = (Path(__file__).parents[2] / "prompts" / "sort_sheet.txt").read_text(encoding="utf-8")
 _SCHEMA = SortReply.model_json_schema()
@@ -37,14 +37,15 @@ def sort_sheet(text: str) -> SortResult:
         openai.OpenAIError: The request failed or took too long.
     """
     pieces = split_into_pieces(text)
+    to_sort = [piece for piece in pieces if piece.kind is not Kind.page_furniture]
     reply = generate_json(
-        prompt="\n".join(map(_numbered, pieces)),
+        prompt="\n".join(map(_numbered, to_sort)),
         system=_PROMPT,
         schema_name="sorted_sheet",
         schema=_SCHEMA,
         timeout_seconds=TIMEOUT_SECONDS,
     )
-    return SortResult(assemble(pieces, _read(reply.text, pieces)), reply.model, PROMPT_VERSION)
+    return SortResult(assemble(pieces, _read(reply.text, to_sort)), reply.model, PROMPT_VERSION)
 
 
 def _numbered(piece: Piece) -> str:

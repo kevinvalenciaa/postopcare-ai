@@ -397,7 +397,7 @@ def test_slow_model_is_given_up(
     fake_model.queue(Reply(seconds=0.5))
     failed = paste(client)
     assert failed.status_code == 504
-    assert "longer than a minute" in failed.json()["detail"]
+    assert "longer than two minutes" in failed.json()["detail"]
 
 
 def test_next_try_can_work(client: TestClient, fake_model: FakeModel):

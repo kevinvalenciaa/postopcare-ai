@@ -11,7 +11,8 @@ from typing import Iterator
 
 from core.introductions import starts_with_a_null_sign, without_null_sign
 from core.list_headings import side_of_items_below
-from core.sheets.blocks import Block, block_of
+from core.sheets.block import Block
+from core.sheets.blocks import block_of
 from core.sheets.tables import Table
 from core.sheets.wording import is_written_like, sends_for_help
 from core.sides import Side

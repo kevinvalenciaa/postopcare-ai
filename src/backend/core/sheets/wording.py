@@ -93,16 +93,40 @@ def _has_a_list_in_it(text: str) -> bool:
 
 _UNFINISHED = re.compile(
     r"(?:[,;/&(–—+-]|\b(?:a|an|the|your|our|their|his|her|its|this|and|or|nor|but|of|to|for|from|in"
-    r"|on|at|by|with|without|than|as|about|until|after|before|between|over|under|per|into|if|when"
+    r"|on|at|by|with|without|than|as|about|until|after|before|between|over|under|per|into|onto"
+    r"|near|past|during|unless|if|when"
     r"|while|because|that|which|who|not|don't|never|avoid|is|are|be|may|can|will|should|must|every"
     r"|each|any|more|less|least|most|dr\.|no\.))$",
     re.IGNORECASE,
 )
 
 
+_STARTS_MID_SENTENCE = re.compile(r"[a-z(&]|\d{1,2}(?:[,;]| (?:or|and|to)\b)")
+
+
+def starts_mid_sentence(text: str) -> bool:
+    """ "put cream on it", and "5, or pain" below "drainage after day"."""
+    return _STARTS_MID_SENTENCE.match(text) is not None
+
+
+_GOES_WITH_A_NUMBER = re.compile(
+    r"(?:(?:hours?|hrs?|(?:day|night|week|month)(?:s|(?! \d))|wks?|minutes?|mins?|pounds?|lbs?"
+    r"|kg|mg|mcg|ml|degrees?|percent|times?|tablets?|pills?|capsules?|drops?|cups?|glasses|oz"
+    r"|ounces?|inch(?:es)?|feet|steps?|stairs|pillows?|(?:or|to|and) \d+)\b|[-–—] ?\d|[°%])",
+)
+
+
+def splits_an_amount(above: str, below: str) -> bool:
+    """ "10" above "pounds", and above "or 15"."""
+    ends_with_a_number = above.rstrip()[-1:].isdigit()
+    return ends_with_a_number and _GOES_WITH_A_NUMBER.match(below.lstrip()) is not None
+
+
 def is_unfinished(text: str) -> bool:
     if is_an_answer(text):
         return False
+    if text.lower() == "you":
+        return True
     last_word = text.rsplit(maxsplit=1)[-1]
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 
@@ -294,6 +318,13 @@ _CAN_BE_BANNED = frozenset(
     washing swimming work school returning return stairs travel flying alcohol smoking walking
     """.split()
 )
+_TROUBLES = frozenset(
+    """
+    bleeding bruising constipation emergencies emergency infection itching nausea numbness pain
+    swelling vomiting
+    """.split()
+)
+_CAN_BE_ADVICE = frozenset("daily do ice rest resting return sleep sleeping".split())
 _DOS_AND_DONTS = re.compile(r"do'?s (?:and|&) don'?ts", re.IGNORECASE)
 _TITLE = re.compile(
     r"\b(?:instructions|discharge|surgery|procedure|center|clinic|hospital|medical group"
@@ -305,6 +336,23 @@ _TITLE = re.compile(
 def is_section_name(text: str) -> bool:
     """Whether a text only names a subject, as "Wound care" does. "Driving" can also be an item."""
     return _is_made_of(text, _SECTION_WORDS)
+
+
+_NAMES_A_SUBJECT = (_SECTION_WORDS | _CAN_BE_BANNED | _TROUBLES) - _CAN_BE_ADVICE
+_WHAT_TO_EXPECT = re.compile(r"what(?:'s| is| to) (?:normal|common|expect(?:ed)?)\b", re.IGNORECASE)
+_IN_A_CERTAIN_WEEK = re.compile(
+    r"\b(?:in|of) (?:the|your) (?:first|second|third|fourth) (?:day|week|month)s?\b", re.IGNORECASE
+)
+
+
+def only_names_a_subject(text: str) -> bool:
+    """ "Driving." and "EMERGENCIES", unlike "No driving" and "Clear liquids only"."""
+    name = straight_quotes(text).rstrip(" .:")
+    if _is_made_of(_WHAT_TO_EXPECT.sub("recovery", name), _NAMES_A_SUBJECT):
+        return True
+    return name.isupper() and (
+        names_warnings(name) or not reads_like_advice(_IN_A_CERTAIN_WEEK.sub("", name))
+    )
 
 
 def is_heading(text: str) -> bool:
@@ -376,7 +424,9 @@ _COMMANDS = """
     replace rest return schedule see shower sit sleep slowly splint stand start stay stop take tell
     try turn use wait walk wash watch wear write
 """.split()
-_COMMAND = re.compile(rf"\W*(?:{'|'.join(_COMMANDS)})\s+\w", re.IGNORECASE)
+_COMMAND = re.compile(  # "HELP WITH COSTS" names a subject
+    rf"\W*(?!help\s+with\b)(?:{'|'.join(_COMMANDS)})\s+\w", re.IGNORECASE
+)
 _SPEAKS_TO_THE_PATIENT = re.compile(
     r"\byou(?:'ll|'re)?\b.*\b(?:may|can|can't|cannot|should|will|must|might|need|have|are|feel)\b"
     r"|\b(?:normal|common|expected|important)\b",
@@ -384,6 +434,7 @@ _SPEAKS_TO_THE_PATIENT = re.compile(
 )
 
 
+_LEAVES_NOTHING_ELSE = re.compile(r"(?<!\buse) only\W*$", re.IGNORECASE)  # "Clear liquids only"
 _PART_BREAK = re.compile(r"(?<=[.:!?])\s+")
 
 
@@ -416,6 +467,7 @@ def _gives_advice(text: str) -> bool:
         donts(text)
         or sets_a_limit(text)
         or sends_for_help(text)
+        or _LEAVES_NOTHING_ELSE.search(text)
         or _COMMAND.match(text)
         or _SPEAKS_TO_THE_PATIENT.search(text)
     )

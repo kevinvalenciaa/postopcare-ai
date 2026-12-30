@@ -58,6 +58,10 @@ def test_output_limit_leaves_room_for_reasoning(fake_model: FakeModel):
     assert limit >= RECOMMENDED_ROOM_FOR_REASONING
 
 
+def test_model_is_asked_to_think_a_little(fake_model: FakeModel):
+    assert sent_request(fake_model)["reasoning_effort"] == "low"
+
+
 def test_reply_holds_the_text(fake_model: FakeModel):
     fake_model.queue(Reply(content=FAKE_REPLY))
 
