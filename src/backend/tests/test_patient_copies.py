@@ -218,6 +218,13 @@ def test_the_code_for_a_choice_opens_the_copy_with_that_choice(
     assert (copy["code"], copy["choices"]) == (made["code"], sent(STITCHES))
 
 
+def test_making_a_code_changes_nothing(client: TestClient, version: GuideVersion):
+    review = f"/api/guides/{version.guide.public_id}/review"
+    before = client.get(review).json()
+    client.post(f"{copy_address(version)}/code", json=sent(STITCHES))
+    assert client.get(review).json() == before
+
+
 def test_an_option_cannot_both_apply_and_not_apply(client: TestClient, version: GuideVersion):
     both = {"applying": ["drain"], "notApplying": ["drain"], "reader": "patient"}
     assert client.post(f"{copy_address(version)}/code", json=both).status_code == 422

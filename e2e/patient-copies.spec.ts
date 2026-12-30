@@ -13,6 +13,8 @@ const STITCHES_LINE = 'Your stitches need to come out at a follow-up visit.';
 const ACETAMINOPHEN_LINE = 'do not take more than 6 caplets in 24 hours';
 const IBUPROFEN_LINE = 'may cause severe stomach bleeding';
 const IF_STITCHES = 'If you have stitches to remove:';
+/** More than either screen has places to stop at. */
+const MOST_TABS = 40;
 const HELPER_TITLE = 'Caring for someone after Gallbladder removal (laparoscopic)';
 
 const fitPath = (id: string, code = '') => `/guides/${id}/fit${code && `?c=${code}`}`;
@@ -45,6 +47,15 @@ async function handOverWithTwoChoices(page: Page, request: APIRequestContext) {
   await tap(page, 'A blood thinner').check();
   await handOver(page);
   return { ...published, path: (await patientLink(page).getAttribute('href'))! };
+}
+
+async function pressTabTo(page: Page, target: Locator) {
+  const isFocused = () => target.evaluate((element) => element === document.activeElement);
+  for (let presses = 0; presses < MOST_TABS; presses++) {
+    await page.keyboard.press('Tab');
+    if (await isFocused()) return;
+  }
+  throw new Error(`${MOST_TABS} presses of Tab don’t reach ${target}`);
 }
 
 async function expectFittedPage(page: Page) {
@@ -529,27 +540,22 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       page,
       request,
     }) => {
-      const pressTabTo = async (target: Locator) => {
-        await expect(async () => {
-          await page.keyboard.press('Tab');
-          await expect(target).toBeFocused({ timeout: 100 });
-        }).toPass();
-      };
       await openFit(page, request);
-      await pressTabTo(tap(page, 'Stitches to take out'));
+      await pressTabTo(page, tap(page, 'Stitches to take out'));
       await page.keyboard.press('Space');
-      await pressTabTo(tap(page, 'None of these'));
+      await pressTabTo(page, tap(page, 'None of these'));
       await page.keyboard.press('Space');
-      await pressTabTo(page.getByRole('radio', { name: 'The patient' }));
+      await pressTabTo(page, page.getByRole('radio', { name: 'The patient' }));
       await page.keyboard.press('ArrowDown');
       await expect(page.getByRole('radio', { name: 'Someone who helps them' })).toBeChecked();
-      await pressTabTo(page.getByRole('button', { name: 'Hand over this copy' }));
+      await pressTabTo(page, page.getByRole('button', { name: 'Hand over this copy' }));
       await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Hand over', level: 1 })).toBeVisible();
 
-      await pressTabTo(page.getByRole('button', { name: 'Print' }));
+      await pressTabTo(page, page.getByRole('button', { name: 'Print' }));
       await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Print' })).toBeFocused();
-      await pressTabTo(page.getByText('What this guide says about “What would make you call 911?”'));
+      await pressTabTo(page, page.getByText('What this guide says about “What would make you call 911?”'));
       await page.keyboard.press('Enter');
       await expect(page.getByText('Call 911 for chest pain or trouble breathing.')).toBeVisible();
     });
