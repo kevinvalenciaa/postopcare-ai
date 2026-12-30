@@ -59,7 +59,7 @@ The page **How we tested** at `http://localhost:3000/how-we-tested` has every re
 
 ## Read more
 
-| | |
+| File | What it covers |
 | --- | --- |
 | [Screens](docs/screens.md) | What works today, screen by screen |
 | [Finding a surgery](docs/surgery-search.md) | The list of 65 surgeries, and when the search asks back |
