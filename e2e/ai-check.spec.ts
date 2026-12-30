@@ -24,7 +24,7 @@ const problemsFoundByAi = (page: Page) =>
   page.getByRole('region', { name: /to settle$/ }).getByText('Found by AI');
 
 async function openPasted(page: Page, text: string) {
-  await fillIn(page, { otherSurgery: 'Tonsil removal', text });
+  await fillIn(page, { surgery: 'tonsil-removal', text });
   await check(page);
   await expect(page).toHaveURL(REVIEW_PAGE);
 }

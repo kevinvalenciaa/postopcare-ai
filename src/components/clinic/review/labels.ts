@@ -1,6 +1,5 @@
 import { ActionLevel, Choice, Fault, Option, ProblemKind, Topic } from '@/types/clinicGuide';
-
-type Tone = 'red' | 'amber' | 'green' | 'gray' | 'violet';
+import { Tone } from '../Tag';
 
 export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> = {
   missing: { label: 'Missing', tone: 'red' },
@@ -94,14 +93,6 @@ export const FAULT_LABELS: Record<Fault, string> = {
   changed_number: 'a number or unit that isn’t in the passage',
   dropped_dont: 'a “not”, “never” or “avoid” that got lost or added',
   other_subject: 'something else than the passage is about',
-};
-
-export const TAG_CLASSES: Record<Tone, string> = {
-  red: 'bg-red-100 text-red-900',
-  amber: 'bg-amber-100 text-amber-900',
-  green: 'bg-green-100 text-green-900',
-  gray: 'bg-gray-200 text-gray-900',
-  violet: 'bg-violet-100 text-violet-900',
 };
 
 /** "Wound care · Call us". Plain advice goes without saying. */

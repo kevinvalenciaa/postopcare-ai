@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { updateStatus, useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { GuideReview } from '@/types/clinicGuide';
 import { Button } from '@/components/ui/button';
 import { DraftView } from './DraftView';
@@ -12,13 +13,15 @@ import { findUnsaved } from './useTypedText';
 export function GuideReviewView({ id, initial }: { id: string; initial: GuideReview }) {
   return (
     <ReviewProvider id={id} initial={initial}>
-      <Guide />
+      <Guide id={id} />
     </ReviewProvider>
   );
 }
 
-function Guide() {
+function Guide({ id }: { id: string }) {
   const { review, refusal } = useReview();
+  useEffect(() => updateStatus(id, review.status), [id, review.status]);
+
   return (
     <>
       {refusal && <Refusal reason={refusal} />}
@@ -29,11 +32,20 @@ function Guide() {
       >
         {review.operationName}
       </h1>
-      <p className="mt-2 text-gray-700">
-        Save this page’s address. It is the only way back to this guide.
-      </p>
+      <WayBack id={id} />
       {review.status === 'draft' ? <DraftView /> : <PublishedView review={review} />}
     </>
+  );
+}
+
+function WayBack({ id }: { id: string }) {
+  const isInTheList = useGuidesMadeHere().some((guide) => guide.id === id);
+  return (
+    <p className="mt-2 text-gray-700">
+      {isInTheList
+        ? 'The start page lists this guide in this browser. To open it on another computer, save this page’s address.'
+        : 'Save this page’s address. It is the only way back to this guide.'}
+    </p>
   );
 }
 

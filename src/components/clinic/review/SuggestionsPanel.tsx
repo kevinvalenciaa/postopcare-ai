@@ -5,7 +5,7 @@ import { Suggestion } from '@/types/clinicGuide';
 import { ChangeButton } from './ChangeButton';
 import { PassageCard } from './Passages';
 import { useDraft } from './ReviewContext';
-import { Tag } from './Tag';
+import { Tag } from '../Tag';
 import { suggestionAnchor } from './anchors';
 import { filedUnder, OPTION_LABELS } from './labels';
 

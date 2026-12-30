@@ -9,7 +9,7 @@ const LOST_NUMBER_MESSAGE = '“6” from your sheet is in no line.';
 const openProblem = (page: Page) => page.getByRole('article');
 
 async function openLostNumber(page: Page) {
-  await fillIn(page, { otherSurgery: 'Tonsil removal', text: LOST_NUMBER });
+  await fillIn(page, { surgery: 'tonsil-removal', text: LOST_NUMBER });
   await check(page);
   await expect(page).toHaveURL(REVIEW_PAGE);
   await page.getByRole('button', { name: LOST_NUMBER_MESSAGE }).click();

@@ -22,7 +22,7 @@ from core.ai_check.checker import ANSWERS_PER_CHECK
 from core.sheets.recognizer import TextKind
 from tests import ai_checks, drafts
 
-# The one text that isn't taken for a recovery sheet. e2e/new-guide.spec.ts pastes it too.
+# The one text that isn't taken for a recovery sheet. e2e/clinic-sheet.spec.ts pastes it too.
 SOUP_RECIPE = (Path(__file__).parent / "fixtures" / "soup_recipe.txt").read_text(encoding="utf-8")
 
 FAKE_REPLY = "This is a test reply from the fake model."
