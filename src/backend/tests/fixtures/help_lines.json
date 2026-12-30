@@ -213,7 +213,12 @@
     "If you have a fever, bring this sheet to the clinic.",
     "Do not go to bed with a fever without calling us.",
     "Do not go swimming and tell us if the cut opens.",
-    "Go in right away if your toes turn blue."
+    "Go in right away if your toes turn blue.",
+    "We need to see you if your foot turns blue.",
+    "We want to see you the same day if the cut we closed opens.",
+    "If the foot we operated on turns blue, we need to check it.",
+    "If you have a fever over 101, a doctor is needed.",
+    "Call us if the cut we closed opens."
   ],
   "none": [
     "Do not call 911 for refills.",
@@ -399,6 +404,13 @@
     "Do not go to the ER for refills.",
     "Stitches out: hospital",
     "Go in the shower once your bandage is off.",
-    "Do not go in the pool if your cut is open."
+    "Do not go in the pool if your cut is open.",
+    "Don't drive for 6 weeks if we operated on your right foot.",
+    "Do not lift your arm if we repaired your rotator cuff.",
+    "Keep the splint on for 2 weeks if we fixed a broken bone.",
+    "If we took out your appendix, do not lift anything for 2 weeks.",
+    "Wear the sling for 6 weeks if your surgeon reattached the tendon.",
+    "If we left a drain in, empty it twice a day.",
+    "Do not bend your knee if we had to cut the tendon."
   ]
 }

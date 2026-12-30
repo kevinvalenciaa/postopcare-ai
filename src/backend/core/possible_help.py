@@ -50,11 +50,16 @@ _NO_NEW_STEP = (
     r"(?: (?!(?:and|but|or|then|without|before|until|no|call\w*|tell\w*)\b)[\w'-]+)*? "
 )
 
+_ALREADY_DONE = (  # "if we operated on your right foot", unlike "a doctor is needed"
+    r"(?:(?!need|requir)\w+ed|had to|did|put|gave|told|said|took|cut|left|made|sent|set|sewed|found"
+    r"|broke)\b"
+)
+
 # A helper that the patient doesn't have to ask.
 _DOES_IT_ANYWAY = (  # "The nurse will check your cut", "the pills your surgeon gave you"
-    rf"\b(?:we|{_CARE_TEAM})(?:'ve|'ll)? (?:(?:has|have|had|already|also) )*"
+    rf"\b(?:we|{_CARE_TEAM})(?:'ve|'ll)? (?:(?:has|have|had|already|also|only) )*"
     r"(?:(?:will|may|might)\b(?! (?:want|need|see you))|can\b(?! (?:help|see|check|look|treat))"
-    r"|gave\b|gives?\b|told\b|tells?\b|said\b|says?\b|asked\b|asks\b|ordered\b|put\b|did\b"
+    rf"|{_ALREADY_DONE}|gives?\b|tells?\b|says?\b|asks\b"
     r"|(?:prescrib|suggest|recommend|advise|approve|allow|place|use|remove|show|clear|decide)\w*)"
 )
 _ITS_WORDS = (  # "your surgeon's instructions", "the sheet from the clinic"
