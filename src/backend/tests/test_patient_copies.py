@@ -79,8 +79,8 @@ def copy_address(version: GuideVersion) -> str:
 
 def sent(choices: Choices) -> dict:
     return {
-        "applying": sorted(choices.applying),
-        "notApplying": sorted(choices.not_applying),
+        "applying": [option for option in Option if option in choices.applying],
+        "notApplying": [option for option in Option if option in choices.not_applying],
         "reader": choices.reader,
     }
 

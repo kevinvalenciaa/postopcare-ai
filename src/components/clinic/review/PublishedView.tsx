@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { fitPath } from '@/lib/copyAddress';
 import { startNewDraft } from '@/lib/guideChanges';
 import { longDate } from '@/lib/longDate';
 import { PublishedReview } from '@/types/clinicGuide';
@@ -10,7 +11,7 @@ import { ChangeButton } from './ChangeButton';
 import { ChangesPanel } from './ChangesPanel';
 import { GUIDE_HEADING } from './anchors';
 
-export function PublishedView({ review }: { review: PublishedReview }) {
+export function PublishedView({ id, review }: { id: string; review: PublishedReview }) {
   const { versionNumber, signedByName, signedOn, patientPath } = review;
 
   return (
@@ -24,12 +25,17 @@ export function PublishedView({ review }: { review: PublishedReview }) {
           Signed by {signedByName} on {longDate(signedOn)}. This is a demo: no clinician reviewed
           it, and the patient page says so.
         </p>
-        <Button asChild size="lg" className={`mt-4 h-12 text-base ${primaryButtonClass}`}>
-          <Link href={patientPath}>
-            Open the patient page
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild size="lg" className={`h-12 text-base ${primaryButtonClass}`}>
+            <Link href={fitPath(id)}>
+              Fit to a patient
+              <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="h-12 text-base">
+            <Link href={patientPath}>Open the patient page</Link>
+          </Button>
+        </div>
         <div className="mt-6 border-t pt-4">
           <p className="mb-3 text-gray-700">
             To change anything, start a new version. Patients keep seeing version {versionNumber}{' '}

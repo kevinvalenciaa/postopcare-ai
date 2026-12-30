@@ -95,8 +95,8 @@ def show_copy(version: OpenVersion, code: str = "") -> CopyOut:
         code=code_for(version.patient_slug, choices),
         is_code_unknown=bool(code) and known is None,
         choices=ChoicesShown(
-            applying=sorted(choices.applying),
-            not_applying=sorted(choices.not_applying),
+            applying=_in_order(choices.applying),
+            not_applying=_in_order(choices.not_applying),
             reader=choices.reader,
         ),
         lines_for_some=[_line_for_some(line) for line in version.statements if line.option],
@@ -118,6 +118,10 @@ def make_code(chosen: ChoicesShown, version: OpenVersion) -> CodeOut:
         reader=chosen.reader,
     )
     return CodeOut(code=code_for(version.patient_slug, choices))
+
+
+def _in_order(options: frozenset[Option]) -> list[Option]:
+    return [option for option in Option if option in options]
 
 
 def _line_for_some(line: Statement) -> LineForSomeOut:

@@ -4,12 +4,15 @@ import { PatientGuide } from '@/types/patientGuide';
 
 const API_TIMEOUT_MS = 10_000;
 
-/** Null when the link is unknown or the API fails: the patient is told the same either way. */
+/**
+ * The copy with this code, or the guide with every line if there is no such copy. Null when the
+ * link is unknown or the API fails: the patient is told the same either way.
+ */
 export const loadPatientGuide = cache(
-  async (slug: string): Promise<PatientGuide | null> => {
+  async (slug: string, code: string): Promise<PatientGuide | null> => {
     try {
       const response = await fetch(
-        `${API_URL}/api/patient-guides/${encodeURIComponent(slug)}`,
+        `${API_URL}/api/patient-guides/${encodeURIComponent(slug)}?code=${encodeURIComponent(code)}`,
         { cache: 'no-store', signal: AbortSignal.timeout(API_TIMEOUT_MS) }
       );
       if (response.ok) return await response.json();

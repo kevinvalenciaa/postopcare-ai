@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { ClinicMessage } from '@/components/clinic/ClinicMessage';
 
-export default function ReviewPageError() {
+export default function GuidePageError() {
   return (
     <ClinicMessage title="We can’t load this guide right now">
       <p>It is still saved.</p>

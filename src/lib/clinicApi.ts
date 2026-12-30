@@ -10,6 +10,7 @@ import {
   SheetLine,
   StartOptions,
 } from '@/types/clinicGuide';
+import { Choices } from '@/types/guideCopy';
 import { SurgeryAnswer, SurgeryWithPages } from '@/types/surgery';
 
 const READ_TIMEOUT_MS = 10_000;
@@ -105,6 +106,17 @@ export async function loadLineGroup(
     signal,
   });
   return response.json();
+}
+
+/** The code that stands for these choices in an address. Null if nothing was chosen. */
+export async function loadCopyCode(id: string, choices: Choices): Promise<string | null> {
+  const response = await request(`/guides/${encodeURIComponent(id)}/copy/code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(choices),
+    signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+  });
+  return (await response.json()).code;
 }
 
 /** What the list of surgeries has for a typed name. */

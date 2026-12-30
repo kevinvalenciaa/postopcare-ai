@@ -22,12 +22,21 @@ type State = { approved?: boolean; withdrawn?: boolean };
 /** Publishes a guide and returns the path of its patient page. */
 export async function publish(
   request: APIRequestContext,
+  content?: object,
+  state?: State
+): Promise<string> {
+  return (await publishGuide(request, content, state)).patientPath;
+}
+
+/** Publishes a guide and returns the id that staff open it with, too. */
+export async function publishGuide(
+  request: APIRequestContext,
   content: object = gallbladderGuide,
   state: State = {}
 ) {
   const response = await request.post(PUBLISH_URL, { data: content, params: { ...state } });
   expect(response.ok()).toBe(true);
-  return (await response.json()) as string;
+  return (await response.json()) as { guideId: string; patientPath: string };
 }
 
 /** What the API says a published page has to show. */

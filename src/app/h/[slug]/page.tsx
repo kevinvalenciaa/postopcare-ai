@@ -2,17 +2,19 @@ import type { Metadata } from 'next';
 import { GuideNotLoaded } from '@/components/patient/GuideNotLoaded';
 import { PatientGuideView } from '@/components/patient/PatientGuideView';
 import { WithdrawnNotice } from '@/components/patient/WithdrawnNotice';
+import { codeIn, CopyParams } from '@/lib/copyAddress';
+import { titleInOneRow } from '@/lib/guideTitle';
 import { loadPatientGuide } from '@/lib/loadPatientGuide';
 
 interface PatientPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<CopyParams>;
 }
 
-export async function generateMetadata({ params }: PatientPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const guide = await loadPatientGuide(slug);
+export async function generateMetadata(props: PatientPageProps): Promise<Metadata> {
+  const guide = await loadFrom(props);
   return {
-    title: guide?.status === 'open' ? `After your surgery: ${guide.operationName}` : 'Recovery guide',
+    title: guide?.status === 'open' ? titleInOneRow(guide.reader, guide.operationName) : 'Recovery guide',
     description: 'What to do, what to avoid and when to get help.',
     robots: { index: false },
     // Phones turn numbers into links by themselves, and a demo must not dial.
@@ -20,10 +22,15 @@ export async function generateMetadata({ params }: PatientPageProps): Promise<Me
   };
 }
 
-export default async function PatientPage({ params }: PatientPageProps) {
-  const { slug } = await params;
-  const guide = await loadPatientGuide(slug);
+export default async function PatientPage(props: PatientPageProps) {
+  const { slug } = await props.params;
+  const guide = await loadFrom(props);
   if (guide === null) return <GuideNotLoaded />;
   if (guide.status === 'withdrawn') return <WithdrawnNotice guide={guide} />;
   return <PatientGuideView slug={slug} guide={guide} />;
+}
+
+async function loadFrom({ params, searchParams }: PatientPageProps) {
+  const { slug } = await params;
+  return loadPatientGuide(slug, codeIn(await searchParams));
 }

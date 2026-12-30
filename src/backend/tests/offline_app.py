@@ -14,8 +14,9 @@ from fastapi import FastAPI, Request, Response
 
 from tests.fake_openai import running_fake_openai
 
-# e2e/patient-guide.spec.ts uses both paths.
+# The browser tests use these paths.
 PUBLISH_PATH = "/test/patient-links"
+MODEL_REQUESTS_PATH = "/test/model-requests"
 FAILING_LINK = "/api/patient-guides/api-failure"
 
 
@@ -38,20 +39,31 @@ def offline_app() -> Iterator[FastAPI]:
 
 
 def add_browser_test_helpers(app: FastAPI) -> None:
-    """Let a browser test publish a guide, and open a link that makes the API fail."""
+    """Let a browser test publish a guide, count what a model was asked, and make the API fail."""
     # Imported here because the app must load its test settings first.
     from db.models import get_session
+    from tests import fake_openai
     from tests.patient_links import approved_guide, demo_guide, withdraw
 
     @app.post(PUBLISH_PATH)
-    def publish_guide(content: dict, approved: bool = False, withdrawn: bool = False) -> str:
+    def publish_guide(
+        content: dict, approved: bool = False, withdrawn: bool = False
+    ) -> dict[str, str]:
         publish = approved_guide if approved else demo_guide
         with get_session() as session:
             version = publish(session, content)
             if withdrawn:
                 withdraw(session, version)
             session.commit()
-            return f"/h/{version.patient_slug}"
+            return {
+                "guideId": version.guide.public_id,
+                "patientPath": f"/h/{version.patient_slug}",
+            }
+
+    @app.get(MODEL_REQUESTS_PATH)
+    def count_model_requests(about: str) -> int:
+        """Only those with a text of the test's own, since other tests run at the same time."""
+        return sum(about in str(request["messages"]) for request in fake_openai.model.requests)
 
     @app.middleware("http")
     async def fail_on_request(request: Request, call_next) -> Response:

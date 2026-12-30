@@ -33,7 +33,7 @@ function Guide({ id }: { id: string }) {
         {review.operationName}
       </h1>
       <WayBack id={id} />
-      {review.status === 'draft' ? <DraftView /> : <PublishedView review={review} />}
+      {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
     </>
   );
 }
