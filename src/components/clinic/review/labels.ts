@@ -4,6 +4,7 @@ type Tone = 'red' | 'amber' | 'green' | 'gray' | 'violet';
 
 export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> = {
   missing: { label: 'Missing', tone: 'red' },
+  lost_words: { label: 'Lost words', tone: 'red' },
   other_number: { label: 'Phone number', tone: 'red' },
   warning_level: { label: 'Warning sign', tone: 'red' },
   left_out_sign: { label: 'Warning sign left out', tone: 'red' },

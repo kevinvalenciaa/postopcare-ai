@@ -30,6 +30,7 @@ export interface PastedSheet extends Phones {
 
 export type ProblemKind =
   | 'missing'
+  | 'lost_words'
   | 'blank'
   | 'mixed_sides'
   | 'other_number'
@@ -183,6 +184,8 @@ export interface Problem {
   /** The group a line about what is missing belongs in. */
   missingLevel: ActionLevel;
   passages: Passage[];
+  /** The rows of the clinic's own sheet that it is about, if a rule compared them. */
+  sheetRows: string | null;
   /** The suggested lines that would settle it. */
   suggestionKeys: string[];
   fillIn: FillIn | null;

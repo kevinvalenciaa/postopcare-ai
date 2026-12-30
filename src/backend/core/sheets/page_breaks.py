@@ -18,6 +18,7 @@ from core.cut_donts import (
     needs_a_verb,
     stops_in_a_dont,
 )
+from core.page_details import asks_for, takes_a_number
 from core.sheets.blocks import read_row
 from core.sheets.cut_lists import is_in_a_list_of_donts, with_lists_of_donts_whole
 from core.sheets.page_rows import (
@@ -29,10 +30,7 @@ from core.sheets.page_rows import (
     is_a_page_number,
     is_letterhead,
     is_surely_letterhead,
-    names_a_date,
-    names_a_phone,
     names_a_place,
-    takes_a_number,
 )
 from core.sheets.wording import ends_sentence, is_heading, is_unfinished, starts_mid_sentence
 from core.wording import donts
@@ -43,21 +41,10 @@ _MAX_ROWS_OF_A_SENTENCE = 12
 _STARTS_WITH_NOT = re.compile(r"\s*(?P<word>not|NOT)(?:\s+(?P<rest>[a-z].*)|\s*$)")
 _ENDS_WITH_DO = re.compile(r"\b(?:[Dd]o|DO|should|must|may)\s*$")
 _IN_BETWEEN = re.compile(r"(?<=\S)\s+[•●▪■|]\s+")  # "Harbor Joint Institute • 402-555-0136"
-_TAKES_A_DATE = re.compile(
-    r"\b(?:until|before|after|on|since|by|from|to|through"
-    r"|(?:visit|appointment|surgery|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: is)?,?)$",
-    re.IGNORECASE,
-)
 _OPENS_A_NAME = re.compile(r"(?:a|an|the|your|our|their|his|her)\b")
 _TAKES_A_NAME = re.compile(
     r"\b(?:call|(?<!to )contact|phone|see|visit|ask|tell|at|to|from|by)(?: the| our)?$",
     re.IGNORECASE,
-)
-_TAKES_A_PHONE = re.compile(
-    r"\b(?:call|(?<!to )contact|phone)\b(?:[^.]* (?:and|or|at)|(?: the| our| us)?)$", re.IGNORECASE
-)
-_GOES_ON_AFTER_A_DATE = re.compile(
-    r"(?:and|or|at|if|unless|when|to|for|but|with|then|by|in|on)\b|[^a-z]|$"
 )
 
 
@@ -180,14 +167,7 @@ class _Pages:
 def _belongs_to(above: str, row: str, below: str) -> bool:
     """Whether a row is what "Do not take" is about, such as "Extra Strength Tylenol"."""
     is_of_a_page = is_surely_letterhead(row) or names_a_place(row)
-    return _asks_for(above, row, below) or not (is_of_a_page or needs_a_verb(above))
-
-
-def _asks_for(above: str, row: str, below: str) -> bool:
-    """Whether a date or a phone number belongs to "Do not drive until" or "Call us at"."""
-    if names_a_date(row):
-        return bool(_TAKES_A_DATE.search(above) and _GOES_ON_AFTER_A_DATE.match(below))
-    return names_a_phone(row) and _TAKES_A_PHONE.search(above) is not None
+    return asks_for(above, row, below) or not (is_of_a_page or needs_a_verb(above))
 
 
 def _is_open(sentence: str) -> bool:

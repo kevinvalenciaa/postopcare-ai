@@ -8,6 +8,14 @@ from typing import Optional
 
 from core.blanks import blanks
 from core.list_headings import names_an_activity
+from core.page_details import (
+    ADDRESS,
+    DATE,
+    PHONE,
+    is_a_name,
+    names_a_phone,
+    takes_a_number,
+)
 from core.sheets.blocks import read_row
 from core.sheets.wording import (
     ends_sentence,
@@ -38,10 +46,6 @@ _IN_A_ROW = re.compile(  # "Harbor Joint Institute    Page 2 of 3"
 )
 _BARE_NUMBER = re.compile(
     rf"\s*(?:(?P<plain>\d{{1,2}}){_COUNT}?|[-–—~|\[]\s*(?P<set_off>\d{{1,2}})\s*[-–—~|\]])\s*",
-    re.IGNORECASE,
-)
-_TAKES_A_NUMBER = re.compile(
-    r"\b(?:than|over|under|above|below|for|least|most|about|every|to|after|past|by|day|week)$",
     re.IGNORECASE,
 )
 
@@ -90,11 +94,6 @@ def is_a_bare_number(rows: list[str], index: int) -> bool:
     return above.rstrip()[-1:].isdigit() or not (is_an_amount or has_its_page_number_below)
 
 
-def takes_a_number(text: str) -> bool:
-    """ "Do not lift more than"."""
-    return _TAKES_A_NUMBER.search(text.rstrip()) is not None
-
-
 def _stands_apart(rows: list[str], index: int) -> bool:
     around = [rows[near] for near in (index - 1, index + 1) if 0 <= near < len(rows)]
     return len(around) < 2 or any(not row.strip() or is_letterhead(row) for row in around)
@@ -102,21 +101,8 @@ def _stands_apart(rows: list[str], index: int) -> bool:
 
 # Names, addresses and dates
 
-_PHONE = r"\(?\b\d{3}\)?[-. ]\s?\d{3}[-. ]\d{4}\b"
-_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
-_DATE = (
-    rf"(?:{_MONTH} \d{{1,2}}(?:st|nd|rd|th)?,? \d{{4}}|\d{{1,2}} {_MONTH} \d{{4}}|{_MONTH} \d{{4}}"
-    r"|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d\d-\d\d|\d{1,2}/\d{4})"
-    r"(?:,? (?:at )?\d{1,2}:\d\d(?::\d\d)?(?: ?[ap]\.?m\b\.?)?)?"
-)
-_ADDRESS = (
-    r"(?:\d+ [A-Z][\w.]*(?: [A-Z][\w.]*)* (?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive"
-    r"|ln|lane|way|hwy|highway|pkwy|parkway)\b.*|\b[A-Z]{2} \d{5}\b|(?:https?://|www\.)\S+|\S+@\S+)"
-)
-_HAS_A_PHONE = re.compile(_PHONE)
-_HAS_A_DATE = re.compile(_DATE, re.IGNORECASE)
 _STANDS_FOR_ITSELF = re.compile(
-    rf"{_PHONE}|{_DATE}|{_ADDRESS}|\b(?:phone|telephone|tel|fax|ph|printed|revised|rev|updated"
+    rf"{PHONE}|{DATE}|{ADDRESS}|\b(?:phone|telephone|tel|fax|ph|printed|revised|rev|updated"
     r"|last (?:updated|revised|reviewed)|reviewed|effective|issued|form|version|copyright|on)\b"
     r"[.:]*"
     r"|[©#\d]+|\(?\bcontinued(?: (?:on|from) (?:the )?(?:next|previous|last) page)?\)?",
@@ -128,15 +114,13 @@ _PLACE = re.compile(
     re.IGNORECASE,
 )
 _SAYS_SO = re.compile(  # "Discharge Instructions: Total Hip Replacement"
-    rf"{_PHONE}|{_DATE}|{_ADDRESS}|©|\b(?:printed|revised|rev|form|continued|version|copyright"
+    rf"{PHONE}|{DATE}|{ADDRESS}|©|\b(?:printed|revised|rev|form|continued|version|copyright"
     r"|telephone|tel|fax)\b"
     r"|\b(?:discharge|after[- ]?care|home[- ]?care|post-?op(?:erative)?|recovery)\s+"
     r"(?:instructions|guide|sheet)\b",
     re.IGNORECASE,
 )
 _PLAIN_WORDS = re.compile(r"[a-z\s]+")  # "on", as in "do not walk on"
-_CONNECTS = frozenset("a and at for in of the".split())
-_MAX_WORDS_OF_A_NAME = 10
 _IS_A_CONTACT = re.compile(
     r"\W*(?:office|phone|after|clinic|nurse|day|night|weekend|emergenc|call|doctor|surgeon|pharmacy"
     r"|questions?)\b[^:]*:",
@@ -153,7 +137,7 @@ def is_letterhead(row: str) -> bool:
         return False
     name = _STANDS_FOR_ITSELF.sub(" ", row)
     is_known = _SAYS_SO.search(row) or _PLACE.search(name) or is_title(row.strip())
-    return bool(is_known) and _is_a_name(name)
+    return bool(is_known) and is_a_name(name)
 
 
 def is_surely_letterhead(row: str) -> bool:
@@ -169,24 +153,6 @@ def is_a_contact(row: str) -> bool:
 def names_a_place(row: str) -> bool:
     """ "Harbor Joint Institute"."""
     return _PLACE.search(row) is not None and is_letterhead(row)
-
-
-def names_a_date(row: str) -> bool:
-    return _HAS_A_DATE.search(row) is not None
-
-
-def names_a_phone(row: str) -> bool:
-    return _HAS_A_PHONE.search(row) is not None
-
-
-def _is_a_name(text: str) -> bool:
-    """ "Harbor Joint Institute", or nothing."""
-    words = re.findall(r"[^\W\d_][\w'’-]*", text)
-    if words and all(word.lower() in _CONNECTS for word in words):  # "For 6"
-        return False
-    return len(words) <= _MAX_WORDS_OF_A_NAME and all(
-        word[0].isupper() or word in _CONNECTS for word in words
-    )
 
 
 def _says_something(row: str) -> bool:

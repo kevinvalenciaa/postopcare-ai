@@ -2,6 +2,7 @@ import { Problem } from '@/types/clinicGuide';
 import { Passages } from './Passages';
 import { isAboutPhones } from './PhonesToRead';
 import { ProblemTags } from './ProblemTags';
+import { SheetQuote } from './SheetQuote';
 import { problemAnchor } from './anchors';
 import { SettleProblem } from './settle/SettleProblem';
 
@@ -20,6 +21,7 @@ export function ProblemCard({ problem }: { problem: Problem }) {
       <h3 id={messageId} className="mt-2 text-lg font-semibold wrap-anywhere">
         {problem.message}
       </h3>
+      {problem.sheetRows && <SheetRows rows={problem.sheetRows} />}
       <div className="mt-4">
         <SettleProblem problem={problem} />
       </div>
@@ -28,9 +30,19 @@ export function ProblemCard({ problem }: { problem: Problem }) {
   );
 }
 
+/** Above the controls, for nobody can put back lost words without seeing them. */
+function SheetRows({ rows }: { rows: string }) {
+  return (
+    <>
+      <h4 className="mt-4 mb-2 text-sm font-semibold">Your sheet says</h4>
+      <SheetQuote text={rows} />
+    </>
+  );
+}
+
 function Sources({ problem }: { problem: Problem }) {
-  const { kind, passages, disagreement } = problem;
-  if (isAboutPhones(problem)) return null;
+  const { kind, passages, sheetRows, disagreement } = problem;
+  if (isAboutPhones(problem) || sheetRows) return null;
   if (passages.length === 0) {
     if (kind === 'mixed_sides') return null; // no source could say which column an item was in
     return <p className="mt-5 text-sm text-gray-700">No published source we have covers this.</p>;

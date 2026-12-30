@@ -1,0 +1,56 @@
+"""Two halves of a sentence of the clinic's sheet that got into different lines, or one in none.
+
+"You may lift up to" and "10 pounds." mean nothing apart, and "not put cream on it" without its "Do"
+is no don't. Which row stood in between doesn't matter.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Iterator, Optional
+
+from core.checks.findings import Kind, Need, Problem, key_for, words_key
+from core.checks.guide import CheckedGuide
+from core.checks.harmless_numbers import is_of_a_list, is_of_a_page
+from core.checks.laid_lines import LaidLines
+from core.checks.waiting_rows import row_waiting_for_a_not, row_waiting_for_a_number
+
+_AMOUNT = re.compile(r"\d+(?:[.,/]\d+)*")  # and no "8:00"
+
+
+def check(guide: CheckedGuide) -> Iterator[Problem]:
+    for sheet in guide.laid_sheets:
+        for below in range(1, len(sheet.rows)):
+            above = _first_half(sheet, below)
+            if above is not None and _are_parted(sheet, above, below):
+                yield _problem(sheet, above, below)
+
+
+def _first_half(sheet: LaidLines, below: int) -> Optional[int]:
+    first_word = next((sheet.words[index].text for index in sheet.words_in_row(below)), "")
+    if first_word == "not":
+        return row_waiting_for_a_not(sheet.rows, below)
+    is_an_amount = _AMOUNT.fullmatch(first_word) is not None and not (
+        is_of_a_page(sheet.rows, below) or is_of_a_list(sheet.rows, below)
+    )
+    return row_waiting_for_a_number(sheet.rows, below) if is_an_amount else None
+
+
+def _are_parted(sheet: LaidLines, above: int, below: int) -> bool:
+    last_word, first_word = sheet.words_in_row(above)[-1], sheet.words_in_row(below)[0]
+    is_in_a_line = sheet.is_covered(first_word)  # a word that is in none is a problem already
+    return is_in_a_line and not (
+        sheet.texts_at([last_word]).keys() & sheet.texts_at([first_word]).keys()
+    )
+
+
+def _problem(sheet: LaidLines, above: int, below: int) -> Problem:
+    first, second = sheet.rows[above].strip(), sheet.rows[below].strip()
+    return Problem(
+        key=key_for(Kind.lost_words, words_key(f"{first}\n{second}")),
+        kind=Kind.lost_words,
+        message=f"“{first}” may go on with “{second}” in your sheet, but no line has both.",
+        needs=(Need.whole_sentence,),
+        lines=sheet.lines_at([*sheet.words_in_row(above)[-1:], *sheet.words_in_row(below)[:1]]),
+        sheet_rows=sheet.rows_shown(above, below),
+    )
