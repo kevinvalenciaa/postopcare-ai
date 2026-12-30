@@ -21,6 +21,7 @@ from core.checks import (
     contradictions,
     counts_from_today,
     disagreements,
+    doubtful_headers,
     dropped_donts,
     frequencies,
     left_out_signs,
@@ -95,6 +96,7 @@ _RULES_FOR_EVERY_LINE = (
     unstated_days.check,
     no_source.check,
     wrong_country.check,
+    doubtful_headers.check,
 )
 _COMPARISONS_WITH_THE_SOURCE = (changed_numbers.check, dropped_donts.check, medicines.check)
 
