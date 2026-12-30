@@ -105,11 +105,11 @@ def test_pasted_sheet_is_shown_line_by_line(
     assert guide["leftOut"] == list(sheet.left_out)
 
 
-def test_sheet_is_sorted_and_checked_with_one_request_each(
+def test_sheet_is_sorted_once_and_checked_twice(
     client: TestClient, fake_model: FakeModel
 ):
     paste(client)
-    assert fake_model.tasks == ["sorted_sheet", "checked_guide"]
+    assert fake_model.tasks == ["sorted_sheet", "checked_guide", "checked_guide"]
 
 
 def test_line_says_what_the_patient_has_to_do(client: TestClient, fake_model: FakeModel):

@@ -17,6 +17,7 @@ from typing import Iterator
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
+from core.ai_check.checker import ANSWERS_PER_CHECK
 from tests import ai_checks, drafts
 
 FAKE_REPLY = "This is a test reply from the fake model."
@@ -57,7 +58,12 @@ class FakeModel:
         self._queued_replies.extend(replies)
 
     def queue_checks(self, *replies: Reply) -> None:
-        """For the requests to check a guide only."""
+        """One reply for each check of a guide, given to all of its requests."""
+        for reply in replies:
+            self.queue_answers_to_a_check(*[reply] * ANSWERS_PER_CHECK)
+
+    def queue_answers_to_a_check(self, *replies: Reply) -> None:
+        """One reply for each request of a check."""
         self._queued_checks.extend(replies)
 
     def answer(self, request: dict) -> Reply:
