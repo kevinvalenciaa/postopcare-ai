@@ -65,6 +65,10 @@ _IS_A_WARNING = re.compile(
 )
 
 
+def names_a_sign(text: str) -> bool:
+    return any(mentions(sign.subject, text) for sign in SIGNS)
+
+
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     too_weak = {
         line: signs for line in guide.lines if (signs := _signs_with_the_wrong_action(line, guide))

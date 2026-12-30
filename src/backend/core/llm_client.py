@@ -11,7 +11,7 @@ import logging
 import os
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Optional
+from typing import Any, Optional
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -29,17 +29,25 @@ MAX_COMPLETION_TOKENS = 25_000
 
 
 class UnusableReplyError(Exception):
-    """The model's reply was empty or unfinished.
+    """The model's reply was a refusal, empty or unfinished.
 
     Extends Exception directly because callers catch ValueError and RuntimeError
     and carry on, which would save a handout with a section missing.
     """
 
 
+class RefusedError(UnusableReplyError):
+    """The model declined to answer. Its reason isn't kept, because it can quote the request."""
+
+
 @dataclass(frozen=True)
 class ModelReply:
     text: str
     model: str  # The model that answered, which can be a dated version of the one requested.
+
+
+def has_api_key() -> bool:
+    return bool(os.getenv("OPENAI_API_KEY"))
 
 
 @lru_cache(maxsize=1)
@@ -68,7 +76,7 @@ def generate_text(prompt: str, system: Optional[str] = None) -> ModelReply:
         The finished reply and the model that wrote it.
 
     Raises:
-        UnusableReplyError: The reply was empty or unfinished.
+        UnusableReplyError: The reply was a refusal, empty or unfinished.
     """
     messages = []
     if system:
@@ -80,8 +88,38 @@ def generate_text(prompt: str, system: Optional[str] = None) -> ModelReply:
         messages=messages,
         max_completion_tokens=MAX_COMPLETION_TOKENS,
     )
+    return _reply_from(completion, caller="generate_text")
+
+
+def generate_json(
+    prompt: str, system: str, schema_name: str, schema: dict[str, Any], timeout_seconds: float
+) -> ModelReply:
+    """Generate a reply that follows a JSON schema, in one attempt.
+
+    OpenAI is asked not to keep the request or the reply.
+
+    Raises:
+        UnusableReplyError: The reply was a refusal, empty or unfinished.
+        openai.OpenAIError: The request failed or took too long.
+    """
+    client = _client().with_options(timeout=timeout_seconds, max_retries=0)
+    completion = client.chat.completions.create(
+        model=text_model(),
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        response_format={
+            "type": "json_schema",
+            "json_schema": {"name": schema_name, "strict": True, "schema": schema},
+        },
+        max_completion_tokens=MAX_COMPLETION_TOKENS,
+        store=False,
+    )
+    return _reply_from(completion, caller="generate_json")
+
+
+def _reply_from(completion: ChatCompletion, caller: str) -> ModelReply:
     logger.info(
-        "generate_text model=%s tokens_in=%d tokens_out=%d",
+        "%s model=%s tokens_in=%d tokens_out=%d",
+        caller,
         completion.model,
         completion.usage.prompt_tokens if completion.usage else -1,
         completion.usage.completion_tokens if completion.usage else -1,
@@ -90,8 +128,10 @@ def generate_text(prompt: str, system: Optional[str] = None) -> ModelReply:
 
 
 def _finished_text(completion: ChatCompletion) -> str:
-    """Return the reply's text, or raise if it is empty or unfinished."""
+    """Return the reply's text, or raise if it is a refusal, empty or unfinished."""
     choice = completion.choices[0]
+    if choice.message.refusal:
+        raise RefusedError(f"{completion.model} refused to answer.")
     if choice.finish_reason != "stop":
         raise UnusableReplyError(
             f"{completion.model} did not finish its reply (finish_reason: {choice.finish_reason})."

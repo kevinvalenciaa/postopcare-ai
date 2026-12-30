@@ -1,0 +1,85 @@
+{
+  "surgery": "Inguinal hernia repair",
+  "lines": [
+    {
+      "text": "No lifting over 20 pounds for 4 weeks",
+      "topic": "lifting",
+      "action_level": "none"
+    },
+    {
+      "text": "No straining, pushing or pulling",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Light walking is encouraged",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: Drive for 24 hours",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: Drink alcohol while taking pain medicine",
+      "topic": "medicines",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not: Take a bath or swim for 2 weeks",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "You may: Shower the day after surgery",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "You may: Return to desk work when you feel ready",
+      "topic": "work",
+      "action_level": "none"
+    },
+    {
+      "text": "Call your surgeon if you notice: Fever over 101",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Call your surgeon if you notice: Bleeding that soaks the bandage",
+      "topic": "bleeding",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Call your surgeon if you notice: Swelling that gets bigger or is very painful",
+      "topic": "other",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Call your surgeon if you notice: No bowel movement for 3 days",
+      "topic": "other",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Call 911 if: You have chest pain",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "Call 911 if: You cannot breathe well",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "Come back in 2 weeks. Call 402-555-0110 to set up your visit.",
+      "topic": "follow_up",
+      "action_level": "none"
+    }
+  ],
+  "left_out": [
+    "Hernia Repair Home Instructions",
+    "Activity Restrictions",
+    "Follow Up"
+  ]
+}

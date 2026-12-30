@@ -10,6 +10,7 @@ Published patient advice the app may use, saved with its licence and dates. Ther
 
 | Part | What it is |
 | --- | --- |
+| `name`, `other_names` | What clinics call the surgery. Leave out any name that could mean another one, such as "hernia repair". A side ("right") and a short name in brackets ("(TKR)") need no entry of their own |
 | `sources` | Whole pages, one string per paragraph or bullet. For a booklet, only the pages we quote |
 | `passages` | Exact text from one source. `topics` says where it belongs. `about` holds the words a US clinic would use for the same subject |
 | `disagreements` | A question that two or more passages answer differently |
@@ -34,6 +35,7 @@ A suggested line:
 - Each topic a guide must cover needs a line, unless no source has a usable one or the sources contradict each other. `TOPICS_WITHOUT_A_LINE` in `tests/test_source_packets.py` lists the exceptions.
 - `covered_by` holds groups of phrases. A sheet covers the line when one of its own lines has a phrase from every group. For a drug, one group must be its names. When unsure, make it harder to match: an extra offer costs the reviewer one click, but a missing one goes unseen.
 - `option`, `action_level`, `first_day` and `last_day` mean the same as on `Statement` in `db/models.py`. Leave out the ones that don't apply.
+- Day 0 is the day of surgery. "For 24 hours" is days 0 to 1, and "after 24 hours" starts on day 2. "For 2 days" is days 0 to 1, and "after 2 days" starts on day 2. `core/guide_days.py` reads a clinic's lines the same way.
 
 ## Adding or updating a page
 

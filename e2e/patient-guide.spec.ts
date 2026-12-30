@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { extractText, getDocumentProxy } from 'unpdf';
 import gallbladderSheet from '../src/backend/tests/fixtures/gallbladder_sheet.json';
 import type { OpenGuide } from '../src/types/patientGuide';
+import { DEVICES, expectNoViolations } from './accessibility';
 
 // Both are added by src/backend/tests/offline_app.py.
 const PUBLISH_URL = 'http://127.0.0.1:8000/test/patient-links';
@@ -17,6 +17,8 @@ const NOT_LOADED =
   'We can’t load your guide. Call the number on your printed copy. In an emergency, call 911.';
 const TODAY = new Date('2026-03-10T09:00:00');
 const TWO_DAYS_AGO = '2026-03-08';
+const THREE_DAYS_AGO = '2026-03-07';
+const ONE_WEEK_AGO = '2026-03-03';
 const SCREENS = ['', '#help', '#guide'];
 const TOPICS = [
   'pain',
@@ -133,7 +135,7 @@ test.describe('Today', () => {
     await pickSurgeryDate(page, TWO_DAYS_AGO);
 
     await expect(page.getByRole('heading', { name: '2 days after surgery' })).toBeVisible();
-    await expect(group(page, 'Do')).toContainText('You may shower after 48 hours.');
+    await expect(group(page, 'Do')).toContainText('Eat small meals at first.');
     await expect(group(page, 'Do')).not.toContainText('Have someone stay with you');
     await expect(group(page, 'Avoid')).toContainText('Don’t lift more than 10 lb for 2 weeks.');
     await expect(group(page, 'Medicines')).toContainText('may cause severe stomach bleeding');
@@ -179,17 +181,38 @@ test.describe('Today', () => {
 
   test('adds no days to a line without an end', async ({ page, request }) => {
     await page.goto(await publish(request));
-    await pickSurgeryDate(page, TWO_DAYS_AGO);
+    await pickSurgeryDate(page, ONE_WEEK_AGO);
 
-    await expect(lineWith(page, 'You may shower')).toHaveText('You may shower after 48 hours.');
+    await expect(lineWith(page, 'Desk work')).toHaveText(
+      'Desk work is usually fine after 1 to 2 weeks.'
+    );
+  });
+
+  test('adds no days to a line that gives its time in hours', async ({ page, request }) => {
+    const text = 'Have someone stay with you for the first 24 hours after surgery.';
+    await page.goto(await publish(request));
+
+    await expect(lineWith(page, 'Have someone stay')).toHaveText(text);
+    await pickSurgeryDate(page, '2026-03-09');
+    await expect(lineWith(page, 'Have someone stay')).toHaveText(text);
   });
 
   test('never says to keep the cuts dry and to shower on one day', async ({ page, request }) => {
-    await page.goto(await publish(request));
+    const content = guideWith(
+      { topic: 'showering', text: 'Keep the cuts dry for 48 hours.', first_day: 0, last_day: 2 },
+      { topic: 'showering', text: 'You may shower after 48 hours.', first_day: 3 }
+    );
+    await page.goto(await publish(request, content));
 
-    for (const surgeryDate of ['2026-03-10', '2026-03-09', TWO_DAYS_AGO]) {
+    for (const [surgeryDate, line] of [
+      ['2026-03-10', 'Keep the cuts dry'],
+      ['2026-03-09', 'Keep the cuts dry'],
+      [TWO_DAYS_AGO, 'Keep the cuts dry'],
+      [THREE_DAYS_AGO, 'You may shower'],
+    ]) {
       await pickSurgeryDate(page, surgeryDate);
       await expect(lineWith(page, /Keep the cuts dry|You may shower/)).toHaveCount(1);
+      await expect(lineWith(page, line)).toBeVisible();
     }
   });
 
@@ -323,6 +346,13 @@ test.describe('Full guide', () => {
     await expect(group(page, 'Warning signs').getByRole('listitem')).toHaveCount(warnings.length);
   });
 
+  test('adds no days to a line that gives its time in hours', async ({ page, request }) => {
+    await page.goto(`${await publish(request)}#guide`);
+
+    const shower = page.locator('#guide').getByRole('listitem').filter({ hasText: 'shower' });
+    await expect(shower).toHaveText('You may shower after 48 hours.');
+  });
+
   test('jumps to a section and stays on the full guide', async ({ page, request }) => {
     await page.goto(`${await publish(request)}#guide`);
     await page.getByRole('link', { name: 'Follow-up' }).click();
@@ -397,6 +427,15 @@ test.describe('Print', () => {
     );
   });
 
+  test('adds no days to a line that gives its time in hours', async ({ page, request }) => {
+    await page.goto(await publish(request));
+
+    const printout = joined(await printedPages(page));
+
+    expect(timesIn(printout, 'You may shower after 48 hours.')).toBe(1);
+    expect(timesIn(printout, 'You may shower after 48 hours. (')).toBe(0);
+  });
+
   test('puts lines that start later after the first week', async ({ page, request }) => {
     const content = guideWith(
       { topic: 'activity', text: 'You may run.', first_day: 8 },
@@ -420,7 +459,9 @@ test.describe('Print', () => {
     await page.emulateMedia({ media: 'print' });
 
     expect(await printedPoints(page, 'You may shower after 48 hours.')).toBeGreaterThanOrEqual(12);
-    expect(await printedPoints(page, 'From 2 days after surgery')).toBeGreaterThanOrEqual(12);
+    expect(
+      await printedPoints(page, 'Day of surgery to 13 days after surgery')
+    ).toBeGreaterThanOrEqual(12);
     expect(await printedPoints(page, 'Your clinic')).toBeGreaterThanOrEqual(9);
   });
 
@@ -546,17 +587,7 @@ test('every screen works by keyboard', async ({ page, request }) => {
 });
 
 test.describe('Accessibility', () => {
-  async function expectNoViolations(page: Page) {
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-    expect(violations).toEqual([]);
-  }
-
-  for (const [device, viewport] of Object.entries({
-    phone: { width: 390, height: 844 },
-    desktop: { width: 1280, height: 900 },
-  })) {
+  for (const [device, viewport] of Object.entries(DEVICES)) {
     for (const screen of SCREENS) {
       test(`${screen || '#today'} meets WCAG 2.1 AA on a ${device}`, async ({ page, request }) => {
         await page.setViewportSize(viewport);

@@ -1,0 +1,76 @@
+{
+  "surgery": "Keyhole gallbladder removal",
+  "lines": [
+    {
+      "text": "DIET. Start with clear liquids and light foods.",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "You may go back to your normal diet after 24 hours.",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "Avoid greasy or spicy food for 2 weeks.",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "ACTIVITY. You may walk and climb stairs.",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not lift anything heavier than 15 pounds for 2 weeks.",
+      "topic": "lifting",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not drive for 24 hours after anesthesia, or while taking narcotic pain medicine.",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "INCISIONS. You have small cuts closed with glue. The glue will peel off on its own in 1 to 2 weeks.",
+      "topic": "wound_care",
+      "action_level": "none"
+    },
+    {
+      "text": "You may shower after 24 hours. Pat the cuts dry.",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "SHOULDER PAIN. Pain in the shoulder is common for 1 to 2 days. It comes from the gas used during surgery.",
+      "topic": "pain",
+      "action_level": "normal"
+    },
+    {
+      "text": "MEDICINES. Take ibuprofen with food every 6 hours as needed.",
+      "topic": "medicines",
+      "action_level": "none"
+    },
+    {
+      "text": "Do not take more than 4 doses in 24 hours.",
+      "topic": "medicines",
+      "action_level": "none"
+    },
+    {
+      "text": "WHEN TO CALL US. Call us at (402) 555-0171 if you have a fever over 100.4°F, yellow skin or eyes, or pain that gets worse.",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "EMERGENCY. Call 911 for chest pain or trouble breathing.",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    }
+  ],
+  "left_out": [
+    "Post-Operative Instructions: Laparoscopic Gallbladder",
+    "Removal",
+    "Riverbend Surgical Associates Page 1 of 2",
+    "Riverbend Surgical Associates Page 2 of 2"
+  ]
+}

@@ -1,5 +1,14 @@
 {
   "name": "Knee replacement",
+  "other_names": [
+    "knee replacement surgery",
+    "total knee replacement",
+    "total knee replacement surgery",
+    "TKR",
+    "knee arthroplasty",
+    "total knee arthroplasty",
+    "TKA"
+  ],
   "sources": [
     {
       "id": "nhs-knee-recovery",

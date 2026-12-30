@@ -35,7 +35,7 @@ export function TodayScreen({ slug, operationName, lines }: TodayScreenProps) {
   const knownDay = isBeforeSurgery ? null : daysSinceSurgery;
 
   function endLabel(line: GuideLine): string | null {
-    if (line.lastDay === null) return null;
+    if (line.lastDay === null || line.isTimedInHours) return null;
     return knownDay === null ? whenLabel(line) : `Until ${dateAfter(surgeryDate, line.lastDay)}`;
   }
 

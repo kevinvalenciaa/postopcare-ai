@@ -11,6 +11,7 @@ from db.guides import (
     WithdrawnGuide,
     approve,
     copy_to_draft,
+    latest_draft,
     open_patient_link,
     publish_demo,
     start_draft,
@@ -393,6 +394,21 @@ def _content(statement: Statement) -> dict:
         for column in Statement.__table__.columns
         if column.name not in {"id", "version_id", "source_id"}
     }
+
+
+def test_copy_keeps_what_stayed_out_of_the_sheet(session: Session, draft: GuideVersion):
+    draft.sources[0].left_out = ["Page 1 of 2"]
+    session.flush()
+    assert copy_to_draft(session, draft).sources[0].left_out == ["Page 1 of 2"]
+
+
+def test_address_finds_the_latest_draft(session: Session, draft: GuideVersion):
+    newer = copy_to_draft(session, draft)
+    assert latest_draft(session, draft.guide.public_id) is newer
+
+
+def test_address_of_a_published_guide_has_no_draft(session: Session, published: GuideVersion):
+    assert latest_draft(session, published.guide.public_id) is None
 
 
 # Withdrawal

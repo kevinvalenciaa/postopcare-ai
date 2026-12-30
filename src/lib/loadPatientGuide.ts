@@ -1,7 +1,7 @@
 import { cache } from 'react';
+import { API_URL } from '@/lib/apiUrl';
 import { PatientGuide } from '@/types/patientGuide';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 const API_TIMEOUT_MS = 10_000;
 
 /** Null when the link is unknown or the API fails: the patient is told the same either way. */

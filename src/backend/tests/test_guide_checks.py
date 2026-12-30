@@ -233,7 +233,8 @@ def test_guide_without_a_packet_still_gets_the_checks_that_need_no_source(sheet:
 
 
 def test_reading_level_is_a_note(settled_sheet: dict[str, Any]):
-    assert [note.kind for note in check(settled_sheet).notes] == [NoteKind.reading_level]
+    kinds = [note.kind for note in check(settled_sheet).notes]
+    assert kinds == [NoteKind.compared_with, NoteKind.reading_level]
 
 
 def test_line_from_an_overdue_source_is_a_note(settled_sheet: dict[str, Any]):

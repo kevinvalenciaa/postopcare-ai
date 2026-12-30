@@ -1,0 +1,15 @@
+import { API_URL } from '@/lib/apiUrl';
+import { GuideReview } from '@/types/clinicGuide';
+
+const API_TIMEOUT_MS = 10_000;
+
+/** Null when no draft has this address. Rejects when the API fails. */
+export async function loadGuideReview(id: string): Promise<GuideReview | null> {
+  const response = await fetch(`${API_URL}/api/guides/${encodeURIComponent(id)}/review`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Guide not loaded: the API returned ${response.status}`);
+  return response.json();
+}

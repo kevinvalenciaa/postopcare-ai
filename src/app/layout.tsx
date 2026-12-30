@@ -8,15 +8,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "PostopCare - AI-Powered Post-Operative Instructions",
-  description: "Draft post-operative instructions for patients with an AI model.",
-  keywords: [
-    "post-operative care",
-    "patient instructions",
-    "surgery recovery",
-    "medical handouts",
-    "healthcare",
-  ],
+  title: "PostopCare",
+  description:
+    "Check the recovery sheet your clinic gives patients for what is missing, vague, contradictory or without a published source.",
 };
 
 export default function RootLayout({

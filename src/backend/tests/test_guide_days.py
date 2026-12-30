@@ -1,0 +1,271 @@
+"""Which days a line's own words tie it to."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from core.guide_days import EVERY_DAY, days_in, is_timed_in_hours
+from ingestion.source_importer import load_packets
+
+SAMPLE_SHEET = Path(__file__).parents[1] / "demo" / "sample_sheet.json"
+
+
+@pytest.mark.parametrize(
+    ("text", "days"),
+    [
+        ("Keep the cuts dry for 2 days.", (0, 1)),
+        ("Don’t lift more than 10 lb for 2 weeks.", (0, 13)),
+        ("Don’t drive for two weeks.", (0, 13)),
+        ("Rest for a week.", (0, 6)),
+        ("Don’t drive for the first week.", (0, 6)),
+        ("Have someone stay with you for the first 24 hours.", (0, 1)),
+        ("First 24 hours: Rest and drink fluids.", (0, 1)),
+        ("Don’t drive for 48 hours after surgery.", (0, 2)),
+        ("Don’t lift for 4 to 6 weeks.", (0, 41)),
+        ("For 2 weeks, don’t lift more than 10 lb.", (0, 13)),
+        ("Do not: lift more than 10 lb for 2 weeks", (0, 13)),
+        ("FIRST 2 WEEKS: Do not: drive", (0, 13)),
+        ("Avoid stairs until 2 weeks after surgery.", (0, 13)),
+        ("Can I drive? Not for 1 week.", (0, 6)),
+        ("You may shower after 24 hours.", (2, None)),
+        ("You may shower after the first 24 hours.", (2, None)),
+        ("You may shower after 24 to 48 hours.", (3, None)),
+        ("You may shower after 48 hours.", (3, None)),
+        ("You may shower after 2 days.", (2, None)),
+        ("After 2 days, remove the bandage.", (2, None)),
+        ("After 2 days: Remove the bandage and shower.", (2, None)),
+        ("Desk work is usually fine after 1 to 2 weeks.", (7, None)),
+    ],
+)
+def test_words_with_one_time_give_days(text: str, days: tuple[int | None, int | None]):
+    assert days_in(text) == days
+
+
+@pytest.mark.parametrize("hours", [12, 24, 36, 48, 72])
+def test_limit_in_hours_ends_before_what_comes_after_it_starts(hours: int):
+    limit = days_in(f"Keep the cuts dry for {hours} hours.")
+    permission = days_in(f"You may shower after {hours} hours.")
+    assert limit.last + 1 == permission.first
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may shower after 24 hours.",
+        "Don’t drive for 48 hrs.",
+        "Have someone stay with you for the first 24 hours after surgery.",
+    ],
+)
+def test_time_in_hours_is_more_exact_than_a_day(text: str):
+    assert is_timed_in_hours(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["Keep the cuts dry for 2 days.", "Walk every 2 hours for 3 days.", "Rest."]
+)
+def test_time_in_days_is_not_in_hours(text: str):
+    assert not is_timed_in_hours(text)
+
+
+# One rule, or more
+
+ONE_RULE = [
+    "Do not drive or operate machinery for 24 hours",
+    "Do not drive, drink alcohol, or sign legal papers for 24 hours",
+    "You should not drive for 1 week",
+    "Do not lift, push or pull more than 10 pounds for 4 weeks",
+    "Avoid strenuous exercise and heavy lifting for 6 weeks",
+    "No lifting over 20 lbs x 4 weeks",
+    "No tub baths or swimming for 2 weeks",
+    "Activity: No contact sports for 6 weeks",
+    "Return to work: none for 2 weeks",
+    "Keep your incision clean, dry, and covered for 5 days",
+    "Wear your sling for 4 weeks",
+    "Take it easy for 2 days",
+    "Take short walks for 2 weeks",
+    "Have an adult stay with you for the first 24 hours",
+    "Put ice on the area for 20 minutes every 2 hours for the first 2 days",
+]
+MORE_AFTER_THE_TIME = [
+    " or while taking narcotic pain medicine",
+    " or on narcotics",
+    " and until you see us",
+    ", or until your surgeon says it is safe",
+    ", longer if you hurt",
+    " (longer if you hurt)",
+    " – never on pain pills",
+    "; elevate your leg",
+    ", elevate your leg",
+    " and elevate your leg",
+    ", then as needed",
+    ", gradually returning to normal",
+    " followed by light activity",
+    " provided you feel well",
+    " except when bathing",
+    " without asking us",
+    " or more",
+    ". never on opioids",
+]
+MORE_BEFORE_THE_RULE = [
+    "Elevate your leg, and ",
+    "Elevate your leg; ",
+    "Elevate your leg: ",
+    "Do not scrub the cut, ",
+    "Once the drain is out, ",
+    "While you have a drain, ",
+    "Before each walk, ",
+]
+
+
+@pytest.mark.parametrize("rule", ONE_RULE)
+def test_one_rule_ends_when_its_words_say(rule: str):
+    first, last = days_in(f"{rule}.")
+    assert first == 0 and last is not None
+
+
+@pytest.mark.parametrize("more", MORE_AFTER_THE_TIME)
+@pytest.mark.parametrize("rule", ONE_RULE)
+def test_anything_more_after_the_time_keeps_the_line_every_day(rule: str, more: str):
+    assert days_in(f"{rule}{more}.") == EVERY_DAY
+
+
+@pytest.mark.parametrize("more", MORE_BEFORE_THE_RULE)
+@pytest.mark.parametrize("rule", ONE_RULE)
+def test_anything_more_before_the_rule_keeps_the_line_every_day(rule: str, more: str):
+    assert days_in(f"{more}{rule}.") == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Don’t drive while taking narcotics or for 1 week.",
+        "Do not drive on pain medicine or for 1 week.",
+        "Do not drive on pain medicine for 1 week.",
+        "No alcohol with your pain pills for 1 week.",
+        "Do not bathe with the drain in for 2 weeks.",
+        "Do not drive in the sling for 4 weeks.",
+        "Have a drain? No baths for 2 weeks.",
+        "Can I bathe while I have a drain? Not for 2 weeks.",
+        "Never pick at the glue or get it wet for 2 days.",
+        "Do not scrub the cut and leave the bandage on for 2 days.",
+        "No lifting, elevate arm or leg for 2 days.",
+        "Walk every hour no lifting for 2 weeks.",
+        "Keep the cut clean: no baths for 2 weeks.",
+        "For 2 weeks, do not lift, elevate the arm or hand.",
+        "For 2 days, keep it dry and never use peroxide.",
+        "First 24 hours: Rest, and never drive on opioids.",
+    ],
+)
+def test_rule_that_may_hold_longer_than_its_time_shows_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Take prednisone 2 tablets a day for 3 days, then 1 tablet a day.",
+        "Take ibuprofen 600 mg every 6 hours for 3 days, then as needed.",
+        "Take the antibiotic for 7 days.",
+        "Take 1 twice a day for 5 days.",
+        "Apply the ointment for 1 week.",
+        "Start your blood thinner after 24 hours.",
+        "Aspirin: None for 1 week.",
+    ],
+)
+def test_medicine_shows_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Eat small meals at first.",
+        "Rest for a few days.",
+        "Don’t lift for 2 weeks. Don’t drive for 1 week.",
+        "Shower after 24 hours, but don’t take a bath for 2 weeks.",
+    ],
+    ids=["at first", "no number", "two times", "two times in a sentence"],
+)
+def test_no_time_or_two_times_give_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Keep it dry for 2 days. Then you may shower.",
+        "No driving for 2 days, and never while taking opioids.",
+        "Don’t scrub, and keep the cut dry for 2 days. Take opioids only with food.",
+    ],
+)
+def test_a_rule_without_a_time_never_ends_with_the_one_beside_it(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Shower after 2 days, but never scrub the incision.",
+        "Shower after 2 days and pat the cuts dry.",
+        "Shower after 2 days, but baths are not allowed.",
+        "Keep the cuts dry, and shower after 2 days.",
+        "Don’t scrub; shower after 2 days.",
+        "Don’t shower until after 2 days.",
+        "After 2 days, remove the bandage, but never the paper strips.",
+    ],
+)
+def test_a_rule_without_a_time_never_starts_with_the_one_beside_it(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Rest for at least 2 days.",
+        "Don’t take a bath for 2 weeks or until the cuts heal.",
+        "Don’t carry groceries for the first 3 months after surgery.",
+        "Keep it dry for 2 days after the drain comes out.",
+        "Don’t drive for 24 hours after taking opioids.",
+        "If you have a drain, empty it for 2 days.",
+        "Remove the bandage 2 days after surgery.",
+        "Walk for 10 minutes 3 times a day.",
+    ],
+)
+def test_a_time_that_leaves_doubt_gives_every_day(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Call us if you still throw up after 24 hours.",
+        "Call 911 if you faint after 2 days.",
+        "Come back to see us after 2 weeks.",
+    ],
+)
+def test_warnings_and_visits_show_from_the_start(text: str):
+    assert days_in(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    ("text", "days"),
+    [
+        pytest.param(line["text"], (line.get("first_day"), line.get("last_day")), id=line["text"])
+        for line in json.loads(SAMPLE_SHEET.read_text(encoding="utf-8"))["lines"]
+    ],
+)
+def test_agrees_with_the_sample_sheet(text: str, days: tuple[int | None, int | None]):
+    assert days_in(text) == days
+
+
+@pytest.mark.parametrize(
+    ("text", "days"),
+    [
+        pytest.param(line.text, (line.first_day, line.last_day), id=line.text[:40])
+        for packet in load_packets().values()
+        for line in packet.suggested_lines
+    ],
+)
+def test_agrees_with_the_source_packets(text: str, days: tuple[int | None, int | None]):
+    assert days_in(text) == days

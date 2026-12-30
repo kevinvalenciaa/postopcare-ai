@@ -1,65 +1,76 @@
 # PostOpCare AI
 
-> A prototype that uses an AI model to draft post-operative recovery handouts for patients.
+> A prototype that checks the recovery sheet a clinic already gives its patients.
 
-**No medical sources are loaded yet.** The model writes from general knowledge, nothing checks the text, and no clinician reviews it. Every handout says "Draft. Written without sources. Not reviewed."
+A clinic pastes its sheet, for any surgery, and sees what is missing, vague, contradictory or without a published source. The checks compare wording and numbers. They don't judge medical advice, and they can miss things.
 
-A clinician picks a procedure, and the app asks the model for five sections of recovery advice, written for a 6th to 8th grade reader. The result is a draft for the clinician to check. A patient never sees it: a patient link opens a published guide instead.
+**This is a demo clinic. Don't use it for real patients.** There is no sign-in.
 
-The goal is discharge paperwork that patients can read and will keep.
+## Try it
 
-## Highlights
+1. Follow [Getting started](#getting-started). You don't need any API key.
+2. Open `http://localhost:3000` and click **Try the sample sheet**.
+3. You get a gallbladder surgery sheet with four problems: one missing line, one contradiction, one vague limit and one rule that no source covers. No AI model is used.
 
-- **Retrieval step, with nothing to retrieve yet.** Before each section, the API searches a vector index and adds any matching passages to the prompt. Nothing fills that index today.
-- **Patient page.** A published guide opens at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. A generated handout is an unreviewed draft, so it has no patient link. No screen publishes guides yet.
-- **Ten procedures** in the picker, across Orthopedic, General Surgery, OB/GYN, and Emergency Medicine.
-- **Five written sections:** Overview, Pain Management, Wound Care, Warning Signs, and Follow-Up Care. A sixth prompt, Activity Restrictions, is skipped because it needs a value the code doesn't supply.
+To check your own sheet, add an OpenAI key and paste the text. The key is only needed for that.
 
-## How it works
+## What works today
+
+- **Start screen** at `/`: try the sample sheet, or paste one. Paste a standard sheet, not one filled in for a patient.
+- **Results page** at `/guides/{id}/review`: the sheet line by line, and its problems with the riskiest first. Each problem shows what the clinic has to supply and what published sources say. The page is read-only.
+- **Published sources for three surgeries:** inguinal hernia repair, keyhole gallbladder removal and knee replacement. Other names that surely mean one of them work too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". Both pages say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with.
+- **Patient page** at `/h/{slug}`: advice for the day, whom to call, the full guide, and a printout with a QR code. It opens published guides only.
+
+Not built yet: no screen settles the problems, approves a guide or publishes it.
+
+## How a pasted sheet is handled
 
 ```
-Clinician picks procedure
-         │
-         ▼
-┌──────────────────────┐
-│  Next.js front-end   │
-│  (App Router, React) │
-└──────────┬───────────┘
-           │
-           │ POST /api/generate-handout
-           ▼
-┌──────────────────────┐    prompt + context  ┌────────────────────┐
-│  FastAPI RAG service │ ───────────────────▶ │  OpenAI API        │
-└──────────┬───────────┘                      └─────────┬──────────┘
-           │                section text                │
-           │ ◀──────────────────────────────────────────┘
-           ▼ persists Handout and Sections
-┌──────────────────────┐
-│  SQLite (SQLAlchemy) │
-└──────────┬───────────┘
-           │
-           ▼
-   Draft on the clinician's screen, with no patient link
+Pasted text
+    │
+    ▼
+Look for patient details ──▶ found: show them, and send and save nothing
+    │
+    ▼
+Split into numbered pieces (code)
+    │
+    ▼
+Sort the pieces into lines (AI model, answers with numbers and labels)
+    │
+    ▼
+Join the pieces into lines (code) ──▶ parts in no line are listed on the page
+    │
+    ▼
+Save a draft guide (SQLite)
+    │
+    ▼
+Find the problems (code, no AI)
 ```
 
-For each section, `core/rag_pipeline.py` searches the vector index, puts any passages it finds in a numbered context block, fills in a prompt template from `src/backend/prompts/`, and asks the model for the text. The API then saves the finished handout and returns it.
+- **The model never writes text.** It gets numbered pieces of the sheet and answers with numbers and labels, so every line on the results page is in the clinic's own words. If its answer would split a list from the words that introduce it, such as "Do not:", the code keeps them together.
+- **Only the sheet's own words can make a line urgent or give it days.** The code reads "call 911" and "for 2 weeks" from the line. The model can't set either.
+- **Whatever sends the patient for help goes under "Call us".** "Get help if you feel faint" and "See a doctor right away if your cut opens" do, even if no word says "call". So does what is under "Warning signs" or "When to get help". Only words such as "call 911" file a line under 911.
+- **A line ends only when it is surely one rule with one time.** "Do not drive for 1 week" ends after a week. "Do not drive for 1 week or while taking narcotics" shows every day, and so does any line about a medicine. Too long is a nuisance, and too short can hurt someone.
+- **Hours are shown in the line's own words.** A line for "24 hours" shows on the day of surgery and the next day. One for "after 24 hours" starts the day after that, when the time is over for everyone. Neither gets a label with days, because its words are more exact.
+- **Nothing disappears.** Any part of the sheet that is in no line is listed under "Left out of the guide".
+- **Patient details stop the request.** The API looks for emails, dates, record numbers and labels such as "Patient name:". Someone has to remove them, or confirm that those exact details aren't about a patient. A name with no label isn't found.
+- **A failure saves nothing.** The text stays in the form, with a "Try again" button.
+- **The pasted text is never written to a log.**
 
-The folder `src/backend/ingestion/` holds two stand-alone scripts. One lists PubMed papers for an author to read, and the other extracts text from PDFs. It also holds published patient advice, in `source_packets/`, and the importer that checks its licences and copies it into a draft guide. None of this feeds the app yet.
-
-Not connected yet: nothing in this repository loads documents into the search index, so a fresh setup always searches an empty one. The app doesn't call `core/hybrid_search.py`, `core/citation_verifier.py` or `core/citation_formatter.py`. No route calls the guide checks in `core/checks/` yet.
+The older API endpoints that draft a handout with AI are still there, but no screen uses them. They write from general knowledge, and nothing in this repository fills the index they search.
 
 ## Tech stack
 
 **Frontend**
 - Next.js 16 (App Router) and React 19
-- TypeScript, Tailwind CSS v4, Radix UI primitives, shadcn/ui, lucide-react
-- Server-rendered patient pages
+- TypeScript, Tailwind CSS v4, shadcn/ui, lucide-react
+- Server-rendered patient and results pages
 
 **Backend**
 - FastAPI and Pydantic v2
-- SQLAlchemy 2.0 with SQLite for guides and drafts
-- Pinecone for vector search, or an in-memory index when no key is set
-- OpenAI client for embeddings and generation
+- SQLAlchemy 2.0 with SQLite for guides, and Alembic for migrations
+- OpenAI client to sort a pasted sheet
+- Pinecone or an in-memory index, for the older handout endpoints
 - PyMuPDF and pdfplumber for PDF text extraction, in a stand-alone script
 - `qrcode` for the code on the printed guide, `nanoid` for slugs
 
@@ -69,9 +80,7 @@ Not connected yet: nothing in this repository loads documents into the search in
 
 - Node.js 20+ and npm
 - Python 3.11+
-- An OpenAI API key
-- Optionally, a Pinecone API key
-- Optionally, an NCBI API key to lift PubMed rate limits from 3 to 10 req/sec
+- Optionally, an OpenAI API key, to paste your own sheet
 
 ### 1. Clone and install
 
@@ -83,7 +92,7 @@ npm install
 
 ### 2. Configure environment
 
-Copy the backend env template and fill in real values:
+The sample sheet works without this step. To paste your own sheet, copy the backend env template and set `OPENAI_API_KEY`:
 
 ```bash
 cp src/backend/.env.example src/backend/.env
@@ -93,9 +102,9 @@ The backend reads these variables:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | yes | Embeddings and section generation |
-| `OPENAI_MODEL` | no | Model that writes the text. Defaults to `gpt-6-luna` |
-| `PINECONE_API_KEY` | no | Vector store auth. Without it, the API uses an in-memory index |
+| `OPENAI_API_KEY` | only to paste a sheet | Sorts the pasted text into lines. Without it, pasting is off |
+| `OPENAI_MODEL` | no | Model that sorts the text. Defaults to `gpt-6-luna` |
+| `PINECONE_API_KEY` | no | Vector search for the older handout endpoints. Without it, they use an in-memory index |
 | `PINECONE_INDEX_NAME` | no | Defaults to `postopcare-rag`. Created if missing |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000` |
@@ -114,18 +123,7 @@ uvicorn api.main:app --reload --port 8000
 
 The API will be live at `http://localhost:8000`. Hit `GET /api/health` to confirm.
 
-### 4. Seed procedures and find papers
-
-From `src/backend` with the venv active:
-
-```bash
-python -m db.seed_procedures
-python -m ingestion.pubmed_scraper --procedure total-knee-replacement
-```
-
-The first command fills the procedure list in SQLite. The second prints matching PubMed papers, with links, for an author to read. It leaves out abstracts and saves nothing, because publishers may hold the copyright.
-
-### 5. Run the frontend
+### 4. Run the frontend
 
 In a second terminal, from the repo root:
 
@@ -133,7 +131,26 @@ In a second terminal, from the repo root:
 npm run dev
 ```
 
-Open `http://localhost:3000`, pick a procedure, and click Generate.
+Open `http://localhost:3000` and click **Try the sample sheet**.
+
+### Sort a sheet from the command line
+
+This sends a text file to OpenAI with your own key and prints the lines. It saves nothing. From `src/backend` with the venv active:
+
+```bash
+python -m core.sheets my_sheet.txt
+```
+
+### Find papers
+
+This prints matching PubMed papers, with links, for an author to read. From `src/backend` with the venv active:
+
+```bash
+python -m db.seed_procedures
+python -m ingestion.pubmed_scraper --procedure total-knee-replacement
+```
+
+It leaves out abstracts and saves nothing, because publishers may hold the copyright.
 
 ## Tests
 
@@ -163,10 +180,14 @@ All endpoints are JSON unless noted.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Shows that the API is running. |
-| `GET` | `/api/procedures` | List procedures grouped by specialty. |
-| `POST` | `/api/generate-section` | Generate a single section for a procedure. |
-| `POST` | `/api/generate-handout` | Generate a draft handout, persist it, and return it. |
+| `GET` | `/api/guides/options` | What the start screen offers: the surgeries with sources, the longest sheet, and whether pasting is on. |
+| `POST` | `/api/guides/sample` | Save the sample sheet as a draft guide. Uses no model. |
+| `POST` | `/api/guides` | Sort a pasted sheet into a draft guide. Answers 409 with a list if the text may hold patient details. |
+| `GET` | `/api/guides/{id}/review` | A draft guide's lines, problems and notes. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. |
+| `GET` | `/api/procedures` | Older. List procedures grouped by specialty. |
+| `POST` | `/api/generate-section` | Older. Generate a single handout section for a procedure. |
+| `POST` | `/api/generate-handout` | Older. Generate a draft handout, save it, and return it. |
 
 ## Project structure
 
@@ -174,20 +195,25 @@ All endpoints are JSON unless noted.
 postopcare-ai/
 ├── src/
 │   ├── app/                       Next.js App Router
-│   │   ├── page.tsx               Clinician workspace
+│   │   ├── page.tsx               Start screen
+│   │   ├── guides/[id]/review/    Results page
 │   │   └── h/[slug]/              Patient page and printout
-│   ├── components/                React components (handout display, citations, etc.)
-│   ├── data/                      Procedure catalog
+│   ├── components/
+│   │   ├── clinic/                Start screen and results page
+│   │   ├── patient/               Patient page and printout
+│   │   └── ui/                    Shared buttons and cards
 │   ├── lib/                       Frontend utilities
 │   ├── types/                     Shared TS types
 │   └── backend/
 │       ├── api/main.py            FastAPI composition root
+│       ├── api/guides.py          Start screen and results page
 │       ├── api/patient_guides.py  What a patient link shows
-│       ├── core/                  Model client, RAG pipeline, prompt loading
+│       ├── core/                  Model client, patient details, wording rules
+│       │   ├── sheets/            Sorts a pasted sheet into lines
 │       │   └── checks/            Rules that find gaps in a guide before approval, without AI
-│       ├── db/                    SQLAlchemy models and seed scripts
-│       ├── ingestion/             Licensed source packets, PubMed citation search, PDF text extraction
-│       ├── prompts/               Section prompt templates
+│       ├── db/                    SQLAlchemy models, migrations and seed script
+│       ├── ingestion/             Licensed source packets, sheet importer, PubMed search, PDF text extraction
+│       ├── prompts/               Prompt templates
 │       └── tests/                 Backend test suite
 ├── public/                        Static assets
 └── package.json
@@ -195,13 +221,13 @@ postopcare-ai/
 
 ## Design choices worth noting
 
-- **Slugs are short and hard to guess.** Patient links use 12 random letters and digits. There is no login, so anyone with the link can open the guide.
+- **Addresses are hard to guess.** Patient links and results pages use 12 random letters and digits. There is no login, so anyone with the address can open the page.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
 
 ## Roadmap
 
 - Optional translation pass (Spanish first) once the English pipeline is stable
-- Clinician edit-and-republish flow with version history
+- Settle problems, approve and publish a guide from the results page
 - Procedure-specific evidence freshness checks and re-ingestion jobs
 - Optional Postgres deployment recipe for production use
 

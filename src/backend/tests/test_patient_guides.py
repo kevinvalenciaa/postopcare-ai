@@ -85,6 +85,16 @@ def test_lines_keep_their_stored_text_and_order(client: TestClient, session: Ses
     ]
 
 
+@pytest.mark.parametrize(
+    "text, is_timed_in_hours",
+    [("You may shower after 24 hours.", True), ("Keep the cuts dry for 2 days.", False)],
+)
+def test_line_says_whether_its_time_is_in_hours(
+    client: TestClient, session: Session, text: str, is_timed_in_hours: bool
+):
+    assert only_line(client, session, text=text)["isTimedInHours"] is is_timed_in_hours
+
+
 @pytest.mark.parametrize("level", ["call_911", "call_clinic", "normal"])
 def test_line_with_an_action_level_is_grouped_by_it(
     client: TestClient, session: Session, level: str

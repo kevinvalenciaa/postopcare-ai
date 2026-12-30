@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -122,42 +120,5 @@
   }
   body {
     @apply bg-background text-foreground;
-  }
-}
-
-/* Print styles for handouts */
-@media print {
-  /* Hide non-essential elements */
-  header,
-  footer,
-  .no-print,
-  button {
-    display: none !important;
-  }
-
-  /* Reset backgrounds for print */
-  body {
-    background: white !important;
-  }
-
-  /* Expand all collapsible sections */
-  [data-state="closed"] {
-    display: block !important;
-  }
-
-  /* Ensure content is visible */
-  .prose {
-    max-width: none !important;
-  }
-
-  /* Page breaks */
-  .page-break-before {
-    page-break-before: always;
-  }
-
-  /* Adjust card styling for print */
-  .card {
-    border: 1px solid #e5e7eb !important;
-    box-shadow: none !important;
   }
 }

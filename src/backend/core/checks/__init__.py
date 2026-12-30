@@ -109,7 +109,15 @@ def _one_for_each_key(problems: Iterable[Problem]) -> list[Problem]:
 
 
 def _notes(guide: CheckedGuide) -> Iterator[Note]:
-    if guide.packet is None:
+    if guide.packet:
+        yield Note(
+            kind=NoteKind.compared_with,
+            message=(
+                f"We compared your sheet with sources on {guide.packet.name.lower()} from: "
+                f"{'; '.join(guide.packet.publishers)}."
+            ),
+        )
+    else:
         yield Note(
             kind=NoteKind.no_published_source,
             message=(

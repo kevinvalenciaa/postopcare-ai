@@ -7,7 +7,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import Engine, inspect
 from sqlalchemy.orm import Session
 
-from db.models import Base, Handout, HandoutSection, Procedure, make_engine, migrate
+from db.models import Base, Guide, Handout, HandoutSection, Procedure, make_engine, migrate
 
 TABLES_BEFORE_MIGRATIONS = [
     "procedures",
@@ -68,6 +68,18 @@ def test_failed_migration_leaves_the_database_as_it_was(engine: Engine):
     with pytest.raises(Exception, match="already exists"):
         migrate(engine)
     assert inspect(engine).get_table_names() == ["statements"]
+
+
+def test_older_guides_get_an_address(engine: Engine):
+    migrate(engine, to="0002")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO guides (operation_name, created_at)"
+            " VALUES ('Hernia', '2026-12-01'), ('Knee', '2026-12-02')"
+        )
+    migrate(engine)
+    with Session(engine) as session:
+        assert len({guide.public_id for guide in session.query(Guide)} - {None}) == 2
 
 
 def test_migrating_twice_changes_nothing(engine: Engine):

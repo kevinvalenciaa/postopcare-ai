@@ -1,0 +1,59 @@
+{
+  "surgery": "Keyhole gallbladder removal",
+  "lines": [
+    {
+      "text": "Walk every day",
+      "topic": "activity",
+      "action_level": "none"
+    },
+    {
+      "text": "Drink 8 glasses of water a day",
+      "topic": "food",
+      "action_level": "none"
+    },
+    {
+      "text": "Take a stool softener if you are constipated",
+      "topic": "medicines",
+      "action_level": "none"
+    },
+    {
+      "text": "DON'TS: ✗ Drive for 1 week",
+      "topic": "driving",
+      "action_level": "none"
+    },
+    {
+      "text": "DON'TS: ✗ Lift over 10 lbs for 4 weeks",
+      "topic": "lifting",
+      "action_level": "none"
+    },
+    {
+      "text": "DON'TS: ✗ Soak in a tub",
+      "topic": "showering",
+      "action_level": "none"
+    },
+    {
+      "text": "Things to watch for\nFever over 101\nYellow skin\nVomiting that won't stop\nIf you have any of these, call us at 402-555-0142.",
+      "topic": "infection",
+      "action_level": "call_clinic"
+    },
+    {
+      "text": "Go to the ER or call 911 for trouble breathing, chest pain or fainting.",
+      "topic": "clot_signs",
+      "action_level": "call_911"
+    },
+    {
+      "text": "Common after surgery: sore belly, gas pain in the shoulder, feeling tired.",
+      "topic": "pain",
+      "action_level": "normal"
+    },
+    {
+      "text": "Diet: low fat for 2 weeks, then regular.",
+      "topic": "food",
+      "action_level": "none"
+    }
+  ],
+  "left_out": [
+    "Discharge Instructions - Gallbladder Surgery",
+    "DO'S"
+  ]
+}

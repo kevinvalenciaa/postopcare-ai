@@ -34,6 +34,10 @@ _SCHEDULE = re.compile(
 )
 
 
+def names_a_medicine(text: str) -> bool:
+    return _NAME.search(text) is not None
+
+
 def check(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
     found = mentions(line)
     if found:

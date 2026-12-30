@@ -21,6 +21,8 @@ export interface GuideLine {
   /** Days after surgery. 0 is the day of surgery, and null means no limit. */
   firstDay: number | null;
   lastDay: number | null;
+  /** Its own words are more exact than any day, so no day is shown beside it. */
+  isTimedInHours: boolean;
 }
 
 export interface ClinicPhones {

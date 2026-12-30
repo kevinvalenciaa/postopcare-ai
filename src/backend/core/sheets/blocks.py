@@ -1,0 +1,134 @@
+"""Read pasted text as blocks: one paragraph, heading or list item each.
+
+It takes off list marks and puts lines back together that a PDF or a narrow column had wrapped.
+Joining too much is safe, because the words stay in order. Splitting too much isn't: "drink
+alcohol" on its own says the opposite of "Do not drive or / drink alcohol".
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, replace
+
+from core.sheets.wording import is_heading, is_unfinished, opens_a_list
+
+
+@dataclass(frozen=True)
+class Block:
+    text: str
+    mark: str = ""  # "•" or "1." for a list item
+    indent: int = 0
+    follows_gap: bool = False  # an empty line comes before it
+    may_be_page_header: bool = False  # it comes back, as a header does, or a sign in two lists
+    last_row_length: int = 0
+
+    @property
+    def is_item(self) -> bool:
+        return bool(self.mark)
+
+    def is_marked_like(self, other: Block) -> bool:
+        return self._mark_kind == other._mark_kind and abs(self.indent - other.indent) <= 1
+
+    @property
+    def _mark_kind(self) -> str:
+        return re.sub(r"[a-z]", "a", re.sub(r"\d+", "1", self.mark.lower()))
+
+
+_BULLET = r"[•●○◦▪■▸►▶➢➤·∙⁃*✓✔\uf0a7\uf0b7\uf0d8]"
+_MARK = re.compile(
+    rf"(?P<mark>{_BULLET}+|(?:[-–—+o]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
+)
+_BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
+# A box or a cross says something, so it stays in the text: "☐ No lifting", "✗ Driving".
+_KEPT_MARK = re.compile(r"(?P<mark>[☐☑☒□❏❑❒✗✘✕✖❌🚫⛔]|\[[ xX]?\])\s*(?=\S)")
+_NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"))
+_NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
+
+
+def read_blocks(text: str) -> list[Block]:
+    rows = _rows(text)
+    full_length = _NEARLY_FULL * max((row.last_row_length for row in rows), default=0)
+    blocks: list[Block] = []
+    for row in rows:
+        if blocks and _continues(blocks, row, full_length):
+            blocks[-1] = _joined(blocks[-1], row)
+        else:
+            blocks.append(row)
+    return blocks
+
+
+def _rows(text: str) -> list[Block]:
+    rows: list[Block] = []
+    follows_gap = False
+    lone_mark = ""
+    for line in _clean(text).split("\n"):
+        if not line.strip():
+            follows_gap = True
+            continue
+        row = _row(line, follows_gap)
+        if row.is_item and not row.text:  # the bullet was copied as a line of its own
+            lone_mark = row.mark
+            continue
+        rows.append(replace(row, mark=row.mark or lone_mark))
+        follows_gap, lone_mark = False, ""
+    return rows
+
+
+def _clean(text: str) -> str:
+    text = re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
+    text = text.translate(_NOT_SHOWN).replace("\u00a0", " ").expandtabs(4)
+    return _BULLET_IN_A_ROW.sub("\n", text)
+
+
+def _row(line: str, follows_gap: bool) -> Block:
+    content = line.strip()
+    mark = _MARK.match(content + " ")
+    kept_mark = _KEPT_MARK.match(content)
+    return Block(
+        text=" ".join(content[mark.end() :].split()) if mark else " ".join(content.split()),
+        mark=(mark or kept_mark)["mark"] if mark or kept_mark else "",
+        indent=len(line) - len(line.lstrip()),
+        follows_gap=follows_gap,
+        last_row_length=len(line.rstrip()),
+    )
+
+
+def _continues(blocks: list[Block], row: Block, full_length: float) -> bool:
+    """Whether a row carries on the block above it."""
+    above = blocks[-1]
+    is_full = above.last_row_length >= full_length
+    if row.is_item or _starts_a_list(above, is_full):
+        return False
+    if is_unfinished(above.text):
+        return True
+    if row.follows_gap or (is_heading(above.text) and not above.is_item):
+        return False
+    if above.is_item and row.indent > above.indent:
+        return True
+    starts_mid_sentence = re.match(r"[a-z(&]", row.text) is not None
+    return starts_mid_sentence and (is_full or not _is_in_a_list_without_marks(blocks))
+
+
+def _starts_a_list(block: Block, is_full: bool) -> bool:
+    ends_early = not is_full or block.text.endswith(":")
+    return ends_early and opens_a_list(block.text)
+
+
+def _is_in_a_list_without_marks(blocks: list[Block]) -> bool:
+    """Whether the rows above, up to the last gap, follow words such as "Do not:"."""
+    for index in range(len(blocks) - 1, 0, -1):
+        if blocks[index].is_item:
+            return False
+        if opens_a_list(blocks[index - 1].text):
+            return True
+        if blocks[index].follows_gap:
+            return False
+    return False
+
+
+def _joined(block: Block, row: Block) -> Block:
+    is_cut_word = block.text.endswith("-") and not block.text.endswith(" -")
+    space = "" if is_cut_word else " "
+    return replace(
+        block, text=f"{block.text}{space}{row.text}", last_row_length=row.last_row_length
+    )
