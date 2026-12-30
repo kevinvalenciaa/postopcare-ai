@@ -10,6 +10,7 @@ import re
 from typing import Iterable, Iterator, NamedTuple, Sequence
 
 from core.checks.sentence_ends import ENDS_A_SENTENCE
+from core.checks.sheet_rows import Row
 from core.wording import content_words, straight_quotes
 from db.models import Statement
 
@@ -80,15 +81,13 @@ class LaidLines:
         """The lines that cover some of the sheet's words, without those that are gone."""
         return tuple(self._lines[n] for n in self.texts_at(indexes) if n < len(self._lines))
 
-    def words_in_row(self, row: int, column: int = 0) -> list[int]:
-        """The words of a row, or of one column if tabs divide it."""
-        cells = self.rows[row].split("\t")
-        if column >= len(cells):
-            return []
-        start = sum(len(cell) + 1 for cell in cells[:column])
-        end = start + len(cells[column])
-        words = self._words_of_row.get(row, ())
-        return [index for index in words if start <= self.words[index].start < end]
+    def words_in_row(self, row: int) -> list[int]:
+        return self._words_of_row.get(row, [])
+
+    def words_in_cell(self, cell: Row) -> list[int]:
+        """The words of a row, or of one column of it, with those of its mark."""
+        words = self.words_in_row(cell.index)
+        return [index for index in words if cell.start <= self.words[index].start < cell.end]
 
     def seam_between(self, above: int, below: int) -> tuple[int, int] | None:
         """The last word of one row and the first word of another, if both have words."""

@@ -257,6 +257,15 @@ def test_what_a_rule_has_found_is_not_said_twice(client: TestClient, fake_model:
     assert found_by_ai(screen) == []
 
 
+def test_later_check_adds_to_what_a_rule_has_found(client: TestClient, fake_model: FakeModel):
+    by_a_rule, wider = "heavy lifting", "heavy lifting until you feel ready"
+    fake_model.queue_checks(found({1: [mistake("vague", by_a_rule)]}, 1))
+    screen = opened(client, "No heavy lifting until you feel ready.")
+    fake_model.queue_checks(found({1: [mistake("vague", wider)]}, 1))
+    check_again(screen)
+    assert words_found_by_ai(screen) == [wider]
+
+
 def test_finding_beside_what_a_rule_says_about_a_fever_is_kept(
     client: TestClient, fake_model: FakeModel
 ):
@@ -338,13 +347,33 @@ def test_kept_finding_stays_settled_after_another_check(vague: ReviewScreen):
     assert found_by_ai(vague) == []
 
 
-def test_kept_finding_stays_settled_when_a_later_check_quotes_more_of_it(
+def test_kept_finding_stays_settled_when_a_later_check_says_less(
+    vague: ReviewScreen, fake_model: FakeModel
+):
+    keep_all_found_by_ai(vague)
+    fake_model.queue_checks(found({2: [mistake("vague", "overdo it")]}))
+    check_again(vague)
+    assert found_by_ai(vague) == []
+
+
+def test_later_finding_that_says_more_than_a_kept_one_is_open(
     vague: ReviewScreen, fake_model: FakeModel
 ):
     keep_all_found_by_ai(vague)
     fake_model.queue_checks(found({2: [mistake("vague", "Don’t overdo it at home")]}))
     check_again(vague)
-    assert found_by_ai(vague) == []
+    assert words_found_by_ai(vague) == ["Don’t overdo it at home"]
+
+
+def test_keeping_a_part_left_out_does_not_settle_another_meaning(
+    client: TestClient, fake_model: FakeModel
+):
+    quotes = ("on day 3", "if the cut is dry")
+    screen = opened_with(client, fake_model, SHOWER, mistake("left_out", *quotes))
+    keep_all_found_by_ai(screen)
+    fake_model.queue_checks(found({SHOWER: [mistake("other_meaning", *quotes)]}))
+    check_again(screen)
+    assert [each["kind"] for each in found_by_ai(screen)] == [Kind.other_meaning]
 
 
 def test_keeping_a_finding_does_not_settle_a_later_one_on_its_line(

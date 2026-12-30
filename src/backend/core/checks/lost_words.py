@@ -11,6 +11,7 @@ from itertools import groupby
 from typing import Callable, Iterator
 
 from core.checks import torn_donts
+from core.checks.cut_sentences import first_half_of, leads_on
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.harmless_numbers import is_in_a_page_number, is_of_a_list, is_of_a_page
@@ -47,9 +48,22 @@ def _is_lost(index: int, sheet: LaidLines) -> bool:
     if sheet.is_covered(index):
         return False
     word = sheet.words[index]
+    if _starts_a_second_half(index, sheet):
+        return True
     if word.text in _LIMITS:
         return not _is_in_a_title(word, sheet.rows[word.row])
     return _IS_A_NUMBER.fullmatch(word.text) is not None and not _is_harmless(word, sheet.rows)
+
+
+def _starts_a_second_half(index: int, sheet: LaidLines) -> bool:
+    """ "with food." below "Take the pills", if a line has only the first half."""
+    below = sheet.words[index].row
+    is_first_in_its_row = index == sheet.words_in_row(below)[0]
+    if not is_first_in_its_row or not leads_on(sheet.rows[below].strip()):
+        return False
+    above = first_half_of(sheet.rows, below)
+    seam = None if above is None else sheet.seam_between(above, below)
+    return seam is not None and sheet.is_covered(seam[0])
 
 
 def _is_in_a_title(word: Word, row: str) -> bool:
