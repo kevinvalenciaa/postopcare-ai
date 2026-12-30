@@ -69,7 +69,7 @@ def option_opening(text: str) -> Optional[Option]:
         found = opening.fullmatch(text)
         if found:
             is_governed = _is_one_statement(found["rest"]) and (
-                found["colon"] or _is_a_clause(found["rest"])
+                found["colon"] or _advice_starts_here(found["rest"])
             )
             return option if is_governed else None
     return None
@@ -81,11 +81,26 @@ _GOES_ON_WITH_A_CONDITION = re.compile(
 _BREAK = re.compile(r"[;•·*—]|\s[-–]\s(?!\d)")
 _SPEAKS_TO_OTHERS = re.compile(
     r"\b(?:otherwise|or else|every(?:one|body)|any(?:one|body) else|patients|people (?:who|with)"
-    r"|others|regardless|either way|in any case|if not|whether (?:or not|you (?:have|take))"
+    r"|others|regardless|either way|in any (?:case|event)|anyway|no matter|if not"
+    r"|whether (?:or not|you (?:have|take))|with or without|without (?:it|them|one)"
     r"|(?:if|when|unless) you (?:(?:do not|don't)(?= (?:have|take|use)\b|[,.)]|$)"
     r"|(?:are not|aren't) (?:on|taking)|have no|never|also)"
     r"|(?:and|or) if you (?:have|take|are)"
-    r"|without one|(?:no|without (?:a|any)) (?:drain|stitches|blood[- ]thinner|opioid))(?!\w)",
+    r"|(?:no|without (?:a|any|the|your)) (?:drain|stitches|blood[- ]thinner|opioid))(?!\w)",
+    re.IGNORECASE,
+)
+
+
+_TURNS_ELSEWHERE = re.compile(
+    r"\b(?:but|yet|however|though|although|except|instead|also|as well|in addition|besides)\b",
+    re.IGNORECASE,
+)
+_ADDITION = re.compile(r"(?:\b(?:and|then|plus|while)\b|[&(])\s*", re.IGNORECASE)
+# "Take it easy" is about no drain and no medicine.
+_ABOUT_THE_SAME = re.compile(
+    r"(?:(?:do not|don't|never) )?(?!(?:take|make) it\b)[a-z]+(?: (?:down|on|at))? "
+    r"(?:it|them|how much|the (?:amount|bulb|drain|fluid))\b|(?:clean|dry)\W*$"
+    r"|\d[\d:]* ?[ap]\.?m\b|you take\b",
     re.IGNORECASE,
 )
 
@@ -98,6 +113,19 @@ def _is_one_statement(rest: str) -> bool:
         or _GOES_ON_WITH_A_CONDITION.match(rest)
         or _BREAK.search(rest)
         or _SPEAKS_TO_OTHERS.search(rest)
+        or _TURNS_ELSEWHERE.search(rest)
+        or _adds_something_else(rest)
+        or _starts_again_after_a_comma(rest)
+    )
+
+
+def _adds_something_else(rest: str) -> bool:
+    """Whether an "and" may start advice for everyone, as in "empty it and walk every day".
+
+    No list has every verb, so what follows has to be clearly about the same thing.
+    """
+    return any(
+        not _ABOUT_THE_SAME.match(rest, addition.end()) for addition in _ADDITION.finditer(rest)
     )
 
 
@@ -117,18 +145,16 @@ _BAN = re.compile(r"(?:do not|don't|never|no|avoid|stop)\s+\w", re.IGNORECASE)
 _THING_OR = re.compile(r"(?:splint|ice|cover|help|shower)(?: \w+)? (?:or|and)\b", re.IGNORECASE)
 
 
-def _is_a_clause(rest: str) -> bool:
-    """Whether the advice starts here, and doesn't start again after a later comma.
+def _starts_again_after_a_comma(rest: str) -> bool:
+    """As in "empty it daily, walk every day", or "drink alcohol or smoke, call us"."""
+    later = map(str.strip, rest.split(",")[1:])
+    return any(_starts_a_clause(part) or _ANY_CLAUSE.match(part) for part in later)
 
-    In "If you have a drain, a cast or both, keep it dry", and in "If you take a blood thinner,
-    drink alcohol or smoke, call us", the condition goes on.
-    """
-    first, *later = [part.strip().removeprefix("then ") for part in rest.split(",")]
-    return (
-        _starts_a_clause(first)
-        and not _THING_OR.match(first)
-        and not any(_starts_a_clause(part) or _ANY_CLAUSE.match(part) for part in later)
-    )
+
+def _advice_starts_here(rest: str) -> bool:
+    """In "If you have a drain, a cast or both, keep it dry", the condition goes on."""
+    first = rest.removeprefix("then ")
+    return _starts_a_clause(first) and not _THING_OR.match(first)
 
 
 def _starts_a_clause(text: str) -> bool:
@@ -156,18 +182,12 @@ _CONDITION_ABOUT = {
     option: re.compile(_NAMES_WHOM + thing + r"\b", re.IGNORECASE)
     for option, thing in _THINGS.items()
 }
-# "If you take warfarin, ..." names the medicine itself. "If you take it with food" doesn't.
-_OPENS_WITH_A_MEDICINE = re.compile(
-    rf"\W*{_TAKE} (?!(?:it|them|this|these|more|too)\b)", re.IGNORECASE
-)
-_MEDICINES = {Option.blood_thinner, Option.opioid, Option.acetaminophen}
 
 
 def says_whom_it_is_for(text: str, option: Option) -> bool:
     """Whether a marked line needs no condition in front, because its own words have one.
 
-    They can have it anywhere: "Don't drive while you take opioids."
+    They can have it anywhere: "Don't drive while you take opioids." It has to be the same one:
+    "If you take ibuprofen, ..." doesn't say that a line is only for patients who take an opioid.
     """
-    text = straight_quotes(text)
-    names_a_medicine = option in _MEDICINES and _OPENS_WITH_A_MEDICINE.match(text) is not None
-    return names_a_medicine or _CONDITION_ABOUT[option].search(text) is not None
+    return _CONDITION_ABOUT[option].search(straight_quotes(text)) is not None
