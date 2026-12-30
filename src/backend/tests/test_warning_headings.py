@@ -150,4 +150,4 @@ def test_list_of_warnings_ends_at_the_next_heading():
     ],
 )
 def test_symptom_that_lasts_is_shown_every_day(text: str):
-    assert days_in(text) == EVERY_DAY
+    assert days_in(text, Topic.other) == EVERY_DAY

@@ -121,7 +121,7 @@ def guides() -> Iterator[tuple[GuideVersion, Optional[Packet]]]:
 
 def fill(line: Statement, text: str) -> None:
     line.text, line.origin, line.source, line.quote = text, Origin.clinician, None, None
-    line.first_day, line.last_day = days_in(text)
+    line.first_day, line.last_day = days_in(text, line.topic)
 
 
 def test_filling_the_boxes_settles_the_problem_in_every_fixture():
