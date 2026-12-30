@@ -210,7 +210,7 @@ A clinician approves one guide for each surgery, but patients differ. A line can
 
 - **Taps only.** There are three questions: what the patient goes home with, which medicines they take, and who will read the guide. No field takes text, so nobody can type a name.
 - **A choice only switches approved lines on or off.** No AI model is asked, and nothing is written. A choice without a line of its own is grey and says so. Only a suggested line can be for some patients, and no source has one for a drain or an opioid yet, so both are always grey. What a guide says about them in other lines, everyone sees.
-- **A question nobody answered hides nothing.** Tapping one choice answers its whole question: what isn't tapped then doesn't apply. The page lists every line that this adds, leaves out or keeps, before anything is handed over.
+- **A question nobody answered hides nothing.** Tapping one choice answers its whole question: what isn't tapped then doesn't apply. The page lists every line that this adds, leaves out or keeps, before anything is handed over. If another version is approved in the meantime, the page asks staff to open that one and choose again.
 - **"Someone who helps them" changes the title,** such as "Caring for someone after Knee replacement". The lines stay the same.
 - **The follow-up visit is the guide's own line.** Another time would be a text that nobody approved.
 
@@ -387,7 +387,7 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
 | `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
 | `GET` | `/api/guides/{id}/copy` | The version that patients see, as the copy that `?code=` stands for, with the lines for some patients and what it answers to the three questions. Without a known code, it has every line. |
-| `POST` | `/api/guides/{id}/copy/code` | The code for what staff chose. Saves nothing. |
+| `POST` | `/api/guides/{id}/copy/code` | The code for what staff chose, and on which version. If patients see another version by now, it answers 409. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. `?code=` gives the copy for one patient. |
 | `GET` | `/api/surgeries` | The list of surgeries, with every name. No screen uses it. |
 | `GET` | `/api/surgeries/{id}` | One surgery and every published page on it: title, publisher, date, licence, link, whether it is past its review date, and whether a draft uses it. |

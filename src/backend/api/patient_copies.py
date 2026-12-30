@@ -6,9 +6,10 @@ POST /api/guides/{id}/copy/code    the code for what staff chose
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import ConfigDict, model_validator
 
 from api.patient_guides import LineOut, OpenGuideOut, line_out, open_guide, patient_path
@@ -44,6 +45,10 @@ class ChoicesShown(CamelModel):
         return self
 
 
+class CodeIn(ChoicesShown):
+    version_number: int  # the version whose lines staff saw while they chose
+
+
 class CodeOut(CamelModel):
     code: Optional[str]  # empty: nothing was chosen, so the link needs none
 
@@ -69,6 +74,22 @@ class CopyOut(CamelModel):
     guide: OpenGuideOut  # as the patient gets it
     patient_path: str
     teach_back: TeachBackOut
+
+
+class OtherVersionOut(CamelModel):
+    detail: str
+    is_other_version: Literal[True] = True
+
+
+class OtherVersionOpen(Exception):
+    """Patients see another version than the one that staff made their choices for."""
+
+
+def report_other_version(_request: Request, _error: OtherVersionOpen) -> JSONResponse:
+    content = OtherVersionOut(
+        detail="Another version was approved or withdrawn since you opened this page."
+    )
+    return JSONResponse(status_code=409, content=content.model_dump(by_alias=True))
 
 
 def _version_patients_see(public_id: str, session: DatabaseSession) -> GuideVersion:
@@ -110,8 +131,10 @@ def show_copy(version: OpenVersion, code: str = "") -> CopyOut:
     )
 
 
-@router.post("/code", response_model=CodeOut)
-def make_code(chosen: ChoicesShown, version: OpenVersion) -> CodeOut:
+@router.post("/code", response_model=CodeOut, responses={409: {"model": OtherVersionOut}})
+def make_code(chosen: CodeIn, version: OpenVersion) -> CodeOut:
+    if chosen.version_number != version.number:
+        raise OtherVersionOpen
     choices = Choices(
         applying=frozenset(chosen.applying),
         not_applying=frozenset(chosen.not_applying),

@@ -3,6 +3,7 @@ from typing import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy.orm import Session
 
 from core import patient_copies
@@ -83,6 +84,11 @@ def sent(choices: Choices) -> dict:
         "notApplying": [option for option in Option if option in choices.not_applying],
         "reader": choices.reader,
     }
+
+
+def ask_for_code(client: TestClient, version: GuideVersion, choices: Choices) -> Response:
+    chosen = sent(choices) | {"versionNumber": version.number}
+    return client.post(f"{copy_address(version)}/code", json=chosen)
 
 
 def texts(lines: list[dict]) -> list[str]:
@@ -213,7 +219,7 @@ def test_staff_get_the_guide_that_the_patient_gets(client: TestClient, version: 
 def test_the_code_for_a_choice_opens_the_copy_with_that_choice(
     client: TestClient, version: GuideVersion
 ):
-    made = client.post(f"{copy_address(version)}/code", json=sent(STITCHES)).json()
+    made = ask_for_code(client, version, STITCHES).json()
     copy = copy_of(client, version, code=made["code"])
     assert (copy["code"], copy["choices"]) == (made["code"], sent(STITCHES))
 
@@ -221,13 +227,22 @@ def test_the_code_for_a_choice_opens_the_copy_with_that_choice(
 def test_making_a_code_changes_nothing(client: TestClient, version: GuideVersion):
     review = f"/api/guides/{version.guide.public_id}/review"
     before = client.get(review).json()
-    client.post(f"{copy_address(version)}/code", json=sent(STITCHES))
+    ask_for_code(client, version, STITCHES)
     assert client.get(review).json() == before
 
 
 def test_an_option_cannot_both_apply_and_not_apply(client: TestClient, version: GuideVersion):
-    both = {"applying": ["drain"], "notApplying": ["drain"], "reader": "patient"}
-    assert client.post(f"{copy_address(version)}/code", json=both).status_code == 422
+    both = Choices(applying=frozenset({Option.drain}), not_applying=frozenset({Option.drain}))
+    assert ask_for_code(client, version, both).status_code == 422
+
+
+def test_choices_made_for_another_version_get_no_code(
+    client: TestClient, session: Session, version: GuideVersion
+):
+    publish_demo(session, copy_to_draft(session, version))
+    session.commit()
+    refusal = ask_for_code(client, version, STITCHES)
+    assert (refusal.status_code, refusal.json()["isOtherVersion"]) == (409, True)
 
 
 def test_every_line_for_some_patients_is_listed_whatever_was_chosen(
@@ -281,7 +296,7 @@ def test_fitting_and_handing_over_ask_no_model(
     client: TestClient, version: GuideVersion, fake_model: FakeModel
 ):
     copy_of(client, version)
-    code = client.post(f"{copy_address(version)}/code", json=sent(STITCHES)).json()["code"]
+    code = ask_for_code(client, version, STITCHES).json()["code"]
     copy_of(client, version, code=code)
     patient_page(client, version, code=code)
     assert fake_model.requests == []

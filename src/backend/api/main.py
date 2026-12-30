@@ -23,6 +23,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.guides import NoRecoverySheet, report_no_recovery_sheet
 from api.guides import router as guides_router
 from api.line_groups import router as line_groups_router
+from api.patient_copies import OtherVersionOpen, report_other_version
 from api.patient_copies import router as patient_copies_router
 from api.patient_guides import router as patient_guides_router
 from api.reviews import ChangeRefused, report_refusal, report_wording_not_allowed
@@ -54,6 +55,7 @@ app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)
 app.add_exception_handler(NoRecoverySheet, report_no_recovery_sheet)
 app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
+app.add_exception_handler(OtherVersionOpen, report_other_version)
 
 
 @app.on_event("startup")

@@ -7,9 +7,9 @@ import { loadCopyCode } from '@/lib/clinicApi';
 import { fitPath, handOverPath } from '@/lib/copyAddress';
 import { GuideCopy } from '@/types/guideCopy';
 import { LineList } from '../../patient/LineList';
-import { FailureNotice } from '../FailureNotice';
 import { Panel } from '../Panel';
 import { primaryButtonClass } from '../buttonStyles';
+import { CopyFailure } from './CopyFailure';
 import { CopyHeading } from './CopyHeading';
 import { OptionQuestion } from './OptionQuestion';
 import { ReaderQuestion } from './ReaderQuestion';
@@ -21,20 +21,22 @@ import { answerTo, QUESTIONS, withAnswer } from './questions';
 export function FitScreen({ id, copy }: { id: string; copy: GuideCopy }) {
   const [choices, setChoices] = useState(copy.choices);
   const [isOpening, setIsOpening] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Error | null>(null);
 
   async function handOver() {
     setIsOpening(true);
     setFailure(null);
     try {
-      const code = await loadCopyCode(id, choices);
+      const code = await loadCopyCode(id, copy.guide.versionNumber, choices);
       // The Back button then returns to these choices, and only a new address starts afresh.
       window.history.replaceState(null, '', fitPath(id, code));
+      // It can also show this page as it was left, so the choices must not stay locked.
+      window.addEventListener('pagehide', () => setIsOpening(false), { once: true });
       window.location.assign(handOverPath(id, code));
     } catch (error) {
-      setFailure((error as Error).message);
+      setFailure(error as Error);
+      setIsOpening(false);
     }
-    setIsOpening(false);
   }
 
   return (
@@ -42,7 +44,8 @@ export function FitScreen({ id, copy }: { id: string; copy: GuideCopy }) {
       <CopyHeading id={id} title="Fit to the patient" guide={copy.guide} />
       {copy.isCodeUnknown && <UnknownCodeNotice versionNumber={copy.guide.versionNumber} />}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <Panel aria-label="About the patient" className="space-y-7">
+        {/* Locked while a copy opens: a choice made now would not be in it. */}
+        <Panel aria-label="About the patient" className="space-y-7" inert={isOpening}>
           {QUESTIONS.map((question) => (
             <OptionQuestion
               key={question.title}
@@ -79,11 +82,7 @@ export function FitScreen({ id, copy }: { id: string; copy: GuideCopy }) {
             Hand over this copy
             <ArrowRight aria-hidden />
           </Button>
-          {failure && (
-            <FailureNotice title="We can’t make this copy right now" onRetry={handOver}>
-              {failure} Your choices are still here.
-            </FailureNotice>
-          )}
+          {failure && <CopyFailure id={id} failure={failure} onRetry={handOver} />}
         </Panel>
       </div>
     </>

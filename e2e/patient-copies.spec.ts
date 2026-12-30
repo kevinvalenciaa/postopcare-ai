@@ -49,6 +49,15 @@ async function handOverWithTwoChoices(page: Page, request: APIRequestContext) {
   return { ...published, path: (await patientLink(page).getAttribute('href'))! };
 }
 
+/** Approves another version of a guide, as someone else could while a page is open. */
+async function approveNextVersion(request: APIRequestContext, guideId: string) {
+  const guide = `${API_URL}/api/guides/${guideId}`;
+  const draft = await (await request.post(`${guide}/draft`)).json();
+  const headers = { 'If-Match': draft.revision };
+  const approval = await request.post(`${guide}/approval`, { headers, data: {} });
+  expect(approval.ok(), await approval.text()).toBe(true);
+}
+
 async function pressTabTo(page: Page, target: Locator) {
   const isFocused = () => target.evaluate((element) => element === document.activeElement);
   for (let presses = 0; presses < MOST_TABS; presses++) {
@@ -312,6 +321,36 @@ test.describe('Fit to the patient', () => {
     await expect(tap(page, 'Stitches to take out')).toBeChecked();
     await expect(tap(page, 'A blood thinner')).toBeChecked();
     await expect(tap(page, 'Acetaminophen')).not.toBeChecked();
+  });
+
+  test('takes no other choice while the copy opens', async ({ page, request }) => {
+    let answer = () => {};
+    const isAnswered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/copy/code', async (route) => {
+      await isAnswered;
+      await route.continue();
+    });
+    await openFit(page, request);
+    await tap(page, 'Stitches to take out').check();
+    await page.getByRole('button', { name: 'Hand over this copy' }).click();
+
+    const bloodThinner = page.getByLabel('A blood thinner');
+    await bloodThinner.click({ force: true });
+    await expect(bloodThinner).not.toBeChecked();
+    answer();
+    await expect(page.getByRole('heading', { name: 'Hand over', level: 1 })).toBeVisible();
+  });
+
+  test('hands nothing over if another version was approved', async ({ page, request }) => {
+    const { guideId } = await openFit(page, request, gallbladderGuide);
+    await approveNextVersion(request, guideId);
+    await tap(page, 'Stitches to take out').check();
+    await page.getByRole('button', { name: 'Hand over this copy' }).click();
+
+    await expect(page.getByRole('alert').filter({ hasText: 'guide has changed' })).toBeFocused();
+    await page.getByRole('button', { name: 'Open the current version' }).click();
+    await expect(page.getByText('Version 2, signed by')).toBeVisible();
+    await expect(tap(page, 'Stitches to take out')).not.toBeChecked();
   });
 
   test('keeps the choices if the server fails', async ({ page, request }) => {
