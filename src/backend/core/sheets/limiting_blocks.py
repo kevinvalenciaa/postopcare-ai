@@ -9,13 +9,12 @@ from dataclasses import replace
 from typing import Optional
 
 from core.limiting_headings import (
-    is_advice,
     is_only_right_today,
     names_a_limit,
     names_the_operation,
+    reads_as_a_heading,
     starts_with_a_limit,
 )
-from core.list_headings import could_be_a_heading
 from core.sheets.block import Block
 from core.sheets.wording import is_heading, opens_a_list
 
@@ -36,11 +35,10 @@ def _is_a_heading(block: Block, above: Optional[Block], below: Block) -> bool:
     starts_a_part = above is None or block.follows_gap or starts_with_a_limit(block.text)
     has_other_capitals = block.text.isupper() and not below.text.isupper()
     is_no_item = starts_a_part or below.is_item or has_other_capitals
-    is_one = block.text[:1].isupper() and could_be_a_heading(block.text)
+    is_one = not block.text[:1].islower() and reads_as_a_heading(block.text)
     return is_right_above and is_no_item and is_one and not opens_a_list(block.text)
 
 
 def _limits_its_rows(block: Block, above: Optional[Block]) -> bool:
     is_the_title = above is None and names_the_operation(block.text)
-    is_wrong_in_a_line = is_only_right_today(block.text) or is_advice(block.text)
-    return names_a_limit(block.text) and not (is_the_title or is_wrong_in_a_line)
+    return names_a_limit(block.text) and not (is_the_title or is_only_right_today(block.text))

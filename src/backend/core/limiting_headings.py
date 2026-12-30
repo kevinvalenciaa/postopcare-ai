@@ -13,16 +13,26 @@ from core.commands import starts_with_a_command
 from core.harmless_words import AN_OPERATION
 from core.heading_words import ASKS_FOR_HELP
 from core.headings import without_topics
-from core.list_headings import could_be_an_item, is_unclear, points_below, side_of_items_below
+from core.list_headings import (
+    could_be_a_heading,
+    could_be_an_item,
+    is_unclear,
+    points_below,
+    side_of_items_below,
+)
 from core.page_details import is_a_name
-from core.quantities import Measure, quantities, vague_lengths
+from core.quantities import ORDINAL_WORD, Measure, quantities, vague_lengths
 from core.sides import Side
 from core.warning_headings import names_warnings
 from core.wording import donts, straight_quotes
 
 # "Recovery after surgery" is all of it, and "When to call us" asks for a time.
+_ONE_KIND = (
+    r"(?:laparoscopic|open|robotic|anterior|posterior|upper|lower|left|right|partial|total"
+    r"|emergency)"
+)
 _LIMITS_NOTHING = re.compile(
-    rf"\bafter\s+(?:[\w'-]+\s+){{0,3}}?{AN_OPERATION}"
+    rf"\bafter\s+(?:(?!{_ONE_KIND}\b)[\w'-]+\s+){{0,3}}?{AN_OPERATION}"
     r"|\bwhen\s+(?:to|can|should|will|may|do|does|is|are)\b"
     r"|\b(?:at|from)\s+home\b|\b(?:day[\s-]to[\s-]day|early\s+signs?|ankle\s+pumps)\b"
     r"|\b(?:first|next)(?=\s+(?:steps?|visits?|appointments?|check-?ups?|aid)\b)"
@@ -43,26 +53,28 @@ _PEOPLE = (
     r"(?:famil(?:y|ies)|friends?|helpers?|caregivers?|carers?|spouses?|partners?|husbands?|wives|wife"
     r"|roommates?|drivers?|parents?|mothers?|fathers?|moms?|dads?|child|children|kids?|teens?"
     r"|teenagers?|adults?|women|men|seniors?|smokers?|patients|people|persons?|anyone|everyone|those"
-    r"|athletes?|runners?|users?|employers?|visitors?)"
+    r"|athletes?|runners?|workers?|veterans?|recipients?|residents?|guardians?|users?|employers?"
+    r"|visitors?)"
 )
 # "Constipation" and "Staples": what is below them is only for those who have some.
 _WHAT_SOME_HAVE = (
-    r"(?:constipation|diarrhea|gas|nausea|vomiting|cough|itching|swelling|bruis(?:es|ing)"
+    r"(?:constipation|diarrhea|gas|nausea|vomiting|cough|dizzy|itching"
     r"|cramps?|spasms?|numbness|dizziness|hiccups|drains?|catheters?|casts?|splints?|braces?|slings?"
-    r"|staples|stitches|sutures|steri-strips|glue|grafts?|flaps?|stents?|implants?|ostomy|stoma"
+    r"|staples|stitches|sutures|steri-strips|glue|grafts?|flaps?|stents?|implants?|\w*ostomy|stoma"
     r"|tubes?|pumps?|vac|packing|shields?|boots?|crutches|walkers?|wheelchairs?|oxygen|nerve\s+blocks?"
     r"|insulin|blood\s+thinners?|opioids?|narcotics|in\s+place"
-    r"|(?:laparoscopic|open|robotic|anterior|posterior|left|right|partial|total)\s+(?:\w+\s+){0,2}?"
+    rf"|{_ONE_KIND}\s+(?:\w+\s+){{0,2}}?"
     r"(?:approach|surgery|repair|replacement|fusion|side))"
 )
 _SOMEBODY_ELSE = (
     r"(?:(?:for|to)\s+(?:your|the|our|an?)\s+(?:\w+\s+){0,2}?"
     r"(?:nurse|therapist|doctor|dentist|surgeon|pharmacist|\w+ologist|school|teacher)s?"
-    r"|(?:school|home\s+health)\s+nurses?)"
+    r"|(?:school|clinic|home\s+health)\s+nurses?)"
 )
 _A_VISIT = (
-    r"(?:(?:at|to|for|by|about)\s+(?:(?:your|the|each|every|our|next|first|follow-?up)\s+){1,3}"
-    r"(?:visits?|appointments?|check-?ups?)|questions?\s+(?:to|for))"
+    r"(?:(?:(?:at|to|for|by|about)\s+(?:(?:your|the|each|every|our|next|first|follow-?up)\s+){1,3}"
+    rf"|(?!first\b)(?:{ORDINAL_WORD}|\d+(?:nd|rd|th))\s+)(?:visits?|appointments?|check-?ups?)"
+    r"|questions?\s+(?:to|for))"
 )
 _NAMES_A_LIMIT = re.compile(
     rf"\b(?:{_A_TIME}|{_A_CONDITION}|{_WHAT_SOME_HAVE}|{_PEOPLE}|{_SOMEBODY_ELSE}|{_A_VISIT})\b",
@@ -86,7 +98,16 @@ _TELLS_SOMETHING = re.compile(  # "You may shower after 2 days", unlike "After 2
     r"\b(?:you|it|they|we)\s+(?:may|can|should|must|will|need|are|is)\s+\w", re.IGNORECASE
 )
 _HANDS_IT_ON = re.compile(  # "Give this to your therapist"
-    r"(?:bring|give|show|take)\s+(?:(?:this|these)\s+)?to\b", re.IGNORECASE
+    r"(?:bring|give|show|take)\s+(?:(?:this|these)\s+(?:\w+\s+)?)?to\b", re.IGNORECASE
+)
+_ASKS_WHO_HAS_IT = re.compile(  # "Had an emergency C-section?", unlike "Have questions?"
+    r"(?:had|have|having|taking|using|wearing|missed|(?:are|did|do)\s+you)\b"
+    r"(?!.*\b(?:questions?|concerns?|problems?)\b)[^.!?]*\?$",
+    re.IGNORECASE,
+)
+_TELLS_WHEN = re.compile(  # "While you are still in the hospital"
+    r"(?:\w+\s+)?(?:after|before|while|when|once|until|if|unless)\s+(?:you|it|they)\b[^,]*",
+    re.IGNORECASE,
 )
 _NAMES_AN_OPERATION = re.compile(rf"\b{AN_OPERATION}", re.IGNORECASE)
 _ASKS_FOR_HELP = re.compile(rf"\W*{ASKS_FOR_HELP}", re.IGNORECASE)
@@ -108,12 +129,30 @@ def may_limit_its_rows(heading: str) -> bool:
     return has_unknown_words and is_unclear(heading) and not is_harmless
 
 
-def is_advice(heading: str) -> bool:
-    """ "Drive after 2 weeks", unlike "Exercises for week 2" and "Take these for a week"."""
-    if heading.endswith(":") or points_below(heading) or _HANDS_IT_ON.match(heading):
+def reads_as_a_heading(text: str) -> bool:
+    """ "Exercises for week 2" and "Take these for a week", unlike "Drive after 2 weeks"."""
+    if _HANDS_IT_ON.match(text) or _ASKS_WHO_HAS_IT.match(text):
+        return True
+    return could_be_a_heading(text) and not _is_advice(text)
+
+
+def _is_advice(text: str) -> bool:
+    if text.endswith(":") or points_below(text) or _is_only_a_case(text):
         return False
-    tells_something = _TELLS_SOMETHING.search(heading) is not None or bool(donts(heading))
-    return tells_something or starts_with_a_command(heading) or could_be_an_item(heading)
+    tells_something = _TELLS_SOMETHING.search(text) is not None or bool(donts(text))
+    return tells_something or starts_with_a_command(text) or _is_an_item(text)
+
+
+def _is_only_a_case(text: str) -> bool:
+    """ "While you are at the hospital", unlike "Once you are home you may shower"."""
+    tells_one_thing = len(_TELLS_SOMETHING.findall(text)) <= 1
+    return _TELLS_WHEN.fullmatch(text) is not None and tells_one_thing and not donts(text)
+
+
+def _is_an_item(text: str) -> bool:
+    """ "Swimming" and "After 2 days, shower", unlike "Before driving" and "First shower"."""
+    is_about_a_case = starts_with_a_limit(text) and not names_a_time(text)
+    return could_be_an_item(text) and not is_about_a_case
 
 
 def names_a_limit(heading: str) -> bool:
@@ -122,7 +161,9 @@ def names_a_limit(heading: str) -> bool:
         return False
     rest = _without_harmless_parts(heading)
     return names_a_time(heading) or bool(
-        _NAMES_A_LIMIT.search(rest) or _STARTS_WITH_A_LIMIT.match(rest)
+        _NAMES_A_LIMIT.search(rest)
+        or _STARTS_WITH_A_LIMIT.match(rest)
+        or _ASKS_WHO_HAS_IT.match(rest)
     )
 
 

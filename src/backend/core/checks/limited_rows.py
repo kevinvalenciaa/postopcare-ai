@@ -19,11 +19,11 @@ from core.checks.sheet_rows import (
 )
 from core.limiting_headings import (
     asks_for_help,
-    is_advice,
     may_limit_its_rows,
     names_a_limit,
     names_a_time,
     names_the_operation,
+    reads_as_a_heading,
     starts_with_a_limit,
 )
 from core.list_headings import could_be_a_heading
@@ -57,17 +57,17 @@ def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
     for index in range(len(sheet.rows) - 1):
         for column in range(sheet.rows[index].count("\t") + 1):
             cell = read_row(sheet.rows, index, column)
-            if not _reads_as_a_heading(cell.text) or not may_limit_its_rows(cell.text):
+            if not _is_a_whole_heading(cell.text) or not may_limit_its_rows(cell.text):
                 continue
             is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, sheet)
             if not is_of_the_page and _stands_above_a_list(cell, sheet):
                 yield cell
 
 
-def _reads_as_a_heading(text: str) -> bool:
+def _is_a_whole_heading(text: str) -> bool:
     """Whether it could be one, unlike "in the first week" and "You may drive after week"."""
     is_cut = waits_for_a_number(text) or (text[:1].islower() and not text.endswith(":"))
-    return could_be_a_heading(text) and not is_cut and not is_advice(text)
+    return reads_as_a_heading(text) and not is_cut
 
 
 def _is_the_title(row: Row, sheet: LaidLines) -> bool:
@@ -89,7 +89,8 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
     if not names_a_limit(row.text):
         is_decorated = not row.text[0].isalnum()  # "*** NEXT ***"
         is_of_a_page_end = is_decorated or _is_in_a_list(row, below, sheet)
-        return _is_set_apart(row, below) and not is_of_a_page_end
+        is_one = _is_set_apart(row, below) or _is_above_sentences(row, below, sheet)
+        return is_one and not is_of_a_page_end
     starts_a_part = row.index == 0 or sheet.follows_gap(row.index)
     return starts_a_part or starts_with_a_limit(row.text) or _is_set_apart(row, below)
 
@@ -97,6 +98,12 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
 def _is_set_apart(row: Row, below: Row) -> bool:
     has_other_capitals = row.text.isupper() and not below.text.isupper()
     return row.text.endswith(":") or bool(below.mark) or has_other_capitals
+
+
+def _is_above_sentences(row: Row, below: Row, sheet: LaidLines) -> bool:
+    """ "Feeling faint" with a gap above it, and "Lie down at once." below it."""
+    is_a_sentence = ENDS_A_SENTENCE.search(below.text) is not None and below.text[:1].isupper()
+    return is_a_sentence and sheet.follows_gap(row.index)
 
 
 def _is_in_a_list(row: Row, below: Row, sheet: LaidLines) -> bool:
