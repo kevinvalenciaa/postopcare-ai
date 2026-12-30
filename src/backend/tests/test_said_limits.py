@@ -6,7 +6,7 @@ import pytest
 
 from core.checks.guide import Line
 from core.checks.said_limits import is_said_in, limits_in
-from db.models import Statement
+from db.models import Option, Statement
 
 
 def is_said(passage: str, *lines: str) -> bool:
@@ -57,6 +57,9 @@ def test_a_time_without_a_subject_belongs_to_the_sentence_before_it():
             "Don’t drive for 2 weeks, or while you take pain medicine.",
         ),
         ("Do not cross your legs for 6 weeks.", "Don’t cross your legs for 6 weeks."),
+        ("Do not drink alcohol for 48 hours.", "You may drink alcohol 48 hours after surgery."),
+        ("Do not drink alcohol for 48 hours.", "Wait 48 hours before you drink alcohol."),
+        ("You may fly after 2 weeks.", "Do not fly for 2 weeks."),
         (
             "Do not sleep with a pillow under your knee (you do not need a special position).",
             "Do not sleep with a pillow under your knee.",
@@ -94,6 +97,11 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
         ("Driving while taking opioids is NOT recommended.", "Don’t drive for 2 weeks."),
         ("Contact sports are off limits for good.", "Don’t play sports for ____ after surgery."),
         ("Do not drink alcohol for 48 hours.", "You may drink alcohol again."),
+        ("Do not drink alcohol for 48 hours.", "Drink alcohol for 48 hours."),
+        ("Do not drink alcohol for 48 hours.", "You may drink alcohol for 2 days after surgery."),
+        ("Do not drink alcohol for 48 hours.", "Drink alcohol for 48 hours without worry."),
+        ("Use a cane for 3 weeks.", "Do not use a cane for 3 weeks."),
+        ("Contact sports are off limits for good.", "Contact sports are good for you."),
     ],
 )
 def test_line_says_something_else(passage: str, line: str):
@@ -105,3 +113,21 @@ def test_two_lines_can_say_two_halves():
     lines = ("Do not smoke.", "Do not fly for 48 hours.")
     assert [is_said(passage, line) for line in lines] == [False, False]
     assert is_said(passage, *lines)
+
+
+# Lines for some patients
+
+
+def is_said_to(option: Option, passage: str, line: str) -> bool:
+    marked = Line(Statement(text=line, option=option))
+    return all(is_said_in(limit, [marked]) for limit in limits_in(passage))
+
+
+def test_line_for_some_patients_says_nothing_to_the_others():
+    passage = "Do not fly for 48 hours."
+    assert not is_said_to(Option.opioid, passage, passage)
+
+
+def test_line_for_some_patients_says_what_is_about_them():
+    passage = "A nurse will take out your stitches after 10 days."
+    assert is_said_to(Option.stitches, passage, passage)

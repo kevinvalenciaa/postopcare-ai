@@ -23,7 +23,7 @@ A model fails by leaving things out, and nobody misses what they never see. So e
 - **What isn't for this patient at home isn't asked:** advice for another surgery, for the days before the surgery or for the hospital stay, and sentences that only describe, such as "pain for a few days". The [source packets](../src/backend/ingestion/source_packets/README.md) list each of these with its reason. Anything that isn't on that list is asked.
 - **A line can bring up a problem of its own.** "In about a week" doesn't say from which day, and "several weeks" isn't a number. An added passage meets the same checks as any other line.
 
-The rule compares words, in [`core/checks/left_out_limits.py`](../src/backend/core/checks/left_out_limits.py). It can't tell whether advice is right. If it isn't sure that a line says the same, it asks.
+The rule compares words, in [`core/checks/left_out_limits.py`](../src/backend/core/checks/left_out_limits.py). It can't tell whether advice is right. If it isn't sure that a line says the same, it asks. A line for some patients only doesn't count for the others.
 
 ## Changes, and the approved version
 

@@ -191,3 +191,8 @@ def says_whom_it_is_for(text: str, option: Option) -> bool:
     "If you take ibuprofen, ..." doesn't say that a line is only for patients who take an opioid.
     """
     return _CONDITION_ABOUT[option].search(straight_quotes(text)) is not None
+
+
+def names_what_it_is_about(text: str, option: Option) -> bool:
+    """Whether a text is about the stitches, say, that a marked line is for."""
+    return re.search(rf"\b{_THINGS[option]}\b", text, re.IGNORECASE) is not None

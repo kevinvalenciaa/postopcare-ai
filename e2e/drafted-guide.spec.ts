@@ -82,6 +82,7 @@ async function finish(page: Page, act: () => Promise<void>) {
 
 /** Settles and confirms what the focus moves to, until nothing is left. Returns its topics. */
 async function finishDraft(page: Page): Promise<string[]> {
+  test.slow(); // it takes about 40 clicks, and the guide is checked again after each
   const topics: string[] = [];
   await finish(page, () => settle(page)); // the phone numbers, which are in no topic
   while (await approveButton(page).isDisabled()) {

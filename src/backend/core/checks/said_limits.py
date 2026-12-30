@@ -14,12 +14,16 @@ from typing import Collection
 from core.checks.guide import Line
 from core.checks.subjects import Subject, subjects_in
 from core.drafting.same_meaning import share_of_words
+from core.guide_days import days_in
+from core.own_conditions import names_what_it_is_about
 from core.quantities import Quantity, quantities, sets_a_limit
 from core.wording import donts, instructions, straight_quotes
+from db.models import Topic
 
 # More than core/wording.py calls a "don't": "you need no", "only a little" and "quit smoking" too.
 _FORBIDS = re.compile(r"\b(?:not|never|no|avoid|cannot|only|stop|quit)\b|n't\b", re.IGNORECASE)
 _WAITS = re.compile(r"\b(?:until|unless|without)\b", re.IGNORECASE)
+_WAIT = re.compile(r"\bwait\b", re.IGNORECASE)
 _CONDITION = re.compile(r"\b(?:while|until|unless|if|when|as long as)\b(.*)", re.IGNORECASE)
 _FOR_GOOD = re.compile(r"\b(?:permanently|for good)\b", re.IGNORECASE)
 # "Do not sleep with a pillow under your knee (you do not need to sleep in a special position)"
@@ -115,11 +119,18 @@ def limits_in(text: str, said_before: str = "") -> tuple[SaidLimit, ...]:
 
 
 def is_said_in(limit: SaidLimit, lines: Collection[Line]) -> bool:
+    lines = [line for line in lines if _is_for_its_readers(limit, line)]
     if any(_shares_words(limit, line) and _has_its_terms(limit, line) for line in lines):
         return True
     return bool(limit.subjects) and all(
         any(_limits(subject, limit, line) for line in lines) for subject in limit.subjects
     )
+
+
+def _is_for_its_readers(limit: SaidLimit, line: Line) -> bool:
+    """A line for patients with stitches says nothing to the others, unless it is about stitches."""
+    option = line.statement.option
+    return option is None or names_what_it_is_about(limit.text, option)
 
 
 def _shares_words(limit: SaidLimit, line: Line) -> bool:
@@ -129,15 +140,18 @@ def _shares_words(limit: SaidLimit, line: Line) -> bool:
 
 def _limits(subject: Subject, limit: SaidLimit, line: Line) -> bool:
     """Whether a line has the guide's rule on a subject, for what the limit is about."""
-    is_unnamed = any(
-        name.search(limit.text) and not name.search(line.text) for name in _ONLY_IF_NAMED
-    )
+    if subject not in line.subjects or _leaves_unnamed(limit, line):
+        return False
     is_a_rule = line.has_blank or bool(limits_in(line.text))
-    if subject not in line.subjects or is_unnamed or not is_a_rule:
+    if not is_a_rule:
         return False
     if subject in _SET_BY_THE_SURGEON:
         return not (limit.is_for_good and _ends(line))
     return _has_its_terms(limit, line)
+
+
+def _leaves_unnamed(limit: SaidLimit, line: Line) -> bool:
+    return any(name.search(limit.text) and not name.search(line.text) for name in _ONLY_IF_NAMED)
 
 
 def _ends(line: Line) -> bool:
@@ -147,6 +161,8 @@ def _ends(line: Line) -> bool:
 def _has_its_terms(limit: SaidLimit, line: Line) -> bool:
     """Whether a line holds for as long as the limit, and in the same case."""
     said = SaidLimit(line.text)
+    if _is_the_opposite(limit, said):
+        return False
     if limit.is_for_good:
         return not _ends(line)
     if limit.forbids and said.forbids and not _ends(line):
@@ -158,3 +174,15 @@ def _has_its_terms(limit: SaidLimit, line: Line) -> bool:
     # weeks if you feel ready".
     has_the_condition = share_of_words(limit.condition, line.text) >= _ENOUGH
     return is_long_enough and (has_the_condition or not limit.forbids)
+
+
+def _is_the_opposite(limit: SaidLimit, said: SaidLimit) -> bool:
+    """ "Drink alcohol for 48 hours". "You may drink alcohol after 48 hours" is the same rule."""
+    if limit.forbids == said.forbids:
+        return False
+    allows = said if limit.forbids else limit
+    return not _starts_later(allows.text)
+
+
+def _starts_later(text: str) -> bool:
+    return bool(_WAIT.search(text)) or bool(days_in(text, Topic.other).first)
