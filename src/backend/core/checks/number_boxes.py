@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Iterable, NamedTuple, Optional
 
+from core.blanks import BLANK
 from core.checks.findings import Amount, FillIn, LineToFill, Need, NumberBox
 from core.quantities import NUMBER, vague_lengths
 from db.models import Statement
@@ -94,6 +95,12 @@ def boxes_for_gaps(line: Statement, gaps: dict[Need, str]) -> FillIn:
         for need in (need for need, lacking in gaps.items() if lacking == sentence):
             filled = _WITH_A_BOX[need](filled)
         text = text.replace(sentence, filled, 1)
+    return FillIn(lines=(_split(line, text),))
+
+
+def boxes_for_a_limit(line: Statement) -> FillIn:
+    """The blanks of a line in core/drafting/fixed_lines.py. "More than ____" is a weight."""
+    text = line.text.replace(f"more than {BLANK}", f"more than {_POUNDS}").replace(BLANK, _TIME)
     return FillIn(lines=(_split(line, text),))
 
 

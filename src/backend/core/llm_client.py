@@ -1,4 +1,4 @@
-"""The only place that talks to OpenAI. core/sheets/sorter.py uses it to sort a pasted sheet."""
+"""The only place that talks to OpenAI, for core/sheets/sorter.py and core/drafting/drafter.py."""
 
 from __future__ import annotations
 
@@ -15,15 +15,14 @@ from openai.types.chat import ChatCompletion
 load_dotenv()
 logger = logging.getLogger(__name__)
 
-DEFAULT_TEXT_MODEL = "gpt-6-luna"
-
 # Covers the model's hidden reasoning as well as its reply. A tighter limit can be
 # used up by reasoning alone, which leaves an empty or cut-off reply. OpenAI
 # recommends at least 25,000: https://developers.openai.com/api/docs/guides/reasoning
 MAX_COMPLETION_TOKENS = 25_000
 
 # Don't lower this to save time. On our test sheets, "low" kept every reason to get help and every
-# don't, in less than half the time of the model's default. "none" lost warnings.
+# don't, in less than half the time of the model's default. "none" lost warnings. For drafts,
+# "medium" was no more faithful to the sources, and took more than three times as long.
 REASONING_EFFORT = "low"
 
 
@@ -55,13 +54,18 @@ def _client() -> OpenAI:
     return OpenAI(api_key=api_key)
 
 
-def text_model() -> str:
-    """The model to ask: OPENAI_MODEL, or the default when it is blank."""
-    return os.getenv("OPENAI_MODEL") or DEFAULT_TEXT_MODEL
+def _model_to_ask(default: str) -> str:
+    """OPENAI_MODEL for every task, or the task's own default when it is blank."""
+    return os.getenv("OPENAI_MODEL") or default
 
 
 def generate_json(
-    prompt: str, system: str, schema_name: str, schema: dict[str, Any], timeout_seconds: float
+    prompt: str,
+    system: str,
+    schema_name: str,
+    schema: dict[str, Any],
+    timeout_seconds: float,
+    default_model: str,
 ) -> ModelReply:
     """Generate a reply that follows a JSON schema, in one attempt.
 
@@ -73,7 +77,7 @@ def generate_json(
     """
     client = _client().with_options(timeout=timeout_seconds, max_retries=0)
     completion = client.chat.completions.create(
-        model=text_model(),
+        model=_model_to_ask(default_model),
         messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         response_format={
             "type": "json_schema",

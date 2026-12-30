@@ -16,6 +16,7 @@ from ingestion.source_importer import SuggestedLine
 
 class Kind(StrEnum):
     missing = auto()
+    left_out_sign = auto()  # a drafted guide's pages name a warning sign that no line has
     blank = auto()  # "See Dr. ____ on ____"
     mixed_sides = auto()  # what is OK and what isn't in one line, as in a table without columns
     other_number = auto()  # a phone number that isn't one of the clinic's two

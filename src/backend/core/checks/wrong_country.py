@@ -34,15 +34,20 @@ _US_TERMS = (
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for line in guide.lines:
         for sentence in line.sentences:
-            for pattern, us_term in _US_TERMS:
-                match = pattern.search(sentence)
-                if match:
-                    term = match[match.lastindex or 0]
-                    yield Problem(
-                        key=key_for(Kind.wrong_country, words_key(term), words_key(sentence)),
-                        kind=Kind.wrong_country,
-                        message=f"“{term}” is a UK term. US patients need {us_term}.",
-                        needs=(Need.us_term,),
-                        lines=(line.statement,),
-                        passages=guide.passages_about(sentence),
-                    )
+            for term, us_term in uk_terms(sentence):
+                yield Problem(
+                    key=key_for(Kind.wrong_country, words_key(term), words_key(sentence)),
+                    kind=Kind.wrong_country,
+                    message=f"“{term}” is a UK term. US patients need {us_term}.",
+                    needs=(Need.us_term,),
+                    lines=(line.statement,),
+                    passages=guide.passages_about(sentence),
+                )
+
+
+def uk_terms(sentence: str) -> Iterator[tuple[str, str]]:
+    """Each UK term, with what US patients need instead."""
+    for pattern, us_term in _US_TERMS:
+        match = pattern.search(sentence)
+        if match:
+            yield match[match.lastindex or 0], us_term

@@ -9,6 +9,7 @@ from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line, quoted_passage_first
 from core.licences import Licence, is_unchanged
 from core.quantities import Measure, quantities
+from core.wording import sentences
 
 _NAMES = """
     acetaminophen paracetamol tylenol ibuprofen advil motrin naproxen aleve aspirin celecoxib
@@ -59,8 +60,13 @@ def mentions(line: Line) -> list[str]:
     source, quote = line.statement.source, line.statement.quote
     if source.licence == Licence.openfda or is_unchanged(source, line.text, quote):
         return []
-    found = [match[0] for match in _NAME.finditer(line.text)]
-    for sentence in line.sentences:
+    return mentions_in(line.text)
+
+
+def mentions_in(text: str) -> list[str]:
+    """The names, doses and schedules in a text."""
+    found = [match[0] for match in _NAME.finditer(text)]
+    for sentence in sentences(text):
         amounts = quantities(sentence)
         found += [amount.words for amount in amounts if amount.measure is Measure.dose]
         if _TAKING.search(sentence):

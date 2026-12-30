@@ -11,6 +11,7 @@ Published patient advice the app may use, saved with its licence and dates. Ther
 | Part | What it is |
 | --- | --- |
 | `sources` | Whole pages, one string per paragraph or bullet. For a booklet, only the pages we quote |
+| `for_others`, on a source | Whole rows of its text that are only for patients who had another surgery, such as hip advice in a booklet on hips and knees. No line is drafted from them |
 | `passages` | Exact text from one source. `topics` says where it belongs. `about` holds the words a US clinic would use for the same subject |
 | `disagreements` | A question that two or more passages answer differently |
 | `suggested_lines` | Lines the app can offer when a clinic's sheet lacks them |
@@ -41,5 +42,6 @@ A suggested line:
 1. Read the site's current terms. If they have changed, update `core/licences.py` first.
 2. Copy the text of the page, and leave out menus, images, videos and logos. Write bullets as `- ` and reference marks as ` [4]`. On a drug label, start a new string before each `•`.
 3. Copy the dates from the page. If it gives only a month, use the first of that month. If it gives none, use `null`. For a drug label, `last_reviewed_on` is the label's own date.
-4. If the page is in more than one file, update them all.
-5. Run `pytest` in `src/backend`.
+4. List the rows that are only for patients who had another surgery in `for_others`, exactly as in `text`, with the `- ` of a bullet.
+5. If the page is in more than one file, update them all.
+6. Run `pytest` in `src/backend`.

@@ -1,0 +1,179 @@
+{
+  "model": "gpt-6.1-terra",
+  "prompt_version": "draft_guide@729723bff22c",
+  "sent_sha256": "8c918a0046c97c54957fd9fe76e22bf71511bb2a687e84a6d2296f83a5bf20c5",
+  "answer": {
+    "lines": [
+      {
+        "pieces": [
+          72
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_911",
+        "wording": "Call 911 if you have pain in your upper back."
+      },
+      {
+        "pieces": [
+          73
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_911",
+        "wording": "Call 911 if you are coughing up more than a few spots, flecks or streaks of blood."
+      },
+      {
+        "pieces": [
+          74
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_911",
+        "wording": "Call 911 if your heart feels like it is racing, beating very fast, going too slowly or skipping a beat."
+      },
+      {
+        "pieces": [
+          68
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have coughed up a few small spots, flecks or streaks of blood."
+      },
+      {
+        "pieces": [
+          95,
+          96,
+          98
+        ],
+        "topic": "clot_signs",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if the skin of your leg feels hot or is discolored, or if veins near the surface of your leg look larger than normal."
+      },
+      {
+        "pieces": [
+          61
+        ],
+        "topic": "infection",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or Black skin."
+      },
+      {
+        "pieces": [
+          228
+        ],
+        "topic": "wound_care",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have bleeding, drainage or redness in the area where you had surgery."
+      },
+      {
+        "pieces": [
+          62
+        ],
+        "topic": "infection",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you feel hot, cold or shivery."
+      },
+      {
+        "pieces": [
+          230
+        ],
+        "topic": "nausea",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you feel sick to your stomach or are throwing up."
+      },
+      {
+        "pieces": [
+          231,
+          232
+        ],
+        "topic": "pain",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have pain or swelling in your belly, or pain or swelling in your groin that gets worse."
+      },
+      {
+        "pieces": [
+          233
+        ],
+        "topic": "pain",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if your pain is severe."
+      },
+      {
+        "pieces": [
+          235
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have problems urinating."
+      },
+      {
+        "pieces": [
+          151,
+          154,
+          155
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if a hernia bulge is suddenly larger than before, or if it used to go back inside your belly but no longer does."
+      },
+      {
+        "pieces": [
+          151,
+          157,
+          158,
+          159
+        ],
+        "topic": "other",
+        "action_level": "call_clinic",
+        "wording": "Call us right away if you have redness or sudden or severe pain or tenderness in the area of a hernia, or belly pain, bloating, nausea or vomiting."
+      },
+      {
+        "pieces": [
+          31,
+          32,
+          33
+        ],
+        "topic": "wound_care",
+        "action_level": "normal",
+        "wording": "After surgery, some bleeding from the wound for a couple of days, pain around it for a few days, and bruising or swelling around it or your genitals for a couple of weeks are normal."
+      },
+      {
+        "pieces": [
+          34
+        ],
+        "topic": "pain",
+        "action_level": "normal",
+        "wording": "If you had keyhole surgery, bloating or shoulder pain for a couple of days is normal after surgery. This is caused by the air that was pumped into your belly."
+      },
+      {
+        "pieces": [
+          35
+        ],
+        "topic": "wound_care",
+        "action_level": "normal",
+        "wording": "Numbness below the wound is normal after surgery. Feeling usually comes back slowly, but sometimes a small area stays numb."
+      },
+      {
+        "pieces": [
+          41
+        ],
+        "topic": "activity",
+        "action_level": "none",
+        "wording": "Keep moving and do gentle exercise such as walking. Slowly increase your activity as you recover."
+      },
+      {
+        "pieces": [
+          43
+        ],
+        "topic": "wound_care",
+        "action_level": "none",
+        "wording": "Keep your wound covered, clean and dry while it heals."
+      },
+      {
+        "pieces": [
+          44
+        ],
+        "topic": "pain",
+        "action_level": "none",
+        "wording": "Place your hand over your wound if you cough or sneeze to help ease any pain."
+      }
+    ]
+  }
+}

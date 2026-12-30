@@ -14,6 +14,7 @@ from core.sheets.assembly import SortedSheet, assemble
 from core.sheets.pieces import Certainty, Kind, Piece, split_into_pieces
 from core.sheets.reply import SortReply
 
+DEFAULT_MODEL = "gpt-6-luna"
 TIMEOUT_SECONDS = 120
 
 _PROMPT = (Path(__file__).parents[2] / "prompts" / "sort_sheet.txt").read_text(encoding="utf-8")
@@ -44,6 +45,7 @@ def sort_sheet(text: str) -> SortResult:
         schema_name="sorted_sheet",
         schema=_SCHEMA,
         timeout_seconds=TIMEOUT_SECONDS,
+        default_model=DEFAULT_MODEL,
     )
     return SortResult(assemble(pieces, _read(reply.text, to_sort)), reply.model, PROMPT_VERSION)
 

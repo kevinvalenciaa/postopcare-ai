@@ -88,3 +88,9 @@ No clinician has checked the names or what they mean.
 `model_answers/` holds four made-up sheets, each with what OpenAI's model answered about it on three tries. `test_model_answers.py` puts those answers through the app without calling the model. In three of the sheets a page number, a footer or a header stands between "Do not" and "put cream, oil or powder near the wound." The fourth has headings that say nothing by themselves, such as "Bleeding".
 
 `sheet_as_the_model_saw_it` is the sheet in numbered pieces, as the request had it. The numbers in an answer mean those pieces. If a change to the app cuts a sheet into other pieces, a test says so, and the model has to be asked again.
+
+# Kept drafts
+
+`drafts/` has one real answer of the model for each surgery with published sources, so the tests for drafting need no key. Each is the first of the five that `gpt-6.1-terra` gave with low reasoning effort, unedited. The browser tests draft from them too.
+
+`sent_sha256` is a hash of the pages as the model saw them. The numbers in an answer point into those pages, so if a source packet or the way it is cut changes, the fake model refuses to use the answer. Ask the real model again then.

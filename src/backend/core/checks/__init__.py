@@ -23,6 +23,7 @@ from core.checks import (
     disagreements,
     dropped_donts,
     frequencies,
+    left_out_signs,
     medicines,
     missing_topics,
     mixed_sides,
@@ -69,10 +70,12 @@ __all__ = [
     "Problem",
     "SourcePassage",
     "check_guide",
+    "differences_from_source",
 ]
 
 _RULES_FOR_EVERY_LINE = (
     warning_signs.check,
+    left_out_signs.check,
     missing_topics.check,
     unfilled_blanks.check,
     mixed_sides.check,
@@ -92,7 +95,7 @@ def check_guide(version: GuideVersion, packet: Optional[Packet], today: date) ->
     """Check a guide, with the published sources for its surgery if there are any."""
     guide = CheckedGuide(version, packet, today)
     problems = [
-        *(problem for line in guide.source_lines for problem in _compare_with_source(line, guide)),
+        *(each for line in guide.source_lines for each in differences_from_source(line, guide)),
         *(problem for rule in _RULES_FOR_EVERY_LINE for problem in rule(guide)),
     ]
     in_order = riskiest_first(_one_for_each_key(problems))
@@ -102,8 +105,11 @@ def check_guide(version: GuideVersion, packet: Optional[Packet], today: date) ->
     )
 
 
-def _compare_with_source(line: Line, guide: CheckedGuide) -> list[Problem]:
-    """Stop at the first step that fails: the next ones would only report the same gap again."""
+def differences_from_source(line: Line, guide: CheckedGuide) -> list[Problem]:
+    """What a line says that its passage doesn't.
+
+    It stops at the first step that fails: the next ones would only report the same gap again.
+    """
     no_basis = [*source_rights.check_licence(line, guide)] or [*quotes.check(line, guide)]
     if no_basis:
         return no_basis
@@ -124,21 +130,24 @@ def _one_for_each_key(problems: Iterable[Problem]) -> list[Problem]:
 
 
 def _notes(guide: CheckedGuide) -> Iterator[Note]:
-    if guide.packet:
-        yield Note(
-            kind=NoteKind.compared_with,
-            message=(
-                f"We compared your sheet with sources on {guide.packet.name.lower()} from: "
-                f"{'; '.join(guide.packet.publishers)}."
-            ),
-        )
-    else:
-        yield Note(
-            kind=NoteKind.no_published_source,
-            message=(
-                "We have no published source for this surgery, "
-                "so nothing here was compared with one."
-            ),
-        )
+    if not guide.is_drafted:  # a draft shows the source of each line
+        yield _basis_of_the_checks(guide.packet)
     yield from source_rights.overdue_notes(guide)
     yield reading_level.note(guide)
+
+
+def _basis_of_the_checks(packet: Optional[Packet]) -> Note:
+    if packet:
+        return Note(
+            kind=NoteKind.compared_with,
+            message=(
+                f"We compared your sheet with sources on {packet.name.lower()} from: "
+                f"{'; '.join(packet.publishers)}."
+            ),
+        )
+    return Note(
+        kind=NoteKind.no_published_source,
+        message=(
+            "We have no published source for this surgery, so nothing here was compared with one."
+        ),
+    )

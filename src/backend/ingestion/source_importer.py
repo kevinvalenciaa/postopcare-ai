@@ -70,11 +70,22 @@ class PacketSource(_Part):
     last_reviewed_on: Optional[date]
     review_due_on: Optional[date]
     text: Lines
+    # Rows that are only for patients who had another surgery, such as hip advice in a booklet on
+    # hips and knees. No line may stand on them.
+    for_others: tuple[Text, ...] = ()
 
     @model_validator(mode="after")
     def _licence_covers_the_page(self) -> Self:
         if not covers_page(self.licence, self.url):
             raise ValueError(f"the licence “{self.licence}” does not cover {self.url}")
+        return self
+
+    @model_validator(mode="after")
+    def _rows_for_others_are_on_the_page(self) -> Self:
+        rows = self.text.splitlines()
+        for row in self.for_others:
+            if row not in rows:
+                raise ValueError(f"not a whole row of “{self.title}”: {row}")
         return self
 
     @model_validator(mode="after")
@@ -162,6 +173,10 @@ class Packet(_Part):
                 raise ValueError(f"{kind} used twice: {', '.join(sorted(repeated))}")
         return self
 
+    def rows_for_others(self, url: str) -> tuple[str, ...]:
+        """The rows of a page that are only for patients who had another surgery."""
+        return next((source.for_others for source in self.sources if source.url == url), ())
+
     @property
     def publishers(self) -> list[str]:
         return list(dict.fromkeys(source.publisher for source in self.sources))
@@ -230,7 +245,8 @@ def add_sources(session: Session, draft: GuideVersion, packet: Packet) -> None:
 
 def to_row(source: PacketSource) -> Source:
     """A draft's own copy of a page, not yet saved."""
-    return Source(**source.model_dump(exclude={"id"}), credit=str(credit_to_store(source)))
+    page = source.model_dump(exclude={"id", "for_others"})
+    return Source(**page, credit=str(credit_to_store(source)))
 
 
 def _merge(surgery: Surgery, packets: list[Packet]) -> SurgeryPacket:

@@ -8,8 +8,9 @@ DELETE /api/guides/{id}/lines/{line}
 POST   /api/guides/{id}/problems/keep      settle a problem without a change
 POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
 POST   /api/guides/{id}/suggestions/skip
+POST   /api/guides/{id}/topics/confirm     say that the drafted lines on a topic match their sources
 DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
-DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept or a line skipped
+DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept, line skipped or topic confirmed
 POST   /api/guides/{id}/approval           lock the draft and open its patient page
 POST   /api/guides/{id}/draft              start a draft from the approved version
 
@@ -32,7 +33,7 @@ from api.shared import CamelModel, DatabaseSession
 from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
 from core.licences import RewordingNotAllowed
 from core.patient_details import find_patient_details
-from core.review import changes, decisions
+from core.review import changes, confirmations, decisions
 from core.review.state import Review, Suggestion, review_of
 from db.guides import (
     DEMO_REVIEWER,
@@ -84,6 +85,10 @@ class PhonesIn(_In):
 
 class KeyIn(_In):
     key: str
+
+
+class TopicIn(_In):
+    topic: Topic
 
 
 class ApprovalIn(_In):
@@ -223,6 +228,17 @@ def skip_suggested_line(
     return _saved(session, review.draft)
 
 
+@router.post("/topics/confirm", response_model=ReviewOut)
+def confirm_topic(
+    confirmed: TopicIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    step = _found(next((each for each in review.steps if each.topic is confirmed.topic), None))
+    if not step.lines:
+        raise HTTPException(status_code=409, detail="No line on this topic needs confirming.")
+    confirmations.confirm(review.draft, step)
+    return _saved(session, review.draft)
+
+
 @router.delete("/edits/{edit_id}", response_model=ReviewOut)
 def undo_edit(edit_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     changes.undo(session, _row(review.draft.edits, edit_id))
@@ -240,9 +256,13 @@ def undo_decision(
 @router.post("/approval", response_model=ReviewOut)
 def approve(approval: ApprovalIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
     draft = review.draft
-    if review.open_problems:
-        shown = draft_shown(review, date.today())
-        raise ChangeRefused(409, "Settle every problem before you approve.", shown)
+    if not review.is_settled:
+        what_is_left = (
+            "Settle every problem before you approve."
+            if review.open_problems
+            else "Confirm the lines on every topic before you approve."
+        )
+        raise ChangeRefused(409, what_is_left, draft_shown(review, date.today()))
     draft.decisions = list(review.decisions)  # the others settle nothing any more
     if approval.close_older_links and newest_open_version(draft.guide):
         withdraw_guide(session, draft.guide, withdrawn_by=DEMO_REVIEWER)

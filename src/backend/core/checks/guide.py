@@ -11,11 +11,12 @@ from core.blanks import blanks
 from core.checks.excerpts import excerpt
 from core.checks.findings import SourcePassage
 from core.checks.subjects import TOPIC_OF, Subject, has_another_meaning, subjects_in
+from core.drafting.pieces import is_made_of_whole_pieces
 from core.introductions import words_it_is_about
 from core.licences import Licence
 from core.quantities import Quantity, quantities, sets_a_limit
 from core.wording import mentions_any, same_words, sentences, straight_quotes
-from db.models import ActionLevel, GuideVersion, Origin, Statement, Topic
+from db.models import ActionLevel, GuideVersion, Origin, Source, Statement, Topic
 from ingestion.source_importer import Packet, Passage, SuggestedLine
 
 
@@ -85,6 +86,8 @@ class CheckedGuide:
     def __init__(self, version: GuideVersion, packet: Optional[Packet], today: date):
         self.daytime_phone = version.daytime_phone
         self.after_hours_phone = version.after_hours_phone
+        self.is_drafted = version.drafting is not None
+        self.sources = version.sources
         self.packet = packet
         self.today = today
         in_order = sorted(version.statements, key=lambda statement: statement.position)
@@ -127,9 +130,15 @@ class CheckedGuide:
         offered = self.packet.lines_to_offer(line.text for line in self.lines)
         return tuple(line for line in offered if line.topic is topic and line.option is None)
 
-    def is_a_passage(self, quote: str, url: Optional[str]) -> bool:
+    def rows_for_others(self, source: Source) -> tuple[str, ...]:
+        return self.packet.rows_for_others(source.url) if self.packet else ()
+
+    def is_a_passage(self, quote: str, source: Source) -> bool:
+        """A draft's own passages are whole pieces of a page. Any other is one of the packet's."""
+        if self.is_drafted and is_made_of_whole_pieces(quote, source):
+            return True
         return any(
-            passage.source.url == url and same_words(passage.text, quote)
+            passage.source.url == source.url and same_words(passage.text, quote)
             for passage in self._all_passages
         )
 

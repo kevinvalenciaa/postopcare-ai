@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+BLANK = "____"  # as the app writes one
 _FIELD = (
     r"(?:dates?|times?|days?|weeks?|months?|hours?|numbers?|names?|phone|amount|dose|doctor|dr"
     r"|surgeon|provider|physician|nurse|clinic|office|hospital|pharmacy|address|location|weight"

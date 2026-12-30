@@ -17,6 +17,8 @@ from typing import Iterator
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
+from tests.drafts import answer_about
+
 FAKE_REPLY = "This is a test reply from the fake model."
 
 # Differs from any requested name, as when OpenAI answers with a dated version.
@@ -39,7 +41,7 @@ REFUSAL = Reply(content=None, refusal="I can't help with that.")
 
 
 class FakeModel:
-    """Gives the queued replies in order. After that it sorts the sheet it is sent."""
+    """Gives the queued replies in order. After that it sorts the sheet or drafts from the pages."""
 
     def __init__(self) -> None:
         self.requests: list[dict] = []
@@ -52,7 +54,10 @@ class FakeModel:
         self.requests.append(request)
         if self._queued_replies:
             return self._queued_replies.popleft()
-        return Reply(content=json.dumps(_sorted_by_layout(request["messages"][-1]["content"])))
+        sent = request["messages"][-1]["content"]
+        if request["response_format"]["json_schema"]["name"] == "drafted_guide":
+            return Reply(content=answer_about(sent))
+        return Reply(content=json.dumps(_sorted_by_layout(sent)))
 
 
 _NUMBERED_PIECE = re.compile(

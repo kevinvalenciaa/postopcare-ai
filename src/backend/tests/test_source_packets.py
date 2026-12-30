@@ -165,6 +165,12 @@ def test_known_disagreements_are_included(surgery: str, question: str, answers: 
     assert all(answer in passage.text for answer, passage in zip(answers, found, strict=True))
 
 
+def test_rows_only_about_hips_are_not_for_knee_patients():
+    [booklet] = [each for each in PACKETS["knee_replacement"].sources if each.id == "ahrq-knee"]
+    about_hips = [row for row in booklet.text.splitlines() if "hip" in row.lower()]
+    assert booklet.for_others == tuple(row for row in about_hips if "knee" not in row.lower())
+
+
 # Suggested lines
 
 

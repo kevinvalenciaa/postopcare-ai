@@ -190,7 +190,7 @@ def test_published_guide_is_linked_too(engine_with_named_guides: Engine):
 
 def test_linking_changes_nothing_else_in_older_guides(engine_with_named_guides: Engine):
     stored = _stored_guides(engine_with_named_guides)
-    migrate(engine_with_named_guides)
+    migrate(engine_with_named_guides, to="0007")
     linked = _stored_guides(engine_with_named_guides)
     linked["guides"] = [guide[:-1] for guide in linked["guides"]]  # the link is the last column
     assert linked == stored

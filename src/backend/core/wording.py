@@ -33,6 +33,27 @@ def is_word_for_word(passage: str, page: str) -> bool:
     return bool(words) and f" {words} " in f" {' '.join(page.split())} "
 
 
+# Stands on a row of its own where a quote leaves out part of a list.
+LEFT_OUT_HERE = "…"
+
+
+def quoted_parts(quote: str) -> list[str]:
+    """The unbroken parts of a quote: "Call 911 if:" and "- your lips turn blue"."""
+    return re.split(rf"\n{LEFT_OUT_HERE}\n", quote)
+
+
+def is_quoted_from(quote: str, page: str) -> bool:
+    """Whether a page holds every part of a quote word for word, in the same order."""
+    rest = f" {' '.join(page.split())} "
+    for part in quoted_parts(quote):
+        words = f" {' '.join(part.split())} "
+        before, found, after = rest.partition(words)
+        if not words.strip() or not found:
+            return False
+        rest = f" {after}"
+    return True
+
+
 def mentions_any(line: str, phrases: Iterable[str]) -> bool:
     """Whether a line holds one of these words or phrases, in any case."""
     alternatives = "|".join(re.escape(phrase) for phrase in phrases)

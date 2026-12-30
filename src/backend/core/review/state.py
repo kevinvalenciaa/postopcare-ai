@@ -7,6 +7,7 @@ from datetime import date
 from typing import Iterator, Optional
 
 from core.checks import Findings, Problem, check_guide
+from core.review.confirmations import TopicStep, steps_of
 from core.review.decisions import decision_on, kept_as, suggestion_key
 from core.wording import same_words
 from db.models import Choice, GuideVersion, ReviewDecision, Statement
@@ -29,7 +30,12 @@ class Review:
     findings: Findings
     open_problems: tuple[Problem, ...]
     suggestions: tuple[Suggestion, ...]
+    steps: tuple[TopicStep, ...]  # a drafted guide only: its topics, each with what is left to do
     decisions: tuple[ReviewDecision, ...]  # the ones that still settle something
+
+    @property
+    def is_settled(self) -> bool:
+        return not self.open_problems and all(step.is_confirmed for step in self.steps)
 
 
 def review_of(draft: GuideVersion, today: date) -> Review:
@@ -38,12 +44,18 @@ def review_of(draft: GuideVersion, today: date) -> Review:
     suggestions = tuple(_suggestions(draft, packet)) if packet else ()
     kept = {problem.key for problem in findings.problems if _is_kept(draft, problem)}
     skipped = {suggestion.key for suggestion in suggestions if suggestion.skipped}
+    open_problems = tuple(each for each in findings.problems if each.key not in kept)
+    steps = steps_of(draft, open_problems)
+    confirmed = {step.confirmed.key for step in steps if step.confirmed}
     return Review(
         draft=draft,
         findings=findings,
-        open_problems=tuple(each for each in findings.problems if each.key not in kept),
+        open_problems=open_problems,
         suggestions=suggestions,
-        decisions=tuple(each for each in draft.decisions if each.key in kept | skipped),
+        steps=steps,
+        decisions=tuple(
+            each for each in draft.decisions if each.key in kept | skipped | confirmed
+        ),
     )
 
 

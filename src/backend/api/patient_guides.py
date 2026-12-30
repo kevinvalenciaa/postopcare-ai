@@ -96,6 +96,7 @@ class OpenGuideOut(CamelModel):
     after_hours_phone: str
     lines: list[LineOut]
     credits: list[str]
+    is_drafted_by_ai: bool  # from the sources in credits
     signed_by_name: str
     signed_by_role: Optional[str]
     signed_on: date
@@ -141,6 +142,7 @@ def _open_guide(version: GuideVersion) -> OpenGuideOut:
         after_hours_phone=version.after_hours_phone,
         lines=[_line(statement) for statement in version.statements],
         credits=credits_of(version),
+        is_drafted_by_ai=version.drafting is not None,
         signed_by_name=version.signed_by_name,
         signed_by_role=version.signed_by_role,
         signed_on=version.signing_date,

@@ -107,6 +107,7 @@ class Choice(StrEnum):
     own_rule = auto()  # a line without a published source
     as_it_is = auto()  # any other problem
     skipped = auto()  # a suggested line
+    confirmed = auto()  # the drafted lines on one topic, each read beside its passage
 
 
 def _growing_list(values: type[StrEnum]) -> Enum:
@@ -163,6 +164,9 @@ class GuideVersion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     model_version: Mapped[Optional[str]] = mapped_column(String(80))  # empty if no AI was used
     prompt_version: Mapped[Optional[str]] = mapped_column(String(80))
+    # Set if the lines were drafted from published pages: core.drafting.record.Drafting as a dict.
+    # Empty: they come from a clinic's sheet.
+    drafting: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True))
     daytime_phone: Mapped[Optional[str]] = mapped_column(String(40))
     after_hours_phone: Mapped[Optional[str]] = mapped_column(String(40))
 
@@ -215,7 +219,7 @@ class Source(Base):
     fetched_on: Mapped[date] = mapped_column(Date)
     last_reviewed_on: Mapped[Optional[date]] = mapped_column(Date)
     review_due_on: Mapped[Optional[date]] = mapped_column(Date)
-    # Clinic's sheet only: its titles, page numbers and so on, which are in no line of the guide.
+    # What is in no line: a sheet's titles and page numbers, or the pieces a draft doesn't use.
     left_out: Mapped[Optional[list[str]]] = mapped_column(JSON(none_as_null=True))
     version: Mapped["GuideVersion"] = relationship(back_populates="sources")
 
@@ -269,15 +273,17 @@ class StatementEdit(Base):
 
 
 class ReviewDecision(Base):
-    """A problem the reviewer kept as it is, or a suggested line they skipped."""
+    """A problem kept as it is, a suggested line skipped, or a topic's drafted lines confirmed."""
 
     __tablename__ = "review_decisions"
     __table_args__ = (UniqueConstraint("version_id", "key"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     version_id: Mapped[int] = mapped_column(ForeignKey("guide_versions.id"), index=True)
-    key: Mapped[str] = mapped_column(Text)  # the problem's or the suggested line's
+    key: Mapped[str] = mapped_column(Text)  # the problem's, the suggested line's or the topic's
     choice: Mapped[Choice] = mapped_column(_growing_list(Choice))
     about: Mapped[str] = mapped_column(Text)  # the problem's message, or the line's text
+    # Confirmed topics only: core.drafting.record.line_key of each line that was read.
+    confirmed_lines: Mapped[Optional[list[str]]] = mapped_column(JSON(none_as_null=True))
     decided_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     version: Mapped["GuideVersion"] = relationship(back_populates="decisions")
 
