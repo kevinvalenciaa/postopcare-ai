@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
 
@@ -12,6 +14,7 @@ import openai
 from pydantic import ValidationError
 
 from core.ai_check.exact_words import find_words
+from core.ai_check.found_twice import without_repeats
 from core.ai_check.record import AiCheck, Finding, Outcome, QuotedLine
 from core.ai_check.reply import CheckedLine, CheckReply, FindingKind, ReportedMistake
 from core.ai_check.shown import CARE_HEADINGS, ShownGuide, ShownLine
@@ -19,7 +22,8 @@ from core.llm_client import UnusableReplyError, generate_json
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-6.2-sol"
+DEFAULT_MODEL = "gpt-6.1-terra"
+ANSWERS_PER_CHECK = 2  # each finds a few mistakes that the other misses
 TIMEOUT_SECONDS = 45  # most guides take 5 to 20 seconds
 
 _PROMPT = (Path(__file__).parents[2] / "prompts" / "check_guide.txt").read_text(encoding="utf-8")
@@ -41,12 +45,38 @@ def check_or_say_why_not(guide: ShownGuide) -> AiCheck:
 
 
 def check_lines(guide: ShownGuide) -> AiCheck:
-    """Check a guide with one request to the model.
+    """Ask the model twice at the same time, and keep what either answer finds.
 
-    Raises:
+    One usable answer is enough. If there is none, it raises what went wrong with the first:
         UnusableReplyError: The model refused, or its answer was empty, cut off or not usable.
         openai.OpenAIError: The request failed or took too long.
     """
+    with ThreadPoolExecutor(ANSWERS_PER_CHECK) as pool:
+        asked = [pool.submit(_answer_about, guide) for _ in range(ANSWERS_PER_CHECK)]
+    return joined(_usable(asked))
+
+
+def joined(answers: Sequence[AiCheck]) -> AiCheck:
+    findings = [finding for answer in answers for finding in answer.findings]
+    return replace(answers[0], findings=tuple(without_repeats(findings)))
+
+
+def _usable(asked: Iterable[Future[AiCheck]]) -> list[AiCheck]:
+    answers: list[AiCheck] = []
+    errors: list[Exception] = []
+    for each in asked:
+        try:
+            answers.append(each.result())
+        except (UnusableReplyError, openai.OpenAIError) as error:
+            errors.append(error)
+    if not answers:
+        raise errors[0]
+    for error in errors:
+        logger.warning("One of the answers about a guide is missing: %s", type(error).__name__)
+    return answers
+
+
+def _answer_about(guide: ShownGuide) -> AiCheck:
     reply = generate_json(
         prompt=guide.text,
         system=_PROMPT,

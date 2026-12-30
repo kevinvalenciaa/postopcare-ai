@@ -268,6 +268,34 @@ def test_kept_finding_stays_settled_after_another_check(vague: ReviewScreen):
     assert found_by_ai(vague) == []
 
 
+# Two answers to one check
+
+
+def test_finding_of_either_answer_is_kept(client: TestClient, fake_model: FakeModel):
+    fake_model.queue_answers_to_a_check(
+        found({DRINK: [mistake("vague", "water")]}), found({CALL: [mistake("vague", "hot")]})
+    )
+    words = [each["aiFinding"]["lines"][0]["words"] for each in found_by_ai(opened(client))]
+    assert sorted(words) == ["hot", "water"]
+
+
+def test_one_usable_answer_is_enough(client: TestClient, fake_model: FakeModel):
+    usable = found({DRINK: [mistake("vague", "water")]})
+    fake_model.queue_answers_to_a_check(Reply(status_code=500), usable)
+    screen = opened(client)
+    assert (screen.shown["aiCheck"]["outcome"], len(found_by_ai(screen))) == ("done", 1)
+
+
+def test_missing_answer_is_logged_without_its_text(
+    client: TestClient, fake_model: FakeModel, caplog: pytest.LogCaptureFixture
+):
+    unusable = Reply(content='{"xylophone": 1}')
+    fake_model.queue_answers_to_a_check(unusable, found({}))
+    opened(client)
+    assert "One of the answers about a guide is missing: UnusableReplyError" in caplog.messages
+    assert "xylophone" not in caplog.text
+
+
 # A check that didn't run
 
 

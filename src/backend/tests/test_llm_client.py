@@ -59,7 +59,7 @@ def test_model_setting_replaces_the_model_of_the_task(
     [
         (lambda: sort_sheet("Walk a little every day."), "gpt-6-luna"),
         (lambda: draft_guide(packet_for("knee-replacement")), "gpt-6.1-terra"),
-        (lambda: check_or_say_why_not(ShownGuide("Walk a little every day.", ())), "gpt-6.2-sol"),
+        (lambda: check_or_say_why_not(ShownGuide("Walk a little every day.", ())), "gpt-6.1-terra"),
     ],
     ids=["sort", "draft", "check"],
 )

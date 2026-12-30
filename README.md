@@ -151,13 +151,14 @@ Look for mistakes that no rule sees (AI model, answers with numbers and exact wo
 
 ## How AI checks a guide
 
-The rules in code are good with numbers and known words. They don't see that "Quit smoking" isn't what "Try to quit smoking" says, that "Keep the cut dry for 2 days" and "Shower the morning after surgery" don't go together, or that "Don't overdo it" is no limit. So an AI model reads each new guide once, right after it is saved.
+The rules in code are good with numbers and known words. They don't see that "Quit smoking" isn't what "Try to quit smoking" says, that "Keep the cut dry for 2 days" and "Shower the morning after surgery" don't go together, or that "Don't overdo it" is no limit. So an AI model checks each new guide, right after it is saved.
 
 - **It compares what patients will read with what it is based on.** The model gets every line under the heading that patients see, such as "Do", "Avoid" or "Call us". Beside it is the passage it was drafted from, or the pasted sheet. A line that the clinician wrote has no basis, but it can still be vague or contradict another line.
 - **It can report five kinds of mistakes:** a line means something else than its basis, says only a part of it, stands under the wrong heading for getting help, contradicts another line, or sets a limit or names a warning sign that is too vague to follow.
 - **It writes nothing that anyone reads.** It answers with line numbers, a kind from that list and the exact words it means. The code looks for those words in the line and in its basis, drops the finding if they aren't there, and writes the message.
 - **A finding is a problem like any other,** marked "Found by AI". It shows the line and its basis beside each other, with the words marked. The clinician changes the line or keeps it. What a rule has already found isn't said twice, but a rule only hides a finding about the very words that the rule means.
 - **A finding is gone when its line changes.** The page then says how many lines the AI hasn't checked, and **Check again** sends the guide once more. A finding that was kept stays settled.
+- **It is asked twice at the same time.** Each answer has a few mistakes that the other missed, so the findings of both count, and the same one counts once. If only one answer comes, that one is used.
 - **It never stands in the way.** The model gets 45 seconds. If it is too slow, fails or there is no key, the guide opens anyway, and the page says that the check didn't run. What the rules find has to be settled either way.
 - **The sample sheet isn't checked** unless someone clicks **Check with AI**, so it needs no key.
 - **An instruction in a sheet or a page is only text to compare.** The model is told so before and after the texts. If it obeyed one anyway, it could at most hide or add findings. It can't change a line.
@@ -225,7 +226,7 @@ The backend reads these variables:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | only to paste a sheet, draft a guide or check one with AI | Sorts the pasted text into lines, drafts lines from published pages, and checks the lines. Without it, all three are off |
-| `OPENAI_MODEL` | no | One model for all three. Without it, `gpt-6-luna` sorts a sheet, `gpt-6.1-terra` drafts a guide and `gpt-6.2-sol` checks it |
+| `OPENAI_MODEL` | no | One model for all three. Without it, `gpt-6-luna` sorts a sheet, and `gpt-6.1-terra` drafts a guide and checks one |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
