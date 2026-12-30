@@ -67,6 +67,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                     needs=(Need.days_after_surgery,),
                     lines=(line.statement,),
                     passages=guide.passages_about(sentence),
+                    words=(words,),
                 )
 
 

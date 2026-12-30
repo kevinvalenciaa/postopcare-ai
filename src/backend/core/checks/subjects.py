@@ -292,10 +292,19 @@ def mentions(subject: Subject, text: str) -> bool:
     return bool(places_of(subject, text))
 
 
-@lru_cache(maxsize=16384)
 def places_of(subject: Subject, text: str) -> tuple[int, ...]:
     """Where a text mentions a subject."""
+    return tuple(start for start, _ in _spans_of(subject, text))
+
+
+def words_on(subject: Subject, text: str) -> tuple[str, ...]:
+    """The words with which a text mentions a subject."""
+    return tuple(text[start:end] for start, end in _spans_of(subject, text))
+
+
+@lru_cache(maxsize=16384)
+def _spans_of(subject: Subject, text: str) -> tuple[tuple[int, int], ...]:
     plain = words_it_is_about(straight_quotes(text))
     if subject in _COMPILED_OTHER_MEANINGS:
         plain = _COMPILED_OTHER_MEANINGS[subject].sub(lambda match: "_" * len(match[0]), plain)
-    return tuple(match.start() for match in _COMPILED[subject].finditer(plain))
+    return tuple(match.span() for match in _COMPILED[subject].finditer(plain))

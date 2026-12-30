@@ -11,7 +11,7 @@ from typing import Iterator
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
-from core.checks.subjects import Subject, mentions
+from core.checks.subjects import Subject, mentions, words_on
 from core.quantities import Measure
 from core.wording import straight_quotes
 from db.models import ActionLevel, Topic
@@ -170,6 +170,7 @@ def _wrong_action(line: Line, signs: list[Sign], guide: CheckedGuide) -> Problem
         needs=(Need.action,),
         lines=(line.statement,),
         passages=guide.passages_on(subjects),
+        words=tuple(words for subject in subjects for words in words_on(subject, line.text)),
     )
 
 

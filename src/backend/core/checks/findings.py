@@ -127,6 +127,9 @@ class Problem:
     fill_in: Optional[FillIn] = None  # set when a number settles it
     disagreement: Optional[str] = None  # the question that published sources answer differently
     ai_finding: Optional[AiFinding] = None  # empty: a rule found it
+    # The exact words that a rule means, for the rules on mistakes that an AI model also reports.
+    words: tuple[str, ...] = ()  # in its lines
+    source_words: tuple[str, ...] = ()  # in its source
 
 
 @dataclass(frozen=True)

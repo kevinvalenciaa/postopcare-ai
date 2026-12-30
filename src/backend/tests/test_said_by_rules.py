@@ -1,0 +1,143 @@
+"""A finding is left out only if a rule says the same about the same words."""
+
+from typing import Optional
+
+import pytest
+
+from core.ai_check.record import Finding, QuotedLine
+from core.ai_check.reply import FindingKind
+from core.ai_check.said_by_rules import is_said_by
+from core.ai_check.shown import Heading, seen_key
+from tests.test_check_rules import (
+    GALLBLADDER,
+    NO_BATH_FOR_2_WEEKS,
+    SHOWER_AFTER_48_HOURS,
+    line,
+    problems,
+    quoting,
+)
+
+
+def is_left_out(
+    kind: FindingKind,
+    *quotes: str,
+    of: list[dict],
+    basis_words: Optional[str] = None,
+    belongs_under: Optional[Heading] = None,
+) -> bool:
+    """Whether a rule already says it, for a finding with one quote from each of the lines."""
+    found = problems(*of, packet=GALLBLADDER)
+    assert found, "no rule says anything about the lines"
+    flagged = {statement.text: statement for problem in found for statement in problem.lines}
+    lines = [flagged[each["text"]] for each in of]
+    finding = Finding(
+        kind=kind,
+        lines=tuple(QuotedLine(seen_key(own), words) for own, words in zip(lines, quotes)),
+        basis_words=basis_words,
+        belongs_under=belongs_under,
+    )
+    return any(is_said_by(rule, finding, lines) for rule in found)
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("No heavy lifting.", "heavy lifting"),
+        ("Don’t soak in a tub.", "soak in a tub"),
+        ("Keep the cuts dry for a few days.", "dry for a few days"),
+        ("Come back in 2 weeks.", "in 2 weeks"),
+        ("Rest for ____ days.", "____ days"),
+    ],
+)
+def test_same_unclear_words_are_left_out(text: str, words: str):
+    assert is_left_out(FindingKind.vague, words, of=[line(text)])
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("No heavy lifting until you feel ready.", "until you feel ready"),
+        ("No heavy lifting until you feel ready.", "heavy lifting until you feel ready"),
+        ("No heavy lifting or wild games for 2 weeks.", "heavy lifting or wild games"),
+        ("Come back in 2 weeks. Don’t overdo it.", "Don’t overdo it"),
+    ],
+)
+def test_other_unclear_words_on_the_line_are_kept(text: str, words: str):
+    assert not is_left_out(FindingKind.vague, words, of=[line(text)])
+
+
+def test_same_changed_number_is_left_out():
+    changed = quoting(SHOWER_AFTER_48_HOURS, "You can shower 24 hours after surgery.")
+    assert is_left_out(
+        FindingKind.other_meaning, "24 hours after surgery", of=[changed], basis_words="48 hours"
+    )
+
+
+def test_other_difference_beside_a_changed_number_is_kept():
+    changed = quoting(SHOWER_AFTER_48_HOURS, "You can shower 24 hours after surgery.")
+    assert not is_left_out(
+        FindingKind.other_meaning, "You can shower", of=[changed], basis_words="48 hours"
+    )
+
+
+def test_same_dropped_dont_is_left_out():
+    dropped = quoting(NO_BATH_FOR_2_WEEKS, "Take a bath in the first 2 weeks after surgery.")
+    [rule] = problems(dropped, packet=GALLBLADDER)
+    assert is_left_out(
+        FindingKind.left_out,
+        "Take a bath",
+        of=[dropped],
+        basis_words=f"Do not {rule.source_words[0]}",
+    )
+
+
+def test_other_part_beside_a_dropped_dont_is_kept():
+    dropped = quoting(NO_BATH_FOR_2_WEEKS, "Take a bath in the first 2 weeks after surgery.")
+    assert not is_left_out(
+        FindingKind.left_out, "Take a bath", of=[dropped], basis_words="2 weeks after your surgery"
+    )
+
+
+def test_same_contradiction_is_left_out():
+    assert is_left_out(
+        FindingKind.contradiction,
+        "dry for 7 days",
+        "shower after 48 hours",
+        of=[line("Keep the cuts dry for 7 days."), line("You may shower after 48 hours.")],
+    )
+
+
+def test_other_contradiction_between_the_lines_is_kept():
+    assert not is_left_out(
+        FindingKind.contradiction,
+        "Rest in bed",
+        "Go for a walk",
+        of=[
+            line("Rest in bed. Keep the cuts dry for 7 days."),
+            line("Go for a walk. You may shower after 48 hours."),
+        ],
+    )
+
+
+def test_same_sign_with_the_wrong_action_is_left_out():
+    assert is_left_out(
+        FindingKind.wrong_heading,
+        "chest pain or trouble breathing",
+        of=[line("Call us for chest pain or trouble breathing.", action_level="call_clinic")],
+        belongs_under=Heading.call_911,
+    )
+
+
+def test_other_sign_on_the_line_is_kept():
+    assert not is_left_out(
+        FindingKind.wrong_heading,
+        "a cold, blue foot",
+        of=[line("Call us for chest pain or a cold, blue foot.", action_level="call_clinic")],
+        belongs_under=Heading.call_911,
+    )
+
+
+def test_line_that_a_rule_cannot_read_hides_nothing():
+    """The rule on tables says that a line is unclear, not which of its words are."""
+    table = line("Activity\tOK\tNOT OK\nWalk\t✓\nDrive\t\t✓")
+    assert not is_left_out(FindingKind.vague, "Walk", of=[table])
