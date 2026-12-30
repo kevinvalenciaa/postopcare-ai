@@ -43,6 +43,12 @@ async function choose(page: Page, text: string, audience: string) {
   await page.getByLabel('Who it is for').selectOption(audience);
 }
 
+/** The open form has the same words as the saved line, so this waits until it is closed. */
+async function save(page: Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByLabel('Who it is for')).toHaveCount(0);
+}
+
 /** Keeps every open problem as it is, so that the guide can be approved. */
 async function settleEverything(page: Page, request: APIRequestContext) {
   const guide = `http://127.0.0.1:8000/api/guides/${page.url().split('/').at(-2)}`;
@@ -100,7 +106,7 @@ test.describe('Whom a line is for', () => {
   test('can be chosen, is listed as a change and can be undone', async ({ page }) => {
     await openPasted(page);
     await choose(page, MEALS, FOR_DRAINS);
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await save(page);
     await expect(lineOf(page, MEALS)).toContainText(FOR_DRAINS);
     await expect(changes(page).getByRole('listitem')).toContainText([
       'Now only for patients with a drain. It was for everyone.',
@@ -114,7 +120,7 @@ test.describe('Whom a line is for', () => {
   test('can be set back to everyone', async ({ page }) => {
     await openPasted(page);
     await choose(page, DRAIN_LINES[0], 'Everyone');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await save(page);
 
     await expect(lineOf(page, DRAIN_LINES[0])).not.toContainText('Only patients');
     await expect(changes(page)).toContainText('Now for everyone.');
@@ -138,7 +144,7 @@ test.describe('Whom a line is for', () => {
   test('is locked with the approved version', async ({ page, request }) => {
     await openPasted(page);
     await choose(page, MEALS, FOR_DRAINS);
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await save(page);
     await expect(lineOf(page, MEALS)).toContainText(FOR_DRAINS);
     await settleEverything(page, request);
     await approve(page);
@@ -151,7 +157,7 @@ test.describe('Whom a line is for', () => {
 test('a line that a clinician marked gets its condition in front', async ({ page, request }) => {
   await openPasted(page);
   await choose(page, MEALS, FOR_DRAINS);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await save(page);
   await expect(lineOf(page, MEALS)).toContainText(FOR_DRAINS);
   await settleEverything(page, request);
   await approve(page);
@@ -183,6 +189,7 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       await expect(audience).toHaveValue('drain');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
+      await expect(audience).toHaveCount(0);
       await expect(lineOf(page, MEALS)).toContainText(FOR_DRAINS);
     });
   });
