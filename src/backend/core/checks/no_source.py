@@ -12,6 +12,7 @@ from typing import Iterator, Optional
 from core.checks import vague_words
 from core.checks.findings import Kind, Need, Problem, SourcePassage, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
+from core.checks.labels import without_labels
 from core.checks.subjects import Subject, subjects_in
 from core.quantities import sets_a_limit
 from core.wording import content_words, donts
@@ -103,7 +104,7 @@ def _is_supported(sentence: str, guide: CheckedGuide) -> bool:
 
 
 def _has_a_limit_for_each_subject(sentence: str, guide: CheckedGuide) -> bool:
-    subjects = subjects_in(sentence)
+    subjects = subjects_in(without_labels(sentence, _LIMITED))
     if Subject.visit in subjects:
         return True
     limited = {_LIMITED[subject] for subject in subjects if subject in _LIMITED}

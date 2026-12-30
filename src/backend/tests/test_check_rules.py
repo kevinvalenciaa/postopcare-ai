@@ -4,7 +4,7 @@ from typing import Any, Optional
 
 import pytest
 
-from core.checks import Kind, Need
+from core.checks import Amount, Kind, Need, NumberBox
 from core.checks.warning_signs import SIGNS
 from db.models import ActionLevel
 from tests.planted_faults import find_problems
@@ -268,6 +268,97 @@ def test_blank_does_not_hide_the_wrong_action():
     assert set(kinds(weak)) == {Kind.blank, Kind.warning_level}
 
 
+# Phone numbers
+
+
+@pytest.mark.parametrize(
+    "number",
+    [
+        "555-0142",
+        "555.0142",
+        "402-555-0142",
+        "(402) 555-0142",
+        "402 555 0142",
+        "4025550142",
+        "1-402-555-0142",
+        "+14025550142",
+        "(402) 5550142",
+        "402 - 555 - 0142",
+        "555 0142",
+        "5550142",
+        "(402) 555-0142 ext. 3",
+    ],
+)
+def test_number_that_is_not_the_clinics_is_a_problem(number: str):
+    [problem] = problems(line(f"Call our office at {number}"))
+    assert (problem.kind, problem.needs) == (Kind.other_number, (Need.number_to_call,))
+
+
+def test_other_number_is_named_with_its_line():
+    [problem] = problems(line("Walk."), line("Rest a lot. Call our office at 555-0142."))
+    assert problem.message == (
+        "“Call our office at 555-0142.” gives 555-0142, "
+        "which isn’t the daytime or the after-hours number."
+    )
+    assert [each.text for each in problem.lines] == ["Rest a lot. Call our office at 555-0142."]
+
+
+def test_other_number_in_two_lines_is_one_problem():
+    [problem] = problems(line("Call 555-0142."), line("Questions? Call (402) 555-0142."))
+    assert len(problem.lines) == 2
+
+
+def test_two_other_numbers_are_two_problems():
+    both = line("Pharmacy: 555-0142. Nurse line: 555-0143.")
+    assert kinds(both) == [Kind.other_number, Kind.other_number]
+
+
+def test_numbers_with_other_area_codes_are_two_problems():
+    three = [line("Call 555-0142."), line("Call (402) 555-0142."), line("Call (712) 555-0142.")]
+    assert [len(problem.lines) for problem in problems(*three)] == [2, 1]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Call us at 555-0100 or, at night, 555-0199.",
+        "Call (402) 555-0100.",
+        "Call 402.555.0199.",
+        "Call 1-402-555-0100 ext. 12.",
+        "Call 911.",
+        "Call or text 988.",
+        "Call Poison Control at 1-800-222-1222.",
+        "Poison Control: (800) 222-1222",
+        "Phone 555-0100, fax 555-0142",
+        "Burn 500-1000 calories a day.",
+        "Come to 300 4500 Main Street.",
+    ],
+)
+def test_number_patients_may_call_is_not_a_problem(text: str):
+    assert kinds(line(text)) == []
+
+
+@pytest.mark.parametrize(
+    ("number", "is_a_problem"),
+    [("402.555.0142", False), ("555-0142", False), ("(712) 555-0142", True)],
+)
+def test_area_codes_are_compared_when_both_numbers_have_one(number: str, is_a_problem: bool):
+    guide = {
+        "packet": None,
+        "daytime_phone": "(402) 555-0142 ext. 12",
+        "after_hours_phone": "402-555-0199",
+        "lines": [line(f"Call {number}.")],
+    }
+    found = [problem.kind for problem in find_problems(guide)]
+    assert (Kind.other_number in found) is is_a_problem
+
+
+def test_other_number_waits_until_the_clinic_has_given_both_of_its_own():
+    assert not any(
+        "other_number" in key for key in missing(line("Call 555-0142."), after_hours_phone="")
+    )
+
+
 # Contradictions
 
 
@@ -319,6 +410,77 @@ def test_one_line_can_contradict_itself():
 )
 def test_limits_that_fit_together_are_not_a_contradiction(one: str, other: str):
     assert kinds(line(one), line(other)) == []
+
+
+NO_BATH_FOR_4_WEEKS = "Do not take a bath or swim for 4 weeks."
+
+
+@pytest.mark.parametrize(
+    ("headed", "other"),
+    [
+        ("Bathing: You may shower after 2 days.", NO_BATH_FOR_4_WEEKS),
+        ("Bathing: 2 days for showers, 4 weeks for tubs.", NO_BATH_FOR_4_WEEKS),
+        ("Bathing: Wait 2 days. Then you may shower.", NO_BATH_FOR_4_WEEKS),
+        ("Activity: Bathing: You may shower after 2 days.", NO_BATH_FOR_4_WEEKS),
+        ("WORK: No lifting over 10 lb for 6 weeks.", "You can go back to work after 2 weeks."),
+    ],
+)
+def test_heading_is_not_the_subject_when_its_line_names_one(headed: str, other: str):
+    assert kinds(line(headed), line(other)) == []
+
+
+@pytest.mark.parametrize(
+    ("headed", "other"),
+    [
+        ("Driving: not for 2 weeks", "Do not drive for 1 week."),
+        ("Driving: not until your visit in 2 weeks.", "Do not drive for 6 weeks."),
+        ("Driving: Not for 2 weeks. Then you may drive.", "Do not drive for 1 week."),
+        ("SHOWER: OK after 48 hours with the bandage on.", "Do not shower for 1 week."),
+        ("Baths: 2 weeks, showers: 2 days", NO_BATH_FOR_4_WEEKS),
+        ("Stitches: see us in 2 weeks to have them out.", "Your stitches come out in 10 days."),
+    ],
+)
+def test_heading_is_the_subject_when_its_line_names_none(headed: str, other: str):
+    assert Kind.contradiction in kinds(line(headed), line(other))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Shower after 3 days: ✗ Drive until you see your surgeon",
+        "Do not lift for 2 weeks or until you see your surgeon.",
+        "For 2 weeks, or until your follow-up visit, do not lift.",
+        "Do not lift for 2 weeks or until your doctor clears you at your visit.",
+        "Keep the splint on for 3 days, unless you see us sooner.",
+        "Stop your blood thinner 5 days before your visit.",
+    ],
+)
+def test_until_a_visit_gives_no_time_for_the_visit(text: str):
+    visit = line("Until your 6-week visit you may not golf.")
+    assert Kind.contradiction not in kinds(line(text), visit)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not lift until your visit in 2 weeks.",
+        "Until your 2-week visit you may not lift.",
+        "Do not lift until you see your surgeon at 2 weeks.",
+    ],
+)
+def test_until_a_visit_with_its_own_time_can_contradict_another(text: str):
+    visit = line("Your follow-up visit is in 6 weeks.")
+    assert Kind.contradiction in kinds(line(text), visit)
+
+
+def test_one_answer_goes_beside_its_heading():
+    [problem] = problems(line("Driving: not for 2 weeks"), line("Do not drive for 1 week."))
+    assert problem.fill_in.lines[0].parts == ("Driving: not for ", NumberBox(Amount.time))
+
+
+def test_time_for_showers_under_a_heading_does_not_end_a_ban_on_baths():
+    [problem] = problems(line("Bathing: You may shower after 2 days."), line("Do not take a bath."))
+    assert (problem.kind, problem.needs) == (Kind.vague, (Need.end,))
 
 
 # Vague words

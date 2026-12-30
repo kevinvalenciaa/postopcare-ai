@@ -16,6 +16,9 @@ const BLEEDING_LINE = 'Call us right away if there is bleeding around your cuts.
 const COMPANY_LINE = 'Have someone stay with you for the first 24 hours after surgery.';
 const WALKING_LINE = 'Get exercise a few times a day. Walking is good.';
 const NEW_LIMIT = 'Don’t lift more than 10 lb for 2 weeks.';
+const OTHER_NUMBER_LINE = 'Call our office at 555-0142.';
+const OTHER_NUMBER =
+  '“Call our office at 555-0142.” gives 555-0142, which isn’t the daytime or the after-hours number.';
 const DATED_LINE = 'Come back on March 3, 2027.';
 const PASS_OUT_LINE = 'Call 911 if you pass out or can’t wake up fully.';
 
@@ -93,6 +96,15 @@ async function openPasted(page: Page, text: string) {
   await fillIn(page, { otherSurgery: 'Tonsil removal', text });
   await check(page);
   await expect(page).toHaveURL(REVIEW_PAGE);
+}
+
+async function openOtherNumber(page: Page) {
+  await fillIn(page, { otherSurgery: 'Tonsil removal', text: OTHER_NUMBER_LINE });
+  await page.getByLabel('Daytime phone').fill('402-555-0136');
+  await page.getByLabel('After-hours phone').fill('402-555-0137');
+  await check(page);
+  await expect(page).toHaveURL(REVIEW_PAGE);
+  await openProblemAbout(page, OTHER_NUMBER);
 }
 
 test.describe('From the home page to the patient, without a key', () => {
@@ -413,6 +425,43 @@ test.describe('A blank', () => {
     await openProblem(page).getByRole('button', { name: 'Delete line 1' }).click();
     await expect(sheetLines(page)).toHaveCount(0);
     await expect(problems(page).filter({ hasText: /blank/i })).toHaveCount(0);
+  });
+});
+
+test.describe('A phone number that isn’t one of the clinic’s two', () => {
+  test.beforeEach(async ({ page }) => {
+    await openOtherNumber(page);
+  });
+
+  test('is settled by editing the line', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+    await openProblem(page)
+      .getByLabel('What patients will read')
+      .fill('Call our office at (402) 555-0136.');
+    await openProblem(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(problems(page).filter({ hasText: '555-0142' })).toHaveCount(0);
+  });
+
+  test('is settled by changing the two numbers', async ({ page }) => {
+    await expect(openProblem(page)).toContainText('Daytime phone:402-555-0136');
+    await openProblem(page).getByRole('button', { name: 'Change the numbers' }).click();
+    await expect(page.getByRole('form', { name: 'Phone numbers' })).toBeFocused();
+    await page.getByLabel('Daytime phone').fill('402-555-0142');
+    await openProblem(page).getByRole('button', { name: 'Save the numbers' }).click();
+    await expect(problems(page).filter({ hasText: '555-0142' })).toHaveCount(0);
+    await expect(openProblem(page)).toBeFocused();
+  });
+
+  test('can be kept, up to the patient page', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Keep as it is' }).click();
+    await expect(changes(page)).toContainText(OTHER_NUMBER);
+    for (let left = await problems(page).count(); left > 0; left--) {
+      await openProblem(page).getByRole('button', { name: 'Not needed' }).click();
+      await expect(problems(page)).toHaveCount(left - 1);
+    }
+    await approveButton(page).click();
+    await page.getByRole('link', { name: 'Open the patient page' }).click();
+    await expect(page.getByText(OTHER_NUMBER_LINE).first()).toBeVisible();
   });
 });
 
@@ -1007,6 +1056,13 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       await expectGoodPage(page);
       await openProblemAbout(page, /2 lines give different times/);
       await openProblem(page).getByRole('radio', { name: 'Another amount' }).check();
+      await expectGoodPage(page);
+    });
+
+    test('a phone number to settle is accessible', async ({ page }) => {
+      await openOtherNumber(page);
+      await expectGoodPage(page);
+      await openProblem(page).getByRole('button', { name: 'Change the numbers' }).click();
       await expectGoodPage(page);
     });
 

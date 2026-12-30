@@ -34,7 +34,8 @@ def _rank(problem: Problem) -> tuple[int, int, int, str]:
 
 
 def _risk(problem: Problem) -> _Risk:
-    if problem.missing == PHONE_NUMBERS or problem.missing in TOPICS_WITH_SIGNS:
+    is_about_a_phone = problem.missing == PHONE_NUMBERS or problem.kind is Kind.other_number
+    if is_about_a_phone or problem.missing in TOPICS_WITH_SIGNS:
         return _Risk.getting_help
     if problem.missing:
         return _Risk.limits if problem.missing in _LIMITS else _Risk.the_rest

@@ -10,15 +10,9 @@ import { Panel } from '../Panel';
 import { ChangeButton } from './ChangeButton';
 import { EditLineForm, NewLineForm } from './LineForm';
 import { PhoneForm } from './PhoneForm';
+import { isAboutPhones, PhonesToRead } from './PhonesToRead';
 import { useDraft } from './ReviewContext';
-import {
-  lastLineAnchor,
-  lineAnchor,
-  numbered,
-  NumberedLine,
-  PHONE_FORM,
-  SHEET_HEADING,
-} from './anchors';
+import { lastLineAnchor, lineAnchor, numbered, NumberedLine, SHEET_HEADING } from './anchors';
 import { filedUnder, OPTION_LABELS, PROBLEM_KINDS } from './labels';
 import { asNewLine, editOf, isInSheet, newLine, TypedLine } from './useTypedText';
 
@@ -50,11 +44,9 @@ export function SheetPanel() {
 }
 
 function PhoneNumbers() {
-  const { review, typedText, openProblem, moveFocus } = useDraft();
-  const { daytimePhone, afterHoursPhone } = review;
-  const areAskedForInAProblem = openProblem?.missing === 'phone_numbers';
+  const { typedText, openProblem } = useDraft();
 
-  if (typedText.phones && !areAskedForInAProblem) {
+  if (typedText.phones && !isAboutPhones(openProblem)) {
     return (
       <div className="mt-3">
         <PhoneForm focusAfter={() => SHEET_HEADING} onCancel={typedText.closePhones} />
@@ -62,31 +54,8 @@ function PhoneNumbers() {
     );
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-700">
-      <dl>
-        <Phone label="Daytime phone" number={daytimePhone} />
-        <Phone label="After-hours phone" number={afterHoursPhone} />
-      </dl>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11"
-        onClick={() => {
-          typedText.typePhones({ daytimePhone, afterHoursPhone }, {});
-          moveFocus(PHONE_FORM);
-        }}
-      >
-        Change the numbers
-      </Button>
-    </div>
-  );
-}
-
-function Phone({ label, number }: { label: string; number: string }) {
-  return (
-    <div className="flex flex-wrap gap-x-1">
-      <dt>{label}:</dt>
-      <dd>{number || 'not given'}</dd>
+    <div className="mt-2">
+      <PhonesToRead />
     </div>
   );
 }

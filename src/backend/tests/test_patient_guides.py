@@ -104,7 +104,12 @@ def test_line_with_an_action_level_is_grouped_by_it(
 
 
 @pytest.mark.parametrize(
-    "text, group", [("Eat small meals.", "do"), ("Don't lift more than 10 lb.", "avoid")]
+    "text, group",
+    [
+        ("Eat small meals.", "do"),
+        ("Don't lift more than 10 lb.", "avoid"),
+        ("LIFTING: Nothing over 10 lb", "avoid"),
+    ],
 )
 def test_line_without_an_action_level_is_grouped_by_its_wording(
     client: TestClient, session: Session, text: str, group: str
