@@ -13,12 +13,6 @@ CARE_TEAM = rf"(?:(?:care )?{CLINICIAN}s?|office|clinic|practice|hospital|urgent
 
 # "Do not go to bed with a fever without calling us" asks for a call.
 NO_NEW_STEP = r"(?: (?!(?:and|but|or|then|without|before|until|no|call\w*|tell\w*)\b)[\w'-]+)*? "
-NO_NEED = (  # "Do not come to the clinic if you have a cold"
-    r"\b(?:don't|never|not|no need to|(?:not|don't) (?:need|have) to)"
-    rf" \"?(?:call|see|contact|go|come){NO_NEW_STEP}(?:us|{CARE_TEAM})\b(?!.*\bunless\b)"
-)
-_NO_NEED = re.compile(NO_NEED, re.IGNORECASE)
-
 _CARE = (  # that nobody gets at home
     r"(?:x-?rays?|(?:CT|MRI)(?: scans?)?|scans?|ultrasounds?|blood tests?|exams?"
     r"|new (?:stitches|cast|splint))"
@@ -26,6 +20,22 @@ _CARE = (  # that nobody gets at home
 _MENDED = (
     r"(?:fixed|repaired|opened|reset|drained|flushed|trimmed|re-?stitched|stitched|examined|seen)"
 )
+_REPLACED = r"(?:replaced|redone)"
+
+_NO_CALL = (  # "Do not come to the clinic if you have a cold"
+    r"\b(?:don't|never|not|no need to|(?:not|don't) (?:need|have) to)"
+    rf" \"?(?:call|see|contact|go|come){NO_NEW_STEP}(?:us|{CARE_TEAM})\b"
+)
+_NO_CARE = (  # "It does not need to be replaced", "No X-ray is needed"
+    r"\b(?:(?:(?:\w+n't|not|never|no longer) (?:need|require|have)|no need)(?: to| for)?"
+    rf" (?:(?:(?:have|get) )?(?:\w+ )?{_CARE}|come in"
+    rf"|(?:be|get) (?:{_MENDED}|{_REPLACED}|checked|looked at))"
+    rf"|no (?:\w+ )?{_CARE} (?:is|are) needed)\b"
+    rf"(?: (?:by|at) (?:us|(?:(?:an?|the|your|our) )?{CARE_TEAM})\b)?"
+)
+NO_NEED = rf"(?:{_NO_CALL}|{_NO_CARE})(?!.*\bunless\b)"
+_NO_NEED = re.compile(NO_NEED, re.IGNORECASE)
+
 _HAS_TO_BE = r"\b(?:needs?|has|have|should|must)(?: to)? be"
 _NEEDS_CARE = re.compile(
     rf"\b(?:needs?|requires?|(?:should|must|have to) (?:have|get)) (?:\w+ )?{_CARE}\b"
@@ -33,7 +43,7 @@ _NEEDS_CARE = re.compile(
     rf"|{_HAS_TO_BE} {_MENDED}\b",
     re.IGNORECASE,
 )
-_NEEDS_A_NEW_ONE = re.compile(rf"{_HAS_TO_BE} (?:replaced|redone)\b", re.IGNORECASE)
+_NEEDS_A_NEW_ONE = re.compile(rf"{_HAS_TO_BE} {_REPLACED}\b", re.IGNORECASE)
 _IS_CHANGED_AT_HOME = re.compile(r"\b(?:bandages?|dressings?|gauze|pads?|tape)\b", re.IGNORECASE)
 
 _THE_CLINIC = rf"(?:(?:the|our|your) (?:\w+ )?{CARE_TEAM})"
@@ -68,6 +78,7 @@ def offers_help(sentence: str) -> bool:
 
 
 def needs_care(sentence: str) -> bool:
+    sentence = _NO_NEED.sub("_", sentence)
     needs_a_new_one = _NEEDS_A_NEW_ONE.search(sentence) and not _IS_CHANGED_AT_HOME.search(sentence)
     needs_someone = bool(_NEEDS_CARE.search(sentence) or needs_a_new_one)
     return needs_someone and not is_planned(sentence)
