@@ -42,7 +42,7 @@ def _risk(problem: Problem) -> _Risk:
         may_be_a_limit = problem.sheet_rows or problem.missing in _LIMITS
         return _Risk.limits if may_be_a_limit else _Risk.the_rest
     least = _Risk.limits if problem.sheet_rows else _Risk.the_rest
-    return min(least, *(_risk_of(line) for line in problem.lines))
+    return min([least, *map(_risk_of, problem.lines)])
 
 
 def _risk_of(line: Statement) -> _Risk:

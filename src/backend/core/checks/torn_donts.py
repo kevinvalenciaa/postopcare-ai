@@ -7,19 +7,21 @@ was read: if "Kneel" may belong to "Avoid:", and its line doesn't say so, the cl
 from __future__ import annotations
 
 import re
-from typing import Iterator
+from typing import Iterator, NamedTuple
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.laid_lines import LaidLines, words_in
-from core.checks.open_donts import Row, is_cut_off, open_donts_in, rows_below
-from core.checks.sentence_ends import (
-    ENDS_A_SENTENCE,
+from core.checks.open_donts import (
+    Row,
+    is_cut_off,
+    needs_rows_below,
+    open_donts_in,
+    rows_below,
 )
+from core.checks.sentence_ends import ENDS_A_SENTENCE
 from core.introductions import CROSSES, TICKS, speaks_for_itself
-from core.list_headings import (
-    is_surely_good,
-)
+from core.list_headings import is_surely_good
 from db.models import Topic
 
 _STATES_SOMETHING = re.compile(r".*\b(?:is|are|was|were|will|you|we|they|us)\b", re.IGNORECASE)
@@ -28,37 +30,56 @@ _BANS = frozenset("not no never none nothing nobody avoid avoiding without stop 
 _MAX_ROWS_SHOWN = 8
 
 
+class _List(NamedTuple):
+    """A don't of the sheet, and the rows that may belong to it."""
+
+    opening: Row
+    torn: list[Row]  # in lines without the don't, or items that are in none
+    is_said_otherwise: bool  # "Avoid:" above "Kneel", if a line says "Do not kneel"
+
+
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for sheet in guide.laid_sheets:
-        for opening, torn in _torn_lists(sheet):
-            yield _problem(opening, torn, sheet)
+        for opening, torn, _ in _lists(sheet):
+            if torn:
+                yield _problem(opening, torn, sheet)
 
 
-def words_of_openings(sheet: LaidLines) -> set[int]:
-    """The words above the rows that this rule asks about, so that no other rule asks again."""
-    return {
-        index
-        for opening, _ in _torn_lists(sheet)
-        for index in sheet.words_in_row(opening.index, opening.column)
-    }
+def words_told(sheet: LaidLines) -> set[int]:
+    """The words of openings that no other rule needs to ask about."""
+    told: set[int] = set()
+    for opening, torn, is_said_otherwise in _lists(sheet):
+        words = sheet.words_in_row(opening.index, opening.column)
+        if torn:
+            told.update(words)
+        elif is_said_otherwise:
+            told.update(index for index in words if sheet.words[index].text in _BANS)
+    return told
 
 
-def _torn_lists(sheet: LaidLines) -> Iterator[tuple[Row, list[Row]]]:
+def _lists(sheet: LaidLines) -> Iterator[_List]:
     for opening in open_donts_in(sheet.rows):
-        if torn := list(_torn_off(opening, sheet)):
-            yield opening, torn
+        below = rows_below(opening, sheet.rows)
+        rows = [row for row in below if _could_be_banned(row.first_sentence, opening)]
+        unsettled = [row for row in rows if not _is_settled(row, opening, sheet)]
+        is_said_otherwise = bool(rows) and not unsettled and needs_rows_below(opening)
+        torn = [row for row in unsettled if _is_torn_off(row, sheet)]
+        yield _List(opening, torn, is_said_otherwise)
 
 
-def _torn_off(opening: Row, sheet: LaidLines) -> Iterator[Row]:
-    """The rows that may belong to a don't, but are in lines without it, and its items in none."""
-    is_in_a_table = "\t" in sheet.rows[opening.index]
-    with_it = sheet.texts_at(sheet.words_in_row(opening.index, opening.column)).keys()
-    for row in rows_below(opening, sheet.rows):
-        texts = sheet.texts_at(_words_of(row, sheet))
-        says_no = texts.keys() & with_it or any(_bans(text, row) for text in texts.values())
-        is_an_item = is_in_a_table or row.mark
-        if (texts or is_an_item) and not says_no and _could_be_banned(row.first_sentence, opening):
-            yield row
+def _is_torn_off(row: Row, sheet: LaidLines) -> bool:
+    is_an_item = bool(row.mark) or "\t" in sheet.rows[row.index]
+    return is_an_item or any(map(sheet.is_covered, _words_of(row, sheet)))
+
+
+def _is_settled(row: Row, opening: Row, sheet: LaidLines) -> bool:
+    """Whether a line says no to a row, or a reviewer took the row out."""
+    words = _words_of(row, sheet)
+    texts = sheet.texts_at(words)
+    with_it = sheet.texts_at(sheet.words_in_row(opening.index, opening.column))
+    says_no = texts.keys() & with_it.keys() or any(_bans(text, row) for text in texts.values())
+    is_taken_out = bool(texts) and not sheet.lines_at(words)
+    return bool(says_no) or is_taken_out
 
 
 def _words_of(row: Row, sheet: LaidLines) -> list[int]:

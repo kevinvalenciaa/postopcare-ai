@@ -162,9 +162,9 @@ def test_problem_on_a_line_can_be_kept_as_it_is():
 
 
 def edited(version: GuideVersion, before: str, after: Optional[str]) -> GuideVersion:
-    version.edits = [
+    version.edits.append(
         StatementEdit(before={"text": before}, after={"text": after} if after else None)
-    ]
+    )
     return version
 
 
@@ -176,6 +176,40 @@ def test_line_that_a_reviewer_rewrote_lost_nothing():
 def test_line_that_a_reviewer_deleted_lost_nothing():
     guide = guide_from("Do not drive for 6 weeks.\nRest often.", "Rest often.")
     assert lost_in(edited(guide, "Do not drive for 6 weeks.", None)) == []
+
+
+def test_halves_that_a_reviewer_deleted_are_no_problem():
+    guide = guide_from("You may lift up to\n10 pounds.\nRest often.", "Rest often.")
+    for half in ("You may lift up to", "10 pounds."):
+        edited(guide, half, None)
+    assert lost_in(guide) == []
+
+
+def test_half_that_is_left_is_a_problem():
+    guide = guide_from("You may lift up to\n10 pounds.\nRest often.", "10 pounds.", "Rest often.")
+    problem = only(lost_in(edited(guide, "You may lift up to", None)))
+    assert [line.text for line in problem.lines] == ["10 pounds."]
+
+
+def test_row_that_a_reviewer_deleted_needs_no_dont():
+    guide = guide_from("Avoid:\nKneel\n\nRest often.", "Rest often.")
+    assert lost_in(edited(guide, "Kneel", None)) == []
+
+
+def test_row_that_a_reviewer_wrote_as_a_dont_is_no_problem():
+    guide = guide_from("Avoid:\nKneel\n\nRest often.", "Do not kneel.", "Rest often.")
+    assert lost_in(edited(guide, "Kneel", "Do not kneel.")) == []
+
+
+def test_row_that_still_lacks_its_dont_is_a_problem():
+    guide = guide_from("Avoid:\nKneel\nDrive\n\nRest often.", "Do not kneel.", "Drive")
+    assert only(lost_in(edited(guide, "Kneel", "Do not kneel."))).kind is Kind.dropped_dont
+
+
+def test_time_above_rewritten_rows_is_still_missing():
+    guide = guide_from("Do not do these until week 6:\nKneel", "Do not kneel.")
+    lost_time = only(lost_in(edited(guide, "Kneel", "Do not kneel.")))
+    assert "6" in lost_time.message
 
 
 def test_next_version_remembers_what_was_deleted():
@@ -216,6 +250,16 @@ def test_short_half_in_a_line_of_its_own_is_not_called_lost():
 
 def test_halves_in_one_line_are_no_problem():
     assert lost("You may lift up to\n10 pounds.", "You may lift up to 10 pounds.") == []
+
+
+def test_halves_in_a_table_with_an_empty_cell_can_be_whole():
+    sheet = "\tKeep the brace on for\n6 weeks.\tRest often."
+    assert lost(sheet, "Keep the brace on for 6 weeks.", "Rest often.") == []
+
+
+def test_halves_below_a_table_are_a_problem():
+    sheet = "Brace\tKeep the brace on for\n9 weeks."
+    assert only(lost(sheet, "Brace: Keep the brace on for", "9 weeks.")).kind is Kind.lost_words
 
 
 # Rows below a don't

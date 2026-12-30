@@ -36,7 +36,7 @@ _MAX_LENGTH_QUOTED = 80
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for sheet in guide.laid_sheets:
-        told = torn_donts.words_of_openings(sheet)
+        told = torn_donts.words_told(sheet)
         lost = [i for i in range(len(sheet.words)) if i not in told and _is_lost(i, sheet)]
         for _, in_a_row in groupby(lost, key=lambda index: sheet.words[index].row):
             yield _problem(list(in_a_row), sheet)

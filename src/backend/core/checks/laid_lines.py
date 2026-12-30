@@ -90,6 +90,11 @@ class LaidLines:
         words = self._words_of_row.get(row, ())
         return [index for index in words if start <= self.words[index].start < end]
 
+    def seam_between(self, above: int, below: int) -> tuple[int, int] | None:
+        """The last word of one row and the first word of another, if both have words."""
+        words_above, words_below = self._words_of_row.get(above), self._words_of_row.get(below)
+        return (words_above[-1], words_below[0]) if words_above and words_below else None
+
     def between(self, index: int) -> str:
         """What stands between a word and the next one. A new row counts as a space."""
         first, second = self.words[index], self.words[index + 1]

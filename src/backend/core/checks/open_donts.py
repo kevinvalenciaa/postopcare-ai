@@ -79,6 +79,11 @@ def _opens_donts(text: str) -> bool:
     return _is_a_heading(text) or is_cut_off(text) or leaves_a_dont_open(text)
 
 
+def needs_rows_below(opening: Row) -> bool:
+    """ "Avoid:" and "Do not", unlike "Do not take Advil, Motrin", which may be over."""
+    return _is_a_heading(opening.text) or is_cut_off(opening.text)
+
+
 def is_cut_off(text: str) -> bool:
     """ "Keep it dry. Try not to", whose rest can start with a capital."""
     return _ENDS_IN_A_BAN.search(text) is not None or stops_in_a_dont(text)
