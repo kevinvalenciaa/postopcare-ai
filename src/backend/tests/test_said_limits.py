@@ -52,6 +52,10 @@ def test_a_time_without_a_subject_belongs_to_the_sentence_before_it():
         ("Do not drink alcohol for 48 hours.", "Do not drink alcohol for 48 hours."),
         ("Do not drink alcohol for 48 hours.", "Don’t drink alcohol for 2 days after surgery."),
         ("Do NOT smoke for at least 4 weeks.", "Do not smoke."),  # stricter
+        (
+            "Driving while taking opioids is NOT recommended.",
+            "Don’t drive for 2 weeks, or while you take pain medicine.",
+        ),
         ("Do not cross your legs for 6 weeks.", "Don’t cross your legs for 6 weeks."),
         (
             "Do not sleep with a pillow under your knee (you do not need a special position).",
@@ -87,6 +91,7 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
         ),
         ("Do NOT run or jog in the weeks after surgery.", "Don’t play sports for ____."),
         ("Do not drive to the emergency room.", "Don’t drive for ____ after surgery."),
+        ("Driving while taking opioids is NOT recommended.", "Don’t drive for 2 weeks."),
         ("Contact sports are off limits for good.", "Don’t play sports for ____ after surgery."),
         ("Do not drink alcohol for 48 hours.", "You may drink alcohol again."),
     ],

@@ -69,7 +69,7 @@ class NotAsked(_Part):
     other_surgery: tuple[Text, ...] = ()
     before_surgery: tuple[Text, ...] = ()
     in_hospital: tuple[Text, ...] = ()
-    no_rule: tuple[Text, ...] = ()  # it says what is normal, or how something works
+    no_rule: tuple[Text, ...] = ()  # it only describes, or its "not" forbids nothing
 
     @property
     def texts(self) -> frozenset[str]:

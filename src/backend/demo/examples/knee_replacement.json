@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-30T19:46:35.594529",
+  "signed_at": "2026-12-30T19:54:55.599537",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -1025,6 +1025,18 @@
     },
     {
       "position": 55,
+      "topic": "driving",
+      "text": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+      "option": null
+    },
+    {
+      "position": 56,
       "topic": "food",
       "text": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
       "action_level": "none",
@@ -1036,7 +1048,7 @@
       "option": null
     },
     {
-      "position": 56,
+      "position": 57,
       "topic": "other",
       "text": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
       "action_level": "none",
@@ -1048,7 +1060,7 @@
       "option": null
     },
     {
-      "position": 57,
+      "position": 58,
       "topic": "other",
       "text": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
       "action_level": "none",
@@ -1466,6 +1478,22 @@
       "before": null,
       "added_as": {
         "position": 55,
+        "topic": "driving",
+        "text": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+        "option": null
+      }
+    },
+    {
+      "line": 56,
+      "before": null,
+      "added_as": {
+        "position": 56,
         "topic": "food",
         "text": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
         "action_level": "none",
@@ -1478,10 +1506,10 @@
       }
     },
     {
-      "line": 56,
+      "line": 57,
       "before": null,
       "added_as": {
-        "position": 56,
+        "position": 57,
         "topic": "other",
         "text": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
         "action_level": "none",
@@ -1494,10 +1522,10 @@
       }
     },
     {
-      "line": 57,
+      "line": 58,
       "before": null,
       "added_as": {
-        "position": 57,
+        "position": 58,
         "topic": "other",
         "text": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
         "action_level": "none",

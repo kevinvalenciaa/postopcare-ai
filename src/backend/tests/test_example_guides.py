@@ -66,7 +66,7 @@ def test_every_topic_of_an_example_is_confirmed(
 
 @pytest.mark.parametrize(
     ("surgery_id", "count"),
-    [("keyhole-gallbladder-removal", 6), ("inguinal-hernia-repair", 3), ("knee-replacement", 9)],
+    [("keyhole-gallbladder-removal", 7), ("inguinal-hernia-repair", 3), ("knee-replacement", 10)],
 )
 def test_example_says_how_many_lines_the_ai_check_has_not_seen(
     client: TestClient, surgery_id: str, count: int

@@ -53,10 +53,14 @@ _HAS_ONE_RULE = _SET_BY_THE_SURGEON | {
     Subject.company,
 }
 # "Don't play sports" says nothing about running, and "Don't drive for 2 weeks" nothing about
-# driving yourself to the emergency room.
+# driving yourself to the emergency room, or on pain pills in week 3.
 _ONLY_IF_NAMED = (
     re.compile(r"\b(?:run|jog)(?:n?ing|ging)?\b", re.IGNORECASE),
     re.compile(r"\bemergency room\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:opioids?|narcotics?|pain (?:medicines?|medications?|pills?|killers?)|painkillers?)\b",
+        re.IGNORECASE,
+    ),
 )
 
 
