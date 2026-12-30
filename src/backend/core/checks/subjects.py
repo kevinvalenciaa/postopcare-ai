@@ -112,7 +112,7 @@ _RED_LEG = (
 
 _GOES_BACK = r"(?:return|(?:go|get|come) back)"
 # "Return to your office" is about the patient's work.
-_CARE = (
+CARE = (
     r"(?:(?!work\b|school\b)[\w'-]+ ){0,3}"
     r"(?:clinic|(?<!your )office(?! (?:work|jobs?)\b)|hospital|surgeon|doctor|physician|nurse"
     r"|(?:medical|health|surgery|surgical|spine) center|\w+ology|orthop\w+)"
@@ -222,7 +222,7 @@ _PATTERNS: dict[Subject, str] = {
         r"\bfollow[- ]?up\b|\bappointments?\b|\bvisits?\b|\bcheck-?ups?\b"
         r"|\bpost-?op (?:visit|check)"
         r"|\bsee (?:us|you|dr|(?:your|the) (?:surgeon|doctor))\b|\bcome back\b"
-        rf"|\b{_GOES_BACK} to (?:see|(?:have|get) (?:your|the)|be seen|{_CARE})\b"
+        rf"|\b{_GOES_BACK} to (?:see|(?:have|get) (?:your|the)|be seen|{CARE})\b"
     ),
     Subject.stitches: r"\bstitch(?:es)?\b|\bstaples?\b|\bsutures?\b",
     Subject.sling: r"\bslings?\b|\bbraces?\b|\bsplints?\b",
