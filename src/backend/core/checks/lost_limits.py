@@ -21,7 +21,7 @@ from core.quantities import quantities
 from db.models import Origin, Statement
 
 _SAYS_LITTLE = frozenset(
-    "a an the your our and or of to for in on at is are be you after surgery operation procedure"
+    "a an the your our and or of to for in on at is are be you surgery operation procedure"
     " recovery home".split()
 )
 _MAX_ROWS_SHOWN = 8
@@ -47,21 +47,25 @@ def _lists(sheet: LaidLines) -> Iterator[tuple[Row, list[Part]]]:
     for heading, parts in limited_lists(sheet):
         with_heading = _lines_with(heading, sheet)
         needing_it = [part for part in parts if _needs(heading, part)]
-        lost = [part for part in needing_it if _is_apart(part, with_heading, sheet)]
+        lost = [part for part in needing_it if _has_words_apart(part, with_heading, sheet)]
         if lost:
             yield heading, lost
 
 
 def _lines_with(heading: Row, sheet: LaidLines) -> frozenset[Statement]:
+    """Those with all that it says. "First week" has only a half of "Second week"."""
     words = sheet.words_in_row(heading.index, heading.column)
-    telling = (index for index in words if sheet.words[index].text not in _SAYS_LITTLE)
-    return frozenset(sheet.lines_at(telling))
+    telling = [index for index in words if sheet.words[index].text not in _SAYS_LITTLE]
+    return sheet.lines_with_all(telling or words)
 
 
-def _is_apart(part: Part, with_heading: frozenset[Statement], sheet: LaidLines) -> bool:
-    lines = sheet.lines_at(part.words)
-    has_it = any(line in with_heading or _was_given_a_limit(line, part) for line in lines)
-    return bool(lines) and not has_it
+def _has_words_apart(part: Part, with_heading: frozenset[Statement], sheet: LaidLines) -> bool:
+    """Whether a line has "Drive" without the heading, even if another has "Take a bath" with it."""
+    lines_of_each_word = (sheet.lines_at([index]) for index in part.words)
+    return any(
+        lines and not any(line in with_heading or _was_given_a_limit(line, part) for line in lines)
+        for lines in lines_of_each_word
+    )
 
 
 def _needs(heading: Row, part: Part) -> bool:
@@ -87,6 +91,8 @@ def _was_given_a_limit(line: Statement, part: Part) -> bool:
 def _problem(heading: Row, parts: list[Part], sheet: LaidLines) -> Problem:
     last_shown = min(parts[-1].row, heading.index + _MAX_ROWS_SHOWN)
     texts = [heading.text, *(part.text for part in parts)]
+    with_heading = _lines_with(heading, sheet)
+    lines = sheet.lines_at(index for part in parts for index in part.words)
     return Problem(
         key=key_for(Kind.lost_words, words_key("\n".join(texts))),
         kind=Kind.lost_words,
@@ -94,7 +100,7 @@ def _problem(heading: Row, parts: list[Part], sheet: LaidLines) -> Problem:
             f"{_named(parts)} below “{heading.text}” in your sheet, but the guide doesn’t say so."
         ),
         needs=(Need.limit,),
-        lines=sheet.lines_at(index for part in parts for index in part.words),
+        lines=tuple(line for line in lines if line not in with_heading),
         sheet_rows=sheet.rows_shown(heading.index, last_shown),
     )
 

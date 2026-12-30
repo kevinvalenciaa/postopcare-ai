@@ -82,6 +82,12 @@ class LaidLines:
         """The lines that cover some of the sheet's words, without those that are gone."""
         return tuple(self._lines[n] for n in self.texts_at(indexes) if n < len(self._lines))
 
+    def lines_with_all(self, indexes: Iterable[int]) -> frozenset[Statement]:
+        """The lines that cover every one of some words, without those that are gone."""
+        numbers = [self._texts_at.get(index, set()) for index in indexes]
+        in_all = set.intersection(*numbers) if numbers else set()
+        return frozenset(self._lines[n] for n in in_all if n < len(self._lines))
+
     def follows_gap(self, row: int) -> bool:
         """Whether an empty line comes before a row."""
         return row in self._below_a_gap

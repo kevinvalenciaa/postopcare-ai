@@ -53,6 +53,23 @@ def test_harmless_heading_can_stay_behind(heading: str):
     assert not lost(f"{heading}\n• Take a bath.", "Take a bath.")
 
 
+def test_other_time_is_no_part_of_the_heading():
+    assert lost("SECOND WEEK\n• Take a bath.", "FIRST WEEK: Take a bath.")
+
+
+def test_half_of_a_row_that_kept_the_heading_does_not_excuse_the_other():
+    sheet = "SECOND WEEK\n• Take a bath and drive."
+    problem = only(lost(sheet, "SECOND WEEK: Take a bath.", "Drive."))
+    assert [line.text for line in problem.lines] == ["Drive."]
+
+
+def test_same_row_below_two_headings_needs_each_of_them_once():
+    sheet = "FIRST WEEK\n• Rest.\n• Drive.\n\nSECOND WEEK\n• Swim.\n• Drive."
+    lines = [f"FIRST WEEK: {row}" for row in ("Rest.", "Drive.")]
+    lines += [f"SECOND WEEK: {row}" for row in ("Swim.", "Drive.")]
+    assert not lost(sheet, *lines)
+
+
 def test_rows_below_one_heading_are_one_problem():
     sheet = "SECOND WEEK\n• Take a bath.\n• Drive.\n• Swim."
     problem = only(lost(sheet, "Take a bath.", "Drive.", "Swim."))
