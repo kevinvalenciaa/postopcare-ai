@@ -12,11 +12,15 @@ from core.sheets.blocks import read_row
 from core.sheets.wording import (
     ends_sentence,
     is_a_command,
+    is_set_like_a_heading,
     is_title,
+    is_unfinished,
     may_be_page_header,
+    opens_a_list,
     sends_for_help,
     splits_an_amount,
 )
+from core.symptoms import names_a_symptom
 from core.wording import donts
 
 MAX_ROWS_OF_A_BREAK = 8  # between two pages, empty rows too
@@ -70,6 +74,12 @@ def _named_number(row: str) -> Optional[int]:
     if match is None and not _says_something(row):
         match = _IN_A_ROW.search(row)
     return _number_in(match)
+
+
+def without_page_number(row: str) -> str:
+    """ "Harbor Joint Institute" from "Harbor Joint Institute    Page 2 of 3"."""
+    rest = "" if _WHOLE_ROW.fullmatch(row) else _IN_A_ROW.sub(" ", row)
+    return " ".join(rest.split())
 
 
 def _number_in(match: Optional[re.Match[str]]) -> Optional[int]:
@@ -197,6 +207,8 @@ def _says_something(row: str) -> bool:
 # Rows that come back
 
 _ROWS_NEAR_AN_EDGE = 3
+_BEFORE_THE_TEXT = -1
+_MAX_ROWS_OF_A_LIST = 30
 _HAS_A_DOSE = re.compile(r"\d\s*(?:mg|mcg|ml|g|units?|tablets?|pills?|capsules?)\b", re.IGNORECASE)
 
 
@@ -212,26 +224,99 @@ def find_repeated(rows: list[str]) -> set[int]:
 
 
 def find_running_heads(rows: list[str], page_numbers: set[int]) -> set[int]:
-    """The rows that come back where another page starts or ends."""
-    if not page_numbers:
-        return set()
-    edges = [-1, *sorted(page_numbers), len(rows)]
-    edges_near = {
-        index: min(edges, key=lambda edge: abs(index - edge))
-        for index in find_repeated(rows)
-        if any(abs(index - edge) <= _ROWS_NEAR_AN_EDGE for edge in edges)
-    }
+    """The rows that come back beside another page number. A name of the clinic needs only one.
+
+    A list can also start or end the text, so the ends of the text don't make a row a header. They
+    only have more copies of one that stands beside page numbers.
+    """
+    repeated = {index for index in find_repeated(rows) if _can_be_a_header(rows, index)}
+    of_a_page = repeated | page_numbers | {i for i, row in enumerate(rows) if is_letterhead(row)}
+    edges = {index: _edge_beside(rows, index, page_numbers, of_a_page) for index in repeated}
     edges_of: dict[str, set[int]] = {}
-    for index, edge in edges_near.items():
-        edges_of.setdefault(_without_numbers(rows[index]), set()).add(edge)
-    return {index for index in edges_near if len(edges_of[_without_numbers(rows[index])]) > 1}
+    for index, edge in edges.items():
+        if edge is not None:
+            edges_of.setdefault(_without_numbers(rows[index]), set()).add(edge)
+
+    def is_a_head(index: int) -> bool:
+        beside = edges_of[_without_numbers(rows[index])]
+        numbers = beside & page_numbers
+        needs_one = names_the_clinic(rows[index]) or _is_a_title(rows[index], beside)
+        return len(numbers) > 1 or (bool(numbers) and needs_one)
+
+    return {index for index, edge in edges.items() if edge is not None and is_a_head(index)}
+
+
+def _is_a_title(row: str, edges: set[int]) -> bool:
+    """ "Rivertown Ortho" above all the text. No list has started there."""
+    return _BEFORE_THE_TEXT in edges and _is_set_as_a_name(row)
+
+
+def _edge_beside(
+    rows: list[str], index: int, page_numbers: set[int], of_a_page: set[int]
+) -> Optional[int]:
+    """The nearest page number, or end of the text, that only a page's own rows part from this."""
+
+    def is_beside(edge: int) -> bool:
+        between = range(min(index, edge) + 1, max(index, edge))
+        return all(other in of_a_page or not rows[other].strip() for other in between)
+
+    near = [
+        edge
+        for edge in (*page_numbers, _BEFORE_THE_TEXT, len(rows))
+        if abs(index - edge) <= _ROWS_NEAR_AN_EDGE and is_beside(edge)
+    ]
+    return min(near, key=lambda edge: (edge not in page_numbers, abs(index - edge)), default=None)
+
+
+def _can_be_a_header(rows: list[str], index: int) -> bool:
+    """ "Rivertown Ortho", unlike "Arm goes limp" in a list and a date below "Do not drive until"."""
+    if is_surely_letterhead(rows[index]) and _is_what_the_row_above_needs(rows, index):
+        return False
+    return _is_set_as_a_name(rows[index]) or not is_in_a_list(rows, index)
+
+
+def _is_what_the_row_above_needs(rows: list[str], index: int) -> bool:
+    """Whether a date, a phone number or an address is below "until" or "Your visit:"."""
+    above = rows[index - 1].strip() if index else ""
+    if not above or is_a_page_number(rows, index - 1):
+        return False
+    return is_unfinished(above) or (above.endswith(":") and not opens_a_list(above))
+
+
+def _is_set_as_a_name(row: str) -> bool:
+    is_set_so = is_set_like_a_heading(" ".join(row.split()))
+    return is_set_so or is_letterhead(row) or is_a_contact(row)
+
+
+def is_in_a_list(rows: list[str], index: int) -> bool:
+    """Whether a row without a mark can be an item below "Call us if:", on the page before too."""
+    is_apart = is_at_a_break = False  # a page break has empty rows of its own
+    for above in reversed(range(max(index - _MAX_ROWS_OF_A_LIST, 0), index)):
+        row = rows[above].strip()
+        if is_a_page_number(rows, above):
+            is_apart, is_at_a_break = False, True
+        elif not row:
+            is_apart = not is_at_a_break
+        elif opens_a_list(row):
+            return True
+        elif not is_letterhead(row):
+            if is_apart or read_row(row).is_item:
+                return False
+            is_at_a_break = False
+    return index > _MAX_ROWS_OF_A_LIST  # too long to tell
 
 
 def _could_come_back(row: str) -> bool:
     text = " ".join(row.split())
     is_an_item = read_row(row).is_item or names_an_activity(text) or _HAS_A_DOSE.search(text)
     has_words = any(map(str.isalpha, text))
-    return has_words and not is_an_item and may_be_page_header(text)
+    is_a_symptom = names_a_symptom(text) and not names_the_clinic(row)
+    return has_words and not (is_an_item or is_a_symptom) and may_be_page_header(text)
+
+
+def names_the_clinic(row: str) -> bool:
+    """ "Harbor Pain Center" and "Discharge Instructions", unlike "Yellow Discharge"."""
+    return names_a_place(row) or is_surely_letterhead(row)
 
 
 def _without_numbers(row: str) -> str:
