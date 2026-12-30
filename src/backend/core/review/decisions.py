@@ -1,6 +1,7 @@
 """What a reviewer settles without changing a line: a problem kept, or a suggested line skipped.
 
-A decision holds as long as the draft still has a problem with its key.
+A decision holds as long as the draft still has a problem with its key. The drafted lines that a
+reviewer confirmed are in core/review/confirmations.py.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from ingestion.source_importer import SuggestedLine
 _SETTLED_BY_A_CHANGE_ONLY = {Kind.blank, Kind.mixed_sides, Kind.quote, Kind.source_rights}
 _CHOICES = {
     Kind.missing: Choice.not_needed,
+    Kind.left_out_sign: Choice.not_needed,
     Kind.contradiction: Choice.both_right,
     Kind.no_source: Choice.own_rule,
 }

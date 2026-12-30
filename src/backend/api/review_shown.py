@@ -23,16 +23,23 @@ from core.checks import (
 )
 from core.checks.guide import source_passage
 from core.checks.subjects import subjects_of_topic
-from core.licences import credit_for_quote, is_overdue_for_review
+from core.drafting.faults import Fault
+from core.drafting.pieces import cut
+from core.drafting.record import drafting_of
+from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue_for_review
+from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
-from db.guides import newest_open_version, open_links_have_other_phones
+from core.wording import quoted_parts
+from db.guides import newest_open_version, open_links_have_other_phones, wording_is_allowed
 from db.models import (
     ActionLevel,
     Choice,
     GuideVersion,
     Option,
+    Origin,
     ReviewDecision,
+    Source,
     Statement,
     StatementEdit,
     Topic,
@@ -47,15 +54,6 @@ class LineShown(CamelModel):
     option: Optional[Option]  # set when the line is for some patients only
 
 
-class ReviewLineOut(LineShown, DatedLine):
-    id: int
-
-
-class NeedOut(CamelModel):
-    id: str
-    text: str
-
-
 class PassageOut(CamelModel):
     text: str  # word for word
     excerpt: list[str]  # the parts of the text about the subject, or all of it
@@ -67,6 +65,17 @@ class PassageOut(CamelModel):
     last_reviewed_on: Optional[str]  # "2023-11" when the page gives only a month
     fetched_on: date
     is_overdue: bool  # past the date its publisher set for checking it again
+
+
+class ReviewLineOut(LineShown, DatedLine):
+    id: int
+    passage: Optional[PassageOut]  # what the line quotes, with the credit for the page's own words
+    credit: Optional[str]  # the one patients see for the line, which may have other words
+
+
+class NeedOut(CamelModel):
+    id: str
+    text: str
 
 
 class BoxOut(CamelModel):
@@ -130,6 +139,38 @@ class DecisionOut(CamelModel):
     about: str
 
 
+class DroppedOut(CamelModel):
+    fault: Fault
+    count: int
+
+
+class UnusedPiecesOut(CamelModel):
+    """What no drafted line uses, from one page."""
+
+    title: str
+    credit: str
+    link: Optional[str]
+    pieces: list[str]
+
+
+class DraftingOut(CamelModel):
+    """How the lines were drafted from published pages."""
+
+    page_count: int
+    dropped: list[DroppedOut]
+    unused: list[UnusedPiecesOut]
+
+
+class TopicStepOut(CamelModel):
+    """All that is left to do on one topic of a drafted guide."""
+
+    topic: Topic
+    problem_keys: list[str]
+    line_ids: list[int]  # the lines to confirm
+    statement: str  # what the reviewer confirms about them
+    decision_id: Optional[int]  # once confirmed
+
+
 class _VersionOut(CamelModel):
     operation_name: str
     version_number: int
@@ -145,7 +186,9 @@ class DraftOut(_VersionOut):
     daytime_phone: str
     after_hours_phone: str
     lines: list[ReviewLineOut]
-    left_out: list[str]
+    left_out: list[str]  # from the clinic's sheet
+    drafting: Optional[DraftingOut]  # empty: the lines come from a sheet
+    steps: list[TopicStepOut]  # a drafted guide only
     problems: list[ProblemOut]  # the open ones, riskiest first
     suggestions: list[SuggestionOut]
     notes: list[NoteOut]
@@ -182,10 +225,15 @@ def draft_shown(review: Review, today: date) -> DraftOut:
         open_links_have_other_phones=open_links_have_other_phones(draft),
         daytime_phone=draft.daytime_phone or "",
         after_hours_phone=draft.after_hours_phone or "",
-        lines=[
-            ReviewLineOut.model_validate(line, from_attributes=True) for line in draft.statements
+        lines=[_line(line, today) for line in draft.statements],
+        left_out=[
+            text
+            for source in draft.sources
+            if source.licence == Licence.clinic
+            for text in source.left_out or []
         ],
-        left_out=[text for source in draft.sources for text in source.left_out or []],
+        drafting=_drafting(draft),
+        steps=[_step(step) for step in review.steps],
         problems=[_problem(problem, today) for problem in review.open_problems],
         suggestions=[_suggestion(suggestion, today) for suggestion in review.suggestions],
         notes=[_note(note) for note in review.findings.notes],
@@ -195,7 +243,11 @@ def draft_shown(review: Review, today: date) -> DraftOut:
 
 def _hash(shown: DraftOut) -> str:
     """Without what the checks add. It follows from the rest, and some of it changes at midnight."""
-    guide = shown.model_dump_json(exclude={"problems", "suggestions", "notes"})
+    from_the_checks = {"problems", "steps", "suggestions", "notes"}
+    each_passage = {"__all__": {"passage"}}
+    guide = shown.model_dump_json(
+        exclude={**dict.fromkeys(from_the_checks, True), "lines": each_passage}
+    )
     return hashlib.sha256(guide.encode()).hexdigest()
 
 
@@ -215,6 +267,65 @@ def _edit(edit: StatementEdit) -> EditOut:
         id=edit.id,
         before=edit.before and LineShown.model_validate(edit.before),
         after=edit.after and LineShown.model_validate(edit.after),
+    )
+
+
+def _line(line: Statement, today: date) -> ReviewLineOut:
+    return ReviewLineOut(
+        id=line.id,
+        text=line.text,
+        topic=line.topic,
+        action_level=line.action_level,
+        option=line.option,
+        first_day=line.first_day,
+        last_day=line.last_day,
+        passage=_quoted(line, today),
+        credit=_credit_for(line),
+    )
+
+
+def _quoted(line: Statement, today: date) -> Optional[PassageOut]:
+    """The parts that a line quotes, in the whole rows of the page around them."""
+    if line.origin is not Origin.source or not line.quote:
+        return None
+    around = cut(line.source).around(line.quote)
+    return _passage(SourcePassage(around, line.source, quoted_parts(line.quote)), today)
+
+
+def _credit_for(line: Statement) -> Optional[str]:
+    if line.origin is not Origin.source or not wording_is_allowed(line):
+        return None
+    return str(credit_for_line(line.source, line.text, line.quote))
+
+
+def _drafting(draft: GuideVersion) -> Optional[DraftingOut]:
+    drafting = drafting_of(draft)
+    if drafting is None:
+        return None
+    return DraftingOut(
+        page_count=drafting.page_count,
+        dropped=[
+            DroppedOut(fault=Fault(fault), count=count)
+            for fault, count in drafting.dropped.items()
+        ],
+        unused=[_unused(source) for source in draft.sources if source.left_out],
+    )
+
+
+def _unused(source: Source) -> UnusedPiecesOut:
+    credit = credit_for_quote(source)
+    return UnusedPiecesOut(
+        title=source.title, credit=credit.text, link=credit.link, pieces=source.left_out
+    )
+
+
+def _step(step: TopicStep) -> TopicStepOut:
+    return TopicStepOut(
+        topic=step.topic,
+        problem_keys=[problem.key for problem in step.problems],
+        line_ids=_ids(step.lines),
+        statement=step.statement,
+        decision_id=step.confirmed.id if step.confirmed else None,
     )
 
 
