@@ -11,6 +11,7 @@ POST   /api/guides/{id}/suggestions/skip
 POST   /api/guides/{id}/topics/confirm     say that the drafted lines on a topic match their sources
 DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
 DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept, line skipped or topic confirmed
+POST   /api/guides/{id}/ai-check           let the AI model check the guide again
 POST   /api/guides/{id}/approval           lock the draft and open its patient page
 POST   /api/guides/{id}/draft              start a draft from the approved version
 
@@ -28,10 +29,15 @@ from fastapi.responses import JSONResponse
 from pydantic import ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
+from api.model_answers import answer_from_the_model
 from api.review_shown import ReviewOut, VersionShown, draft_shown, version_shown
 from api.shared import CamelModel, DatabaseSession
 from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
+from core.ai_check.checker import check_lines, with_earlier_findings
+from core.ai_check.record import ai_check_of
+from core.ai_check.shown import shown_guide
 from core.licences import RewordingNotAllowed
+from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
 from core.review.state import Review, Suggestion, review_of
@@ -128,17 +134,21 @@ def _latest(public_id: str, session: DatabaseSession) -> GuideVersion:
     return version
 
 
+def _draft_to_change(public_id: str, session: Session) -> GuideVersion:
+    begin_change(session)
+    version = _latest(public_id, session)
+    if version.state is not VersionState.draft:
+        shown = version_shown(version, date.today())
+        raise ChangeRefused(409, "This version is approved, so it can’t be changed.", shown)
+    return version
+
+
 def _review_on_screen(
     public_id: str, session: DatabaseSession, if_match: Annotated[str, Header()]
 ) -> Review:
     """The draft, held for one change. Refused unless it is what the page shows."""
-    begin_change(session)
-    version, today = _latest(public_id, session), date.today()
-    if version.state is not VersionState.draft:
-        raise ChangeRefused(
-            409, "This version is approved, so it can’t be changed.", version_shown(version, today)
-        )
-    review = review_of(version, today)
+    today = date.today()
+    review = review_of(_draft_to_change(public_id, session), today)
     shown = draft_shown(review, today)
     if shown.revision != if_match:
         raise ChangeRefused(412, "This guide has changed since you opened this page.", shown)
@@ -251,6 +261,23 @@ def undo_decision(
 ) -> VersionShown:
     review.draft.decisions.remove(_row(review.draft.decisions, decision_id))
     return _saved(session, review.draft)
+
+
+@router.post("/ai-check", response_model=ReviewOut)
+def check_with_ai(
+    public_id: str, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    """The findings of the last check stay, whether or not the model gives an answer."""
+    if not has_api_key():
+        raise HTTPException(
+            status_code=503, detail="The AI check is off: the app has no OpenAI key."
+        )
+    guide = shown_guide(review.draft)
+    session.rollback()  # the guide can change while the model works
+    check = answer_from_the_model("check a guide", lambda: check_lines(guide))
+    draft = _draft_to_change(public_id, session)
+    draft.ai_check = with_earlier_findings(check, ai_check_of(draft)).to_store()
+    return _saved(session, draft)
 
 
 @router.post("/approval", response_model=ReviewOut)

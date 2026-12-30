@@ -1,6 +1,6 @@
 import { ActionLevel, Choice, Fault, Option, ProblemKind, Topic } from '@/types/clinicGuide';
 
-type Tone = 'red' | 'amber' | 'green' | 'gray';
+type Tone = 'red' | 'amber' | 'green' | 'gray' | 'violet';
 
 export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> = {
   missing: { label: 'Missing', tone: 'red' },
@@ -11,6 +11,9 @@ export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> =
   contradiction: { label: 'Contradiction', tone: 'red' },
   dropped_dont: { label: 'Lost “don’t”', tone: 'red' },
   changed_number: { label: 'Changed number', tone: 'red' },
+  other_meaning: { label: 'Other meaning', tone: 'red' },
+  left_out_part: { label: 'Part left out', tone: 'red' },
+  wrong_heading: { label: 'Wrong heading', tone: 'red' },
   medicine: { label: 'Medicine', tone: 'red' },
   blank: { label: 'Blank', tone: 'amber' },
   vague: { label: 'Vague', tone: 'amber' },
@@ -97,6 +100,7 @@ export const TAG_CLASSES: Record<Tone, string> = {
   amber: 'bg-amber-100 text-amber-900',
   green: 'bg-green-100 text-green-900',
   gray: 'bg-gray-200 text-gray-900',
+  violet: 'bg-violet-100 text-violet-900',
 };
 
 /** "Wound care · Call us". Plain advice goes without saying. */

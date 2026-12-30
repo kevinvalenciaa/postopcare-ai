@@ -74,6 +74,7 @@ def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
     draft.daytime_phone = version.daytime_phone
     draft.after_hours_phone = version.after_hours_phone
     draft.drafting = version.drafting
+    draft.ai_check = version.ai_check
     copied_sources = {source.id: _copy(source) for source in version.sources}
     draft.sources = list(copied_sources.values())
     draft.statements = [

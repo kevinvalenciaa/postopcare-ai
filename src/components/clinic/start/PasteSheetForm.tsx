@@ -79,7 +79,7 @@ export function PasteSheetForm({ options, onCreated }: PasteSheetFormProps) {
           Check this sheet
         </Button>
         <p role="status" className="text-sm text-gray-700">
-          {isSending && 'Sorting your sheet into lines. This usually takes less than a minute.'}
+          {isSending && 'Sorting your sheet into lines and checking them. This usually takes less than a minute.'}
         </p>
       </div>
     </form>

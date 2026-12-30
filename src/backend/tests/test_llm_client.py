@@ -3,6 +3,8 @@ from typing import Callable
 import pytest
 from openai import APITimeoutError
 
+from core.ai_check.checker import check_or_say_why_not
+from core.ai_check.shown import ShownGuide
 from core.drafting.drafter import draft_guide
 from core.llm_client import (
     ModelReply,
@@ -57,8 +59,9 @@ def test_model_setting_replaces_the_model_of_the_task(
     [
         (lambda: sort_sheet("Walk a little every day."), "gpt-6-luna"),
         (lambda: draft_guide(packet_for("knee-replacement")), "gpt-6.1-terra"),
+        (lambda: check_or_say_why_not(ShownGuide("Walk a little every day.", ())), "gpt-6.1-terra"),
     ],
-    ids=["sort", "draft"],
+    ids=["sort", "draft", "check"],
 )
 def test_each_task_has_a_model_of_its_own(
     fake_model: FakeModel, do_task: Callable[[], object], model: str

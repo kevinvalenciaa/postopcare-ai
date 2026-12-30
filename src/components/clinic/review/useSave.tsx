@@ -8,10 +8,16 @@ import { SaveOptions, useReview } from './ReviewContext';
 interface UseSaveOptions extends Omit<SaveOptions, 'confirmed'> {
   /** What the form would save as it is filled in now. */
   change: GuideChange;
+  /** What the notice says when it fails. */
+  failureTitle?: string;
 }
 
 /** Saves one form or button. `problem` says beside it what stopped the change. */
-export function useSave({ change, ...options }: UseSaveOptions) {
+export function useSave({
+  change,
+  failureTitle = 'We couldn’t save this',
+  ...options
+}: UseSaveOptions) {
   const { save } = useReview();
   const { outcome, submit, confirm } = useConfirmedSend<GuideChange>((sent, confirmed) =>
     save(sent, { ...options, confirmed })
@@ -28,7 +34,7 @@ export function useSave({ change, ...options }: UseSaveOptions) {
           />
         )}
         {outcome.status === 'failed' && !isShownByThePage(outcome.error) && (
-          <FailureNotice title="We couldn’t save this" onRetry={() => submit(change)}>
+          <FailureNotice title={failureTitle} onRetry={() => submit(change)}>
             {outcome.error.message} Nothing was changed.
           </FailureNotice>
         )}

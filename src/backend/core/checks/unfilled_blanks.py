@@ -23,6 +23,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                 lines=(line.statement,),
                 passages=guide.passages_about(line.text),
                 fill_in=boxes_for_a_limit(line.statement) if is_our_limit else None,
+                words=tuple(blanks(line.text)),
             )
 
 

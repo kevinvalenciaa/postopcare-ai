@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Iterable, Iterator
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
@@ -36,14 +37,14 @@ def check(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
     quote = line.statement.quote
     for dont in _lost_donts(line.text, quote):
         message = f"The source says not to “{_short(dont)}”. The line doesn’t."
-        yield _problem(line, guide, dont, message)
+        yield replace(_problem(line, guide, dont, message), source_words=(_short(dont),))
     for negated in _lost_nots(line.text, quote):
         message = f"The source says “not {negated}”. The line leaves out the “not”."
-        yield _problem(line, guide, negated, message)
+        yield replace(_problem(line, guide, negated, message), source_words=(negated,))
     if not donts(quote) and not _RESTRICTS.search(straight_quotes(quote)):
         for dont in donts(line.text):
             message = f"The line says not to “{_short(dont)}”. Its source doesn’t."
-            yield _problem(line, guide, dont, message)
+            yield replace(_problem(line, guide, dont, message), words=(_short(dont),))
 
 
 def _lost_donts(text: str, quote: str) -> list[str]:

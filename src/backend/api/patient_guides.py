@@ -18,25 +18,14 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
-from core.avoid_rule import is_avoid_line
 from core.licences import credit_for_line
+from core.patient_groups import LineGroup, group_of
 from core.sheets.wording import introduction_of
 from db.guides import WithdrawnGuide, open_patient_link
 from db.models import ActionLevel, GuideVersion, Option, Statement, Topic, VersionState
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-
-class LineGroup(StrEnum):
-    """The heading a line goes under."""
-
-    call_911 = auto()
-    call_clinic = auto()
-    normal = auto()
-    do = auto()
-    avoid = auto()
-    medicines = auto()
 
 
 class GuideSection(StrEnum):
@@ -156,19 +145,11 @@ def _line(statement: Statement) -> LineOut:
         text=statement.text,
         introduction=introduction_of(statement.text),
         condition=CONDITION_OF_OPTION[statement.option] if statement.option else None,
-        group=_group(statement),
+        group=group_of(statement),
         section=_section(statement),
         first_day=statement.first_day,
         last_day=statement.last_day,
     )
-
-
-def _group(statement: Statement) -> LineGroup:
-    if statement.action_level is not ActionLevel.none:
-        return LineGroup(statement.action_level)
-    if statement.topic is Topic.medicines:
-        return LineGroup.medicines
-    return LineGroup.avoid if is_avoid_line(statement.text) else LineGroup.do
 
 
 def _section(statement: Statement) -> GuideSection:

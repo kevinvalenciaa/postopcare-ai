@@ -3,6 +3,7 @@ import { PhoneForm } from '../PhoneForm';
 import { PhonesToRead } from '../PhonesToRead';
 import { useDraft } from '../ReviewContext';
 import { linesOf } from '../anchors';
+import { AiComparison } from './AiComparison';
 import { FillInForm } from './FillInForm';
 import { KeepButton } from './KeepButton';
 import { LineToSettle } from './LineToSettle';
@@ -13,6 +14,7 @@ export function SettleProblem({ problem }: { problem: Problem }) {
   const { focusOnNextProblem } = useDraft();
   if (problem.missing === 'phone_numbers') return <PhoneForm focusAfter={focusOnNextProblem} />;
   if (problem.missing) return <MissingLine problem={problem} topic={problem.missing} />;
+  if (problem.aiFinding) return <AiComparison problem={problem} finding={problem.aiFinding} />;
   return <LinesToSettle problem={problem} />;
 }
 

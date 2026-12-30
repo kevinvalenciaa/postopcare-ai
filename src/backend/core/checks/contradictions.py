@@ -320,4 +320,5 @@ def _problem(
         lines=statements,
         passages=guide.passages_on([subject]),
         fill_in=fill_in,
+        words=tuple(amount.words for amount in amounts),
     )

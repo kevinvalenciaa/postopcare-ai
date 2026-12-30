@@ -15,7 +15,7 @@ from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
 from core.checks.labels import without_labels
 from core.checks.number_boxes import boxes_for_a_fever, boxes_for_gaps
-from core.checks.subjects import Subject, mentions, subjects_in
+from core.checks.subjects import Subject, mentions, subjects_in, words_on
 from core.quantities import Measure, vague_lengths
 from core.wording import donts, straight_quotes
 from db.models import ActionLevel
@@ -178,7 +178,18 @@ def _vague(line: Line, gaps: dict[Need, str], guide: CheckedGuide) -> Problem:
         lines=(line.statement,),
         passages=guide.passages_about(" ".join(sentences)),
         fill_in=boxes_for_gaps(line.statement, gaps),
+        words=tuple(words for need in gaps for words in _words_without(need, gaps[need])),
     )
+
+
+def _words_without(need: Need, sentence: str) -> Iterator[str]:
+    """The words of a sentence that lack what the clinician has to supply."""
+    if need is Need.pounds:
+        yield from (match[0] for match in _HEAVY.finditer(sentence))
+    elif need is Need.length:
+        yield from vague_lengths(sentence)
+    else:
+        yield from (words for subject in _PAUSED for words in words_on(subject, sentence))
 
 
 def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
@@ -207,6 +218,9 @@ def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
             lines=statements,
             passages=guide.passages_on([Subject.fever]),
             fill_in=boxes_for_a_fever(statements),
+            words=tuple(
+                words for line in lines for words in words_on(Subject.fever, line.text)
+            ),
         )
 
 

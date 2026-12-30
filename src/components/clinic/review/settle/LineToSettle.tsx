@@ -9,8 +9,15 @@ import { useDraft } from '../ReviewContext';
 import { lineAnchor, NumberedLine } from '../anchors';
 import { editOf } from '../useTypedText';
 
+interface LineToSettleProps {
+  line: NumberedLine;
+  problemKey: string;
+  /** The words that the problem is about, if it has any. */
+  words?: string;
+}
+
 /** A line the problem is about. It can always be edited by hand, or deleted. */
-export function LineToSettle({ line, problemKey }: { line: NumberedLine; problemKey: string }) {
+export function LineToSettle({ line, problemKey, words }: LineToSettleProps) {
   const { focusOnNextProblem, typedText, openLineForm } = useDraft();
   const form = typedText.lines.find(
     (each) => each.line?.id === line.id && each.problemKey === problemKey
@@ -23,7 +30,7 @@ export function LineToSettle({ line, problemKey }: { line: NumberedLine; problem
         <a href={`#${lineAnchor(line.id)}`} className="text-blue-800 underline">
           Line {line.number}
         </a>
-        : <LineText text={line.text} />
+        : <LineText text={line.text} words={words} />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button

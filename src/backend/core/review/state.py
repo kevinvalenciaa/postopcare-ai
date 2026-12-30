@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Iterator, Optional
 
+from core.ai_check.problems import problems_found_by_ai
 from core.checks import Findings, Problem, check_guide
+from core.checks.ranking import riskiest_first
 from core.review.confirmations import TopicStep, steps_of
 from core.review.decisions import decision_on, kept_as, suggestion_key
 from core.wording import same_words
@@ -27,7 +29,7 @@ class Suggestion:
 @dataclass(frozen=True)
 class Review:
     draft: GuideVersion
-    findings: Findings
+    findings: Findings  # by the rules alone
     open_problems: tuple[Problem, ...]
     suggestions: tuple[Suggestion, ...]
     steps: tuple[TopicStep, ...]  # a drafted guide only: its topics, each with what is left to do
@@ -42,9 +44,12 @@ def review_of(draft: GuideVersion, today: date) -> Review:
     packet = packet_for(draft.guide.surgery_id)
     findings = check_guide(draft, packet, today)
     suggestions = tuple(_suggestions(draft, packet)) if packet else ()
-    kept = {problem.key for problem in findings.problems if _is_kept(draft, problem)}
+    problems = riskiest_first(
+        [*findings.problems, *problems_found_by_ai(draft, findings.problems)]
+    )
+    kept = {problem.key for problem in problems if _is_kept(draft, problem)}
     skipped = {suggestion.key for suggestion in suggestions if suggestion.skipped}
-    open_problems = tuple(each for each in findings.problems if each.key not in kept)
+    open_problems = tuple(each for each in problems if each.key not in kept)
     steps = steps_of(draft, open_problems)
     confirmed = {step.confirmed.key for step in steps if step.confirmed}
     return Review(

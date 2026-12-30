@@ -32,6 +32,10 @@ class Kind(StrEnum):
     unstated_days = auto()  # shown on days the line never mentions
     no_source = auto()
     wrong_country = auto()
+    # Only an AI model finds these three. It can also report a contradiction or something vague.
+    other_meaning = auto()  # than the passage or the sheet that the line comes from
+    left_out_part = auto()
+    wrong_heading = auto()
 
 
 class Need(StrEnum):
@@ -101,6 +105,15 @@ class FillIn:
 
 
 @dataclass(frozen=True)
+class AiFinding:
+    """The exact words that an AI model means. The rest of the problem comes from the code."""
+
+    words: tuple[str, ...]  # in each of the problem's lines, in their order
+    basis_words: Optional[str]  # in the problem's only passage: what the line is based on
+    is_from_the_sheet: bool  # and not from a published page
+
+
+@dataclass(frozen=True)
 class Problem:
     key: str  # the same after any edit that leaves this problem as it was
     kind: Kind
@@ -113,6 +126,10 @@ class Problem:
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
     fill_in: Optional[FillIn] = None  # set when a number settles it
     disagreement: Optional[str] = None  # the question that published sources answer differently
+    ai_finding: Optional[AiFinding] = None  # empty: a rule found it
+    # The exact words that a rule means, for the rules on mistakes that an AI model also reports.
+    words: tuple[str, ...] = ()  # in its lines
+    source_words: tuple[str, ...] = ()  # in its source
 
 
 @dataclass(frozen=True)

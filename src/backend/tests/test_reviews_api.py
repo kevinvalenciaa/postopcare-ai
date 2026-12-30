@@ -825,6 +825,7 @@ def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
         ("POST", "/topics/confirm", {"topic": line.topic}),
         ("DELETE", f"/edits/{edit.id}", None),
         ("DELETE", f"/decisions/{decision.id}", None),
+        ("POST", "/ai-check", None),
         ("POST", "/approval", {"closeOlderLinks": True}),
     ]
 

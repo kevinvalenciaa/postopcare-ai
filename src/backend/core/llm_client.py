@@ -1,4 +1,4 @@
-"""The only place that talks to OpenAI, for core/sheets/sorter.py and core/drafting/drafter.py."""
+"""The only place that talks to OpenAI, for core/sheets/, core/drafting/ and core/ai_check/."""
 
 from __future__ import annotations
 

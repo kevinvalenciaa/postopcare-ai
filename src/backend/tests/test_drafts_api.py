@@ -139,10 +139,14 @@ def test_text_beside_the_id_is_refused(client: TestClient, fake_model: FakeModel
     assert fake_model.requests == []
 
 
-def test_model_is_asked_once_and_not_to_keep_anything(client: TestClient, fake_model: FakeModel):
+def test_model_drafts_once_and_checks_twice(client: TestClient, fake_model: FakeModel):
     drafted(client)
-    [request] = fake_model.requests
-    assert request["store"] is False
+    assert fake_model.tasks == ["drafted_guide", "checked_guide", "checked_guide"]
+
+
+def test_model_is_asked_not_to_keep_anything(client: TestClient, fake_model: FakeModel):
+    drafted(client)
+    assert not any(request["store"] for request in fake_model.requests)
 
 
 @pytest.mark.parametrize(

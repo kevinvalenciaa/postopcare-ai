@@ -2,6 +2,7 @@
 
 import { Drafting } from '@/types/clinicGuide';
 import { Panel } from '../../Panel';
+import { AiCheckStatus } from '../AiCheckStatus';
 import { ChangesPanel } from '../ChangesPanel';
 import { NotesPanel } from '../NotesPanel';
 import { PhoneNumbers } from '../PhoneNumbers';
@@ -23,6 +24,7 @@ export function DraftedGuide({ drafting }: { drafting: Drafting }) {
   return (
     <>
       <DraftedNotice drafting={drafting} />
+      <AiCheckStatus />
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <PhonesSection />

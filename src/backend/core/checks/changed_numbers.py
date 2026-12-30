@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Iterator, Optional
 
 from core.checks import medicines
@@ -17,18 +18,20 @@ from core.wording import content_words, sentences
 def check(line: Line, guide: CheckedGuide) -> Iterator[Problem]:
     in_source = quantities(_source_text(line))
     for amount in _own_amounts(line):
-        problem = _difference(amount, line, in_source)
-        if problem:
-            yield _problem(line, guide, amount.words, problem)
+        message = _difference(amount, line, in_source)
+        if message:
+            problem = _problem(line, guide, amount.words, message)
+            yield replace(problem, words=(amount.words,), source_words=_alike(amount, in_source))
             return  # one gap: the source's numbers settle them all
     limit = lost_limit(line)
     if limit:
-        yield _problem(
+        problem = _problem(
             line,
             guide,
             f"no {limit.words}",
             f"The source says “{limit.words}”. The line gives no time.",
         )
+        yield replace(problem, source_words=(limit.words,))
 
 
 def lost_limit(line: Line) -> Optional[Quantity]:
@@ -60,8 +63,7 @@ def _own_amounts(line: Line) -> list[Quantity]:
 def _difference(amount: Quantity, line: Line, in_source: tuple[Quantity, ...]) -> Optional[str]:
     same = [other for other in in_source if amount.same_amount(other)]
     if not same:
-        alike = [other.words for other in in_source if other.measure is amount.measure]
-        said = " and ".join(f"“{words}”" for words in dict.fromkeys(alike))
+        said = " and ".join(f"“{words}”" for words in _alike(amount, in_source))
         return f"The line says “{amount.words}”. Its source " + (
             f"says {said}." if said else "doesn't give that number."
         )
@@ -73,6 +75,12 @@ def _difference(amount: Quantity, line: Line, in_source: tuple[Quantity, ...]) -
     if all(_is_about_something_else(amount, line, other, in_source) for other in same):
         return f"“{amount.words}” is in the source, but about something else."
     return None
+
+
+def _alike(amount: Quantity, in_source: tuple[Quantity, ...]) -> tuple[str, ...]:
+    """The source's amounts that the line's one could stand for."""
+    alike = [other.words for other in in_source if other.measure is amount.measure]
+    return tuple(dict.fromkeys(alike))
 
 
 def _is_about_something_else(

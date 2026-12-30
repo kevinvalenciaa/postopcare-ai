@@ -17,7 +17,8 @@ from typing import Iterator
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
-from tests.drafts import answer_about
+from core.ai_check.checker import ANSWERS_PER_CHECK
+from tests import ai_checks, drafts
 
 FAKE_REPLY = "This is a test reply from the fake model."
 
@@ -41,23 +42,50 @@ REFUSAL = Reply(content=None, refusal="I can't help with that.")
 
 
 class FakeModel:
-    """Gives the queued replies in order. After that it sorts the sheet or drafts from the pages."""
+    """Gives the queued replies in order. After that it does what the request asks for."""
 
     def __init__(self) -> None:
         self.requests: list[dict] = []
         self._queued_replies: deque[Reply] = deque()
+        self._queued_checks: deque[Reply] = deque()
+
+    @property
+    def tasks(self) -> list[str]:
+        """What each request asked for, by the name of its schema."""
+        return list(map(_task_of, self.requests))
 
     def queue(self, *replies: Reply) -> None:
         self._queued_replies.extend(replies)
 
+    def queue_checks(self, *replies: Reply) -> None:
+        """One reply for each check of a guide, given to all of its requests."""
+        for reply in replies:
+            self.queue_answers_to_a_check(*[reply] * ANSWERS_PER_CHECK)
+
+    def queue_answers_to_a_check(self, *replies: Reply) -> None:
+        """One reply for each request of a check."""
+        self._queued_checks.extend(replies)
+
     def answer(self, request: dict) -> Reply:
         self.requests.append(request)
+        task = _task_of(request)
+        if task == "checked_guide" and self._queued_checks:
+            return self._queued_checks.popleft()
         if self._queued_replies:
             return self._queued_replies.popleft()
         sent = request["messages"][-1]["content"]
-        if request["response_format"]["json_schema"]["name"] == "drafted_guide":
-            return Reply(content=answer_about(sent))
+        match task:
+            case "drafted_guide":
+                return Reply(content=drafts.answer_about(sent))
+            case "checked_guide" if ai_checks.MAKES_IT_FAIL in sent:
+                return Reply(status_code=500)
+            case "checked_guide":
+                return Reply(content=ai_checks.answer_about(sent))
         return Reply(content=json.dumps(_sorted_by_layout(sent)))
+
+
+def _task_of(request: dict) -> str:
+    return request["response_format"]["json_schema"]["name"]
 
 
 _NUMBERED_PIECE = re.compile(
