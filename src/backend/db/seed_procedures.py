@@ -1,9 +1,4 @@
-"""POC-011: Seed the procedures table.
-
-Mirrors src/data/procedures.ts so the frontend dropdown and backend
-generation share identical slugs. Adds extra procedures expected by
-Sprint 2 to broaden coverage.
-"""
+"""Fill the procedures table, which GET /api/procedures lists."""
 
 from __future__ import annotations
 
