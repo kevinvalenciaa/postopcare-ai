@@ -15,7 +15,9 @@ It starts with one question: what surgery did the patient have? A clinic pastes 
 5. Click **Approve**, then **Open the patient page**. Your answers are on the page and on its printout.
 6. Go back, click **Fit to a patient** and tap what applies. **Hand over this copy** shows its QR code, the print button and the link.
 
-To see the other two ways to start, add an OpenAI key. Type "lap chole" and click **Start this guide** to get a draft from published pages. Or type "carpal tunnel release" and click **Paste your sheet**. Without a key, the start page says that both are off, and the search still answers.
+To see finished guides, search for "lap chole", "inguinal hernia repair" or "knee replacement" and click **Open the guide**. They are examples that come with the app. **See how it was checked** shows what was changed and kept in each.
+
+To see the other two ways to start, add an OpenAI key. Type "lap chole" and click **Start your own guide** to get a draft from published pages. Or type "carpal tunnel release" and click **Paste your sheet**. Without a key, the start page says that both are off, and the search still answers.
 
 ## What works today
 
@@ -27,6 +29,7 @@ To see the other two ways to start, add an OpenAI key. Type "lap chole" and clic
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, say which patients a line is for, add suggested lines and approve the guide.
 - **One list of surgeries:** 65 operations that are common in the US, each with the plain name that US hospitals use, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
 - **Published sources for three surgeries:** inguinal hernia repair, laparoscopic gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The source page and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
+- **Three finished example guides,** one for each of those surgeries, at addresses that never change. The app adds them at every start. They were drafted by the AI model and settled on the review page, with sample values in place of a surgeon's limits. No clinician has reviewed them. Nobody can change them: **Change this guide** starts a copy with an address of its own. See [`src/backend/demo/examples`](src/backend/demo/examples/README.md).
 - **A draft from those sources,** for a clinic without a sheet. See [How a guide is drafted from its sources](#how-a-guide-is-drafted-from-its-sources).
 - **Patient page** at `/h/{slug}`: advice for the day, what still has to wait, whom to call, the full guide, and a printout with a QR code. It opens approved guides only.
 
@@ -38,8 +41,8 @@ The list is one file, [`src/backend/core/surgeries/surgeries.json`](src/backend/
 
 | Result | Meaning | Next step | Example |
 | --- | --- | --- | --- |
-| `ready` | There is a finished guide | Open the guide | none yet |
-| `can_be_drafted` | Published sources are loaded | Start this guide | "lap chole", "TKR" |
+| `ready` | There is a finished guide | Open the guide. An example also leads to its review page and to a guide of your own | "lap chole", "TKR" |
+| `can_be_drafted` | Published sources are loaded, but there is no finished guide | Start this guide | none now: each has an example |
 | `needs_your_sheet` | An operation on the list, without sources | Paste your sheet, with the surgery filled in | "carpal tunnel release" |
 | `not_an_operation` | Treated without an operation, so nothing is offered | None | "concussion" |
 | `ask_which` | The name could mean the surgeries it offers, or one that isn't listed | "Which one was it?", then the step for that choice | "hernia repair", "knee" |
@@ -49,7 +52,7 @@ The list is one file, [`src/backend/core/surgeries/surgeries.json`](src/backend/
 - **Small misspellings are forgiven,** such as "galbladder removal". A word is never corrected if it is short, starts with another letter, or ends like another kind of operation: a "laminotomy" is no misspelled "laminectomy".
 - **An unclear name always asks,** even if only one surgery on the list fits. "Gallbladder removal" can be laparoscopic or open, and the recovery differs.
 - **A body part alone asks too.** "Hip", "both knees" or "gallbladder" offers every surgery on the list that is done there. A body part without one, such as "elbow", is not on the list.
-- **"Ready" needs a guide that a clinician on record approved,** or an example that ships with the app. There are no examples yet. A guide approved on the review page is a demo, so it never counts.
+- **"Ready" needs a guide that a clinician on record approved,** or an example that ships with the app. An approved guide comes first. A guide approved on the review page is a demo, so it never counts.
 - **A guide is linked to its surgery on the list,** which also gives it its name. If the clinic typed another name for it, such as "Knee arthroplasty", it can put that one on the guide of its own sheet instead. If the name is unclear or not on the list, the guide has no link and works the same without sources.
 - **A typed name stays out of addresses,** because addresses end up in logs. The source page gets the id of a listed surgery in its address. Any other name waits in the browser tab.
 

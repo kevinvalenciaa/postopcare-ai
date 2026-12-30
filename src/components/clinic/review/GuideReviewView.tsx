@@ -8,6 +8,7 @@ import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
 import { GUIDE_HEADING } from './anchors';
+import { isExample } from './isExample';
 import { findUnsaved } from './useTypedText';
 
 export function GuideReviewView({ id, initial }: { id: string; initial: GuideReview }) {
@@ -36,10 +37,6 @@ function Guide({ id }: { id: string }) {
       {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
     </>
   );
-}
-
-function isExample(review: GuideReview): boolean {
-  return review.status === 'published' && review.isExample;
 }
 
 function ComesWithTheApp() {

@@ -103,7 +103,7 @@ function ChoiceButton({ isChosen, onChoose, children }: ChoiceButtonProps) {
 
 function AnswerRow({ text, step }: { text: AnswerText; step?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
       <div>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <strong className="font-semibold wrap-anywhere">{text.title}</strong>
