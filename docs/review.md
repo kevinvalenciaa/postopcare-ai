@@ -7,11 +7,23 @@
 
 A guide drafted from its sources needs one step more. A pasted sheet is the clinic's own text, but nobody has read a draft before. So its page goes topic by topic, and nobody has to go through a topic twice:
 
-- **What is open on the topic comes first,** such as a limit to fill in, a warning sign that no line has, or [what the draft leaves out](#what-a-draft-leaves-out).
+- **What is open on the topic comes first,** such as a limit to fill in, [a warning sign that no line says](#a-warning-sign-that-no-line-says), or [what the draft leaves out](#what-a-draft-leaves-out).
 - **Every line has its passage and credit right below it.** A reworded line also shows the credit that patients see for it. A line from the app's own list says that it has no source.
 - **One confirmation ends the topic,** such as "These 4 lines say what their sources say". A line that the clinician writes or changes is their own and needs none. A line that comes back or moves to another topic needs a new one. The page and the API both refuse to approve the guide until every topic is confirmed.
 
 The top of the page says how many pages the draft comes from, whether anyone has checked it, and how many lines were dropped and why. What no line uses is listed by page, closed at first. The patient page and the printout say that AI helped to write the guide from the sources listed.
+
+## A warning sign that no line says
+
+A drafted line can quote a passage and say only half of it. "Call us right away if your pain is severe" leaves out "or doesn’t get better when you take pain medicines". So the rules take each passage that sends patients for help apart into its signs, and look for a line that says each of them.
+
+- **If the line that quotes the passage leaves one out,** the problem is on that line and names the missing words: "This line leaves out part of its passage: “doesn’t get better when you take pain medicines”."
+- **If no line quotes the passage,** the signs of one list are one problem: "A warning sign from “Inguinal hernia repair” is in no line: “upper back”."
+- **Any line for everyone can say a sign,** if it is as urgent as the page. It may be broader than the passage, never narrower: "pain in your leg" covers cramping pain there, and "severe pain" doesn't cover pain that lasts.
+- **The app's own warning lines count too.** If a reviewer deletes "Call us right away if your pain gets worse instead of better" and no other line says so, the guide asks about it.
+- **Drug labels aren't compared,** because their warnings are only for patients who take that drug. So nobody is asked if a line such as "If you take ibuprofen, stop and call us if you vomit blood" is deleted.
+
+The rules compare words, in [`core/checks/left_out_signs.py`](../src/backend/core/checks/left_out_signs.py) and [`core/checks/said_signs.py`](../src/backend/core/checks/said_signs.py). If they aren't sure that a line says a sign, they ask. So some questions are about a sign that the guide has in other words, and the reviewer can mark those as not needed.
 
 ## What a draft leaves out
 

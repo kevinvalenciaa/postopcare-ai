@@ -9,10 +9,12 @@ from itertools import count
 from typing import Iterable, Optional
 
 from core.checks.guide import CheckedGuide, Line
+from core.checks.left_out_signs import is_a_sign, unsaid_of
 from core.checks.warning_signs import URGENCY
 from core.drafting.faults import Fault, fault_in
 from core.drafting.fixed_lines import FIXED_LINES
 from core.drafting.pieces import Page, Piece, cut
+from core.drafting.same_meaning import share_of_words
 from core.drafting.us_words import laparoscopic_for_keyhole
 from core.guide_days import Days, days_in
 from core.review.line_groups import group_for
@@ -21,6 +23,8 @@ from db.models import ActionLevel, GuideVersion, Origin, Statement, Topic
 from ingestion.source_importer import PacketSource, to_row
 
 
+# A line in plain words keeps at least this share of its passage's words.
+_SAYS_SOME_OF_IT = 0.3
 FIRST_EXACT_NUMBER = 1001  # for the pieces that have to stay word for word
 
 
@@ -178,12 +182,21 @@ def _reading_order(line: DraftedLine) -> tuple[int, int]:
 
 
 def _unused(page: Page, lines: list[DraftedLine]) -> UnusedPieces:
-    used = {
-        piece.index
-        for line in lines
-        if line.source is page.source
-        for piece in page.pieces_in(line.quote)
-    }
+    said = [piece for piece in page.pieces if _is_quoted_and_said(piece, page, lines)]
+    used = {index for piece in said for index in (piece.index, *piece.context)}
     return UnusedPieces(
         page.source, tuple(piece.text for piece in page.pieces if piece.index not in used)
     )
+
+
+def _is_quoted_and_said(piece: Piece, page: Page, lines: list[DraftedLine]) -> bool:
+    """A model can quote two passages for a line and say only one of them."""
+    quoting = [
+        line.text
+        for line in lines
+        if line.source is page.source and piece in page.pieces_in(line.quote)
+    ]
+    if quoting and is_a_sign(piece, page):
+        asking_for_help = [line.text for line in lines if URGENCY[line.action_level]]
+        return not unsaid_of(piece, page, asking_for_help)
+    return any(share_of_words(piece.text, text) >= _SAYS_SOME_OF_IT for text in quoting)

@@ -1297,6 +1297,12 @@
       "confirmed_lines": null
     },
     {
+      "key": "left_out_sign:233dcdf15519:26fade88b824",
+      "choice": "not_needed",
+      "about": "4 warning signs from “Inguinal Hernia” are in no line: “redness in the area of the hernia”, “sudden or severe pain”, “tenderness in the area of the hernia” and “bloating”.",
+      "confirmed_lines": null
+    },
+    {
       "key": "confirmed:pain",
       "choice": "confirmed",
       "about": "These 2 lines say what their sources say, and the line without one is right for our patients",

@@ -347,9 +347,8 @@ def test_left_out_sign_that_needs_911_says_so(client: TestClient, fake_model: Fa
 
 def test_line_about_the_sign_settles_it(client: TestClient, fake_model: FakeModel):
     screen = draft_without(client, fake_model, "yellow")
-    before = len(left_out_signs(screen))
     screen.write("Call us right away if your skin or the whites of your eyes turn yellow.")
-    assert len(left_out_signs(screen)) == before - 1
+    assert not is_yellow_skin_left_out(screen)
 
 
 YELLOW_SKIN = "Call us right away if your skin or the whites of your eyes are yellow."

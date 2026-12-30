@@ -59,10 +59,9 @@ def _gaps(page: Page, guide: CheckedGuide) -> Iterator[_Gap]:
             continue
         quoting = [line for line in guide.lines if _is_made_from(piece, page, line)]
         lines = _as_urgent_as(_urgency_of(piece, page), guide) + quoting
-        signs = signs_of(piece, page)
         unsaid = unsaid_of(piece, page, [line.text for line in lines])
         if unsaid:
-            is_whole = len(unsaid) >= len(signs)
+            is_whole = len(unsaid) >= len(signs_of(piece, page))
             yield _Gap(piece, unsaid, is_whole, quoting[0].statement if quoting else None)
 
 
@@ -129,8 +128,10 @@ def _problem(gaps: list[_Gap], page: Page) -> Problem:
     signs = "A warning sign" if count == 1 else f"{count} warning signs"
     verb = "is" if count == 1 else "are"
     named = "" if is_all_of_them else f": {_listed(words)}"
+    # Another part of a passage can be missing later, and that is a new question.
+    parts = [] if is_all_of_them else [words_key(" ".join(words))]
     return Problem(
-        key=key_for(Kind.left_out_sign, words_key(quote)),
+        key=key_for(Kind.left_out_sign, words_key(quote), *parts),
         kind=Kind.left_out_sign,
         message=f"{signs} from “{page.source.title}” {verb} in no line{named}.",
         needs=(Need.line,),

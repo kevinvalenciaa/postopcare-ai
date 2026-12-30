@@ -29,40 +29,48 @@ _SYMPTOMS = _patterns(r"""
     pain: pain\w*|hurt\w*|sore\w*|ach(?:e|es|ing)|tender\w*|cramp\w*|throbbing|burn\w*
     swelling: swell\w*|swollen
     redness: red|redness|redder
-    fever: fevers?|temperature|(?:^|you |you're )feel(?:ing)? hot
-    warmth: warm\w*|hot
+    fever: fevers?|temp(?:erature)?|(?:^|you |you're )feel(?:ing)? hot
+    warmth: warm\w*|hot(?:ter)?
     pus: pus
     ooze: ooz\w*|drainage|draining|discharge|fluid|leak\w*
     bleeding: bleed\w*|blood\w*|nosebleeds?
     chills: chills|shiver\w*|cold
     nausea: nausea\w*|nauseous|feel(?:ing|s)? sick|sick to your stomach|queasy
-    vomiting: vomit\w*|thr[eo]w(?:ing|s)? up|being sick
+    vomiting: vomit\w*|(?:can't|cannot|can not) keep (?:\w+ ){1,2}down|thr[eo]w(?:ing|s)? up|being sick
     breathing: breath\w*|gasping|choking
     cough: cough\w*
     heartbeat: heart\w*|beat\w*|pulse|palpitations
     urinating: urin\w+|pee|peeing
     bloating: bloat\w*
     diarrhea: diarrh\w+|loose stools
-    color: discolou?r\w*|colou?r
+    color: discolou?r\w*|colou?r|blue|pale
+    numbness: numb\w*|tingl\w+|pins and needles
+    fainting: faint\w*|pass(?:es|ed|ing)? out|dizz\w+|light-?headed\w*
+    headache: headaches?
+    eyesight: vision|floaters|(?:can't|cannot) see
     yellow: yellow\w*|jaundice
     bruise: bruis\w+
     bulge: bulg\w*|lumps?
 """)
 # "A fever or pain in your leg" is no fever in the leg.
-_IN_NO_PLACE = frozenset(
-    ("fever", "chills", "nausea", "vomiting", "breathing", "coughing up blood", "cough", "heartbeat")
-    + ("urinating", "diarrhea", "bloating")
-)
+_IN_NO_PLACE = frozenset({"fever", "chills", "nausea", "vomiting", "bloating", "diarrhea"}) | {
+    "breathing",
+    "cough",
+    "coughing up blood",
+    "heartbeat",
+    "urinating",
+}
 _PLACES = _patterns(r"""
     wound: wounds?|cuts?|incisions?|stitches|bandages?|dressings?|area(?! of)
     hernia: hernias?
+    groin: groin|scrotum|testicles?|between your legs
     leg: legs?|calf|calves|thighs?|ankles?|foot|feet
     calf: calf|calves
     thigh: thighs?
     foot: ankles?|foot|feet
     belly: belly|abdom\w+|tummy
-    groin: groin|scrotum|testicles?
     chest: chests?
+    shoulder: shoulders?|neck
     back: upper back|(?:your|lower) back
     knee: knees?
     hip: hips?
@@ -70,15 +78,15 @@ _PLACES = _patterns(r"""
     face: face|lips?|tongue|mouth|throat
     nose: nosebleeds?|nose
     eyes: eyes?
-    genitals: vagina\w*|penis
+    genitals: vagina\w*|penis|sanitary (?:towels?|pads?)
     bottom: bottom|rectum
 """)
 _KINDS = _patterns(r"""
-    lasting: (?:doesn't|does not|don't|not|won't|isn't|aren't) (?:\w+ ){0,2}?(?:better|improv\w*|away|stop\w*)|still|keeps?|lasts?|continu\w+|persist\w*|ongoing|more than [\d ]+|\d+ hours after
-    despite medicine: pain (?:medic\w+|pills?|killers?)|painkillers?
+    lasting: (?:doesn't|does not|don't|not|won't|isn't|aren't) (?:\w+ ){0,2}?(?:better|improv\w*|away|stop\w*)|still|keeps?(?! (?:\w+ ){1,2}down)|lasts?|continu\w+|persist\w*|ongoing|more than [\d ]+|\d+ hours after
+    despite medicine: pain (?:medic\w+|pills?|killers?)|painkillers?|(?:medic\w+|pills) (?:do|does|is|are|will)(?:n't| not) (?:help|work|control)\w*|not (?:controlled|helped|relieved) by your \w+
     smelly: smell\w*(?: bad)?
     severe: sever\w+|(?:very )?bad|unbearable|intense|extreme
-    heavy: lots|a lot|soak\w*|heavy|more than (?:just )?a few
+    heavy: lots|a lot|soak\w*|heav(?:y|ily)|more than (?:just )?a few
     little: a few
     worse: wors\w+(?: instead of better)?|increas\w+|more|bigger|larger
     sudden: sudden\w*
@@ -91,7 +99,7 @@ _KINDS = _patterns(r"""
 _IS_NEW = re.compile(r"\bnew\b", re.IGNORECASE)
 
 # "Swollen, warm or red – redness may be harder to see on brown skin"
-_NOTE = re.compile(r"\s[–—-]\s.*$|\s*\([^)]*\)", re.DOTALL)
+_NOTE = re.compile(r"\s[–—-]\s.*$|\s*\([^)]*\)|,? even if\b.*$", re.DOTALL)
 _ONLY_INFORMS = re.compile(
     r"\b(?:can|may) be (?:an? )?(?:signs?|harder|(?:more )?difficult)\b|\busually goes away\b",
     re.IGNORECASE,
@@ -107,7 +115,8 @@ _WHILE_DOING_IT = re.compile(  # "burning when you urinate"
     r"\bwhen you (?!have\b|feel\b|notice\b|get\b|see\b|are\b).*$", re.IGNORECASE
 )
 _JOINT = re.compile(
-    r"\s*(?:(?P<adds>\b(?:(?:that|which)(?:'s|’s)?|and|but|because)(?!\w))|[,;:]|\b(?:and/or|or|if)\b)\s*",
+    r"\s*(?:(?P<adds>\b(?:(?P<relative>(?<!something )that|which)(?:'s|’s)?|and|but|because)(?!\w))|[,;:]"
+    r"|\b(?:and/or|or(?! both\b)|if)\b)\s*",
     re.IGNORECASE,
 )
 _NAMES_NO_SIGN = content_words(
@@ -115,7 +124,14 @@ _NAMES_NO_SIGN = content_words(
     " medical care seek appointment urgent ask know feel look appear seem become usual usually"
     " normal problems trouble difficulty difficult signs symptoms warning people sometimes"
     " something still going goes coming comes gets getting starts please near surface skin able"
-    " higher lower control enough new spots flecks streaks"
+    " higher lower control enough new spots flecks streaks above below over under though expected"
+    " notice office team surgeon surgery gp nhs night nights weekends"
+)
+# "Ask for an urgent appointment", "press on it for 10 minutes"
+_TELLS_WHAT_TO_DO = re.compile(
+    r"(?:please |so |then )*(?:call|phone|contact|tell|ask|go|get help|give us|see (?:a|your)|have"
+    r" someone|do not|don't|take|keep|press|look|use)\b",
+    re.IGNORECASE,
 )
 _STREAKS = re.compile(r"\b(?:flecks?|streaks?)(?: of blood)?\b", re.IGNORECASE)
 _LOSSES = frozenset({"bleeding", "vomiting", "diarrhea"})
@@ -150,6 +166,7 @@ class _Part(NamedTuple):
 
     words: Sign  # names no symptom if it only says more: "severe" in "severe or lasting pain"
     adds: bool  # it stands after "that" or "and", so it says more about what is before it
+    is_relative: bool  # after "that", which starts no sign of its own
 
 
 def signs_below(opening: str, text: str) -> list[Sign]:
@@ -194,19 +211,28 @@ def _signs_in_a_sentence(sentence: str) -> list[Sign]:
     signs: list[Sign] = []
     latest: list[Sign] = []  # what "or doesn't get better" says more about
     waiting: list[Sign] = []  # "severe" in "severe or lasting pain"
-    for words, adds in _parts(sentence):
-        if words.symptoms and not (adds and any(words.symptoms <= s.symptoms for s in latest)):
+    for part in _parts(sentence):
+        words = part.words
+        is_about_the_latest = bool(latest) and not waiting and _says_more(part, latest)
+        if words.symptoms and not is_about_the_latest:
             latest = [words, *(_instead(words, each, sentence) for each in waiting)]
             signs, waiting = signs + latest, []
         elif not signs or _comes_before_its_symptom(words, sentence):
             waiting.append(words)
-        elif adds:
+        elif part.adds:
             changed = _last_without_a_kind(signs) or latest
             latest = [_and(sign, words, sentence) for sign in changed]
             signs = [sign for sign in signs if sign not in changed] + latest
         else:
             signs += [replace(_instead(sign, words, ""), text=words.text) for sign in latest]
     return _while_doing_it(sentence, _with_places(signs))
+
+
+def _says_more(part: _Part, latest: list[Sign]) -> bool:
+    """ "Pain that hurts", or "bleeding that ruins your shirt": no new symptom that we know."""
+    symptoms = part.words.symptoms
+    names_nothing_new = part.is_relative and not symptoms & _SYMPTOMS.keys()
+    return part.adds and (names_nothing_new or any(symptoms <= each.symptoms for each in latest))
 
 
 def _comes_before_its_symptom(words: Sign, sentence: str) -> bool:
@@ -216,14 +242,21 @@ def _comes_before_its_symptom(words: Sign, sentence: str) -> bool:
 
 
 def _parts(sentence: str) -> Iterator[_Part]:
-    start, adds = 0, False
+    start, adds, is_relative = 0, False, False
     for joint in [*_JOINT.finditer(sentence), None]:
         end = joint.start() if joint else len(sentence)
         words = _words_in(sentence[start:end])
-        if words.symptoms or words.places or words.kinds or _IS_NEW.search(words.text):
-            yield _Part(words, adds)
+        if _is_about_a_sign(words):
+            yield _Part(words, adds, is_relative)
         if joint:
-            start, adds = joint.end(), joint["adds"] is not None
+            start = joint.end()
+            adds, is_relative = joint["adds"] is not None, joint["relative"] is not None
+
+
+def _is_about_a_sign(words: Sign) -> bool:
+    if _TELLS_WHAT_TO_DO.match(words.text) and not words.symptoms & _SYMPTOMS.keys():
+        return False
+    return bool(words.symptoms or words.places or words.kinds or _IS_NEW.search(words.text))
 
 
 def _words_in(text: str) -> Sign:

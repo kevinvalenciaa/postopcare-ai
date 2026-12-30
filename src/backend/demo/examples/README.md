@@ -28,6 +28,14 @@ A "do not" or a time on the pages that no line has is asked about before approva
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
 - **Not needed:** a line on when patients may play sports or do hard exercise after a knee replacement. The guide says which sports are off limits for good, and that running waits until we say it's OK.
 
+Three questions about [warning signs that no line says](../../../../docs/review.md#a-warning-sign-that-no-line-says) are answered with "not needed", because the guide says the same in other words:
+
+| Guide | What the page says | What the guide says |
+| --- | --- | --- |
+| Gallbladder | "severe or worsening pain that does not go away" | Pain that gets worse, pain that the medicine doesn't control, and very bad belly pain for more than 1 or 2 hours |
+| Gallbladder | "If you feel sick to your stomach" | If you continue to feel sick to your stomach |
+| Hernia | For a stuck hernia: redness, sudden or severe pain, tenderness and bloating | Redness where you had surgery, severe pain, a painful wound, and pain or swelling in your belly |
+
 ## What the AI check found
 
 It has read every line of all three guides as they are now. It found seven things and no line had to change. Each was kept as it is:
