@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Iterable, Iterator, NamedTuple, Sequence
 
+from core.checks.sentence_ends import ENDS_A_SENTENCE
 from core.wording import content_words, straight_quotes
 from db.models import Statement
 
@@ -109,7 +110,7 @@ class LaidLines:
         if anchors:
             laid = [run for run in runs if run in anchors or _is_nearest(run, runs, anchors)]
         else:
-            laid = [run for run in runs if run.length == max(len(line), _MIN_WORDS_BY_THEMSELVES)]
+            laid = [run for run in runs if run.length == len(line) and self._is_clear(run)]
         return {index for run in laid for index in run.of_the_sheet}
 
     def _longest_runs(self, line: list[str]) -> Iterator[_Run]:
@@ -132,6 +133,21 @@ class LaidLines:
                 if place + 1 not in going_on:
                     yield _Run(index - length, place - length + 1, length)
             lengths = going_on
+
+    def _is_clear(self, run: _Run) -> bool:
+        """Whether words that could be anywhere, such as "6 weeks", are surely the ones meant."""
+        return run.length >= _MIN_WORDS_BY_THEMSELVES or self._is_a_whole_sentence(run)
+
+    def _is_a_whole_sentence(self, run: _Run) -> bool:
+        first, last = run.of_the_sheet[0], run.of_the_sheet[-1]
+        starts = first in (0, self.words_in_row(self.words[first].row)[0])
+        ends = last == len(self.words) - 1 or self._ends_after(last)
+        return (starts or self._ends_after(first - 1)) and ends
+
+    def _ends_after(self, index: int) -> bool:
+        """Whether a sentence or a row ends with a word."""
+        is_last_in_row = self.words[index].row != self.words[index + 1].row
+        return is_last_in_row or ENDS_A_SENTENCE.search(self.between(index)) is not None
 
     def _says_what_it_is_about(self, run: _Run) -> bool:
         return bool(content_words(" ".join(self.words[index].text for index in run.of_the_sheet)))

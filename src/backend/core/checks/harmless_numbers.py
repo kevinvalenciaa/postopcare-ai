@@ -13,9 +13,9 @@ from core.list_headings import could_be_a_heading
 from core.page_details import ADDRESS, DATE, PHONE, asks_for, is_a_name
 
 _BARE_NUMBER = re.compile(r"\W*\d{1,3}(?:\s*(?:of|/)\s*\d{1,3})?\W*", re.IGNORECASE)
+_PAGE_NUMBER = r"\b(?:page|pg\.?|p\.)\s*\d{1,3}(?:\s*(?:of|/)\s*\d{1,3})?\b|\b\d{1,3}\s*\|\s*page\b"
 _OF_A_PAGE = re.compile(
-    rf"{PHONE}|{DATE}|{ADDRESS}"
-    r"|\b(?:page|pg\.?|p\.)\s*\d{1,3}(?:\s*(?:of|/)\s*\d{1,3})?\b|\b\d{1,3}\s*\|\s*page\b"
+    rf"{PHONE}|{DATE}|{ADDRESS}|{_PAGE_NUMBER}"
     r"|\b(?:form|booklet|leaflet|handout|version|rev(?:ision|\.)?|no\.)[\s:#]*[a-z]*[-\d./]+|\b[a-z]{2,}-[\d-]+"
     r"|©(?:\s*\d{4})?|\b\d{1,2}:\d\d(?::\d\d)?(?:\s?[ap]\.?m\b\.?)?",
     re.IGNORECASE,
@@ -35,6 +35,12 @@ def is_of_a_page(rows: list[str], index: int) -> bool:
     has_nothing_else = rest != row and is_a_name(rest) and not re.search(r"\d", rest)
     above, below = "".join(rows[index - 1 : index]), "".join(rows[index + 1 : index + 2])
     return has_nothing_else and not asks_for(above.rstrip(), row, below.lstrip())
+
+
+def is_in_a_page_number(row: str, start: int) -> bool:
+    """Whether a number is part of "page 1 of 2", whatever else its row says."""
+    pages = re.finditer(_PAGE_NUMBER, row, re.IGNORECASE)
+    return any(page.start() <= start < page.end() for page in pages)
 
 
 def is_of_a_list(rows: list[str], index: int) -> bool:

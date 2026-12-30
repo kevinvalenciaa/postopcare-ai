@@ -24,7 +24,7 @@ from db.models import Topic
 
 _STATES_SOMETHING = re.compile(r".*\b(?:is|are|was|were|will|you|we|they|us)\b", re.IGNORECASE)
 _ADDS_A_CLAUSE = re.compile(r"\b(?:while|when|if|until|unless|because|that|so|as)\b", re.IGNORECASE)
-_BANS = frozenset("not no never none nothing avoid avoiding without stop skip".split())
+_BANS = frozenset("not no never none nothing nobody avoid avoiding without stop skip".split())
 _MAX_ROWS_SHOWN = 8
 
 

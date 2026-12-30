@@ -91,6 +91,7 @@ def test_lost_number_is_a_problem(number: str):
         "Harbor Joint Institute, 402-555-0136",
         "410 Harbor Street",
         "Form HJI-118",
+        "Harbor Joint Institute, knee replacement     page 1 of 2",
         "© 2026 Harbor Joint Institute",
     ],
 )
@@ -195,11 +196,22 @@ def test_next_version_remembers_what_was_deleted():
         ("See us in", "11 days."),
         ("Do", "not put cream on the wound."),
         ("Please do", "not remove the tape."),
+        ("Take off the bandage", "only if it is soaked."),
+        ("Keep the bandage on", "until your visit."),
     ],
 )
 def test_halves_in_two_lines_are_a_problem(first: str, second: str):
     problem = only(lost(f"{first}\nRivertown Ortho\n{second}", first, f"Rivertown Ortho {second}"))
     assert problem.sheet_rows == f"{first}\nRivertown Ortho\n{second}"
+
+
+def test_short_half_in_a_line_of_its_own_is_not_called_lost():
+    sheet = "You may shower after\nRivertown Ortho\n2 days. Rest often."
+    problem = only(lost(sheet, "You may shower after Rivertown Ortho", "2 days.", "Rest often."))
+    assert problem.message == (
+        "“You may shower after” may go on with “2 days. Rest often.” in your sheet, but no line "
+        "has both."
+    )
 
 
 def test_halves_in_one_line_are_no_problem():
@@ -248,6 +260,11 @@ def test_rest_of_a_dont_with_a_capital_is_a_problem():
         lost(sheet, "Keep it dry.", "Try not to Rivertown Ortho", "Put weight on your leg.")
     )
     assert problem.kind is Kind.dropped_dont
+
+
+def test_number_that_a_dont_waits_for_ends_it():
+    sheet = "Do not lift a child before week\n12\nDrink water."
+    assert lost(sheet, "Do not lift a child before week 12.", "Drink water.") == []
 
 
 def test_column_below_dont_is_a_problem_once_its_items_stand_alone():

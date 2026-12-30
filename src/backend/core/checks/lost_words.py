@@ -13,7 +13,7 @@ from typing import Callable, Iterator
 from core.checks import torn_donts
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
-from core.checks.harmless_numbers import is_of_a_list, is_of_a_page
+from core.checks.harmless_numbers import is_in_a_page_number, is_of_a_list, is_of_a_page
 from core.checks.laid_lines import LaidLines, Word
 from core.checks.sentence_ends import ENDS_A_SENTENCE
 from core.checks.waiting_rows import row_waiting_for_a_number
@@ -21,8 +21,8 @@ from core.quantities import NUMBER
 from db.models import Topic
 
 _LIMITS = frozenset(
-    "not no never none nothing nor neither without avoid avoiding until till unless except only"
-    " before skip stop".split()
+    "not no never none nothing nobody nor neither without avoid avoiding until till unless except"
+    " only before skip stop".split()
 )
 _IS_A_NUMBER = re.compile(rf"(?!one$)(?:{NUMBER}|\d.*)")
 _BOTH_SIDES = re.compile(  # "Dos and don'ts", "What you can and can't do"
@@ -59,8 +59,11 @@ def _is_in_a_title(word: Word, row: str) -> bool:
 
 
 def _is_harmless(number: Word, rows: list[str]) -> bool:
-    opens_its_row = not rows[number.row][: number.start].strip(" \t(")
-    return is_of_a_page(rows, number.row) or (opens_its_row and is_of_a_list(rows, number.row))
+    row = rows[number.row]
+    if is_of_a_page(rows, number.row) or is_in_a_page_number(row, number.start):
+        return True
+    opens_its_row = not row[: number.start].strip(" \t(")
+    return opens_its_row and is_of_a_list(rows, number.row)
 
 
 def _problem(lost: list[int], sheet: LaidLines) -> Problem:

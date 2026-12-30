@@ -39,8 +39,10 @@ def _risk(problem: Problem) -> _Risk:
     if is_about_a_phone or is_a_missing_sign:
         return _Risk.getting_help
     if problem.missing:
-        return _Risk.limits if problem.missing in _LIMITS else _Risk.the_rest
-    return min(_risk_of(line) for line in problem.lines)
+        may_be_a_limit = problem.sheet_rows or problem.missing in _LIMITS
+        return _Risk.limits if may_be_a_limit else _Risk.the_rest
+    least = _Risk.limits if problem.sheet_rows else _Risk.the_rest
+    return min(least, *(_risk_of(line) for line in problem.lines))
 
 
 def _risk_of(line: Statement) -> _Risk:

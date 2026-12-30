@@ -15,6 +15,7 @@ from core.checks.sentence_ends import (
     ends_what_is_above,
 )
 from core.checks.subjects import subjects_in
+from core.checks.waiting_rows import row_waiting_for_a_number
 from core.cut_donts import leaves_a_dont_open, stops_in_a_dont
 from core.headings import is_heading
 from core.list_headings import (
@@ -28,9 +29,13 @@ from core.sides import Side
 from core.warning_headings import names_warnings
 
 _MARK = re.compile(r"\s*(?P<mark>[^\w\s(\"“'‘*]|\*(?!\*)|(?:o|\d{1,2}[.)])(?=\s))\s*")
+_ONLY_A_NUMBER = re.compile(r"\s*\d+\W*")
 _NUMBER = re.compile(r"\d+[.)]")
-_ENDS_IN_A_BAN = re.compile(r"\b(?:not|\w+n['’]t|never|no|avoid)(?:\s+to)?$", re.IGNORECASE)
+_ENDS_IN_A_BAN = re.compile(
+    r"\b(?:(?:not|\w+n['’]t|never|no|avoid)(?:\s+to)?|nobody\s+(?:may|can|should))$", re.IGNORECASE
+)
 _MAX_ROWS_BELOW = 30
+_MAX_ROWS_UP_TO_A_NUMBER = 8
 
 
 class Row(NamedTuple):
@@ -54,10 +59,20 @@ class Row(NamedTuple):
 def open_donts_in(rows: list[str]) -> Iterator[Row]:
     """ "Avoid:", "Keep it dry. Do not", and the "DON'T" above a table's column."""
     for index, row in enumerate(rows):
+        if _only_lacks_a_number(rows, index):
+            continue
         for column in range(row.count("\t") + 1):
             cell = _read(rows, index, column)
             if _opens_donts(cell.text):
                 yield cell
+
+
+def _only_lacks_a_number(rows: list[str], index: int) -> bool:
+    """ "Do not lift a child before week" above "12." """
+    return any(
+        _ONLY_A_NUMBER.fullmatch(rows[below]) and row_waiting_for_a_number(rows, below) == index
+        for below in range(index + 1, min(index + 1 + _MAX_ROWS_UP_TO_A_NUMBER, len(rows)))
+    )
 
 
 def _opens_donts(text: str) -> bool:
