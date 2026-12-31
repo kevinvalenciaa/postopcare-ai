@@ -22,8 +22,13 @@ _SOMETHING_BAD = (
     r"|(?:blood\s+)?clots?|nausea|vomiting|dizziness|constipation|diarrhea|injur(?:y|ies)|damage"
     r"|problems|complications|irritation|falls)"
 )
+# "It can make you sleepy", unlike "Ice makes it feel better"
+_WORSE = (
+    r"(?:bleed|swell|hurt|itch|worse|hard(?:er)?|drowsy|sleepy|dizzy|sick|tired|weak(?:er)?|open|slip"
+    r"|tear|fall|cough|throw\s+up|less\s+alert)"
+)
 _HARMS = (
-    r"(?:causes?|makes?\s+(?:it|them|you|(?:your|the)\s+\w+)"
+    rf"(?:causes?|makes?\s+(?:it|them|you|(?:your|the)\s+\w+)\s+(?:very\s+|more\s+)?{_WORSE}"
     rf"|(?:leads?|results?)\s+(?:to|in)|(?:starts?|triggers?)\s+(?={_SOMETHING_BAD}\b)"
     r"|slows?(?:\s+down)?\s+(?:your\s+|the\s+)?(?:healing|recovery|breathing)"
     r"|(?:limits?|reduces?|lowers?)\s+(?:your\s+|the\s+)?(?:blood\s+flow|oxygen)"
@@ -31,7 +36,8 @@ _HARMS = (
     r"|(?:delays?|damages?|harms?|hurts?|irritates?|infects?|tears?|loosens?|breaks?|injures?"
     r"|weakens?|thins?|dislocates?|reopens?|opens?|pulls?\s+on|puts?\s+(?:stress|strain|pressure)\s+on)"
     r"\s+(?:it|them|you|your|the)"
-    r"|keeps?\s+(?:you\s+(?:up|awake)|(?:it|them|(?:your|the)\s+\w+)\s+from))\b"
+    r"|keeps?\s+(?:you\s+(?:up|awake)"
+    r"|(?:it|them|(?:your|the)\s+\w+)\s+from\s+(?:healing|closing)))\b"
 )
 _TAKES_TIME = (
     r"(?:takes?\s+(?:your\s+body\s+)?|is\s+)"
@@ -42,10 +48,14 @@ _IS_BAD = (
     r"(?:not\s+(?:safe|allowed|ok|okay|good|healthy|legal)|unsafe|dangerous|harmful|risky|illegal"
     r"|bad\s+for|hard\s+on|off\s+limits)|(?:isn't|aren't)\s+(?:safe|allowed|ok|okay|good))\b"
 )
-_COMES_OFF = r"(?:(?:fall|come|peel|wear)s?\s+(?:off|out)|dissolves?|goe?s?\s+away)\b"
+# Unlike "Your sling comes off for exercises"
+_COMES_OFF = (
+    r"(?:(?:fall|come|peel|wear)s?\s+(?:off|out)"
+    r"\s+(?:on\s+(?:its|their)\s+own|by\s+(?:itself|themselves))|dissolves?|goe?s?\s+away)\b"
+)
 # "Should be changed" and "can be removed" may ask the patient to do it.
 _WILL_BE_DONE = rf"will\s+{_ADVERB}be\s+(?:removed|taken\s+(?:off|out)|changed|replaced|checked)\b"
-_SAYS_WHY = rf"(?:{_MAY}(?:{_HARMS}|{_TAKES_TIME}|{_COMES_OFF})|{_WILL_BE_DONE}|{_ADVERB}{_IS_BAD})"
+_SAYS_WHY = rf"(?:{_MAY}(?:{_HARMS}|{_COMES_OFF})|{_WILL_BE_DONE}|{_ADVERB}{_IS_BAD})"
 
 _WE = r"(?:we|your\s+(?:surgeon|doctor|nurse|dentist|therapist|(?:care\s+)?team))"
 _TELL_YOU = (
@@ -65,9 +75,13 @@ _YOU_NEED_NOT = r"you\s+(?:do\s+not|don't)\s+(?:need|have)\s+to\b"
 # "You may feel tired", unlike "Feel free to walk" and "You may feel better if you walk".
 _YOU_FEEL = (
     r"you\s+(?:may|might|will|could)\s+(?:(?:also|still|not)\s+)*"
-    r"(?:feel(?!\s+(?:free|better)\b)|get\s+full|notice)\b"
+    r"(?:feel(?!\s+free\b)|get\s+full|notice)\b(?!.*\b(?:less|better|stronger|with|without)\b)"
 )
-_LEADS_IN = r"(?:(?:(?:over|in)\s+time|otherwise|usually|sometimes|also|if\s+[^,]+),\s*)?"
+# "If you soak it" asks for something, and "If you do" only says it again.
+_LEADS_IN = (
+    r"(?:(?:(?:over|in)\s+time|otherwise|usually|sometimes|also|if\s+you\s+(?:do|don't)"
+    r"|if\s+(?!you|it\b|ice\b)[^,]+),\s*)?"
+)
 # Behind the reason itself: "at your visit" and "in 1 to 2 weeks", but nothing to do.
 _MAY_ASK = (
     r"[,:()&]|\.\.|\b(?:and|plus|also|then|so|by|using)\b"
@@ -78,7 +92,7 @@ _MAY_ASK = (
 _NOTHING_ELSE = rf"(?:(?!{_MAY_ASK}).)*"
 _AND_MORE = rf"(?:(?:,|,?\s+(?:and|or))\s+(?:{_SAYS_WHY}{_NOTHING_ELSE}|{_SOMETHING_BAD}\b))*"
 _ONLY_SAYS_WHY = re.compile(
-    rf"{_LEADS_IN}(?:{_WHAT}\s*{_SAYS_WHY}{_NOTHING_ELSE}{_AND_MORE}"
+    rf"{_LEADS_IN}(?:(?:{_WHAT}\s*{_SAYS_WHY}|{_IT}\s+{_MAY}{_TAKES_TIME}){_NOTHING_ELSE}{_AND_MORE}"
     rf"|{_WE_DO_IT}{_NOTHING_ELSE}|(?:{_YOU_NEED_NOT}|{_YOU_FEEL}){_NOTHING_ELSE})\W*",
     re.IGNORECASE,
 )

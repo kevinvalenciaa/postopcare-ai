@@ -131,6 +131,26 @@ DONTS_ABOUT_SEVERAL_THINGS = [
     "Don't drive for 1 week, or while you're taking opioid pain medicine.",
     "Do not lift anything heavier than a full kettle (about 4 pounds).",
     "Do not drink and drive.",
+    "Avoid crowds and sick people.",
+    "Avoid tight clothes and belts.",
+    "Avoid smoking, alcohol, and stress.",
+    "Avoid beans, cabbage, onions and soda.",
+    "Avoid raw, spicy and fried foods.",
+    "Never mix alcohol and opioids.",
+    "Do not swim until the cut is healed and dry.",
+    "Do not drive until you feel alert and can brake hard.",
+]
+
+# The last word that joins them shows it, so nobody has to know what "nail polish" is.
+DONTS_IN_A_LIST = [
+    "Do not wear makeup, contact lenses or jewelry.",
+    "Do not take fish oil, vitamin E, or herbal supplements.",
+    "Do not cross your legs, bend past 90 degrees, or turn your toes in.",
+    "Do not spit, use a straw or chew gum.",
+    "Do not swim, rub your eye or wear makeup.",
+    "Avoid perfume and hairspray.",
+    "Avoid dust, smoke and pollen for 2 weeks.",
+    "No golf, tennis and rough sports.",
 ]
 
 OFF_LIMITS = [
@@ -324,12 +344,26 @@ STEP_BEHIND_A_DONT = [
     "Do not drive for 2 weeks, after that drive slowly.",
     "Do not take baths (sponge yourself instead).",
     "Do not take baths (sponge yourself).",
+    "Baths are not allowed (showers are okay).",
+    "Swimming is not allowed (walking is fine).",
     "Do not take aspirin, for pain swallow acetaminophen.",
     "Do not go to urgent care, go to the ER.",
     "Do not remove the bandage and come in on Monday.",
     "Do not smoke and your dressing should be changed daily.",
     "Avoid alcohol and rest.",
     "Avoid alcohol, bring your sling.",
+    "No heavy lifting, activity as tolerated.",
+]
+
+STEP_IN_A_LIST = [
+    "Do not lie flat, wear your sling or call us.",
+    "Do not take aspirin, Tylenol or Advil is fine.",
+    "Avoid salt and hydrate.",
+    "Avoid salt and drink more water.",
+    "Avoid stairs, elevators and ramps are fine.",
+    "Avoid sugar and salt, squeeze a ball.",
+    "No driving, stairs and short walks.",
+    "Avoid stairs and use the handrail every time.",
 ]
 
 # A capital can begin a step that lost its full stop, or stand in a title.
@@ -378,6 +412,18 @@ STEP_IN_A_REASON = [
     "- Do not drink coffee, tea, or soda at night.",
 ]
 
+# "Ice makes it feel better" and "your goal is 30 minutes" ask for something in other words.
+STEP_THAT_READS_LIKE_A_REASON = [
+    "Do not scratch. If you use lotion, the itching will go away.",
+    "Do not pull off the tape. If you soak it in warm water, it will come off.",
+    "Do not get the bandage wet. The bandage comes off after 2 days.",
+    "Do not lift your arm. Your sling comes off for exercises.",
+    "Do not stay in bed all day. Your goal is 30 minutes of walking.",
+    "Do not use a heating pad. Ice makes it feel better.",
+    "Do not lie flat. You will feel less pain with your head raised.",
+    "Do not take off the stockings. They keep your blood from clotting.",
+]
+
 REASONS_WITHOUT_A_DONT = [
     "It can make you very drowsy.",
     "They will be removed at your visit.",
@@ -405,6 +451,7 @@ KEEPING_AWAY_NEAR_A_SIGN = [
         *DONTS_WITH_WHAT_WE_DO,
         *DONTS_WITH_A_REASON,
         *DONTS_ABOUT_SEVERAL_THINGS,
+        *DONTS_IN_A_LIST,
         *DONTS_ABOUT_MEDICINES,
         *OFF_LIMITS,
         *KEEPING_AWAY,
@@ -435,7 +482,9 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *ALLOWED_BESIDE_WHAT_TO_AVOID,
         *CAPITAL_THAT_IS_NO_NAME,
         *STEP_BEHIND_AN_OR,
+        *STEP_IN_A_LIST,
         *STEP_IN_A_REASON,
+        *STEP_THAT_READS_LIKE_A_REASON,
         *REASONS_WITHOUT_A_DONT,
         *NOT_AWAY_FROM_ANYTHING_BAD,
         *KEEPING_AWAY_NEAR_A_SIGN,

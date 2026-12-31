@@ -21,7 +21,7 @@ from core.wording import split_dont
 _QUALITY = (
     r"(?:hard|heavy|strenuous|vigorous|intense|contact|high-impact|raw|fizzy|carbonated|fried|spicy"
     r"|fatty|greasy|sugary|sweet|salty|salted|crunchy|sharp|hot|cold|alcoholic|tub|swimming|baby"
-    r"|dental|legal|sleeping|laundry|grocery|gym|step)"
+    r"|dental|legal|sleeping|laundry|grocery|gym|step|sick|tight|bright|loud|steam|ice(?=\s+cream\b))"
 )
 _THING = (
     r"(?:alcohol|beer|wine|liquor|caffeine|coffee|tea|sodas?|nuts|seeds|popcorn|chips|toast|garlic"
@@ -29,11 +29,13 @@ _THING = (
     r"|drugs|pills|aspirin|ibuprofen|naproxen|sports|exercises?|activit(?:y|ies)|housework|class|skins"
     r"|weights|stairs|ladders|chairs|stools|machines|tools|baths|showers|(?:bath)?tubs?|pools?"
     r"|lakes?|rivers?|oceans?|saunas?|sunlight|sex|intercourse|tampons|creams?|lotions?|powders?"
-    r"|ointments?|makeup|jewelry|children|kids|toddlers|pets|bags|baskets|groceries|furniture)"
+    r"|ointments?|makeup|jewelry|children|kids|toddlers|pets|bags|baskets|groceries|furniture"
+    r"|people|crowds|stress|noise|lights|screens|clothes|clothing|belts|waistbands|straws|opioids"
+    r"|milk|cheese|cream|chocolate|onions|beans|cabbage|rooms|laundry)"
 )
 _THINGS = (
     rf"(?:(?:{_QUALITY}\s+)+{_THING}|(?!exercise\b|weights\b){_THING})(?:\s+{_THING})*"
-    rf"{ENDS_OR_GOES_ON}"
+    rf"{ENDS_OR_GOES_ON}|{_QUALITY}(?=\W*$)"  # "Spicy" in "raw, spicy and fried foods"
 )
 # A capital can also begin a step that lost its full stop: "Do not smoke, Hydrate". So a name
 # counts only in brackets, or where a list of medicines goes on: "alcohol, Xanax and driving".
@@ -93,28 +95,61 @@ _HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice|slowly|gently|inst
 _ALSO_AVOIDED = re.compile(
     rf"(?:{_QUALITY}\s+)*{_DOING_SOMETHING}{_WITH_NO_MORE_SAID}(?!.*{_HOW_OFTEN})", re.IGNORECASE
 )
+# In "Avoid perfume and hairspray", the "and" shows that a few words name one more thing, unless
+# they may start a step or sound like good advice: "Avoid salt and hydrate", "and short walks".
+_STARTS_A_STEP = (
+    rf"(?:{STEP}|(?:sip|hydrate|gargle|rinse|clean|cover|wrap|raise|prop|ice|breathe|relax|support"
+    r"|always|please|wait|leave|watch|alert|do|go|get|make|have|be|come|bring|see|tell|check"
+    r"|follow|continue|finish|begin|move|return|switch|choose|pick|plan|schedule|protect|practice"
+    r"|add|increase|limit|swish|soak|massage|squeeze|wiggle|reapply|bend|lift|roll|turn|reach"
+    r"|push|pull|stretch\s+\w+|dry\s+(?:it|off|gently|well)"
+    r"|drink\s+(?!(?:for|after|before|until)\b)\w+)\b)"
+)
+_SOUNDS_GOOD = (
+    r"(?:light|short|gentle|soft(?!\s+drinks)|loose|warm|cool|clear|regular|normal|plenty|lots"
+    r"|more|extra|fresh|healthy|bland)\b"
+)
+_ONE_MORE_THING = re.compile(
+    rf"(?!{_STARTS_A_STEP}|{_SOUNDS_GOOD}|.*{_HOW_OFTEN}){_WITH_NO_MORE_SAID}"
+    r"(?-i:[a-z])[\w'-]*(?:\s+(?!(?:the|your|an?|it|them)\b)[\w'-]+){0,2}?"
+    rf"{ENDS_OR_GOES_ON}",
+    re.IGNORECASE,
+)
+_ENDS_WITH_AND = re.compile(r"\band\b[^,]*$", re.IGNORECASE)
+_AS_TOLERATED = re.compile(
+    r"\bas\s+(?:tolerated|able|comfortable|desired|you\s+like)\b", re.IGNORECASE
+)
 # "Until you can turn your head and are off pain medicine"
 _WAITS = re.compile(r"\b(?:until|unless|if|when|while|before)\b", re.IGNORECASE)
 _ALSO_WAITS_FOR = re.compile(
     r"(?:is|are|has|have\s+(?:healed|closed|stopped|been|seen|had)|you(?:'re|'ve|\s+are|\s+have)"
     r"|it(?:'s|\s+is|\s+has)|we(?:'ve|\s+have|\s+say|\s+tell)"
-    r"|your\s+(?:surgeon|doctor|nurse|insurance)\b.*\b(?:has|says|tells|that))\b",
+    r"|your\s+(?:surgeon|doctor|nurse|insurance)\b.*\b(?:has|says|tells|that)"
+    r"|can|feel\s+(?:alert|better|well|strong)|(?:healed|closed|dry)(?=\W*$))\b",
     re.IGNORECASE,
 )
 
 # The last "or" in "drive, lift or swim" makes all of it one don't. "Sip water or juice" can still
-# be a step, so several words count only if "or" or the next verb shows that they belong to a list.
+# be a step, so several words count only if none of them starts one, or if "or" or the next verb
+# shows that they belong to a list.
 _ITEM = (
     rf"(?=\S)(?!{_SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)"
-    rf"(?:(?!{_HOW_OFTEN}|\d|\bor\b)[^,])+?"
+    rf"(?:(?!{_HOW_OFTEN}|\d(?!\d*\s*(?:degrees|pounds|lbs?)\b)|\bor\b)[^,])+?"
+)
+_NO_STEP = rf"(?!{STEP}|(?:sip|hydrate|gargle|prop|switch|choose|relax|breathe|do\s+your)\b)"
+_BANNED_VERB = (
+    rf"(?:{ACTIVITY_VERBS}|chew|spit|blow|rub|scratch|sneeze|sign|shave|douche|ride"
+    r"|wear\s+(?:tight|contact|high|makeup|jewelry))\b"
 )
 _WORD = rf"(?:{_NEVER_ASKED}|{_THINGS}|[\w'-]+(?=\s*,|\s+or\b))"
 _LAST_ITEM = (
     rf"(?!{_SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when|at|you|it)\b)(?![^,]*{_HOW_OFTEN})"
+    rf"(?!(?:(?!{_NEXT_CLAUSE}).)*\b(?:is|are)\s+(?:ok|okay|fine|safe|allowed|best|better)\b)"
 )
 _OR_LIST = re.compile(
-    rf",\s*(?:{_ITEM}(?:,\s*{_ITEM})*(?:\s*,\s*or\s+|\s+or\s+(?={ACTIVITY_VERBS}\b|{_DOING_SOMETHING}))"
-    rf"|{_WORD}(?:,\s*{_WORD})*\s+or\s+){_LAST_ITEM}",
+    rf",\s*(?:{_ITEM}(?:,\s*{_ITEM})*(?:\s*,\s*or\s+|\s+or\s+(?={_BANNED_VERB}|{_DOING_SOMETHING}))"
+    rf"|{_WORD}(?:,\s*{_WORD})*\s+or\s+"
+    rf"|{_NO_STEP}{_ITEM}(?:,\s*{_NO_STEP}{_ITEM})*\s*,?\s+or\s+{_NO_STEP}){_LAST_ITEM}",
     re.IGNORECASE,
 )
 
@@ -180,7 +215,7 @@ def _may_hold_a_step(opening: str, rest: str) -> bool:
             added += _JOINT.split(_OR_LIST.sub(" or ", aside[1]))
         rest = rest[: aside.start()] + rest[aside.end() :]
     rest = _OR_LIST.sub(" or ", _NAMES_IN_A_LIST.sub("alcohol", rest))
-    if not _A_WORD.search(rest):
+    if not added and not _A_WORD.search(rest):
         return False
     if (
         _STARTS_ANOTHER.search(rest)
@@ -201,10 +236,17 @@ def _without_shorthand(text: str) -> str:
 
 
 def _goes_on(part: str, opening: str, rest: str) -> bool:
+    if _AS_TOLERATED.search(part):
+        return False
     return bool(
         _GOES_ON.match(part)
         or is_only_a_dont(part)
         or only_says_why(part)
-        or (_NAMES_WHAT_TO_AVOID.search(opening) and _ALSO_AVOIDED.match(part))
+        or (_NAMES_WHAT_TO_AVOID.search(opening) and _is_also_avoided(part, rest))
         or (_WAITS.search(rest) and _ALSO_WAITS_FOR.match(part))
     )
+
+
+def _is_also_avoided(part: str, rest: str) -> bool:
+    is_in_a_list = _ENDS_WITH_AND.search(rest) is not None
+    return bool(_ALSO_AVOIDED.match(part) or (is_in_a_list and _ONE_MORE_THING.match(part)))
