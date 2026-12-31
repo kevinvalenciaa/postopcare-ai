@@ -95,6 +95,8 @@ export async function inAnotherTab(page: Page, act: (otherTab: Page) => Promise<
   const otherTab = await page.context().newPage();
   await otherTab.goto(page.url());
   await act(otherTab);
+  // A line's form holds the new words, too, so the line seems to have them before they are saved.
+  await expect(otherTab.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
   await otherTab.close();
 }
 
