@@ -3,6 +3,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import { check, expectGoodPage, fillIn, REVIEW_PAGE, sheetLines } from './clinic';
 import { joined, printedPages, timesIn } from './printout';
+import { MAY_FREEZE } from './tags';
 
 const SHEET = readFileSync('src/backend/tests/fixtures/sheet_for_some_patients.txt', 'utf8');
 const DRAIN_LINES = [
@@ -69,7 +70,7 @@ async function approve(page: Page) {
   await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
 }
 
-test('a pasted sheet with drain lines becomes a copy for a patient without a drain', async ({
+test('a pasted sheet with drain lines becomes a copy for a patient without a drain', MAY_FREEZE, async ({
   page,
   request,
 }) => {
@@ -154,7 +155,10 @@ test.describe('Whom a line is for', () => {
   });
 });
 
-test('a line that a clinician marked gets its condition in front', async ({ page, request }) => {
+test('a line that a clinician marked gets its condition in front', MAY_FREEZE, async ({
+  page,
+  request,
+}) => {
   await openPasted(page);
   await choose(page, MEALS, FOR_DRAINS);
   await save(page);

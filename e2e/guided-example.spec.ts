@@ -2,6 +2,7 @@ import { expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES, expectNoViolations } from './accessibility';
 import { expectGoodPage, openSample, turnModelOff } from './clinic';
 import { pressTabTo } from './keyboard';
+import { MAY_FREEZE } from './tags';
 
 const PROBLEMS_IN_THE_SAMPLE = 4;
 
@@ -52,7 +53,9 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`On a ${device}`, () => {
     test.use({ viewport });
 
-    test('it leads from the start page to the patient page without a key', async ({ page }) => {
+    test('it leads from the start page to the patient page without a key', MAY_FREEZE, async ({
+      page,
+    }) => {
       await turnModelOff(page);
       await openSample(page);
       await expectStep(page, 1, 'Settle the problems');
@@ -84,13 +87,13 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   });
 }
 
-test('Nobody has to answer the suggested lines first', async ({ page }) => {
+test('Nobody has to answer the suggested lines first', MAY_FREEZE, async ({ page }) => {
   await approveSample(page);
   await goToPatientPage(page);
   await expectStep(page, 6, 'Read it as the patient');
 });
 
-test('It leads to the patient page with the keyboard alone', async ({ page }) => {
+test('It leads to the patient page with the keyboard alone', MAY_FREEZE, async ({ page }) => {
   const press = async (target: Locator) => {
     await expect(target).toBeVisible();
     await pressTabTo(page, target);
@@ -106,7 +109,7 @@ test('It leads to the patient page with the keyboard alone', async ({ page }) =>
   await expectStep(page, 6, 'Read it as the patient');
 });
 
-test('Closing it lasts on every page and after a reload', async ({ page }) => {
+test('Closing it lasts on every page and after a reload', MAY_FREEZE, async ({ page }) => {
   await approveSample(page);
   await closeButton(page).click();
   await expect(bar(page)).toBeHidden();
@@ -134,7 +137,7 @@ test('It scrolls with the page, so it covers nothing', async ({ page }) => {
   await expect(bar(page)).not.toBeInViewport();
 });
 
-test('It isn’t printed with the patient’s guide', async ({ page }) => {
+test('It isn’t printed with the patient’s guide', MAY_FREEZE, async ({ page }) => {
   await approveSample(page);
   await goToPatientPage(page);
   await expect(bar(page)).toBeVisible();
@@ -142,7 +145,7 @@ test('It isn’t printed with the patient’s guide', async ({ page }) => {
   await expect(bar(page)).toBeHidden();
 });
 
-test('A patient who opens the same page doesn’t see it', async ({ page, browser }) => {
+test('A patient who opens the same page doesn’t see it', MAY_FREEZE, async ({ page, browser }) => {
   await approveSample(page);
   await goToPatientPage(page);
   const patient = await (await browser.newContext()).newPage();
