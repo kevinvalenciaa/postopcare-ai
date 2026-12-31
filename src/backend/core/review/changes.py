@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from sqlalchemy.orm import Session
 
@@ -50,7 +50,7 @@ def add_line(session: Session, draft: GuideVersion, written: WrittenLine) -> Sta
     option = option_for(written.text, written.audience)
     line = Statement(origin=Origin.clinician, action_level=group, option=option)
     _write(line, written)
-    return _add(session, draft, line)
+    return _add_last(session, draft, line)
 
 
 def add_suggested_line(
@@ -67,7 +67,7 @@ def add_suggested_line(
         quote=suggested.passage.text,
         option=suggested.option,
     )
-    return _add(session, draft, line)
+    return _add_last(session, draft, line)
 
 
 def add_left_out(session: Session, draft: GuideVersion, left_out: LeftOut) -> Statement:
@@ -84,7 +84,7 @@ def add_left_out(session: Session, draft: GuideVersion, left_out: LeftOut) -> St
         quote=quoted.text,
         option=option_for(left_out.text, chosen=None),
     )
-    return _add(session, draft, line)
+    return _add_last(session, draft, line)
 
 
 def change_line(session: Session, line: Statement, written: WrittenLine) -> None:
@@ -100,6 +100,18 @@ def change_line(session: Session, line: Statement, written: WrittenLine) -> None
     require_allowed_wording(line)
     _keep_record(line, before)
     session.flush()
+
+
+def write_out(session: Session, line: Statement, texts: Sequence[str], topic: Topic) -> None:
+    """Put several lines in the place of one, for the same patients."""
+    first, *others = (WrittenLine(text, topic, action_level=None) for text in texts)
+    for written in others:
+        added = Statement(origin=Origin.clinician, position=line.position)
+        added.action_level = _group_after(line, written)
+        added.option = _option_after(line, written)
+        _write(added, written)
+        _add(session, line.version, added)
+    change_line(session, line, first)
 
 
 def delete_line(session: Session, line: Statement) -> None:
@@ -128,8 +140,12 @@ def undo(session: Session, edit: StatementEdit) -> None:
     session.flush()
 
 
-def _add(session: Session, draft: GuideVersion, line: Statement) -> Statement:
+def _add_last(session: Session, draft: GuideVersion, line: Statement) -> Statement:
     line.position = max((other.position for other in draft.statements), default=-1) + 1
+    return _add(session, draft, line)
+
+
+def _add(session: Session, draft: GuideVersion, line: Statement) -> Statement:
     require_allowed_wording(line)
     draft.statements.append(line)
     session.flush()  # gives a new source its id

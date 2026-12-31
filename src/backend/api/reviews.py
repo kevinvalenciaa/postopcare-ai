@@ -6,6 +6,7 @@ PUT    /api/guides/{id}/phones             both phone numbers
 POST   /api/guides/{id}/lines              a new line
 PUT    /api/guides/{id}/lines              new wording, topic, group or readers for some lines
 DELETE /api/guides/{id}/lines/{line}
+POST   /api/guides/{id}/lines/{line}/write-out  several lines in the place of a table
 POST   /api/guides/{id}/problems/keep      settle a problem without a change
 POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
 POST   /api/guides/{id}/suggestions/skip
@@ -21,6 +22,8 @@ POST   /api/guides/{id}/draft              start a draft from the approved versi
 
 Every change names the revision it was made on, in If-Match, and answers with the new review. It
 is refused if the guide has changed since, so nobody changes or approves what they haven't seen.
+A change to an unclear table or list is also refused if some of its items are then in no line, until
+the reviewer says to leave them out.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_pati
 from core.ai_check.checker import check_lines, with_earlier_findings
 from core.ai_check.record import ai_check_of
 from core.ai_check.shown import shown_guide
+from core.checks import Kind
 from core.checks.findings import LeftOut
 from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
@@ -47,7 +51,9 @@ from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
 from core.review.audiences import Audience
 from core.review.line_groups import GroupNotChosen
+from core.review.listed_items import ItemsInNoLine, ListedItem, in_no_line, items_of
 from core.review.state import Review, Suggestion, review_of
+from core.review.written_out import lines_written
 from db.guides import (
     DEMO_REVIEWER,
     ExampleIsFixed,
@@ -58,7 +64,7 @@ from db.guides import (
     publish_demo,
     withdraw_guide,
 )
-from db.models import ActionLevel, GuideVersion, Topic, VersionState
+from db.models import ActionLevel, GuideVersion, Statement, Topic, VersionState
 
 router = APIRouter(prefix="/api/guides/{public_id}")
 
@@ -87,8 +93,18 @@ class ChangedLineIn(LineIn):
     id: int
 
 
-class ChangedLinesIn(_In):
+class LeavingOutIn(_In):
+    left_out: tuple[str, ...] = ()  # items that the reviewer said to leave out
+
+
+class ChangedLinesIn(LeavingOutIn):
     lines: Annotated[list[ChangedLineIn], Field(min_length=1)]
+    confirmed_details: ConfirmedDetails = ()
+
+
+class WrittenOutIn(LeavingOutIn):
+    text: TypedText  # a tab at an end is an empty cell of a table
+    topic: Topic
     confirmed_details: ConfirmedDetails = ()
 
 
@@ -151,6 +167,18 @@ def report_group_not_chosen(_request: Request, _error: GroupNotChosen) -> JSONRe
 def report_example_is_fixed(_request: Request, _error: ExampleIsFixed) -> JSONResponse:
     detail = "This is an example guide, so nobody can change it. Start a copy of it instead."
     return JSONResponse(status_code=409, content={"detail": detail})
+
+
+class ItemsInNoLineOut(CamelModel):
+    detail: str
+    items_in_no_line: tuple[str, ...]
+
+
+def report_items_in_no_line(_request: Request, found: ItemsInNoLine) -> JSONResponse:
+    content = ItemsInNoLineOut(
+        detail="Some items are in no line. Nothing was saved.", items_in_no_line=found.items
+    )
+    return JSONResponse(status_code=409, content=content.model_dump(mode="json", by_alias=True))
 
 
 def _latest(public_id: str, session: DatabaseSession) -> GuideVersion:
@@ -228,14 +256,36 @@ def change_lines(
         [row.text for row, _ in rows],
         changed.confirmed_details,
     )
+    items = _items_to_keep(review, [row for row, _ in rows])
     for row, line in rows:
         changes.change_line(session, row, line.written())
+    _refuse_to_lose(items, review.draft, changed.left_out)
     return _saved(session, review.draft)
 
 
 @router.delete("/lines/{line_id}", response_model=ReviewOut)
-def delete_line(line_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
-    changes.delete_line(session, _row(review.draft.statements, line_id))
+def delete_line(
+    line_id: int,
+    review: ReviewOnScreen,
+    session: DatabaseSession,
+    leaving_out: LeavingOutIn = LeavingOutIn(),
+) -> VersionShown:
+    row = _row(review.draft.statements, line_id)
+    items = _items_to_keep(review, [row])
+    changes.delete_line(session, row)
+    _refuse_to_lose(items, review.draft, leaving_out.left_out)
+    return _saved(session, review.draft)
+
+
+@router.post("/lines/{line_id}/write-out", response_model=ReviewOut)
+def write_out_line(
+    line_id: int, written: WrittenOutIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    row = _row(review.draft.statements, line_id)
+    _refuse_new_patient_details([written.text], [row.text], written.confirmed_details)
+    items = _items_to_keep(review, [row])
+    changes.write_out(session, row, lines_written(written.text), written.topic)
+    _refuse_to_lose(items, review.draft, written.left_out)
     return _saved(session, review.draft)
 
 
@@ -361,6 +411,31 @@ def _refuse_new_patient_details(
     """What the guide already said was looked at when the sheet came in."""
     known = [detail for text in replaced for detail in find_patient_details(text)]
     refuse_patient_details(typed, [*confirmed, *known])
+
+
+def _items_to_keep(review: Review, rows: list[Statement]) -> list[ListedItem]:
+    """What the unclear tables and lists in these lines name."""
+    unclear = [
+        line
+        for problem in review.open_problems
+        if problem.kind is Kind.mixed_sides
+        for line in problem.lines
+    ]
+    return [
+        ListedItem(item, row.option)
+        for row in rows
+        if row in unclear
+        for item in items_of(row.text)
+    ]
+
+
+def _refuse_to_lose(
+    items: Iterable[ListedItem], draft: GuideVersion, left_out: Iterable[str]
+) -> None:
+    lost = in_no_line(items, draft.statements)
+    unanswered = tuple(item for item in lost if item not in left_out)
+    if unanswered:
+        raise ItemsInNoLine(unanswered)
 
 
 def _left_out(review: Review, key: str) -> LeftOut:

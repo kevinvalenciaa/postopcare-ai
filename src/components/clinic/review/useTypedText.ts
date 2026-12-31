@@ -21,6 +21,8 @@ import {
 
 type FilledInByProblem = Partial<Record<string, FilledIn>>;
 
+export const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
+
 /** What a form held when it opened, and what it holds now. */
 interface Typed<Fields> {
   initial: Fields;
@@ -34,6 +36,8 @@ export interface TypedLine extends Typed<WrittenLine> {
   line: SheetLine | null;
   /** The problem it was opened from. Null if it was opened from the sheet. */
   problemKey: string | null;
+  /** Whether each row that is typed becomes a line, in the place of a table. */
+  isWrittenOut: boolean;
 }
 
 /**
@@ -125,9 +129,23 @@ export type TypedText = ReturnType<typeof useTypedText>;
 /** The line's words then decide its group and whom it is for. */
 export const LEFT_ALONE = { actionLevel: null, audience: null };
 
+/** Nobody can reword a table, so its form starts empty. */
+export function formFor(
+  line: SheetLine,
+  problemKey: string | null,
+  { problems }: DraftReview
+): TypedLine {
+  const form = editOf(line, problemKey);
+  const isTable = problems.some((each) => each.isTable && each.lineIds.includes(line.id));
+  if (!isTable) return form;
+  const initial = { ...form.initial, text: '' };
+  return { ...form, initial, typed: initial, isWrittenOut: true };
+}
+
 export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
   const initial = { text: line.text, topic: line.topic, ...LEFT_ALONE };
-  return { id: `edit-${line.id}`, line, problemKey, initial, typed: initial };
+  const id = `edit-${line.id}`;
+  return { id, line, problemKey, initial, typed: initial, isWrittenOut: false };
 }
 
 /**
@@ -165,7 +183,8 @@ function isLeftOver(was: SheetLine, problemKey: string, now: GuideReview): boole
 }
 
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
-  return { id: `new-line-${problemKey ?? 'sheet'}`, line: null, problemKey, initial, typed: initial };
+  const id = `new-line-${problemKey ?? 'sheet'}`;
+  return { id, line: null, problemKey, initial, typed: initial, isWrittenOut: false };
 }
 
 /**
