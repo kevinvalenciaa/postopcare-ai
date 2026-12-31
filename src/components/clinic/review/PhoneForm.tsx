@@ -8,6 +8,7 @@ import { ApprovalStopped } from './ApprovalStopped';
 import { FocusAfter, useDraft } from './ReviewContext';
 import { PHONE_FORM } from './anchors';
 import { useSave } from './useSave';
+import { phonesOf } from './useTypedText';
 
 interface PhoneFormProps {
   focusAfter: FocusAfter;
@@ -17,7 +18,7 @@ interface PhoneFormProps {
 
 export function PhoneForm({ focusAfter, onCancel }: PhoneFormProps) {
   const { review, typedText } = useDraft();
-  const saved = { daytimePhone: review.daytimePhone, afterHoursPhone: review.afterHoursPhone };
+  const saved = phonesOf(review);
   const phones = typedText.phones?.typed ?? saved;
   const { submit, isSaving, problem } = useSave({
     change: changePhones(phones),
