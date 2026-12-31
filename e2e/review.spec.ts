@@ -787,20 +787,76 @@ test.describe('What someone is still typing', () => {
     await addWhatWasTyped(page, NEW_LIMIT);
   });
 
-  test('is kept when another tab approves the guide', async ({ page, context }) => {
+  /** Someone types in line 6, and saves it after another tab has approved the guide. */
+  async function saveAfterApproval(page: Page) {
     await openSample(page);
     await settleSample(page);
     await editLine(page, 6, NEW_WORDING);
-    const otherTab = await context.newPage();
+    const otherTab = await page.context().newPage();
     await otherTab.goto(page.url());
     await approveButton(otherTab).click();
     await expect(otherTab.getByText('Version 1 is approved and locked')).toBeVisible();
-
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(alert(page, 'What you typed is kept.')).toBeVisible();
+  }
+
+  test('is kept when another tab approves the guide', async ({ page }) => {
+    await saveAfterApproval(page);
     await page.getByRole('button', { name: 'Change this guide' }).click();
     const form = page.getByRole('form', { name: 'Add what you typed' });
     await expect(form.getByLabel(LINE_TEXT)).toHaveValue(NEW_WORDING);
+  });
+
+  test('isn’t called a deleted line when another tab approves the guide', async ({ page }) => {
+    await saveAfterApproval(page);
+    await page.getByRole('link', { name: /^PostopCare/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('You haven’t saved the line you changed.');
+  });
+
+  test('is kept when another tab deletes the line of a limit that isn’t open', async ({ page }) => {
+    await openVagueLimit(page);
+    await openProblem(page).getByLabel('The most they may lift').fill('10');
+    await giveTime(page, '2', 'weeks');
+    await openProblemAbout(page, /bleeding/);
+    await deleteInAnotherTab(page, 2);
+    await openProblem(page).getByRole('button', { name: 'Add this line' }).click();
+    await addWhatWasTyped(page, NEW_LIMIT);
+  });
+
+  test('is kept in number boxes while another problem is open', async ({ page }) => {
+    await openVagueLimit(page);
+    await openProblem(page).getByLabel('The most they may lift').fill('10');
+    await giveTime(page, '2', 'weeks');
+    await openProblemAbout(page, /bleeding/);
+    await openProblemAbout(page, /No heavy lifting/);
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).nth(1)).toContainText(NEW_LIMIT);
+  });
+
+  test('stays open when another tab brings up a riskier problem', async ({ page }) => {
+    await openSample(page);
+    await openProblem(page).getByRole('button', { name: 'Add this line' }).click();
+    await openProblem(page).getByRole('radio', { name: 'Another amount' }).check();
+    await giveTime(page, '3', 'days');
+    const otherTab = await page.context().newPage();
+    await otherTab.goto(page.url());
+    await changes(otherTab).getByRole('button', { name: /^Undo/ }).click();
+    await expect(problemsLeft(otherTab)).toContainText('4 problems left');
+
+    await openProblem(page).getByRole('button', { name: 'Save 2 lines' }).click();
+    await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    await page.getByRole('button', { name: 'Go to what you typed' }).click();
+    await expect(openProblem(page).getByLabel('Number', { exact: true })).toHaveValue('3');
+    await openProblem(page).getByRole('button', { name: 'Save 2 lines' }).click();
+    await expect(problemsLeft(page)).toHaveText('3 problems left');
+  });
+
+  test('doesn’t come back in the boxes once it is saved and undone', async ({ page }) => {
+    await openVagueLimit(page);
+    await setLiftingLimit(page);
+    await changes(page).getByRole('button', { name: /^Undo/ }).click();
+    await expect(openProblem(page)).toContainText('No heavy lifting.');
+    await expect(openProblem(page).getByLabel('The most they may lift')).toHaveValue('');
   });
 
   test('is kept while another problem is open', async ({ page }) => {

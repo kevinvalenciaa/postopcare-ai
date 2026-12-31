@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 import { updateStatus, useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { GuideReview } from '@/types/clinicGuide';
 import { Button } from '@/components/ui/button';
+import { AskBeforeLeaving } from '../AskBeforeLeaving';
 import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
 import { reviewStep } from '../guided/steps';
-import { AskBeforeLeaving } from './AskBeforeLeaving';
 import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
@@ -23,7 +23,8 @@ export function GuideReviewView({ id, initial }: { id: string; initial: GuideRev
 }
 
 function Guide({ id }: { id: string }) {
-  const { review, refusal } = useReview();
+  const { review, refusal, typedText, goTo } = useReview();
+  const unsaved = findUnsaved(typedText, review);
   useEffect(() => updateStatus(id, review.status), [id, review.status]);
 
   return (
@@ -43,7 +44,10 @@ function Guide({ id }: { id: string }) {
       </h1>
       {isExample(review) ? <ComesWithTheApp /> : <WayBack id={id} />}
       {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
-      <AskBeforeLeaving />
+      <AskBeforeLeaving
+        unsavedName={unsaved?.name}
+        onStay={() => unsaved && goTo(unsaved)}
+      />
     </>
   );
 }
@@ -88,7 +92,7 @@ function Refusal({ reason }: { reason: string }) {
 }
 
 function TypedTextKept() {
-  const { review, typedText, moveFocus } = useReview();
+  const { review, typedText, goTo } = useReview();
   const unsaved = findUnsaved(typedText, review);
   if (!unsaved) return null;
   if (review.status === 'published') {
@@ -101,7 +105,7 @@ function TypedTextKept() {
       type="button"
       variant="outline"
       className="mt-3 h-11 text-gray-900"
-      onClick={() => moveFocus(unsaved.id)}
+      onClick={() => goTo(unsaved)}
     >
       Go to what you typed
     </Button>

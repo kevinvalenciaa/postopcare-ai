@@ -28,6 +28,12 @@ export const NOTHING_TYPED: Typed = {
   usesOwnName: false,
 };
 
+/** What would be lost with the page, as in "You haven't saved your sheet". */
+export function unsavedName({ sheet, daytimePhone, afterHoursPhone }: Typed): string | undefined {
+  if (sheet !== '') return 'your sheet';
+  return daytimePhone || afterHoursPhone ? 'the phone numbers' : undefined;
+}
+
 /** What is sent to the API. */
 export type Order =
   | { source: 'own-sheet'; pasted: PastedSheet }

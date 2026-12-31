@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActionLevel,
+  Amount,
   GuideReview,
   Phones,
   Problem,
@@ -9,6 +10,8 @@ import {
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
 import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
+import { EMPTY_AMOUNT, TypedAmount } from './settle/amounts';
+import { FilledIn, finishedLine, isStarted, NOTHING_FILLED_IN } from './settle/finishedLine';
 
 /** What a form held when it opened, and what it holds now. */
 interface Typed<Fields> {
@@ -32,8 +35,8 @@ export interface TypedLine extends Typed<WrittenLine> {
 export function useTypedText() {
   const [lines, setLines] = useState<TypedLine[]>([]);
   const [phones, setPhones] = useState<Typed<Phones> | null>(null);
-  /** Whether the open problem has numbers filled in. Its form holds them, and goes with it. */
-  const [isFillInStarted, setFillInStarted] = useState(false);
+  /** By the key of the problem that it settles. */
+  const [filledIn, setFilledIn] = useState<Record<string, FilledIn>>({});
   /** The form that kept the guide from being approved. */
   const [stoppedAt, setStoppedAt] = useState<string | null>(null);
 
@@ -71,6 +74,25 @@ export function useTypedText() {
     setStoppedAt(null);
   }
 
+  function fillIn(problemKey: string, changes: Partial<FilledIn>) {
+    setFilledIn((before) => ({
+      ...before,
+      [problemKey]: { ...NOTHING_FILLED_IN, ...before[problemKey], ...changes },
+    }));
+  }
+
+  function typeAmount(problemKey: string, asksFor: Amount, changes: Partial<TypedAmount>) {
+    setFilledIn((before) => {
+      const { amounts, wording } = before[problemKey] ?? NOTHING_FILLED_IN;
+      const typed = { ...EMPTY_AMOUNT, ...amounts[asksFor], ...changes };
+      return { ...before, [problemKey]: { wording, amounts: { ...amounts, [asksFor]: typed } } };
+    });
+  }
+
+  function clearFilledIn(problemKey: string) {
+    fillIn(problemKey, NOTHING_FILLED_IN);
+  }
+
   function closeUnchanged() {
     setLines((before) => before.filter(hasChanged));
     setPhones((before) => (before && hasChanged(before) ? before : null));
@@ -79,15 +101,17 @@ export function useTypedText() {
   return {
     lines,
     phones,
-    isFillInStarted,
+    filledIn,
     stoppedAt,
     openLine,
     typeLine,
     closeLine,
     typePhones,
     closePhones,
+    fillIn,
+    typeAmount,
+    clearFilledIn,
     closeUnchanged,
-    setFillInStarted,
     setStoppedAt,
   };
 }
@@ -100,6 +124,25 @@ export const LEFT_ALONE = { actionLevel: null, audience: null };
 export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
   const initial = { text: line.text, topic: line.topic, ...LEFT_ALONE };
   return { id: `edit-${line.id}`, line, problemKey, initial, typed: initial };
+}
+
+/** The lines that someone filled in for a problem that is gone, such as with its line. */
+export function editsOfGoneProblems(
+  filledIn: Record<string, FilledIn>,
+  before: GuideReview,
+  now: GuideReview
+): TypedLine[] {
+  if (before.status !== 'draft') return [];
+  const left = now.status === 'draft' ? now.problems.map(({ key }) => key) : [];
+  const gone = before.problems.filter(({ key }) => !left.includes(key));
+  return gone.flatMap((problem) => {
+    const typed = filledIn[problem.key];
+    if (!problem.fillIn || !typed || !isStarted(typed)) return [];
+    return problem.fillIn.lines.map((line) => {
+      const form = editOf(before.lines.find(({ id }) => id === line.lineId)!, problem.key);
+      return { ...form, typed: { ...form.typed, text: finishedLine(line, typed) } };
+    });
+  });
 }
 
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
@@ -130,24 +173,28 @@ export interface Unsaved {
   id: string;
   /** As in "Save or cancel line 6 first". */
   name: string;
+  /** The problem that has to be open to show it. */
+  problemKey?: string;
 }
 
 /** The first form with something in it that isn't saved. */
 export function findUnsaved(
-  { lines, phones, isFillInStarted }: Pick<TypedText, 'lines' | 'phones' | 'isFillInStarted'>,
+  { lines, phones, filledIn }: Pick<TypedText, 'lines' | 'phones' | 'filledIn'>,
   review: GuideReview
 ): Unsaved | undefined {
   const form = lines.find(hasChanged);
   if (form) return { id: form.id, name: nameOf(form, review) };
   if (phones && hasChanged(phones)) return { id: PHONE_FORM, name: 'the phone numbers' };
-  if (isFillInStarted) return { id: FILL_IN_FORM, name: 'what you filled in' };
-  return undefined;
+  const problems = review.status === 'draft' ? review.problems : [];
+  const problem = problems.find(({ key }) => filledIn[key] && isStarted(filledIn[key]));
+  if (!problem) return undefined;
+  return { id: FILL_IN_FORM, name: 'what you filled in', problemKey: problem.key };
 }
 
 function nameOf({ line }: TypedLine, review: GuideReview): string {
   if (line === null) return 'the new line';
-  const lines = review.status === 'draft' ? numbered(review) : [];
-  const edited = lines.find(({ id }) => id === line.id);
+  if (review.status !== 'draft') return 'the line you changed';
+  const edited = numbered(review).find(({ id }) => id === line.id);
   return edited ? `line ${edited.number}` : 'the line that was deleted';
 }
 

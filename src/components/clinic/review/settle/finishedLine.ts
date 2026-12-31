@@ -1,7 +1,14 @@
 import { Amount, FillIn, LineToFill, NumberBox } from '@/types/clinicGuide';
+import { amountInWords, EMPTY_AMOUNT, hasAnswer, TypedAmount } from './amounts';
 
-/** Null for a box that is empty again. */
-export type Answers = Partial<Record<Amount, string | null>>;
+/** What a clinician filled in to settle one problem. */
+export interface FilledIn {
+  amounts: Partial<Record<Amount, TypedAmount>>;
+  /** The lines as they reworded them, by line id. Null while the boxes decide. */
+  wording: Record<number, string> | null;
+}
+
+export const NOTHING_FILLED_IN: FilledIn = { amounts: {}, wording: null };
 
 const NOT_FILLED_IN = '___';
 
@@ -11,11 +18,20 @@ export function amountsIn({ lines }: FillIn): Amount[] {
   return [...new Set(boxes.map((box) => box.asksFor))];
 }
 
+export function isStarted({ amounts, wording }: FilledIn): boolean {
+  return wording !== null || Object.values(amounts).some(hasAnswer);
+}
+
+export function answerTo(asksFor: Amount, { amounts }: FilledIn): string | null {
+  return amountInWords(asksFor, amounts[asksFor] ?? EMPTY_AMOUNT);
+}
+
 /** What patients will read. A box without an answer is left blank. */
-export function finishedLine({ parts }: LineToFill, answers: Answers): string {
-  return parts
-    .map((part) => (isBox(part) ? answers[part.asksFor] || NOT_FILLED_IN : part))
-    .join('');
+export function finishedLine({ lineId, parts }: LineToFill, filledIn: FilledIn): string {
+  const fromTheBoxes = parts.map((part) =>
+    isBox(part) ? (answerTo(part.asksFor, filledIn) ?? NOT_FILLED_IN) : part
+  );
+  return filledIn.wording?.[lineId] ?? fromTheBoxes.join('');
 }
 
 function isBox(part: string | NumberBox): part is NumberBox {

@@ -1,9 +1,9 @@
 'use client';
 
-import { useId, useLayoutEffect, useState } from 'react';
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
-import { Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
+import { Amount, FillIn, SheetLine } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
 import { audienceOf, forWhom } from '../../audiences';
 import { inputClass, labelClass } from '../../fieldStyles';
@@ -12,28 +12,21 @@ import { FILL_IN_FORM } from '../anchors';
 import { GROUP_LABELS } from '../labels';
 import { useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
-import { editOf, LEFT_ALONE } from '../useTypedText';
+import { LEFT_ALONE } from '../useTypedText';
 import { AmountField } from './AmountFields';
-import { amountsIn, Answers, finishedLine } from './finishedLine';
+import { ANOTHER_AMOUNT, EMPTY_AMOUNT, TypedAmount } from './amounts';
+import { amountsIn, answerTo, finishedLine, NOTHING_FILLED_IN } from './finishedLine';
 
 /** Asks for numbers, puts them into the lines' own words, and shows the lines before saving. */
 export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey: string }) {
   const { review, focusOnNextProblem, typedText } = useDraft();
-  const { setFillInStarted } = typedText;
-  const [answers, setAnswers] = useState<Answers>({});
-  /** The lines as the clinician reworded them, by line id. Null while the boxes decide. */
-  const [wording, setWording] = useState<Record<number, string> | null>(null);
+  const filledIn = typedText.filledIn[problemKey] ?? NOTHING_FILLED_IN;
+  const { wording } = filledIn;
   const amounts = amountsIn(fillIn);
-  const isAnswered = amounts.every((amount) => answers[amount]);
-  const isStarted = wording !== null || amounts.some((amount) => typeof answers[amount] === 'string');
-  // Before the next click or key can happen, so that leaving never asks about an empty box.
-  useLayoutEffect(() => {
-    setFillInStarted(isStarted);
-    return () => setFillInStarted(false);
-  }, [isStarted, setFillInStarted]);
+  const isAnswered = amounts.every((amount) => answerTo(amount, filledIn) !== null);
   const finished = fillIn.lines.map((line) => ({
     id: line.lineId,
-    text: wording?.[line.lineId] ?? finishedLine(line, answers),
+    text: finishedLine(line, filledIn),
     line: review.lines.find(({ id }) => id === line.lineId)!,
   }));
 
@@ -42,20 +35,11 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
       finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, ...LEFT_ALONE }))
     ),
     focusAfter: focusOnNextProblem,
-    onRefused: keepFinishedLines,
+    onSaved: () => typedText.clearFilledIn(problemKey),
   });
 
-  /** This form goes away with its problem, such as when another tab has deleted the line. */
-  function keepFinishedLines(now: GuideReview) {
-    if (now.status === 'draft' && now.problems.some(({ key }) => key === problemKey)) return;
-    for (const { line, text } of finished) {
-      const form = editOf(line, problemKey);
-      typedText.openLine({ ...form, typed: { ...form.typed, text } });
-    }
-  }
-
-  function answer(amount: Amount, words: string | null) {
-    setAnswers((before) => ({ ...before, [amount]: words }));
+  function setWording(changed: Record<number, string>) {
+    typedText.fillIn(problemKey, { wording: changed });
   }
 
   return (
@@ -71,22 +55,19 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
     >
       {!wording && (
         <div className="flex flex-wrap gap-x-6 gap-y-3">
-          {amounts.map((amount) =>
-            fillIn.choices.length > 0 ? (
-              <AmountChoice
-                key={amount}
-                asksFor={amount}
-                choices={fillIn.choices}
-                onChange={(words) => answer(amount, words)}
-              />
+          {amounts.map((amount) => {
+            const field = {
+              asksFor: amount,
+              typed: filledIn.amounts[amount] ?? EMPTY_AMOUNT,
+              onChange: (changes: Partial<TypedAmount>) =>
+                typedText.typeAmount(problemKey, amount, changes),
+            };
+            return fillIn.choices.length > 0 ? (
+              <AmountChoice key={amount} choices={fillIn.choices} {...field} />
             ) : (
-              <AmountField
-                key={amount}
-                asksFor={amount}
-                onChange={(words) => answer(amount, words)}
-              />
-            )
-          )}
+              <AmountField key={amount} {...field} />
+            );
+          })}
         </div>
       )}
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
@@ -154,12 +135,12 @@ function NewPlace({ text, line }: { text: string; line: SheetLine }) {
 interface AmountChoiceProps {
   asksFor: Amount;
   choices: string[];
-  onChange: (words: string | null) => void;
+  typed: TypedAmount;
+  onChange: (changes: Partial<TypedAmount>) => void;
 }
 
 /** The amounts the lines give now, or another one. */
-function AmountChoice({ asksFor, choices, onChange }: AmountChoiceProps) {
-  const [isAnother, setIsAnother] = useState(false);
+function AmountChoice({ asksFor, choices, typed, onChange }: AmountChoiceProps) {
   const name = useId();
 
   return (
@@ -170,27 +151,23 @@ function AmountChoice({ asksFor, choices, onChange }: AmountChoiceProps) {
           <Radio
             key={choice}
             name={name}
-            onChoose={() => {
-              setIsAnother(false);
-              onChange(choice);
-            }}
+            isChosen={typed.choice === choice}
+            onChoose={() => onChange({ choice })}
           >
             {choice}
           </Radio>
         ))}
         <Radio
           name={name}
-          onChoose={() => {
-            setIsAnother(true);
-            onChange(null);
-          }}
+          isChosen={typed.choice === ANOTHER_AMOUNT}
+          onChoose={() => onChange({ choice: ANOTHER_AMOUNT })}
         >
           Another amount
         </Radio>
       </div>
-      {isAnother && (
+      {typed.choice === ANOTHER_AMOUNT && (
         <div className="mt-3">
-          <AmountField asksFor={asksFor} onChange={onChange} />
+          <AmountField asksFor={asksFor} typed={typed} onChange={onChange} />
         </div>
       )}
     </fieldset>
@@ -199,16 +176,18 @@ function AmountChoice({ asksFor, choices, onChange }: AmountChoiceProps) {
 
 interface RadioProps {
   name: string;
+  isChosen: boolean;
   onChoose: () => void;
   children: React.ReactNode;
 }
 
-function Radio({ name, onChoose, children }: RadioProps) {
+function Radio({ name, isChosen, onChoose, children }: RadioProps) {
   return (
     <label className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 px-3 has-checked:border-blue-700 has-checked:bg-blue-50">
       <input
         type="radio"
         name={name}
+        checked={isChosen}
         required
         className="h-5 w-5 accent-blue-700"
         onChange={onChoose}

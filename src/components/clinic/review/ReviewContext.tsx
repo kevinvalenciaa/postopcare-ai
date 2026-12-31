@@ -7,7 +7,7 @@ import { GuideChange, withConfirmed } from '@/lib/guideChanges';
 import { DraftReview, GuideReview, PatientDetail, Problem, Topic } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
 import { nextTask, topicOf } from './drafted/tasks';
-import { TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
+import { editsOfGoneProblems, TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
 
 /** Picks the id of the element that takes the focus once a change is on the screen. */
 export type FocusAfter = (review: GuideReview) => string;
@@ -16,8 +16,6 @@ export interface SaveOptions {
   confirmed: PatientDetail[];
   focusAfter: FocusAfter;
   onSaved?: () => void;
-  /** Gets the guide as it is now, when that isn't what this page showed. */
-  onRefused?: (review: GuideReview) => void;
 }
 
 interface ReviewState {
@@ -38,6 +36,7 @@ interface ReviewState {
   typedText: TypedText;
   openLineForm: (form: TypedLine) => void;
   stopApprovalAt: (unsaved: Unsaved) => void;
+  goTo: (unsaved: Unsaved) => void;
   moveFocus: (id: string) => void;
 }
 
@@ -77,7 +76,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
 
   async function send(
     change: GuideChange,
-    { confirmed, focusAfter, onSaved, onRefused }: SaveOptions
+    { confirmed, focusAfter, onSaved }: SaveOptions
   ) {
     try {
       const sent = withConfirmed(change, confirmed);
@@ -88,13 +87,19 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
       moveFocus(focusAfter(review));
     } catch (error) {
       if (error instanceof GuideHasChanged) {
-        typedText.closeUnchanged();
-        onRefused?.(error.review);
+        keepOpen(latest.current, error.review);
         show(error.review, {});
         setRefusal(error.message);
       }
       throw error;
     }
+  }
+
+  /** Nobody asked for the guide to change, so what they were working on stays where it was. */
+  function keepOpen(before: GuideReview, now: GuideReview) {
+    setChosenKey((chosen) => openProblemOf(before, chosen)?.key ?? null);
+    typedText.closeUnchanged();
+    editsOfGoneProblems(typedText.filledIn, before, now).forEach(typedText.openLine);
   }
 
   /** One at a time, since each change is made on what the one before it returned. */
@@ -118,9 +123,14 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     moveFocus(form.id);
   }
 
+  function goTo({ id: elementId, problemKey }: Unsaved) {
+    if (problemKey) setChosenKey(problemKey);
+    moveFocus(elementId);
+  }
+
   function stopApprovalAt(unsaved: Unsaved) {
     typedText.setStoppedAt(unsaved.id);
-    moveFocus(unsaved.id);
+    goTo(unsaved);
   }
 
   /** Opens the task if it is a problem, since only an open problem can take the focus. */
@@ -152,6 +162,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
         typedText,
         openLineForm,
         stopApprovalAt,
+        goTo,
         moveFocus,
       }}
     >
