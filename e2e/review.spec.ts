@@ -1037,7 +1037,6 @@ test.describe('What someone is still typing', () => {
   });
 
   test.describe('in the wording of a limit, when the line is corrected meanwhile', () => {
-    const LINE = 'No heavy lifting. You may shower after 2 days.';
     const CORRECTED = 'No heavy lifting. You may shower after 3 days.';
     const mostTheyMayLift = (page: Page) => openProblem(page).getByLabel('The most they may lift');
 
@@ -1058,9 +1057,10 @@ test.describe('What someone is still typing', () => {
     }
 
     test.beforeEach(async ({ page }) => {
-      await openPasted(page, LINE);
+      await openPasted(page, 'No heavy lifting.');
       await openProblemAbout(page, /No heavy lifting/);
       await mostTheyMayLift(page).fill('10');
+      await giveTime(page, '2', 'weeks');
       await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
     });
 
@@ -1086,10 +1086,10 @@ test.describe('What someone is still typing', () => {
     await openProblemAbout(page, UNCLEAR_FEVER);
     await openProblem(page).getByLabel('Temperature').fill('101');
     await inAnotherTab(page, async (otherTab) => {
-      await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
-      await expect(sheetLines(otherTab)).toHaveCount(0);
       await writeLine(otherTab, babysFever);
       await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(sheetLines(otherTab)).toHaveCount(2);
+      await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
       await expect(sheetLines(otherTab)).toHaveCount(1);
     });
     await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
