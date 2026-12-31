@@ -36,8 +36,9 @@ _WITH_LETTERS = (
     rf"(?<![\w-])(?:1{_DASH}{_AREA_CODE}{_DASH}{_NO_UNIT}{_SEVEN_KEYS}"
     rf"|{_OPENS_WITH_CAPITALS}{_NO_UNIT}{_SEVEN_CAPITALS})"
 )
+_NO_HOURS = rf"(?![2-9][03]0{_DASH}(?:noon|midnight)\b)"  # "Call us between 700-Midnight."
 _LETTERS_TO_CALL = (
-    r"\b(?:call|phone|dial|text)\b[^\d.;\n]*(?P<letters_to_call>"
+    rf"\b(?:call|phone|dial|text)\b[^\d.;\n]*{_NO_HOURS}(?P<letters_to_call>"
     rf"[2-9]\d\d{_DASH}{_NO_UNIT}(?:{_SEVEN_KEYS}|(?-i:[A-Z]{{4,6}})\b))"
 )
 # Nobody calls a fax, so its number is matched without a name.
@@ -54,10 +55,22 @@ _NAMES_A_PHONE = (
     r"|(?:our|clinic|office) number"
     r"|(?:nurses?|help|hot|advice|care|crisis|emergency|information|triage)[- ]?line)\b"
 )
-_NAMES_WHO_ANSWERS = (
+_WHO_ANSWERS = (
     r"\b(?:nurses?|doctor|surgeon|office|clinic|hospital|pharmacy|days?|daytime|nights?|weekends?"
-    r"|after[- ]hours|emergenc(?:y|ies)|appointments?|scheduling|questions|contact|number)"
-    rf"{_IN_BRACKETS} ?[:?] ?"
+    r"|after[- ]hours|emergenc(?:y|ies)|appointments?|scheduling|questions|contact|number"
+    r"|front desk|billing|switchboard|operator|clinic line|cast room|therapy)"
+)
+_NAMES_WHO_ANSWERS = rf"{_WHO_ANSWERS}{_IN_BRACKETS} ?[:?] ?"
+_NAMES_SOMETHING_ELSE = (  # "Account number:", unlike "Cast room:" and "Case manager:"
+    r"\b(?:(?<!cast )(?<!emergency )(?<!recovery )rooms?|suite|unit|floor|building|bed|box"
+    r"|address|zip|id|account|acct|member|patient|policy|group|claim|invoice|case|chart|record"
+    r"|reference|ref|order|item|lot|model|serial|version|form|booklet|leaflet|handout|document"
+    r"|page|code|pin|password|passcode|extension|ext|mrn|ndc|npi|license|badge|ticket|locker"
+    r"|implant|device"
+    r"|hours|open|time|date|size|goal|limit|diet|dose|weight|calories|steps"
+    r"|(?:confirmation|booking|tracking|part|product|catalog|prescription|rx|visit|study|bill|tax)"
+    r"(?= (?:number|no|code)\b))"
+    rf"(?: (?:numbers?|no|code))?{_IN_BRACKETS} ?[:#]? ?"
 )
 _UP_TO_IT = r"(?:(?!\bfax\b)[^\d.;\n]){0,60}"
 _RIGHT_BEFORE_IT = (
@@ -65,7 +78,8 @@ _RIGHT_BEFORE_IT = (
 )
 _THREE_DIGITS = r"(?!(?:[2-9]11|988)\b)[2-9]\d\d"  # "CALL 911 FOR HELP"
 _NOTHING_ELSE = (  # "Office: 800 MAIN STREET" and "300-West Building"
-    r"(?!(?:north|south|east|west|main|center|floor|level|pounds?\b|dollars?\b)"
+    r"(?!(?:north|south|east|west|main|center|floor|level"
+    r"|(?:pounds?|dollars?|minutes?|hours?|meters?|yards?|noon|midnight)\b)"
     r"|[a-z ]*\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|boulevard|blvd|way|highway|parkway"
     r"|building|tower|wing|floor)\b)"
 )
@@ -80,15 +94,28 @@ _WITH_A_DASH = (
 _WITH_SPACES = rf" {_NO_UNIT}{_NOTHING_ELSE}{_NO_SENTENCE}{_SEVEN_CAPITALS}"
 _ONLY_DIGITS = rf"[2-9]\d\d ?\d{{4}}{_ENDS}(?! (?-i:[A-Z]))"  # unlike "300 4500 Main Street"
 # Matched without a name too, but "Fax or phone: 402-GO-NURSE" is a number to call.
-_FAX_NUMBER = (
-    rf"\bfax\b(?:(?!{_NAMES_A_PHONE})[^\d.,;\n]){{0,60}}"
+_NOT_TO_CALL = (
+    rf"(?:\bfax\b(?:(?!{_NAMES_A_PHONE})[^\d.,;\n]){{0,60}}|{_NAMES_SOMETHING_ELSE})"
     rf"(?:{_WITH_A_DASH}|{_ONLY_DIGITS}|{_THREE_DIGITS}{_WITH_SPACES})"
 )
 _BEHIND_A_LABEL = re.compile(
-    rf"{_FAX_NUMBER}"
+    rf"{_NOT_TO_CALL}"
     rf"|(?:{_NAMES_A_PHONE}{_UP_TO_IT}|{_NAMES_WHO_ANSWERS})(?P<number>{_WITH_A_DASH}|{_ONLY_DIGITS})"
     rf"|{_NAMES_A_PHONE}{_RIGHT_BEFORE_IT}(?P<with_spaces>{_THREE_DIGITS}{_WITH_SPACES})"
     rf"|{_NAMES_WHO_ANSWERS}(?P<toll_free>{_TOLL_FREE}{_WITH_SPACES})",
+    re.IGNORECASE,
+)
+# With any other label, the number has to stand alone and can't be what "300-Regular" may be.
+_HOURS = r"(?![2-9][0-5]0 [12]\d[0-5]0\b)"  # "800 1700"
+_CLEARLY_A_NUMBER = (
+    rf"(?:(?:\([2-9]\d\d\) ?|{_THREE_DIGITS}{_DASH}){_NO_UNIT}{_NOTHING_ELSE}"
+    rf"(?=(?-i:[A-Z\d]+\b)|[a-z\d]+{_DASH}){_SEVEN_KEYS}"
+    rf"|{_HOURS}{_ONLY_DIGITS}|{_TOLL_FREE}{_WITH_SPACES})"
+)
+_A_LABEL_AND_A_NUMBER = re.compile(
+    r"\W*(?:(?!.*\bfax\b)[^:\d]{2,40}:"
+    rf"|(?:(?:our|the|your) )?(?:\w+ )?{_WHO_ANSWERS}{_IN_BRACKETS})"
+    rf" ?(?P<number>{_CLEARLY_A_NUMBER})\W*",
     re.IGNORECASE,
 )
 _KEYPAD = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "22233344455566677778889999")
@@ -145,9 +172,12 @@ def _mentions(guide: CheckedGuide) -> Iterator[_Mention]:
 def _numbers_behind_labels(sentence: str) -> Iterator[str]:
     """ "402-GO-NURSE" in "Nurse line: 402-GO-NURSE", without what is a number anywhere."""
     rest = _PHONE_NUMBER.sub(" ", sentence)
-    for match in _BEHIND_A_LABEL.finditer(rest):
+    matches = list(_BEHIND_A_LABEL.finditer(rest))
+    for match in matches:
         if number := match["number"] or match["with_spaces"] or match["toll_free"]:
             yield number
+    if not matches and (match := _A_LABEL_AND_A_NUMBER.fullmatch(rest)):
+        yield match["number"]
 
 
 def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
