@@ -13,6 +13,7 @@ from typing import NamedTuple, Optional
 
 from core.action_words import asks_for_help
 from core.known_activities import is_about_a_known_activity, starts_again_with_a_new_one
+from core.named_stages import Stage, stage_in_front
 from core.one_rule import (
     is_a_ban,
     is_one_rule,
@@ -43,6 +44,7 @@ class Days(NamedTuple):
 
 EVERY_DAY = Days(None, None)
 
+_DAYS_IN_WEEK = 7
 _HOURS = re.compile(r"\b(?:hours?|hrs?)\b", re.IGNORECASE)
 _DAYS_OR_WEEKS = re.compile(r"\b(?:days?|weeks?|wks?)\b", re.IGNORECASE)
 _NUMBERED_DAY = re.compile(rf"days?\s+{NUMBER}", re.IGNORECASE)
@@ -71,6 +73,7 @@ _AFTER_SURGERY = re.compile(
 )
 _PURPOSE = re.compile(r"to (?:help|prevent|avoid|allow|let|protect|reduce)\b", re.IGNORECASE)
 _LEADS_TO_THE_RULE = re.compile(r"\s*[:,]\s*|\s+")
+_ENDS_A_ROW = re.compile(r"[:–—-]")
 _OPENS_A_LIST = re.compile(r"(?::(?!\d)|…)\s*\S")  # not "7:30"
 
 
@@ -108,7 +111,52 @@ def _days_in_sentence(sentence: str) -> Days:
     if len(times) != 1 or not _is_counted_in_days(times[0]):
         return EVERY_DAY
     is_vague = vague_lengths(sentence) or _comes_on_top(times[0], sentence)
-    return EVERY_DAY if is_vague else _days_of(times[0], sentence)
+    if is_vague:
+        return EVERY_DAY
+    days = _days_of(times[0], sentence)
+    stage = stage_in_front(sentence)
+    return _days_of_stage(stage) if stage and days == EVERY_DAY else days
+
+
+def _days_of_stage(stage: Stage) -> Days:
+    """ "DAYS 2 TO 10: No lifting." has both ends. "Week 6: You may drive." only begins then."""
+    words = stage.rule.rstrip(" .!")
+    rule = _Rule(words, ":" in stage.joint, _has_its_own_heading(words, stage.joint))
+    has_both_ends = 1 <= stage.first <= stage.last and _is_whole(stage)
+    has_a_medicine = mentions_a_medicine(without_other_takes(rule.words))
+    is_unsure = has_a_medicine or rule.has_its_own_heading or not _is_clear(rule)
+    if not has_both_ends or is_unsure:
+        return EVERY_DAY
+    forbids = is_a_ban(rule.words)
+    if is_surely_for_later(rule.words) and not forbids:
+        return Days(_first_day_of(stage) or None, None)
+    is_one_day = stage.unit == "day" and stage.first == stage.last  # "Day 2: No driving" may go on
+    if is_one_day or _is_a_bare_activity(rule.words) or not _ends_for_good(rule.words):
+        return EVERY_DAY
+    # Under "Not yet", "No lifting" would read as if lifting were fine until then.
+    first = _first_day_of(stage) if allows_an_activity(rule.words) and not forbids else 0
+    return Days(first, _last_day_in(stage))
+
+
+def _is_whole(stage: Stage) -> bool:
+    """ "Week 2.5" starts and ends within a week, and "after 2 weeks" has no end."""
+    return float(stage.first).is_integer() and float(stage.last).is_integer()
+
+
+def _is_a_bare_activity(rule: str) -> bool:
+    """ "Drive" may allow it from then on, so it has no last day. "Walk 10 minutes" has one."""
+    return not quantities(rule) and is_surely_for_later(f"you may {rule}")
+
+
+def _first_day_of(stage: Stage) -> int:
+    """Week 1 is day 0 to 6. "Day 1" can be the day of surgery, or the day after it."""
+    if stage.first == 1:
+        return 0
+    return int(stage.first) if stage.unit == "day" else int(stage.first - 1) * _DAYS_IN_WEEK
+
+
+def _last_day_in(stage: Stage) -> int:
+    return int(stage.last) if stage.unit == "day" else int(stage.last) * _DAYS_IN_WEEK - 1
 
 
 def _is_counted_in_days(time: Quantity) -> bool:
@@ -169,8 +217,8 @@ def _has_its_own_heading(words: str, joint: str) -> bool:
 
     "For 6 weeks, do not: smoke" is one heading.
     """
-    is_a_new_row = ":" in joint or (not joint.strip() and words[:1].isupper())
-    return is_a_new_row and _OPENS_A_LIST.search(words) is not None
+    is_a_new_row = _ENDS_A_ROW.search(joint) or (not joint.strip() and words[:1].isupper())
+    return bool(is_a_new_row and _OPENS_A_LIST.search(words))
 
 
 def _adds_nothing(rest: str) -> bool:

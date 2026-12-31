@@ -77,6 +77,36 @@
       ]
     },
     {
+      "id": "ibuprofen-allergic-reaction",
+      "source": "label-ibuprofen",
+      "topics": ["medicines"],
+      "about": ["ibuprofen", "Advil", "Motrin"],
+      "text": [
+        "Allergy alert: Ibuprofen may cause a severe allergic reaction, especially in people allergic to aspirin. Symptoms may include:",
+        "• hives",
+        "• facial swelling",
+        "• asthma (wheezing)",
+        "• shock",
+        "• skin reddening",
+        "• rash",
+        "• blisters If an allergic reaction occurs, stop use and seek medical help right away."
+      ]
+    },
+    {
+      "id": "ibuprofen-signs-of-stomach-bleeding",
+      "source": "label-ibuprofen",
+      "topics": ["medicines", "bleeding"],
+      "about": ["ibuprofen", "Advil", "Motrin"],
+      "text": [
+        "Stop use and ask a doctor if",
+        "• you experience any of the following signs of stomach bleeding:",
+        "• feel faint",
+        "• vomit blood",
+        "• have bloody or black stools",
+        "• have stomach pain that does not get better"
+      ]
+    },
+    {
       "id": "ibuprofen-heart",
       "source": "label-ibuprofen",
       "topics": ["medicines"],
