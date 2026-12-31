@@ -1,0 +1,21 @@
+pain|N/D|*|p||Your throat may hurt for 10 to 14 days.
+pain|N/D|*|p||Pain is often worst 5 to 7 days after surgery.
+wound_care,other,infection|N|*|||White patches in your throat are normal.
+other|N|0-13|||Bad breath is common for 2 weeks.
+food|D|*|||Drink at least 8 cups of water a day.
+food|D|0-13|||Eat soft foods for 2 weeks.
+food|A|0-13|||Do not eat chips, toast or other sharp foods for 2 weeks.
+food|D|3-|||You may use a straw after 3 days.
+medicines|D|*|||Take acetaminophen every 6 hours for the first 5 days, then as needed.
+medicines|A|*|||Do not take aspirin for 2 weeks.
+medicines,food|A|*|||Do not drink alcohol while you take opioids.
+work|D|0-9|||Stay home from work for 10 days.
+activity,lifting|A|0-13|||No hard exercise, heavy lifting or bending for 2 weeks.
+driving,activity|A|0-13|||Do not travel far from a hospital for 2 weeks.
+driving|D|2-|||You may drive after 24 hours if you take no opioids.
+bleeding|N|0-1|||A little pink spit is normal in the first 24 hours.
+bleeding|E|*|||If you spit up bright red blood, go to the emergency room or call 911.
+food,nausea|H|*|||You can't drink for 12 hours
+infection|H|*|||Your fever is over 101.5°F
+other|H|*|||You urinate less than twice a day
+follow_up|D|*|||Follow up with Dr. Marsh in 3 weeks.

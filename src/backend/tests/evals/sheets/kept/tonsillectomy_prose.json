@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 532,
+     "tokens_out": 14
+    },
+    "seconds": 0.8
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[3],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[4],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[13],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[14],\"topic\":\"bleeding\",\"action_level\":\"normal\"},{\"pieces\":[15,16],\"topic\":\"bleeding\",\"action_level\":\"call_911\"},{\"pieces\":[17],\"topic\":\"infection\",\"action_level\":\"call_clinic\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1219,
+     "tokens_out": 616
+    },
+    "seconds": 4.6
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 532,
+     "tokens_out": 14
+    },
+    "seconds": 0.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[3],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[4],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[13],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[14],\"topic\":\"bleeding\",\"action_level\":\"normal\"},{\"pieces\":[15,16],\"topic\":\"bleeding\",\"action_level\":\"call_911\"},{\"pieces\":[17],\"topic\":\"other\",\"action_level\":\"call_clinic\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1219,
+     "tokens_out": 596
+    },
+    "seconds": 4.0
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 532,
+     "tokens_out": 14
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[3],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[4],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[5],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[6],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[13],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[14],\"topic\":\"bleeding\",\"action_level\":\"normal\"},{\"pieces\":[15,16],\"topic\":\"bleeding\",\"action_level\":\"call_911\"},{\"pieces\":[17],\"topic\":\"infection\",\"action_level\":\"call_clinic\"}],\"left_out\":[1]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1219,
+     "tokens_out": 477
+    },
+    "seconds": 3.7
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+activity|D|0-41|||Wear your sling day and night for 6 weeks.
+pain|D|*|||Use ice for 20 minutes at a time.
+work,activity|D|*|t||Typing at a desk
+driving|A|0-13|t|No|Driving
+showering,activity|D|*|t||Taking the sling off to shower
+lifting|A|0-13|t|No|Lifting a cup of coffee
+medicines|D|*|||Take your pain medicine with food.
+wound_care,showering|D|0-2|||Keep the bandage dry for 3 days.
+infection|H|*|||Call us for a fever over 101°F or pus from the cut.
+clot_signs|E|*|||Call 911 for chest pain or trouble breathing.
+other,clot_signs,activity|E|*|||Have someone drive you to the emergency room if your hand turns blue or cold.
+follow_up|D|*|||See us 10 days after surgery.

@@ -1,0 +1,30 @@
+{
+ "date": "2026-12-30",
+ "model": "gpt-6.1-terra",
+ "prompt": "draft_guide@729723bff22c",
+ "compared_line_by_line": [
+   "draft/inguinal_hernia_repair.0",
+   "draft/inguinal_hernia_repair.1",
+   "draft/keyhole_gallbladder_removal.0",
+   "draft/keyhole_gallbladder_removal.1",
+   "draft/knee_replacement.0",
+   "draft/knee_replacement.1"
+ ],
+ "answers": [
+  {"guide": "draft/inguinal_hernia_repair.0", "tokens_in": 7650, "tokens_out": 976, "seconds": 12.2},
+  {"guide": "draft/inguinal_hernia_repair.1", "tokens_in": 7650, "tokens_out": 956, "seconds": 12.0},
+  {"guide": "draft/inguinal_hernia_repair.2", "tokens_in": 7650, "tokens_out": 1006, "seconds": 13.0},
+  {"guide": "draft/inguinal_hernia_repair.3", "tokens_in": 7650, "tokens_out": 977, "seconds": 12.6},
+  {"guide": "draft/inguinal_hernia_repair.4", "tokens_in": 7650, "tokens_out": 1007, "seconds": 12.7},
+  {"guide": "draft/keyhole_gallbladder_removal.0", "tokens_in": 8369, "tokens_out": 849, "seconds": 10.8},
+  {"guide": "draft/keyhole_gallbladder_removal.1", "tokens_in": 8369, "tokens_out": 863, "seconds": 11.0},
+  {"guide": "draft/keyhole_gallbladder_removal.2", "tokens_in": 8369, "tokens_out": 845, "seconds": 10.9},
+  {"guide": "draft/keyhole_gallbladder_removal.3", "tokens_in": 8369, "tokens_out": 809, "seconds": 10.3},
+  {"guide": "draft/keyhole_gallbladder_removal.4", "tokens_in": 8369, "tokens_out": 917, "seconds": 11.9},
+  {"guide": "draft/knee_replacement.0", "tokens_in": 7770, "tokens_out": 931, "seconds": 11.6},
+  {"guide": "draft/knee_replacement.1", "tokens_in": 7770, "tokens_out": 843, "seconds": 10.8},
+  {"guide": "draft/knee_replacement.2", "tokens_in": 7770, "tokens_out": 781, "seconds": 10.1},
+  {"guide": "draft/knee_replacement.3", "tokens_in": 7770, "tokens_out": 730, "seconds": 9.5},
+  {"guide": "draft/knee_replacement.4", "tokens_in": 7770, "tokens_out": 808, "seconds": 10.7}
+ ]
+}

@@ -1,0 +1,93 @@
+# Running the app
+
+The [README](../README.md#start-it) says how to start it. Then `GET http://localhost:8000/api/health` confirms that the API is running. This page has the rest.
+
+## Settings
+
+The sample sheet and the example guides work without this step. To paste your own sheet or draft a guide, copy the backend env template and set `OPENAI_API_KEY`:
+
+```bash
+cp src/backend/.env.example src/backend/.env
+```
+
+Without a key, the start page says that both are off, and the search still answers.
+
+The backend reads these variables:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | only to paste a sheet, draft a guide or check one with AI | Recognizes a pasted sheet and sorts it into lines, drafts lines from published pages, and checks the lines. Without it, all of these are off, and the start page says so |
+| `OPENAI_MODEL` | no | One model for all of these. Without it, `gpt-6-luna` recognizes and sorts a sheet, and `gpt-6.1-terra` drafts a guide and checks one |
+| `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
+| `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
+| `PUBMED_API_KEY` | no | Higher PubMed rate limit |
+
+The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
+
+## Open a guide on a phone
+
+By default, the QR code on a printed guide holds `http://localhost:3000/h/...`. On a phone, `localhost` is the phone itself, so the code opens nothing. To try it, the phone has to be on the same Wi-Fi as your computer.
+
+1. Find your computer's address on that network: `ipconfig getifaddr en0` on a Mac, or `hostname -I` on Linux. The next step uses `192.168.1.20` as an example.
+2. Start the backend with that address, from `src/backend` with the venv active:
+
+   ```bash
+   PUBLIC_BASE_URL=http://192.168.1.20:3000 uvicorn api.main:app --reload --port 8000
+   ```
+
+3. Start the frontend from the repo root, with `npm run dev` or with `npm run build && npm run start`. If the computer has changed networks, restart it: in development, Next.js only serves the addresses that the computer had at the start. If a firewall asks, allow incoming connections for Node.
+4. On the computer, approve a guide at `http://localhost:3000`, open its patient page and click **Print**. Scan the code from the preview or from paper. Guides that you approved before get the new address too.
+
+Only patient pages work on the phone. The other pages need `localhost`, because the API accepts browser calls from the same machine only.
+
+## Sort a sheet from the command line
+
+This sends a text file to OpenAI with your own key and prints the lines. It saves nothing. From `src/backend` with the venv active:
+
+```bash
+python -m core.sheets my_sheet.txt
+```
+
+## Draft a guide from the command line
+
+The start page does this too. With a key and the backend running, it drafts a guide for one of the three surgeries with sources: `inguinal-hernia-repair`, `keyhole-gallbladder-removal` or `knee-replacement`. With its AI check, it takes about 20 seconds and costs about 3 cents. `daytimePhone` and `afterHoursPhone` can be added.
+
+```bash
+curl -X POST http://localhost:8000/api/guides/drafts \
+  -H 'Content-Type: application/json' -d '{"surgeryId": "knee-replacement"}'
+```
+
+Open `http://localhost:3000/guides/{id}/review` with the `id` from the answer.
+
+## Find papers
+
+This prints matching PubMed papers, with links, for an author to read. From `src/backend` with the venv active:
+
+```bash
+python -m ingestion.pubmed_scraper --procedure "knee replacement"
+```
+
+Any name on the list of surgeries works, such as "TKR", and PubMed is asked for the medical name. If the name is unclear, the command says which surgeries it could mean. It leaves out abstracts and saves nothing, because publishers may hold the copyright.
+
+## Tests
+
+CI runs `pytest`, lint and the browser tests on every pull request. None of them needs an API key: a small local server stands in for OpenAI.
+
+Backend tests, from `src/backend` with the venv active:
+
+```bash
+pip install -r requirements.lock
+pytest
+```
+
+How well sheets are sorted and mistakes are found is measured by hand, with a key: see [`tests/evals`](../src/backend/tests/evals/README.md). The page `/how-we-tested` shows the results.
+
+Lint and browser tests, from the repo root with the same venv active:
+
+```bash
+npm run lint
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser tests start the API and the frontend themselves, so stop your own first: ports 3000 and 8000 have to be free.

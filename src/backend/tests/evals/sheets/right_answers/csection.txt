@@ -1,0 +1,20 @@
+activity|D|*|t||Walk every day
+lifting|A|0-41|t|NOT OK|Lift anything heavier than your baby for 6 weeks
+activity|D|*|t||Climb stairs slowly
+driving|A|0-13|t|NOT OK|Drive for 2 weeks
+activity,lifting|D|*|t||Hold your baby
+activity,other|A|0-41|t|NOT OK|Have sex or use tampons for 6 weeks
+wound_care|D|*|||Keep the incision clean and dry.
+showering|D|3-|s||Shower after 48 hours.
+showering|A|0-27|s||No tub baths for 4 weeks.
+wound_care|D|*|||Let the paper strips fall off by themselves. Take them off after 2 weeks if they are still on.
+medicines|D|*|||Take ibuprofen 600 mg every 6 hours with food for 5 days.
+medicines,food|D|*|||Take a stool softener twice a day while you take opioids.
+medicines|D|1-|||Restart your blood thinner after 1 day.
+bleeding|H|*|||Soaking a pad in 1 hour
+infection|H|*|||Fever of 100.4°F or higher
+infection|H|*|||Redness or pus from the incision
+other|H|*|||Thoughts of hurting yourself or your baby
+other,pain|H|*|||Severe headache or changes in vision
+clot_signs|E|*|||Call 911 for chest pain, trouble breathing or a seizure.
+follow_up|D|*|||See your OB 2 weeks after surgery and again at 6 weeks.

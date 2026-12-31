@@ -1,0 +1,18 @@
+activity|D|*|||Use your walker for all walking until your physical therapist tells you that you may stop.
+activity|A|0-41|||Do not bend your hip past 90 degrees for 6 weeks.
+activity|A|0-41|||Do not cross your legs or turn your operated leg inward for 6 weeks.
+activity|D|*|||Sit only in high, firm chairs with arms.
+showering|D|2-|||You may shower after 2 days if the wound is dry.
+showering|A|0-27|||Do not sit in a bathtub or go into a pool for 4 weeks after surgery.
+wound_care|H|*|||Keep the clear bandage on for 7 days and call the office if fluid leaks out from under it.
+wound_care|A|*||Do not|Do not put cream, oil or powder near the wound.
+medicines|D|*|||Take enoxaparin as one injection every evening for 28 days to prevent blood clots.
+medicines|D|*|||Take acetaminophen 1,000 mg three times a day for 2 weeks.
+medicines|A|*|||Do not take naproxen or ibuprofen while you are using enoxaparin.
+driving|A|0-41|||Do not drive for 6 weeks.
+driving|D|*|||When you ride in a car, sit on a firm cushion and stop to walk every hour.
+pain,bleeding,wound_care|N|*|||Bruising down to the knee and mild swelling of the ankle are normal in the first weeks.
+infection,pain,wound_care,other,bleeding|H|*|||if you have a fever over 101 degrees, redness that spreads, drainage after day 5, or pain that suddenly gets much worse.
+clot_signs|E|*|||if you have chest pain, sudden trouble breathing, a leg that is suddenly shorter than the other one, or a hip that you cannot move.
+follow_up|D|*|||Your first visit is 2 weeks after surgery.
+follow_up|D|*|||The nurse will take out your staples at that visit.
