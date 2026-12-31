@@ -37,8 +37,6 @@ _WANTS_TO_HEAR = re.compile(
 _ONLY_INFORMS = re.compile(
     r"\b(?:risks?|complications?|side effects?|normal|common|expected|may include)\b", re.IGNORECASE
 )
-# "If you have any other severe problems"
-_SAYS_NO_MORE = words_of("any other severe problems or symptoms")
 _ACTION = {ActionLevel.call_911: "call 911", ActionLevel.call_clinic: "call the clinic"}
 
 
@@ -191,7 +189,7 @@ def _topic_of(quote: str) -> Topic:
 
 
 def is_a_sign(piece: Piece, page: Page) -> bool:
-    if piece.is_heading or piece.speaks_to_a_model or words_of(piece.text) <= _SAYS_NO_MORE:
+    if piece.is_heading or piece.speaks_to_a_model:
         return False
     if _is_in_a_list_of_signs(piece, page):
         return True
