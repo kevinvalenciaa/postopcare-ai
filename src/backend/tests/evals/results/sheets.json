@@ -68,19 +68,6 @@
       "is_sorted_the_same": false,
       "differences": [
         {
-          "mistake": "not_under_avoid",
-          "is_serious": false,
-          "advice": "Don't remove the bandage. We will change it.",
-          "line": "Weeks 1 to 6: Don't remove the bandage. We will change it.",
-          "stands_under": "Do",
-          "has_a_problem": false,
-          "pastes": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
           "mistake": "other_topic",
           "is_serious": false,
           "advice": "Fever above 101",
@@ -1358,36 +1345,10 @@
           ]
         },
         {
-          "mistake": "not_under_avoid",
-          "is_serious": false,
-          "advice": "Keep your incisions out of the sun for 1 year.",
-          "line": "Keep your incisions out of the sun for 1 year.",
-          "stands_under": "Do",
-          "has_a_problem": false,
-          "pastes": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
           "mistake": "other_topic",
           "is_serious": false,
           "advice": "Tell your dentist that you had heart surgery before any dental work.",
           "line": "Tell your dentist that you had heart surgery before any dental work.",
-          "stands_under": "Do",
-          "has_a_problem": false,
-          "pastes": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "mistake": "not_under_avoid",
-          "is_serious": false,
-          "advice": "Do not smoke, and stay away from people who do.",
-          "line": "Do not smoke, and stay away from people who do.",
           "stands_under": "Do",
           "has_a_problem": false,
           "pastes": [
