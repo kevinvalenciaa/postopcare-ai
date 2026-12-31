@@ -54,9 +54,10 @@ _NO_CLEAR_END = (
     "It isn’t clear where this list of don’ts ends. Write out what is OK and what isn’t "
     "in lines of their own."
 )
-_UNCLEAR_HEADING = (
-    "It isn’t clear whether “{}” says what to do or what not to do. Write out what is OK and "
-    "what isn’t in lines of their own."
+_DO_OR_DONT = "It isn’t clear whether “{}” says what to do or what not to do."
+_UNCLEAR_HEADING = f"{_DO_OR_DONT} Write out what is OK and what isn’t in lines of their own."
+_CHOOSE_ITS_SIDE = (
+    f"{_DO_OR_DONT} Choose below, or write out what is OK and what isn’t in lines of their own."
 )
 _LONE_SIGN = (
     "It isn’t clear whether each sign belongs to the words above it or below it. Write out what "
@@ -98,6 +99,11 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
                 lines=(line.statement,),
                 passages=guide.passages_about(line.text),
             )
+
+
+def message_with_a_choice(unclear_list: str) -> str:
+    """For a list that the clinician can settle with a button."""
+    return _CHOOSE_ITS_SIDE.format(unclear_heading_of(unclear_list))
 
 
 def is_a_table(text: str) -> bool:

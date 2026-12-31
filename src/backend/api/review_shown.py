@@ -25,7 +25,7 @@ from core.checks import (
     SourcePassage,
 )
 from core.checks.guide import source_passage
-from core.checks.mixed_sides import is_a_table
+from core.checks.mixed_sides import is_a_table, message_with_a_choice
 from core.checks.subjects import subjects_of_topic
 from core.drafting.faults import Fault
 from core.drafting.pieces import cut
@@ -392,10 +392,12 @@ def _step(step: TopicStep) -> TopicStepOut:
 
 
 def _problem(problem: Problem, today: date) -> ProblemOut:
+    readings = _readings(problem)
+    message = message_with_a_choice(problem.lines[0].text) if readings else problem.message
     return ProblemOut(
         key=problem.key,
         kind=problem.kind,
-        message=problem.message,
+        message=message,
         needs=[_need(need) for need in problem.needs],
         line_ids=_ids(problem.lines),
         missing=problem.missing,
@@ -404,7 +406,7 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         sheet_rows=problem.sheet_rows,
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
-        readings=_readings(problem),
+        readings=readings,
         is_table=_is_table(problem),
         disagreement=problem.disagreement,
         ai_finding=_ai_finding(problem),

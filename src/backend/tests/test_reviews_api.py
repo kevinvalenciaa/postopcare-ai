@@ -253,6 +253,18 @@ def test_undo_makes_the_list_unclear_again(client: TestClient):
     assert len(screen.problem(Kind.mixed_sides)["readings"]) == 2
 
 
+def test_unclear_list_with_buttons_offers_them_first(client: TestClient):
+    screen = open_draft(client, UNCLEAR_LIST)
+    assert screen.problem(Kind.mixed_sides)["message"].endswith(
+        "Choose below, or write out what is OK and what isn’t in lines of their own."
+    )
+
+
+def test_unclear_list_without_buttons_has_to_be_written_out(client: TestClient):
+    screen = open_draft(client, {"topic": "activity", "text": "At home:\nDriving\nStairs with help"})
+    assert "Choose below" not in screen.problem(Kind.mixed_sides)["message"]
+
+
 UNCLEAR_LIST = {"topic": "activity", "text": "At home:\nDriving\nSwimming"}
 
 
