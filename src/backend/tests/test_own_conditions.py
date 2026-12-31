@@ -26,6 +26,8 @@ OPENINGS = {
         "If you have a drain, empty it twice a day and write down the amount.",
         "If you have a drain, keep it clean and dry.",
         "If you have a drain, empty it 2 - 3 times a day.",
+        "If you have a drain, empty it 2–3 times a day.",
+        "If you have a drain, call us if your temperature is 101°F or higher.",
         "If you have a drain, empty it twice a day, and write down how much comes out.",
         "If you have a drain in place, pin it to your shirt.",
         "If you have a drain, then empty it every morning.",
@@ -50,6 +52,7 @@ OPENINGS = {
         "While you take blood thinners, use a soft toothbrush.",
         "While on blood thinners, avoid contact sports.",
         "If you take a blood thinner, call Dr. Lee before you take Advil.",
+        "If you take a blood thinner, see us on Monday.",
         "If you take a blood thinner, do NOT take ibuprofen.",
         "If you take a blood thinner, call us if you fall, hit your head, or can't stop a nosebleed.",
     ],
@@ -222,8 +225,18 @@ TRAPS = {
         "If you have a drain, keep it dry Walk every day",
         "If you have a drain: Pin it up Small meals are best",
         "If you have a drain: Pin it up NO TUB BATHS",
+        "If you have a drain, sleep with it on Write down your temperature",
+        "If you have a drain, sleep with it on Yard work can wait",
+        "If you have a drain, keep it in Milk",
+        "If you take a blood thinner, call Do not take aspirin",
+        "► If you have a drain, keep it dry ► No tub baths for 2 weeks ► Do not smoke",
+        "If you have a drain, keep it dry/no tub baths for 2 weeks",
+        "If you have a drain, keep it dry–no tub baths for 2 weeks",
     ],
 }
+
+# The last ones are characters of symbol fonts, as Word uses them.
+SIGNS_BETWEEN_ROWS = "►➤◆»→|/▪●■◦‣✓✗❖★☐>~#=+\\_\uf0b7\uf0a7\uf0fc"
 
 OWN_CONDITIONS = [
     (Option.drain, "If you have a drain: Empty it twice a day."),
@@ -262,6 +275,18 @@ def test_a_line_that_opens_with_one_condition_is_for_those_patients(option: Opti
 @pytest.mark.parametrize("text", [text for texts in TRAPS.values() for text in texts])
 def test_a_less_clear_line_is_for_everyone(text: str):
     assert option_opening(text) is None
+
+
+@pytest.mark.parametrize("sign", SIGNS_BETWEEN_ROWS)
+def test_a_row_with_several_bullets_is_for_everyone(sign: str):
+    rows = ["If you have a drain, keep it dry", "no tub baths for 2 weeks", "do not smoke"]
+    assert option_opening(f" {sign} ".join(rows)) is None
+
+
+@pytest.mark.parametrize("mark", ["2.", "2)", "(2)", "b.", "b)", "o", "ü", "Ø"])
+def test_a_row_with_several_marks_is_for_everyone(mark: str):
+    row = f"If you have a drain, keep it dry {mark} no tub baths for 2 weeks"
+    assert option_opening(row) is None
 
 
 @pytest.mark.parametrize("option", Option)
