@@ -42,13 +42,10 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
   const { submit, isSaving, problem } = useSave({
     change: changeLines(
-      finished.map(({ id, text, line }) => ({
-        id,
-        text,
-        topic: line.topic,
-        ...LEFT_ALONE,
-        actionLevel: wording ? (groups[id] ?? null) : urgentOnly(line.actionLevel),
-      }))
+      finished.map(({ id, text, line }) => {
+        const actionLevel = wording ? (groups[id] ?? null) : urgentOnly(line.actionLevel);
+        return { line, written: { ...LEFT_ALONE, text, topic: line.topic, actionLevel } };
+      })
     ),
     focusAfter: focusOnNextProblem,
     onSaved: () => typedText.clearFilledIn(problemKey),

@@ -11,8 +11,15 @@ interface ChangeButtonProps extends React.ComponentProps<typeof Button> {
   focusAfter: FocusAfter;
 }
 
-/** A button that makes one change to the guide. */
-export function ChangeButton({ change, focusAfter, className, ...props }: ChangeButtonProps) {
+/**
+ * A button that makes one change to the guide. What it says after a click is about that change, so it
+ * starts afresh for another one, such as when its line has changed.
+ */
+export function ChangeButton(props: ChangeButtonProps) {
+  return <ButtonForOneChange key={JSON.stringify(props.change)} {...props} />;
+}
+
+function ButtonForOneChange({ change, focusAfter, className, ...props }: ChangeButtonProps) {
   const { submit, isSaving, problem } = useSave({ change, focusAfter });
   return (
     <>
