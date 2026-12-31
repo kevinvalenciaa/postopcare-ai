@@ -18,6 +18,8 @@ export type Reader = 'patient' | 'helper';
 export interface QuotedFrom {
   text: string;
   link: string | null;
+  /** Our own words, such as "(a UK page)". Show them beside the link, not in it. */
+  hint: string | null;
 }
 
 export interface GuideLine {

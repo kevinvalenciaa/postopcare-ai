@@ -95,6 +95,29 @@ def test_unchanged_nhs_text_names_the_nhs_right_below_it(nhs: Source):
     assert (note.text, note.link) == ("Information from the NHS website", NHS_PAGE)
 
 
+def test_note_says_beside_the_name_of_the_nhs_that_its_page_is_from_the_uk(nhs: Source):
+    assert note_below_line(nhs, text=BATHS, quote=BATHS).hint == "(a UK page)"
+
+
+@pytest.mark.parametrize(
+    ("address", "link"),
+    [
+        (NHS_PAGE, NHS_PAGE),
+        ("http://www.nhs.uk/recovery/", "http://www.nhs.uk/recovery/"),
+        ("javascript:alert(1)", None),
+        ("data:text/html,x", None),
+        ("ftp://www.nhs.uk/recovery/", None),
+        ("//www.nhs.uk/recovery/", None),
+        ("/h/another-guide", None),
+        (None, None),
+    ],
+)
+def test_note_only_links_to_a_web_address(nhs: Source, address: str | None, link: str | None):
+    nhs.url = address
+    note = note_below_line(nhs, text=BATHS, quote=BATHS)
+    assert (note.text, note.link) == ("Information from the NHS website", link)
+
+
 @changed_texts
 def test_changed_nhs_text_has_no_note_below_it(nhs: Source, text: str, quote: str | None):
     assert note_below_line(nhs, text, quote) is None

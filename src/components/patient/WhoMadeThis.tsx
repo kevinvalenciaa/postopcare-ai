@@ -2,8 +2,8 @@ import { longDate } from '@/lib/longDate';
 import { OpenGuide } from '@/types/patientGuide';
 import { ExternalLink } from '../clinic/ExternalLink';
 
-/** A full stop or a bracket after an address is not a part of it. */
-const ADDRESS = /(https:\/\/\S*[^\s.,)])/;
+/** A full stop after an address is not a part of it, nor is a bracket that opened before it. */
+const ADDRESS = /(https?:\/\/(?:\([^\s()]*\)|[^\s()])*(?:\([^\s()]*\)|[^\s().,]))/;
 
 export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
   const role = guide.signedByRole && ` (${guide.signedByRole})`;

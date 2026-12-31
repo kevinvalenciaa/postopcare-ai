@@ -167,9 +167,9 @@ function Days({ children }: { children: string | null }) {
 /** Whose words the line is. It is quieter than the line, which is what the patient has to do. */
 function QuotedFrom({ line: { quotedFrom } }: { line: GuideLine }) {
   if (!quotedFrom) return null;
-  const { text, link } = quotedFrom;
+  const { text, link, hint } = quotedFrom;
   return (
-    <span className="block text-xs text-gray-600 print:text-[9pt]">
+    <span className="block text-xs wrap-anywhere text-gray-600 print:text-[9pt]">
       {link ? (
         <ExternalLink href={link} className="inline-block py-1 text-inherit print:py-0">
           {text}
@@ -177,6 +177,7 @@ function QuotedFrom({ line: { quotedFrom } }: { line: GuideLine }) {
       ) : (
         text
       )}
+      {hint && ` ${hint}`}
     </span>
   );
 }

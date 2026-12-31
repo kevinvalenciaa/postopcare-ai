@@ -59,6 +59,15 @@ class Credit:
         return " ".join(part for part in parts if part)
 
 
+@dataclass(frozen=True)
+class Note:
+    """Whose words a line is, to show right below it."""
+
+    text: str  # as the terms want it, so nothing may be added to it
+    link: Optional[str]
+    hint: Optional[str]  # our own words beside it, for patients who don't know the source
+
+
 class RewordingNotAllowed(ValueError):
     pass
 
@@ -74,6 +83,7 @@ class _Terms:
     rewording_notice: Optional[str] = None
     # Shown right below a quote. None: the terms don't ask to be named with it.
     quote_note: Optional[str] = None
+    quote_note_hint: Optional[str] = None
     licence_link: Optional[str] = None
     # The NHS bars naming it as the source of reworded text, and a link would name it.
     rewording_links_to_page: bool = True
@@ -115,6 +125,8 @@ _TERMS = {
             "Contains public sector information licensed under the Open Government Licence v3.0."
         ),
         quote_note="Information from the NHS website",
+        # Most patients are in the US, and its pages can name UK phone numbers.
+        quote_note_hint="(a UK page)",
         rewording_links_to_page=False,
         licence_link=OPEN_GOVERNMENT_LICENCE,
     ),
@@ -219,7 +231,7 @@ def credit_for_line(source: LicensedSource, text: str, quote: Optional[str]) -> 
     return credit_for_rewording(source)
 
 
-def note_below_line(source: LicensedSource, text: str, quote: Optional[str]) -> Optional[Credit]:
+def note_below_line(source: LicensedSource, text: str, quote: Optional[str]) -> Optional[Note]:
     """Whose words a line is, for right below it. None if it is reworded or nobody asks for it.
 
     An unlisted licence has no note instead of an error: the patient still needs the line.
@@ -227,7 +239,12 @@ def note_below_line(source: LicensedSource, text: str, quote: Optional[str]) -> 
     terms = _TERMS.get(source.licence)
     if terms is None or terms.quote_note is None or not is_unchanged(source, text, quote):
         return None
-    return Credit(text=terms.quote_note.format(s=source), link=source.url)
+    is_on_the_web = re.match(r"https?://", source.url or "") is not None
+    return Note(
+        text=terms.quote_note.format(s=source),
+        link=source.url if is_on_the_web else None,
+        hint=terms.quote_note_hint,
+    )
 
 
 def credit_for_quote(source: LicensedSource) -> Credit:

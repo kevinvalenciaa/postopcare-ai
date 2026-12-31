@@ -105,9 +105,14 @@ export function choiceAbout(page: Page, number: number) {
 
 export async function expectGoodPage(page: Page) {
   await expect(page.getByText(BANNER)).toBeVisible();
+  await expectNoOverflow(page);
+  await expectNoViolations(page);
+}
+
+/** Nothing runs over the side of the screen. */
+export async function expectNoOverflow(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
   );
   expect(overflow).toBe(0);
-  await expectNoViolations(page);
 }

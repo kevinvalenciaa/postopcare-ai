@@ -189,7 +189,11 @@ def line_from_the_nhs(client: TestClient, session: Session, text: str) -> dict:
 
 def test_line_in_the_words_of_the_nhs_says_so(client: TestClient, session: Session):
     line = line_from_the_nhs(client, session, NHS_WORDS)
-    assert line["quotedFrom"] == {"text": "Information from the NHS website", "link": NHS_PAGE}
+    assert line["quotedFrom"] == {
+        "text": "Information from the NHS website",
+        "link": NHS_PAGE,
+        "hint": "(a UK page)",
+    }
 
 
 def test_reworded_line_does_not_say_where_it_is_from(client: TestClient, session: Session):

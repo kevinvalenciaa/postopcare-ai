@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { DEVICES, expectNoViolations } from './accessibility';
+import { expectNoOverflow } from './clinic';
 import {
   group,
   guideQuotingTheNhs,
@@ -14,6 +15,7 @@ import { joined, printedPages, withoutSpaces } from './printout';
 const ADVICE = 'You should only do as much as you feel able to in the days after your operation.';
 const WARNING = 'Contact your doctor if you have a high temperature.';
 const NOTE = 'Information from the NHS website';
+const HINT = '(a UK page)';
 const FINGER = 40; // pixels
 
 const quotingGuide = guideQuotingTheNhs(
@@ -37,10 +39,18 @@ for (const [screen, quote] of [
   });
 }
 
+test('the note says beside its link that the page is from the UK', async ({ page, request }) => {
+  await page.goto(`${await publish(request, quotingGuide)}#guide`);
+
+  const line = lineWith(page, ADVICE).locator('visible=true');
+  await expect(line).toContainText(`${NOTE} ${HINT}`);
+  await expect(line.getByRole('link', { name: NOTE, exact: true })).toBeVisible();
+});
+
 test('a printed line says right below it whose words it is', async ({ page, request }) => {
   await page.goto(await publish(request, quotingGuide));
 
-  expect(joined(await printedPages(page))).toContain(withoutSpaces(ADVICE + NOTE));
+  expect(joined(await printedPages(page))).toContain(withoutSpaces(ADVICE + NOTE + HINT));
 });
 
 test('a reworded line does not name its source', async ({ page, request }) => {
@@ -83,4 +93,35 @@ test('each address in the credits of the full guide is a link', async ({ page, r
   for (const [index, address] of addresses.entries()) {
     await expect(links.nth(index)).toHaveAttribute('href', address);
   }
+});
+
+test.describe('A line from an article', () => {
+  const ADDRESS_WITH_BRACKETS = 'https://doi.org/10.1000/knee(2020)';
+
+  function guideQuotingAnArticle() {
+    const { sources, ...guide } = guideQuotingTheNhs(quoteOfTheNhs(ADVICE));
+    const article = {
+      ...sources.nhs,
+      publisher: 'Knee Journal',
+      title: 'Recovery'.repeat(20),
+      url: ADDRESS_WITH_BRACKETS,
+      licence: 'CC BY 4.0',
+    };
+    return { ...guide, sources: { nhs: article } };
+  }
+
+  test('stays on a phone’s screen with a long title without spaces', async ({ page, request }) => {
+    await page.setViewportSize(DEVICES.phone);
+    await page.goto(`${await publish(request, guideQuotingAnArticle())}#guide`);
+
+    await expect(page.getByRole('link', { name: /^From Knee Journal/ })).toBeVisible();
+    await expectNoOverflow(page);
+  });
+
+  test('has the bracket at the end of its address in the credit', async ({ page, request }) => {
+    await page.goto(`${await publish(request, guideQuotingAnArticle())}#guide`);
+
+    const link = group(page, 'Who made this').getByRole('link', { name: 'https://doi.org/' });
+    await expect(link).toHaveAttribute('href', ADDRESS_WITH_BRACKETS);
+  });
 });
