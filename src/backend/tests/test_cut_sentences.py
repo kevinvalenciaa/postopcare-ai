@@ -81,6 +81,14 @@ def test_limit_can_take_back_a_whole_sentence_on_the_page_before(first: str, sec
     assert f"“{first}” may go on with" in asked
 
 
+@pytest.mark.parametrize(
+    "page_end", ["\n\nRivertown Ortho\n\f\n", "\n\nPage 1 of 2\nRivertown Ortho\n\n"]
+)
+def test_clinic_name_at_the_end_of_a_page_is_not_what_a_limit_is_about(page_end: str):
+    first, second = "You may shower.", "Only after 2 days"
+    assert is_always_asked_about(first, second, f"{first}{page_end}{second}")
+
+
 @pytest.mark.parametrize("above", ["Rest often. Use stairs", "• Use stairs", "2.\tUse stairs"])
 def test_layout_around_the_first_half_does_not_matter(above: str):
     [asked] = questions(

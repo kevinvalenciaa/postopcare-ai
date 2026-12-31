@@ -10,6 +10,7 @@ from typing import Iterator, NamedTuple, Optional
 
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines, words_in
+from core.checks.page_ends import is_at_a_page_break, is_part_of_the_page
 from core.checks.sentence_ends import ENDS_A_SENTENCE
 from core.checks.sheet_rows import (
     MAX_ROWS_BELOW,
@@ -192,17 +193,15 @@ def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
 
 
 def _ends_with_a_gap(first: Row, above: Row, row: Row, sheet: LaidLines) -> bool:
-    """Whether an empty line ends a list that had none, and is neither a page's nor in its middle."""
+    """Whether an empty line that is not a page's ends a list that had none."""
     is_new = sheet.follows_gap(row.index) and not sheet.follows_gap(first.index)
     return is_new and not (_ends_a_page(above, row, sheet) or _is_one_more(row, first))
 
 
 def _ends_a_page(above: Row, below: Row, sheet: LaidLines) -> bool:
-    return any(_is_at_a_page_break(index, sheet) for index in range(above.index + 1, below.index + 1))
-
-
-def _is_at_a_page_break(index: int, sheet: LaidLines) -> bool:
-    return sheet.starts_a_page(index) or is_of_a_page(sheet.rows, index)
+    return any(
+        is_at_a_page_break(index, sheet) for index in range(above.index + 1, below.index + 1)
+    )
 
 
 def _is_one_more(row: Row, first: Row) -> bool:
@@ -224,27 +223,8 @@ def _all_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     last = min(heading.index + 1 + MAX_ROWS_BELOW, len(sheet.rows))
     for index in range(heading.index + 1, last):
         row = row_below(heading, sheet.rows, index)
-        if row.text and not (stands_in_between(row) or _is_part_of_the_page(row, sheet)):
+        if row.text and not (stands_in_between(row) or is_part_of_the_page(row, sheet)):
             yield row
-
-
-def _is_part_of_the_page(row: Row, sheet: LaidLines) -> bool:
-    """ "Page 1 of 2", and "Rivertown Ortho" beside it or with nothing around it."""
-    if is_of_a_page(sheet.rows, row.index):
-        return True
-    is_a_clinic = is_a_name(row.text) and not (
-        row.mark or names_an_activity(row.text) or starts_something_new(row)
-    )
-    return is_a_clinic and _stands_apart(row.index, sheet)
-
-
-def _stands_apart(index: int, sheet: LaidLines) -> bool:
-    """Whether an empty line or the page's own rows are on both sides of a row."""
-    is_apart_from_above = sheet.follows_gap(index) or _is_at_a_page_break(index, sheet)
-    is_the_last = index + 1 == len(sheet.rows)
-    return is_apart_from_above and (
-        is_the_last or sheet.follows_gap(index + 1) or _is_at_a_page_break(index + 1, sheet)
-    )
 
 
 def _opens_a_list(row: Row, sheet: LaidLines) -> bool:
