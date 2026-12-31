@@ -92,7 +92,8 @@ def _answer_a_passage(screen: ReviewScreen, chance: Random) -> Optional[Response
 
 
 def _answer_a_suggestion(screen: ReviewScreen, chance: Random) -> Optional[Response]:
-    suggestion, answer = _one_of(screen.shown["suggestions"], chance), chance.choice(("add", "skip"))
+    suggestion = _one_of(screen.shown["suggestions"], chance)
+    answer = chance.choice(("add", "skip"))
     return suggestion and screen.send("POST", f"/suggestions/{answer}", {"key": suggestion["key"]})
 
 

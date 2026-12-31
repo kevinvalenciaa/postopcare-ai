@@ -29,8 +29,9 @@ from ingestion.source_importer import Packet
 
 Check = Callable[[GuideVersion, Optional[Packet], date], Findings]
 
-# Enough for several people at once. Each needs two: the state before a change, and the one after.
-MOST_KEPT = 32
+# Enough for eight people at once: each needs the state before a change, and the one after it. The
+# findings on the longest sheet take 2 MB, those on a usual one 0.05 MB.
+MOST_KEPT = 16
 
 
 class RowCopy:
@@ -69,11 +70,12 @@ class GuideAsRead:
             copy: RowPlace(index)
             for index, copy in enumerate([*sources.values(), *lines.values()])
         }
+        edits = [RowCopy(each, statement=lines.get(each.statement)) for each in version.edits]
         self.copy = RowCopy(
             version,
             sources=tuple(sources.values()),
             statements=tuple(lines.values()),
-            edits=tuple(RowCopy(each, statement=lines.get(each.statement)) for each in version.edits),
+            edits=tuple(edits),
             guide=RowCopy(version.guide, versions=tuple(map(_with_edits, version.guide.versions))),
         )
 
