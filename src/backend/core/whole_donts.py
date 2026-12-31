@@ -31,11 +31,23 @@ _THING = (
     r"|lakes?|rivers?|oceans?|saunas?|sunlight|sex|intercourse|tampons|creams?|lotions?|powders?"
     r"|ointments?|makeup|jewelry|children|kids|toddlers|pets|bags|baskets|groceries|furniture)"
 )
-_THINGS = rf"(?:(?:{_QUALITY}\s+)+{_THING}|(?!exercise\b|weights\b){_THING})(?:\s+{_THING})*{ENDS_OR_GOES_ON}"
-# "Advil, Motrin", unlike "Come in on Monday" and "Rest".
-_A_NAME = (
-    rf"(?!{STEP})(?-i:[A-Z][\w-]+(?:\s+[A-Z][\w-]*)*)"
-    r"(?=\W*$|\s+(?:for|until|unless|while|when|if|without|or)\b)"
+_THINGS = (
+    rf"(?:(?:{_QUALITY}\s+)+{_THING}|(?!exercise\b|weights\b){_THING})(?:\s+{_THING})*"
+    rf"{ENDS_OR_GOES_ON}"
+)
+# A capital can also begin a step that lost its full stop: "Do not smoke, Hydrate". So a name
+# counts only in brackets, or where a list of medicines goes on: "alcohol, Xanax and driving".
+_NAME = rf"(?!{STEP}|{_THING}\b|\w+ing\b)(?-i:[A-Z][\w-]+(?:\s+[A-Z][\w-]*)*)"
+_MEDICINE = rf"(?:(?-i:{_THING})|{_NAME})"
+_ENDS_HERE = r"(?=\W*$|\s+(?:for|until|unless|while|when|if|without)\b)"
+_NAMES_IN_A_LIST = re.compile(
+    rf"(?:^|(?<=\s)){_MEDICINE}(?:(?:(?:,\s*{_NAME})+,?)?\s+and\s+{_NAME}{_ENDS_HERE}"
+    rf"|(?:,\s*{_NAME})+(?=,|\s+and\s))"
+    rf"|(?<=^take\s)(?:any\s+)?{_MEDICINE}(?:,\s*{_NAME})+{_ENDS_HERE}",
+    re.IGNORECASE,
+)
+_ONLY_NAMES = re.compile(
+    rf"{_MEDICINE}(?:(?:,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+){_MEDICINE})*", re.IGNORECASE
 )
 # "Your pool", unlike "your dressing should be changed daily".
 _ONE_OF_THEM = (
@@ -52,16 +64,16 @@ _SAYS_WHEN_OR_WHY = (
     r"(?:(?:until|till)(?!\s+then\b)|unless|while|whether|because|since|in\s+case|even|not|nor"
     r"|as\s+(?:it|this|that|these|they|long|you)|so\s+(?:that\s+)?(?:it|you)\s+(?:don't|won't)"
     r"|for\s+(?:as\s+long\s+as|now\b|good\b|example|instance)|at\s+any\s+time|with\s+or\s+without"
-    r"|like|such\s+as|including|especially|which|that\s+includes|is\s+(?:illegal|unsafe))\b"
+    r"|see\s+(?:below|above|page|(?:the\s+)?\w+\s+warning)|like|such\s+as|including|especially|which|that\s+includes|is\s+(?:illegal|unsafe))\b"
 )
 # "Or your dressing should be changed daily", unlike "or your cut may open".
 _SOMEONE_MUST = (
     r"(?:you\s+(?:can|may|should|must)"
-    r"|(?:we|it|they|(?:your|the)\s+\w+)\s+(?:needs?|must|should|ha(?:s|ve)\s+to))\b"
+    r"|(?:we|it|they|(?:your|the)(?:\s+\w+){1,3})\s+(?:needs?|must|should|ha(?:s|ve)\s+to))\b"
 )
 _ONE_WORD_MORE = r"(?:\w+ly|mg)(?=\W*$)"
 _GOES_ON = re.compile(
-    rf"(?:or\s+)?(?:{_THINGS}|{_A_NAME}|{_ONE_OF_THEM}|{_NEVER_ASKED}|{_LENGTH_OR_AMOUNT}"
+    rf"(?:or\s+)?(?:{_THINGS}|{_ONE_OF_THEM}|{_NEVER_ASKED}|{_LENGTH_OR_AMOUNT}"
     rf"|{_SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE})|or\s+(?!{_SOMEONE_MUST})",
     re.IGNORECASE,
 )
@@ -83,7 +95,10 @@ _ALSO_WAITS_FOR = re.compile(
 # The last "or" in "drive, lift or swim" makes all of it one don't. "Sip water or juice" can still
 # be a step, so several words count only if "or" or the next verb shows that they belong to a list.
 _HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice|slowly|gently|instead)\b"
-_ITEM = rf"(?!{_SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)(?:(?!{_HOW_OFTEN}|\d|\bor\b)[^,])+?"
+_ITEM = (
+    rf"(?=\S)(?!{_SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)"
+    rf"(?:(?!{_HOW_OFTEN}|\d|\bor\b)[^,])+?"
+)
 _WORD = rf"(?:{_NEVER_ASKED}|{_THINGS}|[\w'-]+(?=\s*,|\s+or\b))"
 _LAST_ITEM = (
     rf"(?!{_SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when|at|you|it)\b)(?![^,]*{_HOW_OFTEN})"
@@ -152,12 +167,17 @@ def _may_hold_a_step(opening: str, rest: str) -> bool:
     rest = _without_shorthand(rest)
     added = []
     while aside := _ASIDE.search(rest):  # the innermost one first
-        added += _JOINT.split(_OR_LIST.sub(" or ", aside[1]))
+        if not _ONLY_NAMES.fullmatch(aside[1].strip()):
+            added += _JOINT.split(_OR_LIST.sub(" or ", aside[1]))
         rest = rest[: aside.start()] + rest[aside.end() :]
-    rest = _OR_LIST.sub(" or ", rest)
+    rest = _OR_LIST.sub(" or ", _NAMES_IN_A_LIST.sub("alcohol", rest))
     if not _A_WORD.search(rest):
         return False
-    if _STARTS_ANOTHER.search(rest) or _OR_SOMEONE_MUST.search(rest) or may_go_on_in_the_next_row(rest):
+    if (
+        _STARTS_ANOTHER.search(rest)
+        or _OR_SOMEONE_MUST.search(rest)
+        or may_go_on_in_the_next_row(rest)
+    ):
         return True
     added += _JOINT.split(rest)[1:]
     return not all(_goes_on(part, opening, rest) for part in added if part.strip(" .,"))

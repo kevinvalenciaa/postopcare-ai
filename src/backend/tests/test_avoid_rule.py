@@ -325,6 +325,27 @@ STEP_BEHIND_A_DONT = [
     "Avoid alcohol, bring your sling.",
 ]
 
+# A capital can begin a step that lost its full stop, or stand in a title.
+CAPITAL_THAT_IS_NO_NAME = [
+    "Do not smoke, Hydrate.",
+    "Avoid alcohol, and Hydrate.",
+    "No Caffeine and Hydrate.",
+    "Do not smoke, and Come in on Monday.",
+]
+
+STEP_BEHIND_AN_OR = [
+    "Stay out of the pool for 4 weeks or ice the knee.",
+    "Do not smoke or we need to see you on Monday.",
+    "Do not take baths or your dressing should be changed daily.",
+]
+
+DONTS_ABOUT_MEDICINES = [
+    "Do not take more than directed (see overdose warning).",
+    "Do not take ibuprofen (Advil, Motrin) or naproxen (Aleve).",
+    "Do not take Advil, Motrin and Aleve for 7 days.",
+    "Avoid alcohol, Xanax and driving for 24 hours.",
+]
+
 STEP_IN_A_REASON = [
     "Do not drive. Your nurse will check the drain after you empty it twice a day.",
     "Do not cut your stitches. They will be removed at your visit, so come in on Monday.",
@@ -366,6 +387,7 @@ KEEPING_AWAY_NEAR_A_SIGN = [
         *DONTS_WITH_WHAT_WE_DO,
         *DONTS_WITH_A_REASON,
         *DONTS_ABOUT_SEVERAL_THINGS,
+        *DONTS_ABOUT_MEDICINES,
         *OFF_LIMITS,
         *KEEPING_AWAY,
         *DONTS_AFTER_AN_INTRODUCTION,
@@ -392,6 +414,8 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *STEP_BEHIND_A_MARK,
         *STEP_IN_THE_NEXT_ROW,
         *STEP_BEHIND_A_DONT,
+        *CAPITAL_THAT_IS_NO_NAME,
+        *STEP_BEHIND_AN_OR,
         *STEP_IN_A_REASON,
         *REASONS_WITHOUT_A_DONT,
         *NOT_AWAY_FROM_ANYTHING_BAD,
@@ -400,3 +424,7 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):
     assert not is_avoid_line(text)
+
+
+def test_reads_a_very_long_list_in_no_time():
+    assert not is_avoid_line("Do not drive" + ", lift your bag" * 100)
