@@ -1,8 +1,9 @@
 """Tell whether a later permission surely allows more than the one before it.
 
 "You may drive short distances" and then "You may drive" is a step up. "You may drive" and then
-"You can get back to driving" gives two starts for one thing. No list has all the words for the
-same thing, so this looks for what limits only one of the two. Without that, nobody can tell.
+"You can get back to driving" gives two starts for one thing. A step up drops a limit or allows the
+rest, and says nothing else. No list has all the ways to allow less, so any other new word counts
+as one: "You may drive on local roads instead of highways".
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import re
 
 from core.headings import ACTIVITIES
+from core.wording import word_stems
 
 _CAN_BE_LIGHT = (
     r"(?:(?:desk|office|house(?:hold)?|kitchen|yard|hand|daily|physical)\s+)?"
@@ -58,11 +60,26 @@ _ALLOWS_THE_REST = re.compile(
     r"|full\s+days?|highways?|freeways?|without\s+(?:any\s+)?(?:help|someone))\b",
     re.IGNORECASE,
 )
+_SAYS_THAT_IT_BEGINS = word_stems(
+    """
+    you your you'll can may could be will is are it its it's ok okay fine safe allowed able free
+    to do go get take use start begin resume return continue back again also now then normal
+    normally usual usually regular full fully a an the and of in on at for as any all anything
+    everything weight weights up no more than most much about maximum
+    """
+)
 
 
 def allows_more_than(earlier: str, later: str) -> bool:
     has_fewer_limits = _limits_in(later) < _limits_in(earlier)
-    return has_fewer_limits or (_allows_the_rest(later) and not _allows_the_rest(earlier))
+    adds_the_rest = _allows_the_rest(later) and not _allows_the_rest(earlier)
+    return (has_fewer_limits or adds_the_rest) and says_nothing_new(earlier, later)
+
+
+def says_nothing_new(earlier: str, later: str) -> bool:
+    """Whether a later permission has no word that could allow less, as in "only at night"."""
+    known = word_stems(earlier) | _SAYS_THAT_IT_BEGINS
+    return word_stems(_ALLOWS_THE_REST.sub("", later)) <= known
 
 
 def _limits_in(permission: str) -> set[str]:

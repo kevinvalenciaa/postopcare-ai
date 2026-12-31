@@ -48,6 +48,24 @@ def test_a_later_stage_can_allow_more_lifting(one: str, other: str):
     assert not contradict(one, other)
 
 
+@pytest.mark.parametrize("joint", [":", " –", " -", " —"])
+def test_a_dash_behind_a_time_reads_like_a_colon(joint: str):
+    assert contradict(f"Weeks 1 to 5{joint} Do not drive.", "You may drive after 2 weeks.")
+
+
+def test_rules_with_a_dash_can_follow_each_other():
+    texts = [
+        "Weeks 1 to 2 – No lifting over 5 pounds.",
+        "Weeks 3 to 6 – No lifting over 20 pounds.",
+    ]
+    assert not contradict(*texts)
+
+
+def test_a_weight_for_the_weeks_without_any_lifting_is_a_contradiction():
+    texts = ["Weeks 2 to 6: No lifting.", "Weeks 2 to 6: You may lift up to 20 pounds."]
+    assert contradict(*texts)
+
+
 def test_stages_of_one_line_can_differ():
     assert not contradict("Weeks 1 to 2: do not drive; week 3: you may drive.")
 
@@ -190,16 +208,28 @@ def test_later_permission_can_allow_more(first: str, next_one: str):
         ("Do not drive", "You may drive", "You may drive, except at night"),
         ("Do not drive", "You may drive", "You may drive, except on highways"),
         ("Do not drive", "You may drive", "You may drive when you can walk without help"),
+        ("Do not drive", "You may drive", "You may drive on local roads instead of highways"),
+        ("Do not drive", "You may drive", "You may drive provided you can walk without help"),
+        ("Do not drive", "You may drive", "You may drive without highways"),
+        ("Do not drive", "You may drive", "You may drive, highways are not OK"),
+        ("Do not drive", "You may drive", "You may drive only on highways"),
         ("Wear the sling", "You may take off the sling", "You may take off the sling at night"),
         ("Do not shower", "You may put on a light bandage and shower", "You may shower"),
         ("Do not shower", "You may shower with the brace off", "You may shower"),
     ],
-    ids=["at night", "highways", "a condition", "only at night", "a light bandage", "no brace"],
 )
 def test_later_permission_that_allows_no_more_is_a_contradiction(
     ban: str, first: str, next_one: str
 ):
     assert contradict(f"{ban} for 2 weeks.", f"Weeks 3 to 6: {first}.", f"Week 6: {next_one}.")
+
+
+@pytest.mark.parametrize(
+    "less", ["not on highways", "not at night", "avoid highways", "no long trips"]
+)
+def test_a_time_at_the_very_end_dates_the_whole_sentence(less: str):
+    later = f"You may drive, but {less} 5 weeks after surgery."
+    assert contradict("Do not drive for 2 weeks.", "Weeks 3 to 6: You may drive.", later)
 
 
 @pytest.mark.parametrize(

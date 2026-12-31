@@ -19,6 +19,7 @@ from core.checks.stages import (
     rule_each_other_out,
 )
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
+from core.named_stages import is_only_a_stage, stage_since_surgery
 from core.quantities import Measure, Quantity, quantities
 from core.wording import donts
 from db.models import ActionLevel
@@ -57,6 +58,7 @@ _CLAUSE_BREAK = re.compile(
     r";|\s[-–—]\s|,?\s+but\s+|,\s+and\s+(?=(?:don't|don’t|do not|no|never|you)\b)",
     re.IGNORECASE,
 )
+_ALLOWS_LESS = re.compile(r"(?:just\s+)?(?:not|no|never|avoid|only)\b", re.IGNORECASE)
 # The amount holds for some patients or moments only, so it can differ from the rule for all.
 _ONLY_SOMETIMES = re.compile(
     r"^\s*(?:if|when)\b|\bif (?:you|your)\b"
@@ -346,8 +348,25 @@ def _parts_with_one_time(sentence: str) -> list[tuple[str, str]]:
 
     "Don't shower for 2 days or take a bath for 2 weeks" has two parts.
     """
-    clauses = _CLAUSE_BREAK.split(sentence)
-    return [(clause, part) for clause in clauses for part in _parts_of(clause)]
+    return [(clause, part) for clause in _clauses_of(sentence) for part in _parts_of(clause)]
+
+
+def _clauses_of(sentence: str) -> Iterator[str]:
+    start = 0
+    for cut in _CLAUSE_BREAK.finditer(sentence):
+        if not _is_one_rule(sentence, start, cut):
+            yield sentence[start : cut.start()]
+            start = cut.end()
+    yield sentence[start:]
+
+
+def _is_one_rule(sentence: str, start: int, cut: re.Match[str]) -> bool:
+    """ "Weeks 1 to 5 – Do not drive." or "You may drive, but not at night 5 weeks after surgery."""
+    below_a_stage = is_only_a_stage(sentence[start : cut.end()])
+    has_its_time_at_the_end = stage_since_surgery(sentence) is not None
+    return below_a_stage or (
+        has_its_time_at_the_end and _ALLOWS_LESS.match(sentence, cut.end()) is not None
+    )
 
 
 def _parts_of(clause: str) -> list[str]:

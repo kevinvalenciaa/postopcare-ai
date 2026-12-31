@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Iterable, Optional
 
-from core.checks.steps_up import allows_more_than
+from core.checks.steps_up import allows_more_than, says_nothing_new
 from core.checks.subjects import Subject, mentions
 from core.named_stages import (
     Stage,
@@ -86,8 +86,7 @@ class StageRule:
         if self._gives_way_to(later):
             return False
         if self._limits_lifting_unlike(later):
-            begin_at_once = max(self.stage.first, 1) == max(later.stage.first, 1)
-            return not begin_at_once  # "no lifting for 2 weeks" can be the stricter part of 6
+            return not self._can_be_the_stricter_part_of(later)
         return self._bans_what_is_allowed_in(later) or later._bans_what_is_allowed_in(self)
 
     def leads_to(self, later: StageRule) -> bool:
@@ -102,6 +101,13 @@ class StageRule:
             return True
         allows_more = later.weight is not None or self._bans_more_lifting_than(later)
         return self.weight is None and allows_more
+
+    def _can_be_the_stricter_part_of(self, other: StageRule) -> bool:
+        """ "No lifting for 2 weeks" and "nothing over 10 pounds for 6 weeks"."""
+        begin_at_once = max(self.stage.first, 1) == max(other.stage.first, 1)
+        one_allows_it = self._is_a_permission or other._is_a_permission
+        is_all_of_it = self.stage.last == other.stage.last and one_allows_it
+        return begin_at_once and not is_all_of_it
 
     def _gives_way_to(self, later: StageRule) -> bool:
         """ "Up to 10 pounds after 2 weeks" is over when "up to 20 after 6 weeks" begins."""
@@ -126,8 +132,16 @@ class StageRule:
     def _allows_less_than(self, later: StageRule) -> bool:
         """ "You may drive" and "You can get back to driving" may be two starts for one thing."""
         if later.weight:
-            return self.weight is not None and self.weight.high < later.weight.low
-        return self.weight is not None or allows_more_than(self.stage.rule, later.stage.rule)
+            is_heavier = self.weight is not None and self.weight.high < later.weight.low
+            return is_heavier and self._has_all_words_of(later)
+        if self.weight:
+            return self._has_all_words_of(later)
+        return allows_more_than(self.stage.rule, later.stage.rule)
+
+    def _has_all_words_of(self, later: StageRule) -> bool:
+        """Apart from the weight, as in "You may lift up to 20 pounds"."""
+        amount = later.weight.words if later.weight else ""
+        return says_nothing_new(self.stage.rule, later.stage.rule.replace(amount, ""))
 
     def _has_the_same_words_as(self, other: StageRule) -> bool:
         has_the_same_words = content_words(self.stage.rule) == content_words(other.stage.rule)

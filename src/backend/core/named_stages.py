@@ -87,6 +87,12 @@ def stage_in_front(sentence: str) -> Optional[Stage]:
     return Stage(unit, first, last, rule, label_ends["joint"], is_numbered(time))
 
 
+def is_only_a_stage(label: str) -> bool:
+    """ "Weeks 1 to 5 –", without the rule behind it."""
+    stage = stage_in_front(label)
+    return stage is not None and not stage.rule
+
+
 def stage_from_surgery(sentence: str) -> Optional[Stage]:
     """ "Do not drive for 5 weeks": weeks 1 to 5."""
     time = _only_time_in(sentence)
