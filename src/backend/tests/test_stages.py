@@ -195,6 +195,23 @@ def test_week_that_is_both_forbidden_and_allowed_is_a_contradiction(one: str, ot
 
 
 @pytest.mark.parametrize(
+    "ban",
+    [
+        "You should not: drive",
+        "You must not drive.",
+        "You cannot drive.",
+        "You are not allowed to drive.",
+        "Please do not drive.",
+        "Refrain from driving.",
+        "No driving yet.",
+        "Do not start driving.",
+    ],
+)
+def test_ban_in_any_words_contradicts_a_permission(ban: str):
+    assert contradict(f"Weeks 1 to 5: {ban}", "You may drive after 2 weeks.")
+
+
+@pytest.mark.parametrize(
     ("one", "other"),
     [
         ("Weeks 1 to 2: No lifting.", "Weeks 2 to 6: Do not lift more than 10 pounds."),

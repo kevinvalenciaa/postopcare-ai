@@ -37,7 +37,9 @@ _HEAVIER_THAN_A_THING = re.compile(
 )
 _KEEPS_IT_DRY = re.compile(r"\b(?:keep|stay|leave)\b.*\bdry\b", re.IGNORECASE)
 _WEARS_IT = re.compile(r"(?:please\s+)?(?:wear|use|keep)\b", re.IGNORECASE)
-_SAYS_NOT = content_words("never avoid")
+_SAYS_NOT = content_words(
+    "never avoid refrain should shouldn't must mustn't cannot allowed please start yet"
+)
 _OR = re.compile(r"\bor\b|,", re.IGNORECASE)
 _WORN = (Subject.sling, Subject.stockings, Subject.walking_aid)
 
