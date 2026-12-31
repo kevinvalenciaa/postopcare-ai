@@ -41,6 +41,21 @@ def test_a_list_with_an_empty_line_stays_whole_when_the_model_forgets_it():
     assert is_avoid_line(line)
 
 
+def test_list_of_donts_stays_whole_when_its_numbers_start_again():
+    """The second list can be the steps of a heading that got lost."""
+    sheet = "Do not:\n1. Drive\n2. Swim\n1. Wash your hands\n2. Rinse"
+    assert lines_of(sheet) == ["Do not:\nDrive\nSwim\nWash your hands\nRinse"]
+
+
+def test_list_with_the_same_number_in_front_of_each_item_is_one_list():
+    assert lines_of("Do not:\n1. Drive\n1. Swim") == ["Do not: Drive", "Do not: Swim"]
+
+
+def test_numbered_steps_are_no_clear_donts():
+    lines = lines_of("Do not:\n• Step 1: Drive\n• Step 2: Swim")
+    assert not any(map(is_avoid_line, lines))
+
+
 @pytest.mark.parametrize("indent", ["", "    "])
 def test_nested_items_after_an_empty_line_stay_under_do_not(indent: str):
     sheet = f"• Do not:\n{indent}- Drive\n\n{indent}- Swim\n{indent}- Kneel"

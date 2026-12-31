@@ -31,6 +31,10 @@ HALVES = [
     ("You may eat", "not until the numbness is gone."),
     ("Ice your knee", "not directly on the skin."),
     ("Take Advil", "Not more than 4 a day."),
+    ("Take Advil", "Max 4 a day"),
+    ("You may drive", "NOT before 6 weeks"),
+    ("You may drive", "Not until your surgeon says so and you no longer take opioids."),
+    ("You may shower", "Only after 2 days"),
 ]
 
 
@@ -61,6 +65,20 @@ def test_halves_in_two_lines_are_a_problem(first: str, second: str, between: str
 def test_time_limit_below_a_page_break_is_never_lost_in_silence(between: str, second: str):
     first = "You may drive"
     assert is_always_asked_about(first, second, f"ACTIVITY\n{first}\n{between}{second}")
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Take Tylenol for pain.", "(not more than 4 a day)."),
+        ("You may shower.", "(after 2 days)"),
+        ("You may drive.", "NOT before 6 weeks"),
+        ("When can I drive?", "Not until your surgeon says so."),
+    ],
+)
+def test_limit_can_take_back_a_whole_sentence_on_the_page_before(first: str, second: str):
+    [asked] = questions(f"{first}\n\nPage 1 of 2\n\n{second}", first, second)
+    assert f"“{first}” may go on with" in asked
 
 
 @pytest.mark.parametrize("above", ["Rest often. Use stairs", "• Use stairs", "2.\tUse stairs"])
@@ -114,6 +132,9 @@ def test_halves_in_one_line_are_no_problem(first: str, second: str):
         "Call us if:\nyour cut opens\nafter 2 days it still hurts",
         "You can go home:\nafter you drink\nwhen you feel well\nwith a friend",
         "• Use stairs\n• with someone beside you",
+        "Take 1 pill every 6 hours.\nMaximum 8 pills a day.",
+        "Drink water.\nAt least 8 glasses a day.",
+        "Use stairs.\n(See the picture.)",
     ],
 )
 def test_row_that_can_stand_alone_is_no_second_half(sheet: str):
