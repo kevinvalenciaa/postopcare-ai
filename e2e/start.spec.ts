@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { APIRequestContext, expect, Page, test } from '@playwright/test';
+import { APIRequestContext, expect, Page, Route, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import {
   alert,
@@ -292,14 +292,26 @@ test.describe('The guides made on this computer', () => {
     await expectGoodPage(page);
   });
 
-  test('claim nothing when the server can’t say', async ({ page }) => {
-    await openSample(page);
-    await page.route('**/api/guides/*/status', (route) => route.abort());
-    await page.goto('/');
-    await expect(list(page)).toContainText('We couldn’t check if it is approved');
-    await expect(list(page)).not.toContainText('Draft');
-    await expect(list(page).getByRole('link')).toBeVisible();
-  });
+  for (const [reason, answer] of [
+    ['doesn’t answer', (route: Route) => route.abort()],
+    [
+      'is older than the page',
+      (route: Route) => route.fulfill({ status: 404, json: { detail: 'Not Found' } }),
+    ],
+    [
+      'has an error page of its own',
+      (route: Route) => route.fulfill({ status: 404, body: 'Oops' }),
+    ],
+  ] as const) {
+    test(`claim nothing when the server ${reason}`, async ({ page }) => {
+      await openSample(page);
+      await page.route('**/api/guides/*/status', answer);
+      await page.goto('/');
+      await expect(list(page)).toContainText('We couldn’t check if it is approved');
+      await expect(list(page)).not.toContainText('Draft');
+      await expect(list(page).getByRole('link')).toBeVisible();
+    });
+  }
 
   test('can be taken off the list, which keeps the focus', async ({ page }) => {
     await openSample(page);
