@@ -27,7 +27,9 @@ from db import models
 from db.locks import keep_trying_while_locked
 from db.models import VersionState, get_engine, make_engine, migrate
 from tests.test_reviews_api import (  # noqa: F401  fixtures
+    NEW_PHONES,
     ReviewScreen,
+    approve_second_version,
     approved,
     patient_guide,
     sample,
@@ -206,6 +208,22 @@ def test_hand_over_page_opens_while_the_next_version_replaces_this_one(
     with right_after_reading("guide_versions", lambda: approved.approve(closeOlderLinks=True)):
         answer = client.get(hand_over)
     assert answer.json() == before
+
+
+def test_closed_link_shows_one_state_while_a_version_with_other_phone_numbers_is_approved(
+    client: TestClient,
+    approved: ReviewScreen,  # noqa: F811
+):
+    closed_link = approve_second_version(approved, closeOlderLinks=True).replace(
+        "/h/", "/api/patient-guides/"
+    )
+    before = client.get(closed_link).json()
+    approved.settle("POST", "/draft")
+    approved.settle("PUT", "/phones", NEW_PHONES)
+    with right_after_reading("guide_versions", approved.approve):
+        answer = client.get(closed_link)
+    assert answer.json() == before
+    assert client.get(closed_link).json() == {**before, **NEW_PHONES}
 
 
 # Switching a database from before
