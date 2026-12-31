@@ -58,7 +58,7 @@ class _Mention(NamedTuple):
     line: Line
     sentence: str
     number: str  # as written
-    digits: str
+    readings: tuple[str, ...]  # "555-CARDIAC" can be 555-227-3422 or 555-2273
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
@@ -71,7 +71,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     others = [
         mention
         for mention in _mentions(guide)
-        if not any(_is_same_number(mention.digits, number) for number in known)
+        if not any(_can_be(mention, number) for number in known)
     ]
     for number, mentions in _by_number(others).items():
         yield Problem(
@@ -88,19 +88,26 @@ def _mentions(guide: CheckedGuide) -> Iterator[_Mention]:
         for sentence in line.sentences:
             for match in _PHONE_NUMBER.finditer(sentence):
                 if number := match["number"] or match["to_call"]:
-                    yield _Mention(line, sentence, number, _digits(number))
-                elif name := match["with_letters"] or match["letters_to_call"]:
-                    yield _Mention(line, sentence, name, _digits_on_keypad(name))
+                    yield _Mention(line, sentence, number, (_digits(number),))
+                elif name := match["with_letters"]:
+                    yield _Mention(line, sentence, name, (_digits_on_keypad(name),))
+                elif name := match["letters_to_call"]:
+                    yield _Mention(line, sentence, name, _with_and_without_area_code(name))
 
 
 def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
     """Group "555-0142" with "(402) 555-0142", but not that one with "(712) 555-0142"."""
-    full_numbers = [m.digits for m in mentions if len(m.digits) == _WITH_AREA_CODE]
+    numbers = sorted((m.readings for m in mentions), key=_clearest_first)
     groups: dict[str, list[_Mention]] = {}
     for mention in mentions:
-        same = (number for number in full_numbers if _is_same_number(mention.digits, number))
-        groups.setdefault(next(same, mention.digits), []).append(mention)
+        same = next(number for number, *_ in numbers if _can_be(mention, number))
+        groups.setdefault(same, []).append(mention)
     return groups
+
+
+def _clearest_first(readings: tuple[str, ...]) -> tuple[int, int]:
+    """Numbers with one reading come first, and among them those with an area code."""
+    return len(readings), -len(readings[0])
 
 
 def _digits(phone: str) -> str:
@@ -114,6 +121,16 @@ def _digits_on_keypad(name: str) -> str:
     digits = re.sub(r"\D", "", name.upper().translate(_KEYPAD)).removeprefix("1")
     has_area_code = len(digits) >= _WITH_AREA_CODE
     return digits[: _WITH_AREA_CODE if has_area_code else _WITHOUT_AREA_CODE]
+
+
+def _with_and_without_area_code(name: str) -> tuple[str, ...]:
+    """The 402 of "402-GO-NURSE" is an area code. The 555 of "555-CARDIAC" need not be one."""
+    digits = _digits_on_keypad(name)
+    return tuple(dict.fromkeys((digits, digits[:_WITHOUT_AREA_CODE])))
+
+
+def _can_be(mention: _Mention, number: str) -> bool:
+    return any(_is_same_number(digits, number) for digits in mention.readings)
 
 
 def _is_same_number(one: str, other: str) -> bool:

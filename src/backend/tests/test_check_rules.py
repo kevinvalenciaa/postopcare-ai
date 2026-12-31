@@ -507,6 +507,20 @@ def test_letters_past_the_seventh_do_not_count():
     assert len(problem.lines) == 2
 
 
+@pytest.mark.parametrize(
+    "in_digits", ["555-2273", "(402) 555-2273", "555-227-3422"], ids=["local", "full", "long"]
+)
+def test_letters_to_spare_are_the_same_number_with_and_without_them(in_digits: str):
+    [problem] = problems(line("Call 555-CARDIAC."), line(f"Call {in_digits}."))
+    assert len(problem.lines) == 2
+
+
+def test_two_numbers_stay_two_problems_when_letters_could_mean_either():
+    three = [line("Call 555-CARDIAC."), line("Call 555-2273."), line("Call 555-227-3422.")]
+    assert sum(len(problem.lines) for problem in problems(*three)) == 3
+    assert len(problems(*three)) == 2
+
+
 def test_number_with_letters_is_named_as_written():
     [problem] = problems(line("Call 1-800-GO-NURSE at night."))
     assert "gives 1-800-GO-NURSE, which" in problem.message
@@ -577,6 +591,29 @@ def test_clinics_own_number_can_be_written_with_letters(number: str):
         "lines": [line(f"Call {number}.")],
     }
     assert Kind.other_number not in [problem.kind for problem in find_problems(guide)]
+
+
+@pytest.mark.parametrize(
+    ("number", "own", "is_a_problem"),
+    [
+        ("555-CARDIAC", "555-2273", False),
+        ("555-CARDIAC", "(402) 555-2273", False),
+        ("555-CARDIAC", "555-0142", True),
+        ("402-GO-NURSE", "402-466-8773", False),
+        ("402-GO-NURSE", "712-466-8773", True),
+    ],
+)
+def test_three_digits_before_the_letters_can_be_an_area_code_or_not(
+    number: str, own: str, is_a_problem: bool
+):
+    guide = {
+        "packet": None,
+        "daytime_phone": own,
+        "after_hours_phone": "555-0199",
+        "lines": [line(f"Call {number}.")],
+    }
+    found = [problem.kind for problem in find_problems(guide)]
+    assert (Kind.other_number in found) is is_a_problem
 
 
 def test_other_number_waits_until_the_clinic_has_given_both_of_its_own():
