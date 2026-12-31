@@ -14,7 +14,8 @@ from core.drafting.drafter import pages_to_draft_from
 from db.example_addresses import EXAMPLE_ADDRESSES
 from db.guides import latest_version
 from db.models import ActionLevel, Guide, GuideVersion, Origin, Statement, Topic
-from ingestion.example_guides import add_missing_examples
+from ingestion.example_guides import shipped_examples
+from ingestion.example_updater import update_examples
 from ingestion.source_importer import PacketSource, packet_for, to_row
 from tests.drafts import SURGERIES, kept_answer
 from tests.test_draft_faults import draft_from
@@ -265,7 +266,7 @@ def test_deleting_any_warning_of_a_draft_is_asked_about(surgery_id: str):
 
 @pytest.mark.parametrize("surgery_id", EXAMPLE_ADDRESSES)
 def test_deleting_any_warning_of_an_example_is_asked_about(session: Session, surgery_id: str):
-    add_missing_examples(session)
+    update_examples(session, shipped_examples())
     session.commit()
     with session.no_autoflush:
         example = latest_version(session, EXAMPLE_ADDRESSES[surgery_id])

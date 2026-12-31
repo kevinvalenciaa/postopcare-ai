@@ -46,7 +46,8 @@ from core.review.listed_items import ItemsInNoLine
 from db.guides import ExampleIsFixed
 from db.live_guides import LimitReached
 from db.models import get_session, init_db
-from ingestion.example_guides import add_missing_examples
+from ingestion.example_guides import shipped_examples
+from ingestion.example_updater import update_examples
 
 logging.basicConfig(level=logging.INFO)
 
@@ -91,7 +92,7 @@ app.add_exception_handler(LimitReached, report_limit_reached)
 def _startup():
     init_db()
     with get_session() as session:
-        add_missing_examples(session)
+        update_examples(session, shipped_examples())
         session.commit()
 
 

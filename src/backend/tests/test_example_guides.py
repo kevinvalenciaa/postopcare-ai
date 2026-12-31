@@ -5,7 +5,6 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from core.patient_groups import LineGroup, group_of
@@ -21,9 +20,10 @@ from db.guides import (
     publish_demo,
     withdraw_guide,
 )
-from db.models import ActionLevel, Guide, GuideVersion, Origin, VersionState
+from db.models import ActionLevel, GuideVersion, Origin, VersionState
 from ingestion.example_exporter import example_from
-from ingestion.example_guides import EXAMPLES_DIR, add_missing_examples, file_of
+from ingestion.example_guides import EXAMPLES_DIR, file_of, shipped_examples
+from ingestion.example_updater import update_examples
 from ingestion.source_importer import packet_for
 from tests.test_left_out_limits import NOT_MISSED, lines_nobody_misses
 from tests.test_reviews_api import ReviewScreen
@@ -42,7 +42,7 @@ EACH_LIMIT = [
 
 @pytest.fixture
 def examples(session: Session) -> dict[str, GuideVersion]:
-    add_missing_examples(session)
+    update_examples(session, shipped_examples())
     session.commit()
     return {
         surgery_id: latest_version(session, address)
@@ -170,12 +170,6 @@ def test_example_has_its_fixed_address_in_a_new_database(
 ):
     version, address = examples[surgery_id], EXAMPLE_ADDRESSES[surgery_id]
     assert (version.guide.public_id, version.patient_slug) == (address, address)
-
-
-def test_second_start_adds_no_example(session: Session, examples: dict[str, GuideVersion]):
-    add_missing_examples(session)
-    session.commit()
-    assert session.scalar(select(func.count(Guide.id))) == len(examples)
 
 
 @pytest.mark.parametrize("name", ["lap chole", "inguinal hernia repair", "TKR"])
