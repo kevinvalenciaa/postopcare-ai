@@ -15,12 +15,12 @@ Endpoints:
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.allowed_pages import pages_that_may_call
 from api.guides import NoRecoverySheet, report_no_recovery_sheet
 from api.guides import router as guides_router
 from api.line_groups import router as line_groups_router
@@ -40,7 +40,6 @@ from api.reviews import router as reviews_router
 from api.surgeries import router as surgeries_router
 from api.typed_text import PatientDetailsFound, report_patient_details
 from core.licences import RewordingNotAllowed
-from core.public_demo import demo_rules
 from core.review.line_groups import GroupNotChosen
 from core.review.listed_items import ItemsInNoLine
 from db.guides import ExampleIsFixed
@@ -50,16 +49,6 @@ from ingestion.example_guides import shipped_examples
 from ingestion.example_updater import update_examples
 
 logging.basicConfig(level=logging.INFO)
-
-_PAGES_ON_THIS_COMPUTER = ["http://localhost:3000", "http://127.0.0.1:3000"]
-
-
-def pages_that_may_call() -> list[str]:
-    """In the public demo, also the ones at the address that is in the patient links."""
-    public_address = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
-    is_public = demo_rules() is not None and public_address != ""
-    return [*_PAGES_ON_THIS_COMPUTER, public_address] if is_public else _PAGES_ON_THIS_COMPUTER
-
 
 app = FastAPI(title="PostOpCare API", version="0.1.0")
 
