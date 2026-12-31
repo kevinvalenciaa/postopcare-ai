@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from core.patient_groups import LineGroup, group_of
 from core.review.state import review_of
 from core.wording import is_word_for_word
 from db.example_addresses import EXAMPLE_ADDRESSES
@@ -106,6 +107,12 @@ def test_warning_about_a_severe_allergy_is_under_911(
 ):
     [allergy] = [line for line in examples[surgery_id].statements if "allergic" in line.text]
     assert allergy.action_level is ActionLevel.call_911
+
+
+@pytest.mark.parametrize("words", ["high-impact sports", "run or jog"])
+def test_sport_that_harms_a_new_knee_is_under_avoid(examples: dict[str, GuideVersion], words: str):
+    [line] = [line for line in examples["knee-replacement"].statements if words in line.text]
+    assert group_of(line) is LineGroup.avoid
 
 
 @pytest.mark.parametrize("surgery_id", SURGERY_IDS)
