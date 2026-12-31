@@ -34,7 +34,7 @@ def open_sheet(client: TestClient, sheet: str) -> ReviewScreen:
 
 
 def undo_the_edit(screen: ReviewScreen) -> None:
-    screen.settle("DELETE", f"/edits/{screen.shown['edits'][0]['id']}")
+    screen.undo()
 
 
 def keep_as(screen: ReviewScreen, kind: Kind, choice: Choice) -> None:

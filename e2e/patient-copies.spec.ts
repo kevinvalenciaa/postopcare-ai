@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
-import { expectGoodPage } from './clinic';
+import { expectGoodPage, keepEveryProblem } from './clinic';
 import { pressTabTo } from './keyboard';
 import { gallbladderGuide, group, guideWith, Line, publishGuide } from './patient';
 import { joined, printedPages, timesIn, withoutSpaces } from './printout';
@@ -65,7 +65,8 @@ async function handOverWithTwoChoices(page: Page, request: APIRequestContext) {
 /** Approves another version of a guide, as someone else could while a page is open. */
 async function approveNextVersion(request: APIRequestContext, guideId: string) {
   const guide = `${API_URL}/api/guides/${guideId}`;
-  const draft = await (await request.post(`${guide}/draft`)).json();
+  await request.post(`${guide}/draft`);
+  const draft = await keepEveryProblem(request, guide);
   const headers = { 'If-Match': draft.revision };
   const approval = await request.post(`${guide}/approval`, { headers, data: {} });
   expect(approval.ok(), await approval.text()).toBe(true);

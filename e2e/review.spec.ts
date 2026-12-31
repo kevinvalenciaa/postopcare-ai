@@ -3,12 +3,17 @@ import { DEVICES } from './accessibility';
 import {
   alert,
   check,
+  choiceAbout,
+  editLine,
   expectGoodPage,
   fillIn,
+  inAnotherTab,
+  LINE_TEXT,
   openSample,
   REVIEW_PAGE,
   sheetLines,
   turnModelOff,
+  writeLine,
 } from './clinic';
 import { DEMO_BANNER, joined, printedPages, withoutSpaces } from './printout';
 import { MAY_FREEZE } from './tags';
@@ -25,7 +30,6 @@ const PASS_OUT_LINE = 'Call 911 if you pass out or can’t wake up fully.';
 
 const UNCLEAR_FEVER = /not what temperature counts as one/;
 
-const LINE_TEXT = 'What patients will read';
 const LINE_GROUP_API = '**/api/guides/line-group';
 
 /** The problem that is open. */
@@ -52,11 +56,13 @@ async function openAnotherProblem(page: Page) {
   await expect(openProblem(page)).toBeFocused();
 }
 
-async function inAnotherTab(page: Page, act: (otherTab: Page) => Promise<void>) {
-  const otherTab = await page.context().newPage();
-  await otherTab.goto(page.url());
-  await act(otherTab);
-  await otherTab.close();
+async function rewordInAnotherTab(page: Page, number: number, text: string) {
+  await inAnotherTab(page, async (otherTab) => {
+    await editLine(otherTab, number, text);
+    await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(sheetLines(otherTab).nth(number - 1)).toContainText(text);
+    await expect(otherTab.getByRole('form', { name: `Edit line ${number}` })).toHaveCount(0);
+  });
 }
 
 async function openProblemAboutStairs(page: Page) {
@@ -96,16 +102,6 @@ async function approveSample(page: Page) {
   await settleSample(page);
   await approveButton(page).click();
   await expect(page.getByText('Version 1 is approved and locked')).toBeVisible();
-}
-
-async function writeLine(page: Page, text: string) {
-  await page.getByRole('button', { name: 'Add a line' }).click();
-  await page.getByRole('form', { name: 'Add a line' }).getByLabel(LINE_TEXT).fill(text);
-}
-
-async function editLine(page: Page, number: number, text: string) {
-  await page.getByRole('button', { name: `Edit line ${number}` }).click();
-  await page.getByRole('form', { name: `Edit line ${number}` }).getByLabel(LINE_TEXT).fill(text);
 }
 
 /** Every line of the sheet gets its own line in the guide, under "Other". */
@@ -664,6 +660,7 @@ test.describe('The sheet', () => {
       await editLine(page, 1, 'Walk twice a day.');
       await expect(form(page).getByRole('radio', { name: 'Plain advice' })).toBeChecked();
       await changes(page).getByRole('button', { name: /^Undo/ }).click();
+      await choiceAbout(page, 1).getByRole('button', { name: 'Use it for this line' }).click();
       await expect(form(page)).toContainText('The line was under “Call 911”. Choose where it goes');
       await expect(chosenGroup(page)).toHaveCount(0);
     });
@@ -970,6 +967,20 @@ test.describe('What someone is still typing', () => {
     await expect(form).toHaveCount(0);
   }
 
+  test('stops approval until someone has chosen, if the line has changed', async ({ page }) => {
+    await openSample(page);
+    await settleSample(page);
+    await editLine(page, 6, 'Drink plenty of water.');
+    await rewordInAnotherTab(page, 6, NEW_WORDING);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    await approveButton(page).click();
+    await expect(choiceAbout(page, 6)).toBeFocused();
+    await expect(choiceAbout(page, 6).getByRole('alert')).toContainText(
+      'The guide isn’t approved yet. Choose below'
+    );
+  });
+
   test('is kept when another tab deletes the line', async ({ page }) => {
     await openSample(page);
     await editLine(page, 6, NEW_WORDING);
@@ -1079,7 +1090,9 @@ test.describe('What someone is still typing', () => {
       await inAnotherTab(page, correctLine);
       await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
       await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
-      await expect(page.getByRole('form', { name: 'Edit line 1' })).toHaveCount(0);
+      await expect(choiceAbout(page, 1)).toContainText(CORRECTED);
+      await expect(choiceAbout(page, 1)).toContainText('Don’t lift more than 10 lb for 2 weeks.');
+      await choiceAbout(page, 1).getByRole('button', { name: /^Drop it/ }).click();
       await expectNewBoxes(page);
     });
   });
@@ -1145,6 +1158,19 @@ test.describe('What someone is still typing', () => {
       await expect(typedFor(page, 2)).toHaveValue(TYPED);
       await expect(typedFor(page, 1)).toHaveCount(0);
       await expect(sheetLines(page).first()).toContainText(corrected);
+    });
+
+    test('is kept when the other line is corrected in the sheet', async ({ page }) => {
+      await openPasted(page, `${FEVER}\n${BABYS_FEVER}`);
+      await openProblemAbout(page, UNCLEAR_FEVER);
+      await openProblem(page).getByLabel('Temperature').fill('101');
+      await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+      await openProblem(page).getByLabel('Patients will read').last().fill(TYPED);
+      await sheetLines(page).first().getByRole('button', { name: 'Edit line 1' }).click();
+      await typedFor(page, 1).fill('Call us if you have a high fever.');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(typedFor(page, 2)).toHaveValue(TYPED);
+      await expect(typedFor(page, 1)).toHaveCount(0);
     });
 
     test('is kept when another tab adds a third line', async ({ page }) => {
@@ -1344,6 +1370,26 @@ test.describe('Approval', () => {
     await expect(sheetLines(page)).toHaveCount(10);
     await expect(problemsLeft(page)).toContainText('No line is about what to eat.');
     await expect(approveButton(page)).toBeDisabled();
+  });
+
+  test('is refused if a change before it was, for the guide changed in another tab', async ({
+    page,
+  }) => {
+    await openSample(page);
+    await settleSample(page);
+    await rewordInAnotherTab(page, 6, 'Eat small meals for 2 days.');
+    let approveIsClicked = () => {};
+    const click = new Promise<void>((resolve) => (approveIsClicked = resolve));
+    await page.route('**/lines/*', async (route) => {
+      await click;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Delete line 7' }).click();
+    await approveButton(page).click();
+    approveIsClicked();
+    await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    await expect(sheetLines(page).nth(5)).toContainText('Eat small meals for 2 days.');
+    await expect(approveButton(page)).toBeEnabled();
   });
 
   test('works for a pasted sheet without published sources', MAY_FREEZE, async ({ page }) => {
