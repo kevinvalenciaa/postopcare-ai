@@ -1,9 +1,9 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
-import { ActionLevel, Audience, LineGroup, WrittenLine } from '@/types/clinicGuide';
+import { ActionLevel, Audience, WrittenLine } from '@/types/clinicGuide';
 import { audienceLabel, AUDIENCES } from '../audiences';
 import { primaryButtonClass } from '../buttonStyles';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
@@ -13,7 +13,7 @@ import { TopicField } from './TopicField';
 import { WriteOutForm } from './WriteOutForm';
 import { NumberedLine } from './anchors';
 import { GROUP_LABELS } from './labels';
-import { useLineGroup } from './useLineGroup';
+import { LinePlace, stillChosen, useLineGroup } from './useLineGroup';
 import { useSave } from './useSave';
 import { MAX_LINE_LENGTH, TypedLine } from './useTypedText';
 
@@ -27,15 +27,18 @@ interface LineFormProps {
 
 /** Writes or rewrites one line. */
 function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: LineFormProps) {
-  const { typedText } = useDraft();
+  const { review, typedText } = useDraft();
   const { text, topic, actionLevel, audience } = form.typed;
-  const lineGroup = useLineGroup(text, form.line);
-  // A group that the words have since ruled out no longer counts as chosen.
-  const chosen = actionLevel && lineGroup.choices.includes(actionLevel) ? actionLevel : null;
+  const [refusedText, setRefusedText] = useState<string | null>(null);
+  // As it is now: an undo or another tab can move the line to another group while it is edited.
+  const line = review.lines.find(({ id }) => id === form.line?.id) ?? null;
+  const lineGroup = useLineGroup(text, line, refusedText);
+  const chosen = stillChosen(actionLevel, lineGroup);
   const { submit, isSaving, problem } = useSave({
     change: changeFor({ text, topic, actionLevel: chosen, audience }),
     focusAfter,
     onSaved: () => typedText.closeLine(form.id),
+    onGroupMissing: () => setRefusedText(text),
   });
   const hintId = useId();
 
@@ -71,8 +74,8 @@ function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: Li
       </p>
       <TopicField value={topic} onChange={(chosen) => change({ topic: chosen })} />
       <GroupField
-        value={chosen ?? lineGroup.group}
-        choices={lineGroup.choices}
+        lineGroup={lineGroup}
+        chosen={chosen}
         onChange={(level) => change({ actionLevel: level })}
       />
       <AudienceField
@@ -117,13 +120,17 @@ export function NewLineForm(props: Omit<LineFormProps, 'changeFor'>) {
   return <LineForm changeFor={addLine} {...props} />;
 }
 
-interface GroupFieldProps extends Pick<LineGroup, 'choices'> {
-  value: ActionLevel;
+interface GroupFieldProps {
+  lineGroup: LinePlace;
+  /** Null while the clinician leaves it alone. */
+  chosen: ActionLevel | null;
   onChange: (actionLevel: ActionLevel) => void;
 }
 
-function GroupField({ value, choices, onChange }: GroupFieldProps) {
+export function GroupField({ lineGroup, chosen, onChange }: GroupFieldProps) {
   const name = useId();
+  const { group, choices, mustChoose } = lineGroup;
+  const value = chosen ?? (mustChoose ? null : group);
   return (
     <fieldset className="mt-4">
       <legend className={labelClass}>Group</legend>
@@ -137,6 +144,7 @@ function GroupField({ value, choices, onChange }: GroupFieldProps) {
               type="radio"
               name={name}
               className="h-5 w-5 accent-blue-700"
+              required={mustChoose}
               checked={value === actionLevel}
               disabled={!choices.includes(actionLevel)}
               onChange={() => onChange(actionLevel)}
@@ -145,8 +153,11 @@ function GroupField({ value, choices, onChange }: GroupFieldProps) {
           </label>
         ))}
       </div>
-      <p aria-live="polite" className={`${hintClass} empty:hidden`}>
-        {whyNotLower(choices)}
+      <p
+        aria-live="polite"
+        className={`empty:hidden ${mustChoose ? 'mt-2 font-medium text-amber-900' : hintClass}`}
+      >
+        {mustChoose ? whyChoose(lineGroup) : whyNotLower(choices)}
       </p>
     </fieldset>
   );
@@ -183,6 +194,13 @@ function AudienceField({ value, onChange }: AudienceFieldProps) {
       </p>
     </>
   );
+}
+
+function whyChoose({ group, isRead }: LinePlace): string {
+  const reason = isRead
+    ? 'We can’t tell from these words whether patients should get help.'
+    : 'We couldn’t check which group these words fit.';
+  return `${reason} The line was under “${GROUP_LABELS[group]}”. Choose where it goes now.`;
 }
 
 function whyNotLower(choices: ActionLevel[]): string | null {

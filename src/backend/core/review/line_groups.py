@@ -10,7 +10,14 @@ from typing import Optional
 
 from core.action_words import action_level_of, least_urgent_level
 from core.checks.warning_signs import URGENCY
+from core.wording import same_words
 from db.models import ActionLevel
+
+_FOR_HELP = (ActionLevel.call_911, ActionLevel.call_clinic)
+
+
+class GroupNotChosen(ValueError):
+    """New words give no reason for the group of a line, and the reviewer hasn't chosen one."""
 
 
 def group_for(text: str, chosen: Optional[ActionLevel]) -> ActionLevel:
@@ -27,6 +34,13 @@ def group_after_edit(old_text: str, old_group: ActionLevel, text: str) -> Action
         if was_set_by_words:
             return _more_urgent(old_group, action_level_of(text, suggested))
     return _more_urgent(old_group, group_for(text, old_group))  # a reviewer moved it
+
+
+def must_choose_group(old_text: str, old_group: ActionLevel, text: str) -> bool:
+    """Whether new words no longer send for help in a line that did. Only a person may lower it."""
+    is_reworded = not same_words(old_text, text)
+    sends_for_help = action_level_of(text, None) in _FOR_HELP
+    return is_reworded and old_group in _FOR_HELP and not sends_for_help
 
 
 def groups_to_choose_from(text: str) -> list[ActionLevel]:

@@ -1,14 +1,23 @@
 'use client';
 
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { loadGuideStatus } from '@/lib/clinicApi';
 import { GuideMadeHere, removeFromList, useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { longDate } from '@/lib/longDate';
+import { GuideStatus } from '@/types/clinicGuide';
 import { Panel } from '../Panel';
-import { Tag } from '../Tag';
+import { Tag, Tone } from '../Tag';
 import { SEARCH_FIELD } from './SurgerySearchBox';
+import { useLoaded } from './useLoaded';
+
+const STATUS_TAGS: Record<GuideStatus, { tone: Tone; label: string }> = {
+  draft: { tone: 'gray', label: 'Draft' },
+  published: { tone: 'green', label: 'Approved' },
+  gone: { tone: 'amber', label: 'No longer exists' },
+};
 
 export function GuidesMadeHere() {
   const guides = useGuidesMadeHere();
@@ -39,19 +48,29 @@ export function GuidesMadeHere() {
 }
 
 function GuideRow({ guide, onRemove }: { guide: GuideMadeHere; onRemove: () => void }) {
-  const { id, name, madeOn, status } = guide;
+  const { id, name, madeOn } = guide;
+  const load = useCallback(() => loadGuideStatus(id), [id]);
+  const { value: status, failure } = useLoaded(load);
   return (
     <li className="flex items-center gap-3 py-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-        <Link
-          href={`/guides/${id}/review`}
-          className="inline-flex min-h-11 items-center font-medium text-blue-800 underline wrap-anywhere"
-        >
-          {name}
-        </Link>
-        <Tag tone={status === 'published' ? 'green' : 'gray'}>
-          {status === 'published' ? 'Approved' : 'Draft'}
-        </Tag>
+        {status === 'gone' ? (
+          <span className="font-medium wrap-anywhere">{name}</span>
+        ) : (
+          <Link
+            href={`/guides/${id}/review`}
+            className="inline-flex min-h-11 items-center font-medium text-blue-800 underline wrap-anywhere"
+          >
+            {name}
+          </Link>
+        )}
+        {status ? (
+          <Tag tone={STATUS_TAGS[status].tone}>{STATUS_TAGS[status].label}</Tag>
+        ) : (
+          <span className="text-sm text-gray-700">
+            {failure ? 'We couldn’t check if it is approved' : 'Checking…'}
+          </span>
+        )}
         <span className="text-sm text-gray-700">{longDate(madeOn)}</span>
       </div>
       <Button

@@ -3,6 +3,7 @@ import { GuideChange } from '@/lib/guideChanges';
 import {
   DraftOrder,
   GuideReview,
+  GuideStatus,
   LineGroup,
   NewGuide,
   PastedSheet,
@@ -42,6 +43,9 @@ export class ItemsInNoLine extends Error {
 }
 
 class NotFound extends Error {}
+
+/** The new words of a line under "Call 911" or "Call us" don't say whether it still belongs there. */
+export class GroupMissing extends Error {}
 
 /** The API didn't make a change, because the guide isn't what the page showed. */
 export class GuideHasChanged extends Error {
@@ -94,6 +98,17 @@ export async function createGuide(
 export async function draftGuide(order: DraftOrder, confirmed: PatientDetail[]): Promise<NewGuide> {
   const response = await post('/guides/drafts', { ...order, confirmedDetails: confirmed });
   return response.json();
+}
+
+/** What has become of a guide that this browser knows. */
+export async function loadGuideStatus(id: string): Promise<GuideStatus> {
+  try {
+    const response = await request(`/guides/${encodeURIComponent(id)}/status`, readOnly());
+    return (await response.json()).status;
+  } catch (error) {
+    if (error instanceof NotFound) return 'gone';
+    throw error;
+  }
 }
 
 /** Makes one change to the guide as it was at `revision`, and returns the guide after it. */
@@ -185,6 +200,7 @@ async function errorFrom(response: Response): Promise<Error> {
   if (body?.itemsInNoLine) return new ItemsInNoLine(body.detail, body.itemsInNoLine);
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
+  if (body?.isGroupMissing) return new GroupMissing(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const said = typeof body?.detail === 'string' ? body.detail : null;
   const reason = said ?? `The app’s server had a problem (error ${response.status}).`;

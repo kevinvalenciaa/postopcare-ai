@@ -10,9 +10,10 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details, and 409 with `isNoRecoverySheet` if it is surely no recovery sheet. |
 | `POST` | `/api/guides/drafts` | Draft a guide from the published pages on a surgery, given its id and the clinic's phone numbers, and check it with AI. Answers 404 if the surgery isn't on the list, 409 if it has no sources or a phone number may be a patient detail, and 503 without a key, before any model is asked. |
 | `GET` | `/api/guides/{id}/review` | A draft with its open problems, suggested lines and changes, or the approved version. |
+| `GET` | `/api/guides/{id}/status` | Only whether a guide is a draft or approved. |
 | `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
 | `POST` | `/api/guides/{id}/lines` | Add a line. Without an `audience`, its first words decide whom it is for. |
-| `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. |
+| `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. Without a group, answers 409 with `isGroupMissing` if an urgent line's new words don't clearly send patients for help. |
 | `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. |
 | `POST` | `/api/guides/{id}/lines/{line}/write-out` | Put several lines in the place of a table. This, changing a line and deleting one answer 409 with `itemsInNoLine` if a part of an unclear table or list would be in no line. `leftOut` names the items to leave out. |
 | `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
@@ -26,7 +27,7 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/ai-check` | Check the guide with AI again. If the model gives no answer, it changes nothing and answers 502, 503 or 504. |
 | `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
-| `POST` | `/api/guides/line-group` | The group that a line's words put it in, and whom they say it is for, before it is saved. Saves nothing. |
+| `POST` | `/api/guides/line-group` | The group that a line's words put it in, or that the clinician has to choose one, and whom they say it is for, before it is saved. Saves nothing. |
 | `GET` | `/api/guides/{id}/copy` | The version that patients see, as the copy that `?code=` stands for, with the lines for some patients and what it answers to the three questions. Without a known code, it has every line. |
 | `POST` | `/api/guides/{id}/copy/code` | The code for what staff chose, and on which version. If patients see another version by now, it answers 409. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. `?code=` gives the copy for one patient. |
