@@ -8,16 +8,20 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from threading import Barrier
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from core.review import state
+from db import models
+from db.locks import keep_trying_while_locked
 from db.models import VersionState, make_engine, migrate
 from tests.test_reviews_api import (  # noqa: F401  fixtures
     ReviewScreen,
@@ -29,6 +33,7 @@ from tests.test_reviews_api import (  # noqa: F401  fixtures
 )
 
 SECONDS_TO_MEET = 3
+SECONDS_TO_SAVE = 0.3
 NEW_LINE = "Walk to the mailbox twice a day."
 RISKY_LINE = "Drive home."
 
@@ -141,14 +146,69 @@ def test_a_change_to_another_guide_refuses_nothing(
     assert sample.write(NEW_LINE).status_code == 200
 
 
-def test_an_older_database_lets_people_read_while_someone_saves(tmp_path: Path):
-    """The file itself keeps how it is stored, so one from before has to be switched."""
+# Switching a database from before
+
+
+@pytest.fixture
+def older_database(tmp_path: Path) -> Path:
+    """The file itself keeps how it is stored, so this one has to be switched."""
     path = tmp_path / "older.db"
     with closing(sqlite3.connect(path)) as older:
         older.execute("PRAGMA journal_mode = DELETE")
         older.execute("CREATE TABLE notes (text)")
+    return path
 
-    migrate(make_engine(f"sqlite:///{path}"))
 
-    with closing(sqlite3.connect(path)) as connection:
+@pytest.fixture
+def someone_saving(older_database: Path) -> Iterator[sqlite3.Connection]:
+    """In the middle of a save. Another thread may end it."""
+    connection = sqlite3.connect(older_database, isolation_level=None, check_same_thread=False)
+    with closing(connection):
+        connection.execute("BEGIN IMMEDIATE")
+        yield connection
+
+
+def start_on(database: Path) -> None:
+    migrate(make_engine(f"sqlite:///{database}"))
+
+
+def test_an_older_database_lets_people_read_while_someone_saves(older_database: Path):
+    start_on(older_database)
+
+    with closing(sqlite3.connect(older_database)) as connection:
         assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+
+
+def test_a_start_waits_for_someone_who_saves_in_an_older_database(
+    older_database: Path, someone_saving: sqlite3.Connection
+):
+    def finish_the_save() -> None:
+        time.sleep(SECONDS_TO_SAVE)
+        someone_saving.execute("COMMIT")
+
+    with ThreadPoolExecutor() as someone:
+        someone.submit(finish_the_save)
+        start_on(older_database)
+
+    assert someone_saving.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+
+
+def test_a_start_gives_up_on_a_save_that_does_not_end(
+    older_database: Path, someone_saving: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(models, "LOCK_TIMEOUT_SECONDS", SECONDS_TO_SAVE)
+    with pytest.raises(OperationalError, match="database is locked"):
+        start_on(older_database)
+
+
+def test_only_a_lock_is_worth_another_try():
+    tries = []
+
+    def read_what_is_not_there() -> None:
+        tries.append("one more")
+        with make_engine("sqlite://").connect() as empty:
+            empty.exec_driver_sql("SELECT * FROM notes")
+
+    with pytest.raises(OperationalError, match="no such table"):
+        keep_trying_while_locked(read_what_is_not_there, SECONDS_TO_SAVE)
+    assert len(tries) == 1

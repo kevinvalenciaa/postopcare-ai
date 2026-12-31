@@ -27,9 +27,9 @@ A "do not" or a time on the pages that no line has is asked about before approva
 - **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
 
-Some lines are the reviewer's own, without a source:
+Some lines are the reviewer's own, without a source or a credit. So they say what the page says in other words, above all what is from AHRQ, whose terms allow only whole passages. A test fails if such a line has more than six words in a row from a page that may only be quoted.
 
-- **Hernia:** every sign of a stuck hernia that the page lists, in one line.
+- **Hernia:** every sign of a stuck hernia that the page lists, in one line. This line, and those on the wound, bruises, shoulder pain and bad pain, still repeat the NHS and NIDDK pages, which may be reworded.
 - **Knee:** no high-impact sports for good, no running until we say it's OK, and asking us when low-impact activities are all right. The page says the same, but its terms allow only whole passages, and with those both "don'ts" would stand under "Do".
 
 Two questions about [warning signs that no line says](../../../../docs/review.md#a-warning-sign-that-no-line-says) are answered with "not needed", because the guide says the same in other words:
@@ -43,16 +43,15 @@ A third is answered with "not needed" although no line says it: the gallbladder 
 
 ## What the AI check found
 
-It has read every line of all three guides as they are now. It found eight things and no line had to change. Each was kept as it is:
+It has read every line of all three guides as they are now. It found seven things and no line had to change. Each was kept as it is:
 
 | Guide | The line | What it asks | Why it stays |
 | --- | --- | --- | --- |
 | Gallbladder | "Your stitches need to come out at a follow-up visit." | The page says "You'll be told if you need" one. | The line is marked for patients with stitches to take out. |
-| Gallbladder | "make sure the water is not too hot" | How hot? | The pages don't say. |
 | Gallbladder | "Do NOT sit for long periods of time." | How long? | The page doesn't say. |
-| Gallbladder | "Do not drive to the emergency room." | Does it belong under "Avoid"? | It is about an emergency, so it stands with the reasons to call 911. |
 | Hernia | "Try to eat a healthy diet, and quit smoking if you smoke." | Does "try to" go with quitting too? | The words are the page's own, with one comma more. |
 | Knee | "Do not stand for long periods of time" | How long? | The page doesn't say. |
+| Knee | "Do not drive to the emergency room." | Does it belong under "Avoid"? | It is about an emergency, so it stands with the reasons to call 911. |
 | Knee | "sit for short periods of time and walk for short periods of time" | How long? | The page doesn't say. |
 | Knee | "Only drink a little coffee, tea or soda during the day." | How much? | The page doesn't say. |
 
