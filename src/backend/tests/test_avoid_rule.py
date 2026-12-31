@@ -350,6 +350,8 @@ STEP_IN_A_REASON = [
     "Do not drive. Your nurse will check the drain after you empty it twice a day.",
     "Do not cut your stitches. They will be removed at your visit, so come in on Monday.",
     "Do not cut your stitches. They need to be rinsed twice a day.",
+    "Do not pull at the bandage. It should be changed tomorrow.",
+    "Do not pull at the bandage. It can be removed after 2 days.",
     "Do not take baths. It can help to raise your leg.",
     "Do not take baths. It can cause bleeding, so raise your leg.",
     "Do not take baths. It is best to sponge yourself.",

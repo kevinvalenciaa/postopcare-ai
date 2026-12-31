@@ -42,11 +42,10 @@ _IS_BAD = (
     r"(?:not\s+(?:safe|allowed|ok|okay|good|healthy|legal)|unsafe|dangerous|harmful|risky|illegal"
     r"|bad\s+for|hard\s+on|off\s+limits)|(?:isn't|aren't)\s+(?:safe|allowed|ok|okay|good))\b"
 )
-_COMES_OFF = (
-    r"(?:(?:fall|come|peel|wear)s?\s+(?:off|out)|dissolves?|goe?s?\s+away"
-    r"|be\s+(?:removed|taken\s+(?:off|out)|changed|replaced|checked))\b"
-)
-_SAYS_WHY = rf"(?:{_MAY}(?:{_HARMS}|{_TAKES_TIME}|{_COMES_OFF})|{_ADVERB}{_IS_BAD})"
+_COMES_OFF = r"(?:(?:fall|come|peel|wear)s?\s+(?:off|out)|dissolves?|goe?s?\s+away)\b"
+# "Should be changed" and "can be removed" may ask the patient to do it.
+_WILL_BE_DONE = rf"will\s+{_ADVERB}be\s+(?:removed|taken\s+(?:off|out)|changed|replaced|checked)\b"
+_SAYS_WHY = rf"(?:{_MAY}(?:{_HARMS}|{_TAKES_TIME}|{_COMES_OFF})|{_WILL_BE_DONE}|{_ADVERB}{_IS_BAD})"
 
 _WE = r"(?:we|your\s+(?:surgeon|doctor|nurse|dentist|therapist|(?:care\s+)?team))"
 _TELL_YOU = (
