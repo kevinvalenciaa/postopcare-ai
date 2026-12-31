@@ -65,6 +65,7 @@ The passages in `real_guides` come from the [source packets](../../ingestion/sou
 - A line that differs from its basis, or is vague, is caught by any problem on that line about its basis or its measure.
 - A contradiction is only caught by a contradiction problem that names both lines.
 - A false alarm is a problem that claims a mistake and touches no line with a known one. Missing topics, blanks and rules without a source claim none, so they don't count.
+- Nor does the question whether patients need a row that was taken for a page header. It comes up in two guides, `knee-replacement` in `blind` and `sheet/long` in `real_guides`. Both times the row is only the clinic's own header.
 - The question whether rows belong to the "Call us" above them always counts as a false alarm, because no guide in the sets has such a row that is a reason to call. It can name nine lines at once, so it doesn't count as catching another mistake in one of them.
 
 ### Why the app asks `gpt-6.1-terra` twice
