@@ -3,15 +3,23 @@
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
-import { ActionLevel, Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
+import {
+  ActionLevel,
+  Amount,
+  FillIn,
+  GuideReview,
+  LineGroup,
+  SheetLine,
+} from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
+import { audienceOf, forWhom } from '../../audiences';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
 import { GroupField } from '../LineForm';
 import { GROUP_LABELS } from '../labels';
-import { useLineGroup } from '../useLineGroup';
+import { stillChosen, useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
-import { editOf, urgentOnly } from '../useTypedText';
+import { editOf, LEFT_ALONE, urgentOnly } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { amountsIn, Answers, finishedLine } from './finishedLine';
 
@@ -37,6 +45,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
         id,
         text,
         topic: line.topic,
+        ...LEFT_ALONE,
         actionLevel: wording ? (groups[id] ?? null) : urgentOnly(line.actionLevel),
       }))
     ),
@@ -99,7 +108,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
                   onChange={(event) => setWording({ ...wording, [id]: event.target.value })}
                 />
               </label>
-              <RewordedGroup
+              <RewordedPlace
                 text={text}
                 line={line}
                 chosen={groups[id] ?? null}
@@ -119,7 +128,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
         )}
         {isAnswered &&
           !wording &&
-          finished.map(({ id, text, line }) => <NewGroup key={id} text={text} line={line} />)}
+          finished.map(({ id, text, line }) => <NewPlace key={id} text={text} line={line} />)}
       </div>
       {problem}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -141,22 +150,26 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   );
 }
 
-/** Says so if the finished line leaves the group it is in. */
-function NewGroup({ text, line }: { text: string; line: SheetLine }) {
-  const { group } = useLineGroup(text, line);
-  return <GroupChange from={line.actionLevel} to={group} />;
+/** Says so if the finished line leaves the group it is in, or is for other patients. */
+function NewPlace({ text, line }: { text: string; line: SheetLine }) {
+  return <PlaceChange line={line} place={useLineGroup(text, line)} />;
 }
 
-function GroupChange({ from, to }: { from: ActionLevel; to: ActionLevel }) {
-  if (from === to) return null;
+function PlaceChange({ line, place }: { line: SheetLine; place: LineGroup }) {
+  const { group, audience } = place;
+  const news = [
+    group !== line.actionLevel && `It will go under “${GROUP_LABELS[group]}”.`,
+    audience !== audienceOf(line.option) && `It will be ${forWhom(audience)}.`,
+  ].filter(Boolean);
+  if (news.length === 0) return null;
   return (
     <p aria-live="polite" className="mt-2 text-sm font-medium">
-      It will go under “{GROUP_LABELS[to]}”.
+      {news.join(' ')}
     </p>
   );
 }
 
-interface RewordedGroupProps {
+interface RewordedPlaceProps {
   text: string;
   line: SheetLine;
   chosen: ActionLevel | null;
@@ -164,11 +177,17 @@ interface RewordedGroupProps {
 }
 
 /** Asks for the group if the reworded line no longer fits the one it is in. */
-function RewordedGroup({ text, line, chosen, onChange }: RewordedGroupProps) {
-  const lineGroup = useLineGroup(text, line);
-  const isAsked = lineGroup.mustChoose || chosen !== null;
-  if (!isAsked) return <GroupChange from={line.actionLevel} to={lineGroup.group} />;
-  return <GroupField lineGroup={lineGroup} chosen={chosen} onChange={onChange} />;
+function RewordedPlace({ text, line, chosen, onChange }: RewordedPlaceProps) {
+  const place = useLineGroup(text, line);
+  const isAsked = place.mustChoose || chosen !== null;
+  return (
+    <>
+      {isAsked && (
+        <GroupField lineGroup={place} chosen={stillChosen(chosen, place)} onChange={onChange} />
+      )}
+      <PlaceChange line={line} place={place} />
+    </>
+  );
 }
 
 interface AmountChoiceProps {

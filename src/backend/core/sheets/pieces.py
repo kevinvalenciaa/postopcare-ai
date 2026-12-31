@@ -14,6 +14,7 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.answers import has_an_answer
+from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.limiting_headings import names_a_limit
@@ -131,15 +132,27 @@ def _keeps_a_ban_from_its_items(
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
     """ "Call 911" with nothing below it is a line. So is "2 weeks" under "Driving"."""
-    introducing = {i.number for piece in pieces for i in piece.introductions}
+    finished_rules = {piece.number for piece in pieces if is_advice_for_a_case(piece.text)}
+    introducing = {
+        introduction.number
+        for piece in pieces
+        for introduction in piece.introductions
+        if introduction.certainty is not Certainty.unlikely
+        or introduction.number not in finished_rules
+    }
     return [
         replace(piece, kind=Kind.text)
         if piece.kind is Kind.introduction
         and piece.number not in introducing
-        and (stands_alone(piece.text) or _is_an_answer(piece) or has_a_null_sign(piece.text))
+        and _says_something(piece)
         else piece
         for piece in pieces
     ]
+
+
+def _says_something(piece: Piece) -> bool:
+    is_a_rule = stands_alone(piece.text) or is_advice_for_a_case(piece.text.rstrip(" :"))
+    return is_a_rule or _is_an_answer(piece) or has_a_null_sign(piece.text)
 
 
 def _is_an_answer(piece: Piece) -> bool:
@@ -171,6 +184,7 @@ class _Scope:
     opens: bool  # False for a plain list item, which only introduces what is nested in it
     followers: list[Block] = field(default_factory=list)
     is_in_doubt: bool = False  # something in between may have ended the list
+    may_have_ended: bool = False  # an empty line or other bullets came between its items
     has_ended: bool = False  # a paragraph came after it. Only another list item could go back
 
     @property
@@ -181,6 +195,16 @@ class _Scope:
     def only_limits(self) -> bool:
         """ "Week 1" and "If you have a drain" say nothing about whether to do it."""
         return self.only_gives_a_time or self.block.limits_its_rows
+
+    @property
+    def is_for_some(self) -> bool:
+        """ "If you have a drain" says for whom, and nothing about whether to do it."""
+        return self.opens and names_a_case(self.piece.text)
+
+    @property
+    def is_unsure_for_some(self) -> bool:
+        """Once one row may be for everyone, so may each row after it."""
+        return self.is_for_some and (self.may_have_ended or self.is_in_doubt)
 
     @property
     def is_unclear(self) -> bool:
@@ -353,9 +377,12 @@ class _Reader:
         still_open = []
         for scope in self._scopes:
             scope.has_ended = scope.has_ended or _is_a_new_paragraph(scope, block)
+            scope.may_have_ended = scope.may_have_ended or _may_start_another_list(scope, block)
             certainty = _certainty(scope, block)
             if certainty is None:
                 break
+            if scope.is_unsure_for_some and certainty is not Certainty.no:
+                certainty = Certainty.unlikely  # so "Walk every day" is for everyone
             is_apart = certainty in (Certainty.unlikely, Certainty.no)
             scope.is_in_doubt |= is_apart and not block.may_be_page_header
             scope.followers.append(block)
@@ -387,7 +414,7 @@ class _Reader:
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
-        if block.is_item or has_a_null_sign(block.text):
+        if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True
@@ -465,7 +492,10 @@ def _is_for_what_to_do(heading: Piece) -> bool:
 
 
 def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
-    is_apart = block.follows_gap and not scope.opens and block.indent <= scope.block.indent + 1
+    is_set_further_in = block.indent > scope.block.indent + 1
+    if is_surely_advice_for_a_case(scope.piece.text) and not is_set_further_in:
+        return None
+    is_apart = block.follows_gap and not scope.opens and not is_set_further_in
     if _is_nested(block, scope.block) and not is_apart:
         stands_alone = scope.piece.text.endswith(".") and reads_like_a_sentence(block.text)
         return Certainty.sure if scope.opens or not stands_alone else Certainty.no
@@ -528,7 +558,7 @@ def _certainty_in_list(scope: _Scope, block: Block) -> Certainty:
         return Certainty.likely if block.text[0].islower() else Certainty.unlikely
     if is_a_ban(scope.piece.text) and _is_a_sentence_after_items(scope, block):
         return Certainty.unclear
-    if _leaves_a_new_gap(scope, block):
+    if scope.may_have_ended or _leaves_a_new_gap(scope, block):
         is_one_more = block.is_item or _is_one_more_dont(scope, block)
         return Certainty.likely if is_one_more else Certainty.unlikely
     if is_a_ban(scope.piece.text) and all(has_its_own_ban(each.text) for each in members):
@@ -564,6 +594,33 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
     return sends_for_help(block.text) or (is_advice and not is_set_like_the_list)
 
 
+def _may_start_another_list(scope: _Scope, block: Block) -> bool:
+    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is."""
+    if scope.is_for_some and scope.followers:
+        return _may_end_a_list_for_some(scope.followers, block)
+    return block.is_item and bool(scope.followers) and _leaves_a_new_gap(scope, block)
+
+
+def _may_end_a_list_for_some(rows: list[Block], block: Block) -> bool:
+    if any(row.is_cut for row in rows):
+        return True  # a heading such as "Food and drink" may be in there
+    is_set_otherwise = _has_another_mark if block.is_item else _has_lost_its_bullet
+    return is_set_otherwise(rows, block) or _leaves_a_wider_gap(rows, block)
+
+
+def _has_another_mark(rows: list[Block], block: Block) -> bool:
+    items = [row for row in rows if row.is_item or not _opens_a_list(row)]
+    return bool(items) and block.starts_another_list(items[0], before=items[-1])
+
+
+def _has_lost_its_bullet(rows: list[Block], block: Block) -> bool:
+    """ "Walk" below "• Empty it", unlike "Empty it" below "• At home:"."""
+    items = [row for row in rows if row.is_item]
+    if not items or items[-1].text.endswith(":"):
+        return False
+    return block.indent <= items[0].indent + 1
+
+
 def _is_a_sentence_after_items(scope: _Scope, block: Block) -> bool:
     """ "Walk every day." after "Drive" and "Swim", if the whole list has empty lines."""
     is_like_the_list = block.is_item or not ends_sentence(block.text)
@@ -581,3 +638,8 @@ def _leaves_a_new_gap(scope: _Scope, block: Block) -> bool:
     """An empty line, in a list that had none between its items."""
     first, *others = scope.followers
     return block.follows_gap and not any(other.follows_gap for other in others or [first])
+
+
+def _leaves_a_wider_gap(rows: list[Block], block: Block) -> bool:
+    first, *others = rows
+    return block.empty_rows_above > max(other.empty_rows_above for other in others or [first])

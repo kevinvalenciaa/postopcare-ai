@@ -173,6 +173,15 @@ def test_a_line_that_nobody_answered_keeps_its_condition(
     assert line["condition"] == "If you take opioid pain medicine:"
 
 
+def test_a_line_that_says_whom_it_is_for_gets_no_second_condition(
+    client: TestClient, session: Session
+):
+    text = "Don’t drive while taking opioids."
+    line = {"topic": "driving", "text": text, "option": Option.opioid}
+    version = published(session, GALLBLADDER_SHEET | {"lines": [line]})
+    assert patient_page(client, version)["lines"][0]["condition"] is None
+
+
 def test_a_helper_reads_the_same_lines(client: TestClient, version: GuideVersion):
     for_a_helper = patient_page(
         client, version, code=code_for(version.patient_slug, FOR_A_HELPER)

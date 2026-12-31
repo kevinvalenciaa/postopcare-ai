@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from itertools import dropwhile
 
+from core.cases import names_a_case
 from core.list_headings import may_head_donts, names_an_activity
 from core.sheets.blocks import read_row
 from core.sheets.wording import opens_a_list, sends_for_help, starts_mid_sentence
@@ -39,6 +40,16 @@ def is_in_a_list_of_donts(above: list[str], below: list[str]) -> bool:
     rows_above = filter(str.strip, reversed(above[-_MAX_ROWS_OF_A_LIST:]))
     heading = next(dropwhile(_is_an_item, rows_above), "")
     return may_head_donts(read_row(heading).text)
+
+
+def is_in_a_list_for_some(above: list[str]) -> bool:
+    """Whether "If you have a drain:" and its first items are above."""
+    for row in map(read_row, filter(str.strip, reversed(above[-_MAX_ROWS_OF_A_LIST:]))):
+        if names_a_case(row.text):
+            return True
+        if row.text.endswith(":") and not row.is_item:
+            return False
+    return False
 
 
 def _is_between_donts(above: list[str], below: list[str]) -> bool:

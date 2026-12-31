@@ -17,20 +17,6 @@ export const QUESTIONS: Question[] = [
   },
 ];
 
-interface OptionText {
-  label: string;
-  /** Ends a sentence that starts with "patients". */
-  who: string;
-}
-
-export const OPTION_TEXTS: Record<Option, OptionText> = {
-  drain: { label: 'A drain', who: 'with a drain' },
-  stitches: { label: 'Stitches to take out', who: 'with stitches to take out' },
-  blood_thinner: { label: 'A blood thinner', who: 'who take a blood thinner' },
-  opioid: { label: 'An opioid', who: 'who take an opioid' },
-  acetaminophen: { label: 'Acetaminophen', who: 'who take acetaminophen' },
-};
-
 /** The options that apply. Null while nobody has answered, which leaves nothing out. */
 export type Answer = Option[] | null;
 

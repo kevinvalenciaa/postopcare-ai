@@ -104,7 +104,7 @@ test.describe('Every combination of choices', () => {
   const READERS = { 'The patient': 'After your surgery', 'Someone who helps them': 'Caring for' };
 
   /** The screens that each line belongs on, beside the full guide and the paper. */
-  const LINES: { line: Line; option?: Option; screens: string[] }[] = [
+  const LINES: { line: Line; option?: Option; saysWhom?: boolean; screens: string[] }[] = [
     { line: { topic: 'food', text: 'Eat small meals.' }, screens: ['#today'] },
     {
       line: { topic: 'infection', text: 'Fever.', action_level: 'call_clinic' },
@@ -113,6 +113,18 @@ test.describe('Every combination of choices', () => {
     {
       line: { topic: 'wound_care', text: 'Empty it daily.' },
       option: 'drain',
+      screens: ['#today'],
+    },
+    {
+      line: { topic: 'wound_care', text: 'If you have a drain, pin it up.' },
+      option: 'drain',
+      saysWhom: true,
+      screens: ['#today'],
+    },
+    {
+      line: { topic: 'food', text: 'No wine while you take opioids.' },
+      option: 'opioid',
+      saysWhom: true,
       screens: ['#today'],
     },
     {
@@ -194,14 +206,16 @@ test.describe('Every combination of choices', () => {
           for (const screen of ['#today', '#help', '#guide']) {
             texts[screen] = await textOf(page.locator(screen));
           }
-          for (const { line, option, screens } of LINES) {
+          for (const { line, option, saysWhom, screens } of LINES) {
             const { times, timesWithCondition } = expected(option, goingHomeWith, medicines);
             for (const place of [...screens, '#guide', 'paper']) {
               const about = `${line.text} in ${place}, ${goingHomeWith}, ${medicines}`;
               expect(timesIn(texts[place], line.text), about).toBe(times);
               if (!option) continue;
               const withCondition = `${OPTIONS[option].condition} ${line.text}`;
-              expect(timesIn(texts[place], withCondition), about).toBe(timesWithCondition);
+              expect(timesIn(texts[place], withCondition), about).toBe(
+                saysWhom ? 0 : timesWithCondition
+              );
             }
           }
         }

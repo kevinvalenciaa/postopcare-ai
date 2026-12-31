@@ -3,7 +3,7 @@ import { fitPath } from '@/lib/copyAddress';
 import { titleInOneRow } from '@/lib/guideTitle';
 import { Option } from '@/types/clinicGuide';
 import { GuideCopy } from '@/types/guideCopy';
-import { OPTION_TEXTS } from './questions';
+import { OPTION_TEXTS } from '../audiences';
 
 /** What staff chose, so that they notice a copy that is for someone else. */
 export function ThisCopy({ id, copy }: { id: string; copy: GuideCopy }) {

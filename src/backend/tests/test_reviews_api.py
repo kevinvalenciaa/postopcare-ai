@@ -868,6 +868,102 @@ def test_decision_that_settles_nothing_is_not_published(sample: ReviewScreen):
     assert Choice.as_it_is not in [each["choice"] for each in sample.shown["decisions"]]
 
 
+# Lines for some patients
+
+MEALS = "Eat small meals at first."
+DRAIN = "If you have a drain, empty it twice a day."
+STITCHES = "Your stitches need to come out at a follow-up visit."
+
+
+def test_a_line_can_be_marked_for_some_patients(sample: ReviewScreen):
+    sample.reword(MEALS, MEALS, audience="drain")
+    assert sample.line(MEALS)["option"] == "drain"
+
+
+def test_a_mark_is_listed_and_can_be_undone(sample: ReviewScreen):
+    before = sample.shown["lines"]
+    sample.reword(MEALS, MEALS, audience="drain")
+    [edit] = sample.shown["edits"]
+    assert (edit["before"]["option"], edit["after"]["option"]) == (None, "drain")
+    sample.settle("DELETE", f"/edits/{edit['id']}")
+    assert (sample.shown["lines"], sample.shown["edits"]) == (before, [])
+
+
+def test_a_mark_set_back_to_everyone_is_no_change(sample: ReviewScreen):
+    sample.reword(MEALS, MEALS, audience="drain")
+    sample.reword(MEALS, MEALS, audience="everyone")
+    assert (sample.line(MEALS)["option"], sample.shown["edits"]) == (None, [])
+
+
+def test_a_mark_on_a_suggested_line_keeps_its_days_and_source(sample: ReviewScreen):
+    company = "Have someone stay with you for the first 24 hours after surgery."
+    sample.settle("POST", "/suggestions/add", {"key": sample.suggestion(company)["key"]})
+    before = sample.line(company)
+    sample.reword(company, company, audience="opioid")
+    assert sample.line(company) == before | {"option": "opioid"}
+
+
+def test_a_line_that_is_only_for_some_leaves_its_topic_open(sample: ReviewScreen):
+    [food] = [line["text"] for line in sample.shown["lines"] if line["topic"] == "food"]
+    problems = len(sample.shown["problems"])
+    sample.reword(food, food, audience="drain")
+    assert len(sample.shown["problems"]) == problems + 1
+
+
+@pytest.mark.parametrize("audience", ["crutches", "", "Everyone"])
+def test_a_line_is_only_for_patients_on_the_list(sample: ReviewScreen, audience: str):
+    assert sample.reword(MEALS, MEALS, audience=audience).status_code == 422
+
+
+def test_the_words_of_a_new_line_mark_it(sample: ReviewScreen):
+    sample.write(DRAIN)
+    assert sample.line(DRAIN)["option"] == "drain"
+
+
+def test_a_mark_from_the_words_goes_with_them(sample: ReviewScreen):
+    sample.write(DRAIN)
+    for_others_too = "If you have a drain or a catheter, keep it dry."
+    sample.reword(DRAIN, for_others_too)
+    assert sample.line(for_others_too)["option"] is None
+
+
+def test_a_line_set_back_to_everyone_stays_so_after_other_changes(sample: ReviewScreen):
+    sample.write(DRAIN)
+    sample.reword(DRAIN, DRAIN, audience="everyone")
+    reworded = "If you have a drain, empty it every morning."
+    sample.reword(DRAIN, reworded)
+    assert sample.line(reworded)["option"] is None
+
+
+def test_a_mark_that_the_reviewer_chose_stays_after_new_words(sample: ReviewScreen):
+    sample.reword(MEALS, MEALS, audience="drain")
+    sample.reword(MEALS, "Eat small meals.")
+    assert sample.line("Eat small meals.")["option"] == "drain"
+
+
+def test_a_suggested_line_keeps_its_mark_after_new_words(sample: ReviewScreen):
+    sample.settle("POST", "/suggestions/add", {"key": sample.suggestion(STITCHES)["key"]})
+    reworded = "Your stitches need to come out."
+    sample.reword(STITCHES, reworded)
+    assert sample.line(reworded)["option"] == "stitches"
+
+
+@pytest.mark.parametrize(
+    ("text", "before", "audience"),
+    [
+        (DRAIN, None, "drain"),
+        (MEALS, None, "everyone"),
+        (MEALS, {"text": MEALS, "actionLevel": "none", "option": "drain"}, "drain"),
+        (DRAIN, {"text": DRAIN, "actionLevel": "none", "option": None}, "everyone"),
+        (MEALS, {"text": DRAIN, "actionLevel": "none", "option": "drain"}, "everyone"),
+    ],
+)
+def test_whom_a_line_is_for_is_shown_before_saving(
+    client: TestClient, text: str, before: Optional[dict], audience: str
+):
+    assert group_preview(client, text, before)["audience"] == audience
+
+
 def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
     """Each request that could change a version, naming rows it really has."""
     version = stored_version(screen)
@@ -878,6 +974,7 @@ def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
         ("PUT", "/phones", NEW_PHONES),
         ("POST", "/lines", written("Rest.")),
         ("PUT", "/lines", {"lines": [changed | {"text": "Rest."}]}),
+        ("PUT", "/lines", {"lines": [changed | {"audience": "drain"}]}),
         ("DELETE", f"/lines/{line.id}", None),
         ("POST", "/problems/keep", {"key": decision.key}),
         ("POST", "/suggestions/add", suggestion),

@@ -3,14 +3,15 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
-import { ActionLevel, LineGroup, Topic, WrittenLine } from '@/types/clinicGuide';
+import { ActionLevel, Audience, LineGroup, Topic, WrittenLine } from '@/types/clinicGuide';
+import { audienceLabel, AUDIENCES } from '../audiences';
 import { primaryButtonClass } from '../buttonStyles';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
 import { ApprovalStopped } from './ApprovalStopped';
 import { FocusAfter, useDraft } from './ReviewContext';
 import { NumberedLine } from './anchors';
 import { GROUP_LABELS, TOPIC_LABELS } from './labels';
-import { useLineGroup } from './useLineGroup';
+import { stillChosen, useLineGroup } from './useLineGroup';
 import { useSave } from './useSave';
 import { TypedLine } from './useTypedText';
 
@@ -27,12 +28,11 @@ interface LineFormProps {
 /** Writes or rewrites one line. */
 function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: LineFormProps) {
   const { typedText } = useDraft();
-  const { text, topic, actionLevel } = form.typed;
+  const { text, topic, actionLevel, audience } = form.typed;
   const lineGroup = useLineGroup(text, form.line);
-  // A group that the words have since ruled out no longer counts as chosen.
-  const chosen = actionLevel && lineGroup.choices.includes(actionLevel) ? actionLevel : null;
+  const chosen = stillChosen(actionLevel, lineGroup);
   const { submit, isSaving, problem } = useSave({
-    change: changeFor({ text, topic, actionLevel: chosen }),
+    change: changeFor({ text, topic, actionLevel: chosen, audience }),
     focusAfter,
     onSaved: () => typedText.closeLine(form.id),
   });
@@ -86,6 +86,10 @@ function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: Li
         lineGroup={lineGroup}
         chosen={chosen}
         onChange={(level) => change({ actionLevel: level })}
+      />
+      <AudienceField
+        value={audience ?? lineGroup.audience}
+        onChange={(readers) => change({ audience: readers })}
       />
       {problem}
       <div className="mt-4 flex gap-3">
@@ -163,6 +167,39 @@ export function GroupField({ lineGroup, chosen, onChange }: GroupFieldProps) {
         {mustChoose ? whyChoose(group) : whyNotLower(choices)}
       </p>
     </fieldset>
+  );
+}
+
+interface AudienceFieldProps {
+  value: Audience;
+  onChange: (audience: Audience) => void;
+}
+
+function AudienceField({ value, onChange }: AudienceFieldProps) {
+  const hintId = useId();
+  return (
+    <>
+      <label className={`${labelClass} mt-4`}>
+        Who it is for
+        <select
+          className={inputClass}
+          value={value}
+          aria-describedby={hintId}
+          onChange={(event) => onChange(event.target.value as Audience)}
+        >
+          {AUDIENCES.map((audience) => (
+            <option key={audience} value={audience}>
+              {audienceLabel(audience)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p id={hintId} className={hintClass}>
+        {value === 'everyone'
+          ? 'Every copy of the guide has this line.'
+          : 'When staff fit the guide to a patient, they can leave this line out.'}
+      </p>
+    </>
   );
 }
 
