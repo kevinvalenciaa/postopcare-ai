@@ -40,6 +40,17 @@ class StageRule:
         both_begin_at_once = self.stage.first <= 1 and other.stage.first == 0
         return both_begin_at_once and self._bans_more_lifting_than(other)
 
+    def contradicts(self, other: StageRule) -> bool:
+        """Whether they share a time, and only one of them can hold then."""
+        if self.stage.never_meets(other.stage):
+            return False
+        if self.begins_stricter_than(other) or other.begins_stricter_than(self):
+            return False
+        if self.weight and other.weight:
+            return not self.weight.overlaps(other.weight)
+        only_one_has_a_weight = (self.weight is None) != (other.weight is None)
+        return only_one_has_a_weight or self._is_a_ban != other._is_a_ban
+
     def leads_to(self, later: StageRule) -> bool:
         """Whether a later stage allows more. "You may drive" in both gives two answers."""
         if self._says_the_same_as(later):

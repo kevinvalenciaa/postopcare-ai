@@ -47,6 +47,9 @@ class Stage(NamedTuple):
     def ends_before(self, other: Stage) -> bool:
         return self.unit == other.unit and self.last < other.first
 
+    def never_meets(self, other: Stage) -> bool:
+        return self.ends_before(other) or other.ends_before(self)
+
 
 def is_numbered(time: Quantity) -> bool:
     """ "Week 2" and "days 1 to 3" have their place after surgery. "2 weeks" is a length."""

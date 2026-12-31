@@ -16,7 +16,7 @@ def spans_of(sentence: str, line: Statement) -> list[Stage]:
 
 
 def never_meet(one: list[Stage], other: list[Stage]) -> bool:
-    return any(a.ends_before(b) or b.ends_before(a) for a, b in product(one, other))
+    return any(a.never_meets(b) for a, b in product(one, other))
 
 
 def _days_shown(line: Statement) -> Optional[Stage]:

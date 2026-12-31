@@ -52,6 +52,31 @@ def test_stages_of_one_line_can_differ():
     assert not contradict("Weeks 1 to 2: do not drive; week 3: you may drive.")
 
 
+@pytest.mark.parametrize(
+    "texts",
+    [
+        ("Weeks 1 to 2: Do not drive.", "Weeks 3 to 6: Do not drive.", "Week 6: You may drive."),
+        ("Week 1: Do not drive.", "Weeks 2 to 5: Do not drive.", "After 2 weeks, you may drive."),
+    ],
+    ids=["the week it ends in", "a time with no end"],
+)
+def test_stage_that_says_the_opposite_fills_no_gap(texts: tuple[str, ...]):
+    assert contradict(*texts)
+
+
+def test_stage_for_some_patients_fills_no_gap_for_the_others():
+    texts = ["Week 1: Do not shower.", "Weeks 2 to 5: Do not shower.", "Week 6: You may shower."]
+    first, for_a_drain, last = map(line, texts)
+    assert Kind.contradiction in kinds(first, for_a_drain | {"option": "drain"}, last)
+
+
+def test_stage_for_everyone_fills_a_gap_for_some_patients():
+    texts = ["Week 1: Do not shower.", "Weeks 2 to 5: Do not shower.", "Week 6: You may shower."]
+    first, for_everyone, last = map(line, texts)
+    for_a_drain = {"option": "drain"}
+    assert Kind.contradiction not in kinds(first | for_a_drain, for_everyone, last | for_a_drain)
+
+
 def test_other_stages_can_fill_the_weeks_between_two():
     assert not contradict(
         "Weeks 1 to 2: Do not lift more than 5 pounds.",
@@ -124,6 +149,20 @@ def test_time_counted_from_the_visit_does_not_date_it(text: str):
     assert not contradict(text, "See us 2 weeks after surgery.")
 
 
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        (
+            "Come back 2 weeks after your first visit.",
+            "Come back 6 weeks after your first visit.",
+        ),
+        ("See us 2 weeks after your hospital visit.", "See us 4 weeks after your hospital visit."),
+    ],
+)
+def test_two_times_counted_from_the_same_visit_are_a_contradiction(one: str, other: str):
+    assert contradict(one, other)
+
+
 def test_time_counted_from_surgery_still_dates_the_visit():
     assert contradict(
         "See us 6 weeks after the surgery for your follow-up visit.",
@@ -159,27 +198,45 @@ def test_walks_can_differ_before_and_after_a_time():
 @pytest.mark.parametrize(
     ("text", "days"),
     [
-        ("DAYS 2 TO 10: No lifting.", (2, 10)),
-        ("Days 1 to 3: Do not drive.", (0, 3)),
-        ("Week 1: Do not drive.", (0, 6)),
-        ("Weeks 2 to 6: No contact sports or gym class.", (7, 41)),
-        ("Second week: Do not drive.", (7, 13)),
-        ("In week 1, walk 5 minutes 3 times a day.", (0, 6)),
         ("Weeks 3 to 4: You may lift up to 10 pounds.", (14, 27)),
-        ("In week 1, do not: drive", (0, 6)),
+        ("Weeks 3 to 4: You may lift only light things.", (14, 27)),
     ],
 )
-def test_stage_in_front_gives_the_first_and_last_day(text: str, days: tuple[int, int]):
+def test_permission_for_a_stage_has_a_first_and_a_last_day(text: str, days: tuple[int, int]):
     assert days_in(text, Topic.other) == days
+
+
+# Under "Not yet", "No lifting" would read as if lifting were fine until then.
+@pytest.mark.parametrize(
+    ("text", "last"),
+    [
+        ("DAYS 2 TO 10: No lifting.", 10),
+        ("Days 1 to 3: Do not drive.", 3),
+        ("Week 1: Do not drive.", 6),
+        ("Weeks 2 to 6: No contact sports or gym class.", 41),
+        ("Second week: Do not drive.", 13),
+        ("In week 1, do not: drive", 6),
+        ("Weeks 3 to 6: You may not drive.", 41),
+        ("DAYS 2 TO 10: Keep the bandage clean and dry.", 10),
+        ("Weeks 3 to 6: Stay out of the pool.", 41),
+        ("Weeks 3 to 6: Wear the sling.", 41),
+        ("Weeks 3 to 6: Soft foods only.", 41),
+        ("Weeks 3 to 6: Lift no more than 10 pounds.", 41),
+        ("In week 1, walk 5 minutes 3 times a day.", 6),
+        ("Week 2: Walk 10 minutes 3 times a day.", 13),
+    ],
+)
+def test_only_what_is_new_waits_for_its_stage(text: str, last: int):
+    assert days_in(text, Topic.other) == (0, last)
 
 
 @pytest.mark.parametrize(
     ("text", "first"),
     [
         ("Week 6: You may drive.", 35),
-        ("Third week: Drive.", 14),
+        ("Third week: You can go back to work.", 14),
+        ("Week 3: Start driving.", 14),
         ("Day 3: Take off your bandage.", 3),
-        ("Day 2: Shower.", 2),
     ],
 )
 def test_what_begins_in_a_stage_does_not_end_with_it(text: str, first: int):
@@ -205,6 +262,11 @@ def test_what_begins_in_a_stage_does_not_end_with_it(text: str, first: int):
         "DAYS 2 TO 10: AVOID: lifting more than 1 pound",
         "Weeks 1 to 6: DO NOT: smoke",
         "Week 6: You may: drive",
+        "Third week: Drive.",
+        "Day 2: Shower.",
+        "Weeks 3 to 6: Do leg lifts.",
+        "Weeks 3 to 6: Stop driving.",
+        "Weeks 3 to 6: Continue Brilinta.",
         "Week 1: Do not drive while taking opioids.",
         "Days 2 to 5: Take ibuprofen.",
         "Week 2: See us.",

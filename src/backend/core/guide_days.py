@@ -127,12 +127,13 @@ def _days_of_stage(stage: Stage) -> Days:
     is_unsure = has_a_medicine or _has_a_heading_of_its_own(rule) or not _is_clear(rule)
     if not has_both_ends or is_unsure:
         return EVERY_DAY
-    first = _first_day_of(stage)
-    if _begins_then(rule.words):
-        return Days(first or None, None)
+    if is_surely_for_later(rule.words):
+        return Days(_first_day_of(stage) or None, None)
     is_one_day = stage.unit == "day" and stage.first == stage.last  # "Day 2: No driving" may go on
-    if is_one_day or not _ends_for_good(rule.words):
+    if is_one_day or _is_a_bare_activity(rule.words) or not _ends_for_good(rule.words):
         return EVERY_DAY
+    # Under "Not yet", "No lifting" would read as if lifting were fine until then.
+    first = _first_day_of(stage) if allows_an_activity(rule.words) else 0
     return Days(first, _last_day_in(stage))
 
 
@@ -146,10 +147,9 @@ def _is_whole(stage: Stage) -> bool:
     return float(stage.first).is_integer() and float(stage.last).is_integer()
 
 
-def _begins_then(rule: str) -> bool:
-    """ "You may drive" and "Drive", unlike "Walk 10 minutes"."""
-    is_bare = not quantities(rule) and is_surely_for_later(f"you may {rule}")
-    return is_bare or is_surely_for_later(rule)
+def _is_a_bare_activity(rule: str) -> bool:
+    """ "Drive" may allow it from then on, so it has no last day. "Walk 10 minutes" has one."""
+    return not quantities(rule) and is_surely_for_later(f"you may {rule}")
 
 
 def _first_day_of(stage: Stage) -> int:

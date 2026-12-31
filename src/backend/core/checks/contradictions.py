@@ -71,8 +71,8 @@ _AFTER_SOMETHING_ELSE = re.compile(
     r"(?:stitches|staples|drain|bandage|dressing|splint|cast|sling)\b",
     re.IGNORECASE,
 )
-# "Until 1 week after your follow-up visit" doesn't say when the visit is.
-_COUNTS_FROM_THE_VISIT = re.compile(
+# "Until 1 week after your follow-up visit" doesn't say how long after surgery the visit is.
+_COUNTS_FROM_A_VISIT = re.compile(
     r"^ (?:after|before|from) (?:the|your) "
     r"(?:(?!(?:surgery|operation|procedure|for|at)\b)[\w-]+ ){0,3}"
     r"(?:visit|appointment|check-?up|follow-?up)\b",
@@ -97,6 +97,7 @@ class _Limit:
     start: int  # where the words with the amounts begin in the line
     time: Optional[Quantity] = None
     weight: Optional[Quantity] = None
+    counts_from_a_visit: bool = False
 
     def differs_from(self, other: _Limit) -> bool:
         return self._differs_in(Measure.time, other) or self._differs_in(Measure.weight, other)
@@ -142,7 +143,7 @@ def _conflict(
     clashing: list[_Limit] = []
     measures: set[Measure] = set()
     for one, other in combinations(limits, 2):
-        if subject is Subject.visit and _which_visit(one) != _which_visit(other):
+        if subject is Subject.visit and not _date_the_same_visit(one, other):
             continue
         if _sentences_clash(one, other, limits):
             clashing += [one, other]
@@ -176,7 +177,14 @@ def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
 def _are_for_different_stages(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
     if one.stage_rule is None or other.stage_rule is None:
         return False
-    stages = [limit.stage_rule.stage for limit in limits if limit.stage_rule]
+    named = [limit for limit in limits if limit.stage_rule]
+    if any(
+        limit.stage_rule.contradicts(rule.stage_rule) for limit in named for rule in (one, other)
+    ):
+        return False
+    # Patients who read both lines read these too.
+    options = {None, one.line.statement.option, other.line.statement.option}
+    stages = [limit.stage_rule.stage for limit in named if limit.line.statement.option in options]
     return follow_each_other(one.stage_rule, other.stage_rule, stages)
 
 
@@ -186,6 +194,11 @@ def _gives_choices(limits: list[_Limit]) -> bool:
         one.sentence is other.sentence and _GIVES_CHOICES.search(one.sentence)
         for one, other in combinations(limits, 2)
     )
+
+
+def _date_the_same_visit(one: _Limit, other: _Limit) -> bool:
+    count_from_the_same = one.counts_from_a_visit == other.counts_from_a_visit
+    return count_from_the_same and _which_visit(one) == _which_visit(other)
 
 
 def _which_visit(limit: _Limit) -> str:
@@ -216,12 +229,13 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
             if not _is_about(subject, part if _is_about_several(clause) else clause):
                 continue
             amounts = quantities(part)
-            times = [q for q in amounts if _counts_from_surgery(q, part, subject)]
+            times = [q for q in amounts if _may_count_from_surgery(q, part)]
             time = times[0] if times else _no_wait(part)
             weight = next((q for q in amounts if q.measure is Measure.weight), None)
             if time or weight:
                 start = line.text.index(sentence) + _start_of([unlabelled, clause, part])
-                limits.append(_Limit(line, sentence, clause, start, time, weight))
+                from_a_visit = time is not None and _counts_from_a_visit(time, part)
+                limits.append(_Limit(line, sentence, clause, start, time, weight, from_a_visit))
         # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
         covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)
         if covers_everyone:
@@ -251,11 +265,12 @@ def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
     )
 
 
-def _counts_from_surgery(amount: Quantity, text: str, subject: Subject) -> bool:
-    after = text[amount.end :]
-    if subject is Subject.visit and _COUNTS_FROM_THE_VISIT.match(after):
-        return False
-    return amount.is_time_limit and not _AFTER_SOMETHING_ELSE.search(after)
+def _may_count_from_surgery(amount: Quantity, text: str) -> bool:
+    return amount.is_time_limit and not _AFTER_SOMETHING_ELSE.search(text[amount.end :])
+
+
+def _counts_from_a_visit(time: Quantity, text: str) -> bool:
+    return _COUNTS_FROM_A_VISIT.match(text[time.end :]) is not None
 
 
 def _is_about_several(clause: str) -> bool:
