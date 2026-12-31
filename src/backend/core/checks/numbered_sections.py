@@ -1,7 +1,7 @@
 """The numbered sections of a sheet: "21. THE CUT ON YOUR LEG" below "20. HOW TO CHECK YOUR PULSE".
 
 A list of warning signs can be set the same way, as "2. YELLOW EYES" below "1. FEVER". So a row only
-surely opens another section if it names a topic, and if the rows below it are about that.
+surely opens another section if it names a topic, and if all below it surely is advice.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from core.list_numbers import list_number
 from core.symptoms import names_a_symptom
 from core.wording import sentences
 
-_WHERE_OR_WHAT_FOR = re.compile(r" (?:ON|AT|FOR|IN|AFTER) (?:YOUR |THE )?[A-Z]+$")
+_WHERE_OR_WHAT_FOR = re.compile(r" (?:ON|IN|FOR|AFTER) (?:(?:YOUR|THE) [A-Z]+|LIFE|SURGERY)$")
 _HEALTHY_HABITS = re.compile(r"(?:YOUR )?(?:[A-Z]+-)?HEALTHY HABITS")
 
 
@@ -58,14 +58,8 @@ def _number_after(sheet: LaidLines, heading: int) -> int:
 
 
 def _is_all_advice(sheet: LaidLines, heading: int) -> bool:
-    """Whether some of its rows surely are advice, and none of the others names a symptom."""
-    texts = [
-        text
-        for row in range(heading + 1, _end_of_section(sheet, heading))
-        for text in sentences(sheet.rows[row])
-    ]
-    others = [text for text in texts if not is_surely_advice(text)]
-    return len(others) < len(texts) and not any(map(names_a_symptom, others))
+    rows = sheet.rows[heading + 1 : _end_of_section(sheet, heading)]
+    return all(is_surely_advice(text) for row in rows for text in sentences(row))
 
 
 def _end_of_section(sheet: LaidLines, heading: int) -> int:

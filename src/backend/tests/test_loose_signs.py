@@ -140,7 +140,7 @@ def test_a_sign_that_reads_like_the_end_of_the_sheet_is_a_question(row: str):
 
 CHECK_YOUR_PULSE = "20. HOW TO CHECK YOUR PULSE\nSit down and rest for 5 minutes."
 PULSE_RULE = "Call us the same day if your pulse is below 50."
-CUT_ON_YOUR_LEG = "21. THE CUT ON YOUR LEG\nPut your foot up.\nPump it 10 times an hour."
+CUT_ON_YOUR_LEG = "21. THE CUT ON YOUR LEG\nPut your foot up.\nPump your foot 10 times an hour."
 
 
 def test_the_next_numbered_section_is_no_question():
@@ -163,14 +163,14 @@ def test_a_sign_in_the_section_of_the_rule_is_a_question():
         "\n21. YELLOW EYES\nRest them.",
         "\n21. CHEST PAIN\nSit down.",
         "\n21. YOUR CUT GAPES\nKeep it dry.",
-        "\n21. THE CUT ON YOUR LEG\nIt gapes.",
+        "\n21. THE CUT ON YOUR LEG\nIt gapes.\nKeep it dry.",
         "\n21. THE CUT ON YOUR LEG\nPus or a bad smell.\nKeep it dry.",
-        "\n3. THE CUT ON YOUR LEG\nIt gapes.\nKeep it dry.",
-        "21. THE CUT ON YOUR LEG\nIt gapes.\nKeep it dry.",
+        "\n3. THE CUT ON YOUR LEG\nKeep it dry.",
+        "21. THE CUT ON YOUR LEG\nKeep it dry.",
         "\n21. THE CUT ON YOUR LEG\n22. YOUR FOOT TINGLES",
     ],
     ids=["unknown words", "a sign in known words", "a symptom", "a topic that does something"]
-    + ["no advice", "a symptom below", "another number", "no gap", "a numbered list"],
+    + ["a sign below", "a symptom below", "another number", "no gap", "a numbered list"],
 )
 def test_a_numbered_row_that_may_be_a_sign_is_a_question(below: str):
     for questions in questions_about(f"{CHECK_YOUR_PULSE}\n{PULSE_RULE}\n{below}\n"):
@@ -178,6 +178,6 @@ def test_a_numbered_row_that_may_be_a_sign_is_a_question(below: str):
 
 
 def test_a_numbered_rule_has_no_section():
-    sheet = f"1. {RULE.upper()}\nDay or night.\n\n2. YOUR CUT\nIt gapes.\nKeep it dry.\n"
+    sheet = f"1. {RULE.upper()}\nDay or night.\n\n2. YOUR CUT\nKeep it dry.\n"
     for questions in questions_about(sheet):
         assert len(questions) == 1

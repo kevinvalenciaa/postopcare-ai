@@ -68,13 +68,6 @@
       "false_alarms": [
         {
           "found_by": "rule",
-          "says": "“Desk work: OK after 1 week.” is below “Call 911 for chest pain or trouble breathing.” in your sheet. Does it belong to that rule?",
-          "lines": [
-            "Desk work: OK after 1 week."
-          ]
-        },
-        {
-          "found_by": "rule",
           "says": "This line has a “don’t” that stops in the middle, as at the end of a page. Write out what not to do, and take out what doesn’t belong to it.",
           "lines": [
             "Do not"

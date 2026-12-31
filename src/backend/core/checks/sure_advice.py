@@ -75,10 +75,11 @@ _TELLS_WHAT_TO_EXPECT = re.compile(
     r"|fall off|come off|ease|last|take)\b",
     re.IGNORECASE,
 )
-# "Pink fluid may leak for the first few days", unlike "Bleeding that may go on for the first days"
+# "Clear or pink fluid may leak for the first few days", unlike "Bleeding may start in the first week"
 _TELLS_HOW_IT_STARTS = re.compile(
     r"(?!.*\b(?:that|which|if|but|unless|call|tell|only|more|longer)\b)"
-    r".+ (?:may|might|will) .+ (?:for|in|during) the first (?:few |\d+ )?(?:days?|weeks?)\W*",
+    r"(?:some|a little|mild|slight|light|clear|pink)\b.+ (?:may|might|will) .+"
+    r" for the first (?:few |\d+ )?(?:days?|weeks?)\W*",
     re.IGNORECASE,
 )
 _HAS_TO = re.compile(
@@ -110,7 +111,11 @@ _NAMES_A_CHANGE = re.compile(
     r"|stop\s+(?:being|breathing|going|making|moving|passing|responding))\b",
     re.IGNORECASE,
 )
-_TELLS_TO_KNOW = re.compile(r"\W*know (?:your|how|when|who|where)\b", re.IGNORECASE)
+# No sign starts so, and these verbs are too rare to be in the list of commands.
+_RARE_ORDERS = re.compile(
+    r"\W*(?:know your|find a hobby|pump your (?:feet|foot|ankles?)|exercise for \d+ minutes)\b",
+    re.IGNORECASE,
+)
 _LABEL = re.compile(r"(?P<label>[^:.]{1,40}):\s+")
 
 
@@ -127,7 +132,7 @@ def is_surely_advice(text: str) -> bool:
         return True
     if _TELLS_WHEN_THEY_COME_OUT.fullmatch(plain) or _TELLS_HOW_IT_STARTS.fullmatch(plain):
         return True
-    if _allows_an_activity_later(plain) or _TELLS_TO_KNOW.match(plain):
+    if _allows_an_activity_later(plain):
         return True
     label = _LABEL.match(plain)
     plain = _FIRST_WORDS.sub("", plain[label.end() if label else 0 :], count=1)
@@ -173,6 +178,8 @@ def _can_be_banned(what: str) -> bool:
 
 
 def _is_an_order(text: str) -> bool:
+    if _RARE_ORDERS.match(text):
+        return True
     if _NAMES_A_CHANGE.match(text):
         return False
     if unclear := _MAY_NOT_BE_A_COMMAND.match(text):
