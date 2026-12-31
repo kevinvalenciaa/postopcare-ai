@@ -120,9 +120,11 @@ export function useTypedText() {
     setPhones((before) => (before && hasChanged(before) ? before : null));
   }
 
-  /** A line can change under a form. The form stays only if it has something to add to that. */
-  function closeOutdated(review: GuideReview) {
+  /** The guide can change under a form. One for a line stays only if it has something to add. */
+  function bringUpToDate(review: GuideReview) {
     setLines((before) => before.filter((form) => !isDoneWith(form, review)));
+    if (review.status !== 'draft') return;
+    setPhones((before) => before && onTopOf(phonesOf(review), before));
   }
 
   return {
@@ -140,7 +142,7 @@ export function useTypedText() {
     fillIn,
     clearFilledIn,
     closeUnchanged,
-    closeOutdated,
+    bringUpToDate,
     setStoppedAt,
   };
 }
@@ -177,11 +179,20 @@ export function isOutdated({ line }: TypedLine, now: SheetLine): boolean {
   return line !== null && !isStillAsShown(now, line);
 }
 
-/** What was typed, on top of the line as it is now. What was left alone follows the line. */
+/** The same form for the line as it is now. */
 export function carriedOver(form: TypedLine, now: SheetLine): TypedLine {
   const edit = editOf(now, form.problemKey);
   const opened = form.isWrittenOut ? asWrittenOut(edit) : edit;
-  return { ...opened, typed: { ...opened.initial, ...changesIn(form) } };
+  return { ...opened, ...onTopOf(opened.initial, form) };
+}
+
+/** What was typed, on top of what the guide says now. What was left alone follows the guide. */
+function onTopOf<Fields extends object>(now: Fields, form: Typed<Fields>): Typed<Fields> {
+  return { initial: now, typed: { ...now, ...changesIn(form) } };
+}
+
+export function phonesOf({ daytimePhone, afterHoursPhone }: DraftReview): Phones {
+  return { daytimePhone, afterHoursPhone };
 }
 
 export function isUpToDate(form: TypedLine, review: GuideReview): boolean {
