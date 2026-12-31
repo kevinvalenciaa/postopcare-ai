@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from functools import lru_cache
+from itertools import zip_longest
+from typing import Optional
 
+from core.checks.sure_advice import is_surely_advice
 from core.list_headings import hints_at_a_limit
+from core.possible_help import may_send_for_help
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import (
     is_a_contact,
@@ -14,8 +19,9 @@ from core.sheets.page_rows import (
     names_the_clinic,
     without_page_number,
 )
+from core.sheets.pieces import Kind, Piece, split_into_pieces
 from core.sheets.wording import is_set_like_a_heading, reads_like_advice
-from core.symptoms import names_a_symptom
+from core.symptoms import names_a_symptom, only_names_a_symptom
 
 _LIMITS = re.compile(
     r"\b(?:weight[- ]?bearing|only|until|allerg\w+|caution|danger\w*|warnings?)\b", re.IGNORECASE
@@ -35,6 +41,27 @@ def doubtful_heads(text: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(doubtful))
 
 
+@lru_cache(maxsize=32)
+def symptoms_taken_for_headings(text: str) -> tuple[str, ...]:
+    """ "Blurry Vision" above "Call us right away.", which patients then read without it."""
+    pieces = split_into_pieces(text)
+    times_seen = Counter(each.text for each in pieces)
+    signs = [
+        each.text
+        for each, below in zip_longest(pieces, pieces[1:])
+        if each.kind is Kind.heading
+        and only_names_a_symptom(each.text)
+        and (times_seen[each.text] > 1 or not _says_what_helps(below))
+    ]
+    return tuple(dict.fromkeys(signs))
+
+
+def _says_what_helps(below: Optional[Piece]) -> bool:
+    """ "Put ice on it." below "Swelling", unlike "Call us." and unlike another heading."""
+    is_advice = below is not None and below.kind is Kind.text and is_surely_advice(below.text)
+    return is_advice and not may_send_for_help(below.text)
+
+
 def _may_be_advice(rows: list[str], index: int) -> bool:
     row = without_page_number(rows[index])
     if not any(map(str.isalpha, row)) or names_the_clinic(row):
@@ -48,4 +75,5 @@ def _may_be_advice(rows: list[str], index: int) -> bool:
 
 def _may_warn_or_limit(row: str) -> bool:
     names_a_limit = hints_at_a_limit(row) or _LIMITS.search(row) is not None
-    return names_a_symptom(row) or names_a_limit or reads_like_advice(row)
+    is_a_symptom = names_a_symptom(row) or only_names_a_symptom(row)
+    return is_a_symptom or names_a_limit or reads_like_advice(row)

@@ -16,14 +16,17 @@ from db.models import ActionLevel, Topic
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
-    from core.sheets.doubtful_heads import doubtful_heads  # reading a sheet needs our lists
+    # Reading a sheet needs our lists.
+    from core.sheets.doubtful_heads import doubtful_heads, symptoms_taken_for_headings
 
     for source in guide.sources:
         if source.licence != Licence.clinic:
             continue
-        for row in doubtful_heads(source.text):
+        taken_for = {row: "a heading" for row in symptoms_taken_for_headings(source.text)}
+        taken_for |= {row: "a page header or footer" for row in doubtful_heads(source.text)}
+        for row, what in taken_for.items():
             if not _is_in_a_line(row, guide):
-                yield _problem(row)
+                yield _problem(row, what)
 
 
 def _is_in_a_line(row: str, guide: CheckedGuide) -> bool:
@@ -39,13 +42,12 @@ def _amounts_in(text: str) -> set[tuple]:
     return {(each.measure, each.low, each.high, each.bound) for each in quantities(text)}
 
 
-def _problem(row: str) -> Problem:
+def _problem(row: str, taken_for: str) -> Problem:
     return Problem(
         key=key_for(Kind.missing, "page_header", words_key(row)),
         kind=Kind.missing,
         message=(
-            f"“{row}” is in no line. We took it for a page header or footer in your sheet. "
-            "Do patients need it?"
+            f"“{row}” is in no line. We took it for {taken_for} in your sheet. Do patients need it?"
         ),
         needs=(Need.line,),
         missing=Topic.other,
