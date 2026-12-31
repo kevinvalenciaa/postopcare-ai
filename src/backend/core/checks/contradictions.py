@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import cached_property
 from itertools import combinations
 from typing import Iterator, Optional
 
@@ -11,6 +12,12 @@ from core.checks.findings import Amount, FillIn, Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
 from core.checks.labels import without_labels
 from core.checks.number_boxes import Place, boxes_for_one_answer
+from core.checks.stages import (
+    StageRule,
+    follow_each_other,
+    read_stage_rule,
+    rule_each_other_out,
+)
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
 from core.quantities import Measure, Quantity, quantities
 from core.wording import donts
@@ -69,6 +76,13 @@ _AFTER_SOMETHING_ELSE = re.compile(
     r"(?:stitches|staples|drain|bandage|dressing|splint|cast|sling)\b",
     re.IGNORECASE,
 )
+# "Until 1 week after your follow-up visit" doesn't say how long after surgery the visit is.
+_COUNTS_FROM_A_VISIT = re.compile(
+    r"^ (?:after|before|from) (?:the|your) "
+    r"(?:(?!(?:surgery|operation|procedure|for|at)\b)[\w-]+ ){0,3}"
+    r"(?:visit|appointment|check-?up|follow-?up)\b",
+    re.IGNORECASE,
+)
 # "Don't drive for 2 weeks or until you see your surgeon". "Or" and "for" start another part.
 _UP_TO_SOMETHING = re.compile(
     r"\b(?:until|till|unless|before|after|once)\b(?:(?!\b(?:or|and|for)\b)[^,.;:])*", re.IGNORECASE
@@ -88,6 +102,8 @@ class _Limit:
     start: int  # where the words with the amounts begin in the line
     time: Optional[Quantity] = None
     weight: Optional[Quantity] = None
+    counts_from_a_visit: bool = False
+    holds_only_sometimes: bool = False
 
     def differs_from(self, other: _Limit) -> bool:
         return self._differs_in(Measure.time, other) or self._differs_in(Measure.weight, other)
@@ -97,10 +113,26 @@ class _Limit:
         is_a_ban = self.weight is not None or bool(donts(self.sentence))
         if not is_a_ban or _NAMES_THE_SAME_WEIGHT.search(self.sentence):
             return False
-        if self.time is None or other.time is None or other.weight is None:
+        if self.time is None or other.time is None or self.time.high >= other.time.high:
             return False
+        if other.weight is None:
+            both_name_a_stage = self.stage_rule is not None and other.stage_rule is not None
+            return both_name_a_stage and self.stage_rule.begins_stricter_than(other.stage_rule)
         weight = self.weight.high if self.weight else 0
-        return self.time.high < other.time.high and weight < other.weight.low
+        return weight < other.weight.low
+
+    def may_contradict(self, staged: _Limit) -> bool:
+        """Also "You may drive after 5 weeks if you feel well", which can be a second start."""
+        is_a_ban = bool(donts(self.sentence))
+        if self.stage_rule is None:
+            return self.time is not None and not is_a_ban
+        if self.holds_only_sometimes and is_a_ban:
+            return False
+        return self.stage_rule.contradicts(staged.stage_rule)
+
+    @cached_property
+    def stage_rule(self) -> Optional[StageRule]:
+        return read_stage_rule(self.clause, self.weight)
 
     def _differs_in(self, measure: Measure, other: _Limit) -> bool:
         own, its = self.amount(measure), other.amount(measure)
@@ -117,6 +149,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     for subject, name in _COMPARED.items():
         limits = [limit for line in guide.lines for limit in _limits_on(subject, line)]
         yield from _conflict(subject, name, limits, guide)
+        yield from _opposite_stages(subject, name, limits, guide)
     yield from _different_fevers(guide)
 
 
@@ -126,7 +159,7 @@ def _conflict(
     clashing: list[_Limit] = []
     measures: set[Measure] = set()
     for one, other in combinations(limits, 2):
-        if subject is Subject.visit and _which_visit(one) != _which_visit(other):
+        if subject is Subject.visit and not _date_the_same_visit(one, other):
             continue
         if _sentences_clash(one, other, limits):
             clashing += [one, other]
@@ -145,7 +178,40 @@ def _conflict(
     )
 
 
+def _opposite_stages(
+    subject: Subject, name: str, limits: list[_Limit], guide: CheckedGuide
+) -> Iterator[Problem]:
+    """Rules that can't both hold in one week, though their numbers fit together."""
+    clashing = [
+        limit
+        for one, other in combinations(limits, 2)
+        if _rule_each_other_out(one, other, limits) and not _sentences_clash(one, other, limits)
+        for limit in (one, other)
+    ]
+    if clashing:
+        given = [
+            (limit.time, limit.place_of(Measure.time)) for limit in limits if limit in clashing
+        ]
+        difference = f"different rules for {name} at the same time"
+        yield _problem(subject, difference, given, None, guide)
+
+
+def _rule_each_other_out(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.holds_only_sometimes or other.holds_only_sometimes:
+        return False
+    if one.stage_rule is None or other.stage_rule is None:
+        return False
+    options = {one.line.statement.option, other.line.statement.option} - {None}
+    have_the_same_readers = len(options) < 2
+    stages = [limit.stage_rule.stage for limit in limits if limit.stage_rule]
+    return have_the_same_readers and rule_each_other_out(one.stage_rule, other.stage_rule, stages)
+
+
 def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.holds_only_sometimes or other.holds_only_sometimes:
+        return False
+    if _are_for_different_stages(one, other, limits):
+        return False
     if one.sentence is other.sentence and one.line is other.line:
         return _clauses_clash(one, other)
     if one.is_a_stage_before(other) or other.is_a_stage_before(one):
@@ -155,12 +221,29 @@ def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
     return all(a.differs_from(b) for a in of_one for b in of_other)
 
 
+def _are_for_different_stages(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.stage_rule is None or other.stage_rule is None:
+        return False
+    if any(limit.may_contradict(rule) for limit in limits for rule in (one, other)):
+        return False
+    # Patients who read both lines read these too.
+    options = {None, one.line.statement.option, other.line.statement.option}
+    named = [limit for limit in limits if limit.stage_rule and not limit.holds_only_sometimes]
+    stages = [limit.stage_rule.stage for limit in named if limit.line.statement.option in options]
+    return follow_each_other(one.stage_rule, other.stage_rule, stages)
+
+
 def _gives_choices(limits: list[_Limit]) -> bool:
     """Whether one sentence gives each kind of patient an amount, so that none is right for all."""
     return any(
         one.sentence is other.sentence and _GIVES_CHOICES.search(one.sentence)
         for one, other in combinations(limits, 2)
     )
+
+
+def _date_the_same_visit(one: _Limit, other: _Limit) -> bool:
+    count_from_the_same = one.counts_from_a_visit == other.counts_from_a_visit
+    return count_from_the_same and _which_visit(one) == _which_visit(other)
 
 
 def _which_visit(limit: _Limit) -> str:
@@ -191,25 +274,27 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
             if not _is_about(subject, part if _is_about_several(clause) else clause):
                 continue
             amounts = quantities(part)
-            times = [q for q in amounts if _counts_from_surgery(q, part)]
+            times = [q for q in amounts if _may_count_from_surgery(q, part)]
             time = times[0] if times else _no_wait(part)
             weight = next((q for q in amounts if q.measure is Measure.weight), None)
             if time or weight:
                 start = line.text.index(sentence) + _start_of([unlabelled, clause, part])
-                limits.append(_Limit(line, sentence, clause, start, time, weight))
+                from_a_visit = time is not None and _counts_from_a_visit(time, part)
+                limits.append(_Limit(line, sentence, clause, start, time, weight, from_a_visit))
         # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
-        covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)
-        if covers_everyone:
-            yield from limits
+        holds_only_sometimes = len(limits) == 1 and _ONLY_SOMETIMES.search(sentence) is not None
+        for limit in limits:
+            yield replace(limit, holds_only_sometimes=holds_only_sometimes)
 
 
 def _without_an_undated_visit(part: re.Match[str]) -> str:
     """Blank out "until you see your surgeon", but not "until your 6-week visit".
 
     The first one only says how long another limit lasts. The length stays the same, so that
-    positions hold.
+    positions hold. In "3 weeks after your visit", the visit says what the time counts from.
     """
-    has_a_time = any(amount.is_time_limit for amount in quantities(part[0]))
+    times = [amount for amount in quantities(part.string) if amount.is_time_limit]
+    has_a_time = any(part.start() <= time.end + 1 and time.start < part.end() for time in times)
     is_undated_visit = mentions(Subject.visit, part[0]) and not has_a_time
     return " " * len(part[0]) if is_undated_visit else part[0]
 
@@ -220,13 +305,15 @@ def _start_of(nested: list[str]) -> int:
 
 
 def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
-    return Place(
-        line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure]
-    )
+    return Place(line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure])
 
 
-def _counts_from_surgery(amount: Quantity, text: str) -> bool:
+def _may_count_from_surgery(amount: Quantity, text: str) -> bool:
     return amount.is_time_limit and not _AFTER_SOMETHING_ELSE.search(text[amount.end :])
+
+
+def _counts_from_a_visit(time: Quantity, text: str) -> bool:
+    return _COUNTS_FROM_A_VISIT.match(text[time.end :]) is not None
 
 
 def _is_about_several(clause: str) -> bool:

@@ -10,6 +10,7 @@ from typing import Iterator, Optional
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
+from core.named_stages import is_numbered
 from core.quantities import quantities
 
 _FROM_SURGERY = re.compile(
@@ -88,7 +89,7 @@ def _words_counting_from_today(sentence: str) -> Optional[str]:
 
 def _length_from_today(sentence: str) -> Optional[str]:
     for amount in quantities(sentence):
-        if not amount.is_time_limit:
+        if not amount.is_time_limit or is_numbered(amount):
             continue
         before, after = sentence[: amount.start], sentence[amount.end :]
         if match := _FROM_NOW.search(after):
