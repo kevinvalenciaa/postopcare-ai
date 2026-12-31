@@ -12,7 +12,12 @@ from core.checks.findings import Amount, FillIn, Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
 from core.checks.labels import without_labels
 from core.checks.number_boxes import Place, boxes_for_one_answer
-from core.checks.stages import StageRule, follow_each_other, read_stage_rule
+from core.checks.stages import (
+    StageRule,
+    follow_each_other,
+    read_stage_rule,
+    rule_each_other_out,
+)
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
 from core.quantities import Measure, Quantity, quantities
 from core.wording import donts
@@ -144,6 +149,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     for subject, name in _COMPARED.items():
         limits = [limit for line in guide.lines for limit in _limits_on(subject, line)]
         yield from _conflict(subject, name, limits, guide)
+        yield from _opposite_stages(subject, name, limits, guide)
     yield from _different_fevers(guide)
 
 
@@ -170,6 +176,35 @@ def _conflict(
         None if _gives_choices(found) else boxes_for_one_answer([place for _, place in given]),
         guide,
     )
+
+
+def _opposite_stages(
+    subject: Subject, name: str, limits: list[_Limit], guide: CheckedGuide
+) -> Iterator[Problem]:
+    """Rules that can't both hold in one week, though their numbers fit together."""
+    clashing = [
+        limit
+        for one, other in combinations(limits, 2)
+        if _rule_each_other_out(one, other, limits) and not _sentences_clash(one, other, limits)
+        for limit in (one, other)
+    ]
+    if clashing:
+        given = [
+            (limit.time, limit.place_of(Measure.time)) for limit in limits if limit in clashing
+        ]
+        difference = f"different rules for {name} at the same time"
+        yield _problem(subject, difference, given, None, guide)
+
+
+def _rule_each_other_out(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.holds_only_sometimes or other.holds_only_sometimes:
+        return False
+    if one.stage_rule is None or other.stage_rule is None:
+        return False
+    options = {one.line.statement.option, other.line.statement.option} - {None}
+    have_the_same_readers = len(options) < 2
+    stages = [limit.stage_rule.stage for limit in limits if limit.stage_rule]
+    return have_the_same_readers and rule_each_other_out(one.stage_rule, other.stage_rule, stages)
 
 
 def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
