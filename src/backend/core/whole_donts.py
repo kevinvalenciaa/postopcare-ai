@@ -49,6 +49,7 @@ _ONLY_NAMES = re.compile(
 # shows that they belong to a list.
 _ITEM = (
     rf"(?=\S)(?!{SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)"
+    r"(?!(?:please\s+)?(?:call|contact|page|phone)\s+(?:911|our|the|us|your)\b)"
     rf"(?:(?!{HOW_OFTEN}|\d(?!\d*\s*(?:degrees|pounds|lbs?)\b)|\bor\b)[^,])+?"
 )
 _NO_STEP = rf"(?!{STEP}|(?:sip|hydrate|gargle|prop|switch|choose|relax|breathe|do\s+your)\b)"
@@ -192,8 +193,14 @@ def _without_asides(text: str) -> tuple[str, list[str]]:
 
 
 def _with_lists_joined(text: str) -> str:
-    text = _NAMES_IN_A_LIST.sub("alcohol", text)
+    text = _NAMES_IN_A_LIST.sub(_as_one_name, text)
     return _with_or_lists_joined(_LIST_OF_RISKS.sub("falls", text))
+
+
+def _as_one_name(names: re.Match[str]) -> str:
+    before = names.string[: names.start()].split()
+    is_half_a_name = bool(before) and before[-1][0].isupper()  # "Areas" of "Rest Areas, Farms"
+    return names[0] if is_half_a_name else "alcohol"
 
 
 def _with_or_lists_joined(text: str) -> str:

@@ -202,6 +202,7 @@ DONTS_THAT_MAY_ADD_A_STEP = [
     "Do not smoke, disinfect the counter.",
     "Do not drive & wear glasses.",
     "Avoid alcohol, nap.",
+    "Do not lift, take ibuprofen.",
 ]
 
 OFF_LIMITS = [
@@ -425,6 +426,7 @@ ALLOWED_BESIDE_WHAT_TO_AVOID = [
     "Avoid lifting, walking won't hurt.",
     "Avoid lifting, walk 3 times a day.",
     "Do not run, swim instead.",
+    "Do not drive, call us if you have chest pain or trouble breathing.",
 ]
 
 CAPITAL_THAT_IS_NO_NAME = [
