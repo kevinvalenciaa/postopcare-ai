@@ -110,6 +110,9 @@ test.describe('Once a visitor’s guide has ended', () => {
   });
 
   test('the list on the start page says so', async ({ page }) => {
+    await page.route(`**/api/guides/${ENDED}/status`, (route) =>
+      route.fulfill({ status: 410, json: { detail: 'It has ended.', hasEnded: true } })
+    );
     await page.addInitScript(
       (guides) => localStorage.setItem('guides-made-here', guides),
       JSON.stringify([{ id: ENDED, name: 'Our guide', madeOn: '2026-12-01' }])
