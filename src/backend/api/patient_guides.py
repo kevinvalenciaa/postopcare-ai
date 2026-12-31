@@ -19,6 +19,7 @@ from pydantic import Field
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.licences import credit_for_line
+from core.list_openings import opening_of
 from core.own_conditions import says_whom_it_is_for
 from core.patient_copies import (
     NO_CHOICES,
@@ -31,7 +32,12 @@ from core.patient_copies import (
 )
 from core.patient_groups import LineGroup, group_of
 from core.sheets.wording import introduction_of
-from db.guides import WithdrawnGuide, open_patient_link
+from db.guides import (
+    WithdrawnGuide,
+    open_patient_link,
+    patient_address,
+    versions_at_the_address_of,
+)
 from db.models import ActionLevel, GuideVersion, Option, Statement, Topic, VersionState
 
 logger = logging.getLogger(__name__)
@@ -81,6 +87,7 @@ CONDITION_OF_OPTION = {
 
 class LineOut(DatedLine):
     introduction: Optional[str]  # the start of the text, if it introduces one item of a list
+    opening: Optional[str]  # the first row of the text, if it opens a list in the rows below it
     # Set when the line is for some patients only, unless its own words say so, or staff said that
     # this is one of them.
     condition: Optional[str]
@@ -125,7 +132,16 @@ def get_patient_guide(
         raise HTTPException(status_code=404, detail="No guide has this link")
     if isinstance(opened, WithdrawnGuide):
         return _withdrawn_guide(opened)
-    return open_guide(opened, choices_behind(slug, code) or NO_CHOICES)
+    return open_guide(*_copy_behind(opened, code))
+
+
+def _copy_behind(newest: GuideVersion, code: str) -> tuple[GuideVersion, Choices]:
+    """A copy fitted before an example was updated stays the one that the patient was given."""
+    for version in versions_at_the_address_of(newest):
+        choices = choices_behind(version.patient_slug, code)
+        if choices:
+            return version, choices
+    return newest, NO_CHOICES
 
 
 def _withdrawn_guide(withdrawn: WithdrawnGuide) -> WithdrawnGuideOut:
@@ -160,13 +176,14 @@ def open_guide(version: GuideVersion, choices: Choices) -> OpenGuideOut:
 def patient_path(version: GuideVersion, choices: Choices) -> str:
     """The page that reads the code is src/app/h/[slug]/page.tsx."""
     code = code_for(version.patient_slug, choices)
-    return f"/h/{version.patient_slug}" + (f"?c={code}" if code else "")
+    return f"/h/{patient_address(version)}" + (f"?c={code}" if code else "")
 
 
 def line_out(statement: Statement, choices: Choices) -> LineOut:
     return LineOut(
         text=statement.text,
         introduction=introduction_of(statement.text),
+        opening=opening_of(statement.text),
         condition=_condition(statement, choices),
         group=group_of(statement),
         section=_section(statement),

@@ -14,14 +14,20 @@ _YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
 _BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
 _NO_BEHIND_A_SPACE = r"\s+(?:no|never|not\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))"
 _ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
+_ACTIVITY = rf"(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES}"
 _ITEM = (
-    rf"(?:(?:{ACTIVITY_VERBS}|(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES})\b[^:;.?!=(\n]*?"
+    rf"(?:(?:{ACTIVITY_VERBS}|{_ACTIVITY})\b[^:;.?!=(\n]*?"
     rf"|(?:[\w'-]+\s+){{1,3}}{ACTIVITIES})"
 )
 _UNTIL = r"\s+(?:for|until|before|during|while|x|\d)\b[^:;.?!\n]*"
 _ANSWERED_NO = re.compile(
     rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
     rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
+    re.IGNORECASE,
+)
+# Only right behind an activity, unlike "Driving is allowed and swimming is not OK"
+_IS_BEFORE_A_NO = re.compile(
+    rf"(?P<item>(?:^|(?<=:\s)){_ACTIVITY})\s+(?:is|are)(?={_NO_BEHIND_A_SPACE}\W*$)",
     re.IGNORECASE,
 )
 _NAMES_A_GROUP = (
@@ -55,7 +61,8 @@ _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 
 
 def read_answer(sentence: str) -> str:
-    """ "Driving a car: No" and "Can I drive? Not until your visit." as "no ..."."""
+    """ "Driving a car: No", "Driving is not OK" and "Can I drive? Not yet." as "no ..."."""
+    sentence = _IS_BEFORE_A_NO.sub(r"\g<item>", sentence)
     return _ANSWERED_NO.sub(r"\g<before>no \g<item>\g<rest>", sentence)
 
 

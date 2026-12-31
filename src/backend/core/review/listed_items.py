@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, NamedTuple, Optional, Sequence
+from itertools import chain
+from typing import Iterable, Iterator, NamedTuple, Optional, Sequence
 
 from core.answers import has_an_answer
 from core.checks.mixed_sides import is_a_table
@@ -17,7 +18,7 @@ from core.introductions import CROSSES, TICKS
 from core.list_headings import side_of_items_below, unclear_heading_of
 from core.quantities import quantities
 from core.sides import both_headings_in, is_a_lone_sign, is_below_both_headings, side_of_heading
-from core.wording import content_words, straight_quotes
+from core.wording import content_words, straight_quotes, word_stems
 from db.models import Option, Statement
 
 _MARKS = re.compile(rf"[{TICKS}{CROSSES}]\ufe0f?")
@@ -33,8 +34,20 @@ _SAYS_WHEN = re.compile(
     rf"(?:{TIME_WORDS}|(?:after|before|until|once|when|from|for|not\s+(?:until|before))\b.*)\W*",
     re.IGNORECASE,
 )
+_ALL_DAY = re.compile(r"all\s+(?:day|night)(?:\s+long)?\W*", re.IGNORECASE)
+_ANSWERS_IN_FRONT = re.compile(
+    r"(?:(?:yes|no|never|ok|okay|fine|sure|safe|allowed|permitted|avoid|wait"
+    r"|not(?:\s+(?:ok|okay|allowed|permitted|safe|recommended))?"
+    r"|do\s+not(?:\s+do)?(?:\s+(?:it|this))?)\b[\s,:;–—-]*)+",
+    re.IGNORECASE,
+)
+_ASKS = re.compile(
+    r"(?:how|when|what|which|who)\b.*|(?:can|may|should|do|does|is|are)\s+(?:i|we|it|this)\b.*|.*\?",
+    re.IGNORECASE,
+)
+_THE_PATIENT = content_words("I me my")
 _ANSWERS_BEHIND_IT = re.compile(r"(?:\s+(?:yes|no|ok))+\W*$", re.IGNORECASE)  # "Driving No Yes"
-_ANSWERS = content_words("yes okay allowed permitted")
+_ANSWERS = word_stems("yes no not ok okay allowed permitted")
 _NEXT_IN_A_ROW = re.compile(r"[;,]\s+(?:(?:and|or)\s+)?|\s+(?:and|or)\s+", re.IGNORECASE)
 
 
@@ -51,20 +64,13 @@ class ListedItem(NamedTuple):
     option: Optional[Option]  # the patients who read it. Empty: everyone
 
 
-class _Said(NamedTuple):
-    """What has to be in a line, however it is put: "driving" and "2 weeks"."""
-
-    words: frozenset[str]
-    amounts: frozenset[tuple]
-
-
 def items_of(text: str) -> tuple[str, ...]:
     """ "Walk" and "Drive: 2 weeks" from a table's cells, without headings and answers.
 
     None if the text names a single thing and isn't a table. It is a sentence to reword then.
     """
     items: list[str] = []
-    for cell in filter(_says_something, _cells_of(straight_quotes(text))):
+    for cell in chain.from_iterable(map(_items_in, _rows_of_cells(straight_quotes(text)))):
         if not _SAYS_WHEN.fullmatch(cell):
             items.append(cell)
         elif items:
@@ -85,22 +91,55 @@ def _read_by_all_of(item: ListedItem, lines: Iterable[Statement]) -> list[Statem
 
 def _is_in_one(item: ListedItem, lines: Iterable[Statement]) -> bool:
     """Whether a line has all the words and amounts of the item."""
-    wanted = _said_in(item.text)
-    said = (_said_in(line.text) for line in lines)
-    return any(wanted.words <= each.words and wanted.amounts <= each.amounts for each in said)
+    name, *details = item.text.split(": ")
+    details = [_without_answer(detail) if _says_when(detail) else detail for detail in details]
+    words = frozenset().union(*map(_telling_words, [name, *details]))
+    amounts = _amounts_in(item.text)
+    return any(
+        words <= word_stems(line.text) and amounts <= _amounts_in(line.text) for line in lines
+    )
 
 
-def _said_in(text: str) -> _Said:
-    amounts = frozenset((each.measure, each.low, each.high) for each in quantities(text))
-    return _Said(content_words(text) - _ANSWERS, amounts)
+def _telling_words(part: str) -> frozenset[str]:
+    """What a line has to say about it, however it is put. Common words only if it has no others."""
+    if _is_only_a_question(part):
+        return frozenset()
+    needs_no_words = _amounts_in(part) or _is_a_heading(part)
+    common_words = frozenset() if needs_no_words else word_stems(part)
+    return (content_words(part) or common_words) - _ANSWERS
 
 
-def _cells_of(text: str) -> list[str]:
-    rows = _rows_with_items(text)
-    cells = [cell for row in rows for part in _MARKS.split(row) for cell in cells_in(part)]
-    if is_below_both_headings(text):
-        cells = [each for cell in cells if not _is_a_heading(cell) for each in _NEXT_CELL.split(cell)]
-    return [_ANSWERS_BEHIND_IT.sub("", cell).strip(" .:;,") for cell in cells]
+def _is_only_a_question(cell: str) -> bool:
+    """ "Can I do it?" above a column, unlike "Can I drive?"."""
+    return content_words(cell) <= _THE_PATIENT and _ASKS.fullmatch(cell) is not None
+
+
+def _amounts_in(text: str) -> frozenset[tuple]:
+    return frozenset((each.measure, each.low, each.high) for each in quantities(text))
+
+
+def _items_in(cells: Iterable[str]) -> list[str]:
+    """ "Walk" and "Drive: Not for 2 weeks" from the cells of a row."""
+    items: list[str] = []
+    for cell in cells:
+        if items and _says_when(cell) and not _SAYS_WHEN.fullmatch(items[-1]):
+            items[-1] = f"{items[-1]}: {cell}"
+        elif _says_something(cell):
+            items.append(cell)
+    return items
+
+
+def _rows_of_cells(text: str) -> Iterator[list[str]]:
+    lost_its_columns = is_below_both_headings(text)
+    for row in _rows_with_items(text):
+        cells = [cell for part in _MARKS.split(row) for cell in cells_in(part)]
+        if lost_its_columns:
+            cells = [each for cell in cells for each in _split_into_cells(cell)]
+        yield [_ANSWERS_BEHIND_IT.sub("", cell).strip(" .:;,") for cell in cells]
+
+
+def _split_into_cells(cell: str) -> list[str]:
+    return [cell] if _is_a_heading(cell) else _NEXT_CELL.split(cell)
 
 
 def _rows_with_items(text: str) -> Sequence[str]:
@@ -117,10 +156,25 @@ def _rows_with_items(text: str) -> Sequence[str]:
     return in_a_row.items if in_a_row else [heading]
 
 
+def _says_when(cell: str) -> bool:
+    """ "2 weeks" and "Not for 2 weeks", unlike "OK today", which leaves nothing to wait for."""
+    when = _without_answer(cell)
+    names_a_time = _SAYS_WHEN.fullmatch(when) or _ALL_DAY.fullmatch(when)
+    return names_a_time is not None and not _names_no_item(when)
+
+
+def _without_answer(cell: str) -> str:
+    answer = _ANSWERS_IN_FRONT.match(cell)
+    return cell[answer.end() :] if answer else cell
+
+
+def _names_no_item(cell: str) -> bool:
+    return bool(_HEADS_A_COLUMN.fullmatch(cell) or _STARTS_NOW.fullmatch(cell))
+
+
 def _says_something(cell: str) -> bool:
-    names_no_item = _HEADS_A_COLUMN.fullmatch(cell) or _STARTS_NOW.fullmatch(cell)
     is_empty = cell in ("", EMPTY_CELL)
-    return not (is_empty or is_a_lone_sign(cell) or names_no_item or _is_a_heading(cell))
+    return not (is_empty or is_a_lone_sign(cell) or _names_no_item(cell) or _is_a_heading(cell))
 
 
 def _is_a_heading(cell: str) -> bool:
