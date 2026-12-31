@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-31T02:12:39.213660",
+  "signed_at": "2026-12-31T04:57:25.691977",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -75,12 +75,12 @@
       "e3f6f6758386",
       "5251730fd24b",
       "2138af40ae38",
-      "f5869124bdeb",
-      "edfa45f07121",
+      "da9ce65bee32",
+      "7ae6a3d7102a",
       "03a5cd543056",
-      "5089b0dc4a45",
-      "22b10c1a48a5",
-      "be7195d9110a",
+      "004a3ecb9d30",
+      "500018864ba5",
+      "6b0e37d8df23",
       "3609a902db75",
       "dc3ce8a40649",
       "61b04ab7eed3",
@@ -95,10 +95,10 @@
       "c403ade80f98",
       "df6f3f582b60",
       "d8fda1cce54c",
-      "85cbc1800d50",
-      "6276f840c459",
+      "3e8b3f5f3cf6",
+      "e3fe91df7496",
       "0561f0dd3adf",
-      "606f5de59629"
+      "e206baf5da2f"
     ],
     "findings": [
       {
@@ -106,7 +106,7 @@
         "lines": [
           {
             "key": "3663b24e1c9e",
-            "words": "long periods of time"
+            "words": "Do not stand for long periods of time"
           }
         ],
         "basis_words": null,
@@ -124,17 +124,6 @@
         "belongs_under": null
       },
       {
-        "kind": "vague",
-        "lines": [
-          {
-            "key": "df6f3f582b60",
-            "words": "Only drink a little coffee, tea or soda during the day"
-          }
-        ],
-        "basis_words": null,
-        "belongs_under": null
-      },
-      {
         "kind": "wrong_heading",
         "lines": [
           {
@@ -144,6 +133,17 @@
         ],
         "basis_words": "Do not drive to A&E",
         "belongs_under": "Avoid"
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "df6f3f582b60",
+            "words": "Only drink a little coffee, tea or soda during the day"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
       }
     ]
   },
@@ -852,7 +852,7 @@
     {
       "position": 38,
       "topic": "lifting",
-      "text": "Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.",
+      "text": "Don’t vacuum, carry groceries or do other chores with heavy things to lift or move for the first 3 months after surgery.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -876,7 +876,7 @@
     {
       "position": 40,
       "topic": "medicines",
-      "text": "Don’t drink alcohol while you still take pain medicine. It’s not safe.",
+      "text": "If you still take pain medicine, don’t drink alcohol. The two aren’t safe together.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -888,7 +888,7 @@
     {
       "position": 41,
       "topic": "other",
-      "text": "Don’t have any dental work done, including tooth cleaning, for 6 months after surgery.",
+      "text": "Don’t have your teeth cleaned or any other dental work for 6 months after surgery.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -900,7 +900,7 @@
     {
       "position": 42,
       "topic": "other",
-      "text": "Don’t have any other surgery or medical procedure for 4 months after surgery without asking us first.",
+      "text": "Don’t have another operation or medical procedure in the 4 months after surgery without asking us first.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -1092,7 +1092,7 @@
     {
       "position": 59,
       "topic": "activity",
-      "text": "Don’t do any high-impact sports or activities where you could fall or get hit. They are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+      "text": "Don’t go back to high-impact sports, or to anything else with a risk of falls and hits, for the rest of your life.\n- Don’t play soccer, hockey, basketball, football or any other sport with falls or tackles.\n- Don’t do martial arts, such as karate, or rodeo riding.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -1116,7 +1116,7 @@
     {
       "position": 61,
       "topic": "activity",
-      "text": "Ask us when you can do low-impact activities, like swimming, biking or golfing.",
+      "text": "Ask us when you can start low-impact sports, such as golf, swimming or riding a bike.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -1245,7 +1245,7 @@
       "added_as": {
         "position": 38,
         "topic": "lifting",
-        "text": "Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.",
+        "text": "Don’t vacuum, carry groceries or do other chores with heavy things to lift or move for the first 3 months after surgery.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
@@ -1277,7 +1277,7 @@
       "added_as": {
         "position": 40,
         "topic": "medicines",
-        "text": "Don’t drink alcohol while you still take pain medicine. It’s not safe.",
+        "text": "If you still take pain medicine, don’t drink alcohol. The two aren’t safe together.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
@@ -1293,7 +1293,7 @@
       "added_as": {
         "position": 41,
         "topic": "other",
-        "text": "Don’t have any dental work done, including tooth cleaning, for 6 months after surgery.",
+        "text": "Don’t have your teeth cleaned or any other dental work for 6 months after surgery.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
@@ -1309,7 +1309,7 @@
       "added_as": {
         "position": 42,
         "topic": "other",
-        "text": "Don’t have any other surgery or medical procedure for 4 months after surgery without asking us first.",
+        "text": "Don’t have another operation or medical procedure in the 4 months after surgery without asking us first.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
@@ -1565,7 +1565,7 @@
       "added_as": {
         "position": 59,
         "topic": "activity",
-        "text": "Don’t do any high-impact sports or activities where you could fall or get hit. They are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+        "text": "Don’t go back to high-impact sports, or to anything else with a risk of falls and hits, for the rest of your life.\n- Don’t play soccer, hockey, basketball, football or any other sport with falls or tackles.\n- Don’t do martial arts, such as karate, or rodeo riding.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
@@ -1597,7 +1597,7 @@
       "added_as": {
         "position": 61,
         "topic": "activity",
-        "text": "Ask us when you can do low-impact activities, like swimming, biking or golfing.",
+        "text": "Ask us when you can start low-impact sports, such as golf, swimming or riding a bike.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
@@ -1613,12 +1613,6 @@
       "key": "suggestion:657c0215ec0b",
       "choice": "skipped",
       "about": "A nurse will take out your stitches or staples about 10 days after surgery.",
-      "confirmed_lines": null
-    },
-    {
-      "key": "vague:5544a40cfb57",
-      "choice": "as_it_is",
-      "about": "“Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.” doesn’t say how many pounds.",
       "confirmed_lines": null
     },
     {
@@ -1750,15 +1744,21 @@
       "confirmed_lines": null
     },
     {
-      "key": "vague:ai:bc1e86a18fe1",
+      "key": "vague:1a633cc91e68",
       "choice": "as_it_is",
-      "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+      "about": "“Don’t vacuum, carry groceries or do other chores with heavy things to lift or move for the first 3 months after surgery.” doesn’t say how many pounds.",
       "confirmed_lines": null
     },
     {
       "key": "wrong_heading:ai:077e06c6081c",
       "choice": "as_it_is",
       "about": "“Do not drive to the emergency room” may belong under “Avoid”, not “Call 911”.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:2d04e03958a5",
+      "choice": "as_it_is",
+      "about": "“Do not stand for long periods of time” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     }
   ]

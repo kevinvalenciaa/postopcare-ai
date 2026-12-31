@@ -15,7 +15,8 @@ import { NoSheetWarning } from './NoSheetWarning';
 import { PublishedPages } from './PublishedPages';
 import { SheetField } from './SheetField';
 import { SourceChoice } from './SourceChoice';
-import { canBeDrafted, Order, sendOrder, SOURCE_TEXTS, SurgeryForGuide, Typed } from './sources';
+import { canBeDrafted, Order, SOURCE_TEXTS, SurgeryForGuide, Typed } from './sources';
+import { OrderGuide } from './useGuideOrders';
 
 interface NewGuideFormProps {
   surgery: SurgeryForGuide;
@@ -24,6 +25,7 @@ interface NewGuideFormProps {
   maxSheetLength: number;
   typed: Typed;
   onChange: (changes: Partial<Typed>) => void;
+  orderGuide: OrderGuide;
 }
 
 export function NewGuideForm({
@@ -32,10 +34,11 @@ export function NewGuideForm({
   maxSheetLength,
   typed,
   onChange,
+  orderGuide,
 }: NewGuideFormProps) {
   const openNewGuide = useOpenNewGuide();
   const { outcome, submit, confirm } = useConfirmedSend<Order>(async (order, confirmed) =>
-    openNewGuide(await sendOrder(order, confirmed))
+    openNewGuide(await orderGuide(order, confirmed))
   );
   /** The text that someone said is a recovery sheet. Any other text is looked at again. */
   const [acceptedSheet, setAcceptedSheet] = useState<string | null>(null);

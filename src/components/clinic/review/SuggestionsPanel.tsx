@@ -80,13 +80,14 @@ function SuggestionItem({ line }: { line: Suggestion }) {
 }
 
 function AnswerButtons({ line: { key, lineId, decisionId } }: { line: Suggestion }) {
+  const added = useDraft().review.lines.find(({ id }) => id === lineId);
   const focusAfter = () => suggestionAnchor(key);
   const describedBy = `${suggestionAnchor(key)}-text`;
   const shared = { focusAfter, 'aria-describedby': describedBy };
 
-  if (lineId !== null) {
+  if (added) {
     return (
-      <ChangeButton {...shared} change={takeOutSuggestion(lineId)}>
+      <ChangeButton {...shared} change={takeOutSuggestion(added)}>
         Take it out
       </ChangeButton>
     );

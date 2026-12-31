@@ -7,18 +7,45 @@ import { Button } from '@/components/ui/button';
 import { loadStartOptions, loadSurgery } from '@/lib/clinicApi';
 import { keepTypedName, sourcePagePath, TypedName, useTypedName } from '@/lib/typedName';
 import { SurgeryWithPages } from '@/types/surgery';
+import { AskBeforeLeaving } from '../AskBeforeLeaving';
 import { FailureNotice } from '../FailureNotice';
 import { ModelIsOff } from '../start/ModelIsOff';
 import { useLoaded } from '../start/useLoaded';
 import { ChooseSurgery } from './ChooseSurgery';
 import { NewGuideForm } from './NewGuideForm';
 import { NOTHING_TYPED, SurgeryForGuide, Typed } from './sources';
+import { OrderGuide, useGuideOrders } from './useGuideOrders';
 
-/** `surgeryId` comes from the address, so it may be missing or wrong. */
-export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
+interface NewGuideScreenProps {
+  /** From the address, so it may be missing or wrong. */
+  surgeryId: string | null;
+}
+
+export function NewGuideScreen({ surgeryId }: NewGuideScreenProps) {
+  const [typed, setTyped] = useState(NOTHING_TYPED);
+  const { orderGuide, question } = useGuideOrders(typed);
+  return (
+    <>
+      <NewGuide
+        surgeryId={surgeryId}
+        typed={typed}
+        onChange={(changes) => setTyped((before) => ({ ...before, ...changes }))}
+        orderGuide={orderGuide}
+      />
+      <AskBeforeLeaving question={question} />
+    </>
+  );
+}
+
+interface NewGuideProps extends NewGuideScreenProps {
+  typed: Typed;
+  onChange: (changes: Partial<Typed>) => void;
+  orderGuide: OrderGuide;
+}
+
+function NewGuide({ surgeryId, typed, onChange, orderGuide }: NewGuideProps) {
   const router = useRouter();
   const typedName = useTypedName();
-  const [typed, setTyped] = useState(NOTHING_TYPED);
   const [isChanging, setIsChanging] = useState(false);
   const [hasChosenHere, setHasChosenHere] = useState(false);
   const load = useCallback(
@@ -29,7 +56,7 @@ export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
 
   function choose(chosenId: string | null, newTypedName: TypedName | null) {
     keepTypedName(newTypedName);
-    setTyped((before) => ({ ...before, usesOwnName: false }));
+    onChange({ usesOwnName: false });
     setIsChanging(false);
     setHasChosenHere(true);
     router.replace(sourcePagePath(chosenId));
@@ -75,7 +102,8 @@ export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
         ownName={ownNameFor(listed, typedName)}
         maxSheetLength={maxSheetLength}
         typed={typed}
-        onChange={(changes: Partial<Typed>) => setTyped((before) => ({ ...before, ...changes }))}
+        onChange={onChange}
+        orderGuide={orderGuide}
       />
     </>
   );
