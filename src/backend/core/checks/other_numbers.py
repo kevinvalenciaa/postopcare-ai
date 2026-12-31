@@ -48,6 +48,7 @@ _PHONE_NUMBER = re.compile(
 )
 
 # Behind a label, such as "Nurse line:", less has to look like a phone number.
+_IN_BRACKETS = r"(?: \((?!fax\b)[^()\d]*\))?"
 _NAMES_A_PHONE = (
     r"\b(?:call|phone|telephone|tel|dial|text|(?:reach|contact) (?:us|(?:our|the|your) \w+)"
     r"|(?:our|clinic|office) number"
@@ -56,11 +57,11 @@ _NAMES_A_PHONE = (
 _NAMES_WHO_ANSWERS = (
     r"\b(?:nurses?|doctor|surgeon|office|clinic|hospital|pharmacy|days?|daytime|nights?|weekends?"
     r"|after[- ]hours|emergenc(?:y|ies)|appointments?|scheduling|questions|contact|number)"
-    r"(?: \([^()\d]*\))? ?[:?] ?"
+    rf"{_IN_BRACKETS} ?[:?] ?"
 )
 _UP_TO_IT = r"(?:(?!\bfax\b)[^\d.;\n]){0,60}"
 _RIGHT_BEFORE_IT = (
-    r"(?: (?:us|numbers?|(?:our|the) \w+(?: line)?))?(?: \([^()\d]*\))?(?: (?:at|is))?:? ?"
+    rf"(?: (?:us|numbers?|(?:our|the) \w+(?: line)?))?{_IN_BRACKETS}(?: (?:at|is))?:? ?"
 )
 _THREE_DIGITS = r"(?!(?:[2-9]11|988)\b)[2-9]\d\d"  # "CALL 911 FOR HELP"
 _NOTHING_ELSE = (  # "Office: 800 MAIN STREET" and "300-West Building"
@@ -78,8 +79,14 @@ _WITH_A_DASH = (
 )
 _WITH_SPACES = rf" {_NO_UNIT}{_NOTHING_ELSE}{_NO_SENTENCE}{_SEVEN_CAPITALS}"
 _ONLY_DIGITS = rf"[2-9]\d\d ?\d{{4}}{_ENDS}(?! (?-i:[A-Z]))"  # unlike "300 4500 Main Street"
+# Matched without a name too, but "Fax or phone: 402-GO-NURSE" is a number to call.
+_FAX_NUMBER = (
+    rf"\bfax\b(?:(?!{_NAMES_A_PHONE})[^\d.,;\n]){{0,60}}"
+    rf"(?:{_WITH_A_DASH}|{_ONLY_DIGITS}|{_THREE_DIGITS}{_WITH_SPACES})"
+)
 _BEHIND_A_LABEL = re.compile(
-    rf"(?:{_NAMES_A_PHONE}{_UP_TO_IT}|{_NAMES_WHO_ANSWERS})(?P<number>{_WITH_A_DASH}|{_ONLY_DIGITS})"
+    rf"{_FAX_NUMBER}"
+    rf"|(?:{_NAMES_A_PHONE}{_UP_TO_IT}|{_NAMES_WHO_ANSWERS})(?P<number>{_WITH_A_DASH}|{_ONLY_DIGITS})"
     rf"|{_NAMES_A_PHONE}{_RIGHT_BEFORE_IT}(?P<with_spaces>{_THREE_DIGITS}{_WITH_SPACES})"
     rf"|{_NAMES_WHO_ANSWERS}(?P<toll_free>{_TOLL_FREE}{_WITH_SPACES})",
     re.IGNORECASE,
@@ -139,7 +146,8 @@ def _numbers_behind_labels(sentence: str) -> Iterator[str]:
     """ "402-GO-NURSE" in "Nurse line: 402-GO-NURSE", without what is a number anywhere."""
     rest = _PHONE_NUMBER.sub(" ", sentence)
     for match in _BEHIND_A_LABEL.finditer(rest):
-        yield match["number"] or match["with_spaces"] or match["toll_free"]
+        if number := match["number"] or match["with_spaces"] or match["toll_free"]:
+            yield number
 
 
 def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
