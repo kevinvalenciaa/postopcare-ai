@@ -1,0 +1,25 @@
+activity|D|0-0|r||Rest today.
+activity,other|D/N|0-0|r||You may feel sleepy.
+other,activity|D|0-1|||Have someone stay with you for 24 hours.
+driving|A|*|||Do not drive for 24 hours or until we say your vision is safe.
+wound_care|D|0-1|||Leave the eye shield on until your visit tomorrow.
+medicines|D|*|||Prednisolone: 1 drop, 4 times a day for 4 weeks.
+medicines|D|*|||Moxifloxacin: 1 drop, 4 times a day for 1 week.
+medicines,infection|D|*|||Wash your hands before you use the drops.
+medicines|D|*|||Wait 5 minutes between drops.
+activity|D|*||What you can do|Read and watch TV
+other,wound_care,activity|A|*||What you can't do|Rub your eye
+activity|D|*||What you can do|Walk around the house
+lifting|A|0-6||What you can't do|Lift more than 15 pounds for 1 week
+showering|D|1-||What you can do|Shower after 1 day, with your eyes closed
+showering|A|0-13||What you can't do|Swim for 2 weeks
+activity,other,wound_care|D|*||What you can do|Wear sunglasses outside
+other,wound_care,activity|A|0-6||What you can't do|Wear eye makeup for 1 week
+wound_care|D|0-6|||Wear the eye shield at night for 1 week.
+work|D|2-|||You may go back to desk work after 2 days.
+other,wound_care,activity|D|28-|||You may wear contact lenses after 4 weeks.
+pain|H|*||Call us|Pain that gets worse
+other|H|*||Call us|Less vision than the day before
+other|H|*||Call us|Flashes of light or new floaters
+other|E|*|||Have someone drive you to the emergency room if you suddenly can't see.
+follow_up|D|*|||Your next visit is 1 day after surgery.

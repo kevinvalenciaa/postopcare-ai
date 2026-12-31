@@ -1,0 +1,21 @@
+pain|N|*|||Pain and swelling are normal for several weeks.
+pain|D|*|||Ice your knee for 20 minutes, 4 times a day.
+pain,activity|D|*|||Keep your leg raised when you sit.
+activity,pain|A|*|||Do not put a pillow under your knee.
+activity|D|*|||Use your walker until your therapist says you can stop.
+activity|D|*|||Put as much weight on your leg as you can stand.
+activity|D|*|||Do your exercises 3 times a day.
+activity|A|0-41|||Do not kneel, squat or twist for 6 weeks.
+showering|D|3-|b||You may shower after 3 days.
+showering,wound_care|D|*|b||Cover the bandage with plastic wrap.
+showering|A|0-41|||Do not take a bath or swim for 6 weeks.
+driving|D|28-|||You may drive after 4 weeks if it was your left knee, and 6 weeks if it was your right knee.
+driving,medicines|A|*|||Never drive while taking opioid pain medicine.
+medicines|D|*|||Take aspirin 81 mg twice a day for 30 days.
+clot_signs,activity,other,wound_care|D|0-13|||Wear your compression stockings for 2 weeks and take them off at night.
+lifting|A|0-41|||Do not lift more than 20 lb for 6 weeks.
+work|D|42-|||Most people go back to desk work after 6 weeks.
+food|D|*|||Eat a healthy diet with plenty of fiber.
+follow_up,wound_care|D|*|||Staples come out at your visit 14 days after surgery.
+infection,clot_signs,bleeding,pain,other|H|*|||Call the office at 555-0177 right away if you have a temperature above 101°F, more redness or drainage, bleeding that does not stop, calf pain or swelling, vomiting that does not stop, or pain that gets worse instead of better.
+clot_signs|E|*|||Go to the emergency room or call 911 if you have chest pain or shortness of breath.

@@ -4,11 +4,14 @@ import { useEffect, useRef } from 'react';
 import { updateStatus, useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { GuideReview } from '@/types/clinicGuide';
 import { Button } from '@/components/ui/button';
+import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
+import { reviewStep } from '../guided/steps';
 import { AskBeforeLeaving } from './AskBeforeLeaving';
 import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
 import { GUIDE_HEADING } from './anchors';
+import { isExample } from './isExample';
 import { findUnsaved } from './useTypedText';
 
 export function GuideReviewView({ id, initial }: { id: string; initial: GuideReview }) {
@@ -25,6 +28,11 @@ function Guide({ id }: { id: string }) {
 
   return (
     <>
+      <ClinicGuidedBar
+        guideId={id}
+        step={reviewStep(review)}
+        patientPath={review.status === 'published' ? review.patientPath : undefined}
+      />
       {refusal && <Refusal reason={refusal} />}
       <h1
         id={GUIDE_HEADING}
@@ -33,10 +41,19 @@ function Guide({ id }: { id: string }) {
       >
         {review.operationName}
       </h1>
-      <WayBack id={id} />
+      {isExample(review) ? <ComesWithTheApp /> : <WayBack id={id} />}
       {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
       <AskBeforeLeaving />
     </>
+  );
+}
+
+function ComesWithTheApp() {
+  return (
+    <p className="mt-2 text-gray-700">
+      This example comes with the app. It was drafted from published pages and settled here, like
+      any other guide.
+    </p>
   );
 }
 

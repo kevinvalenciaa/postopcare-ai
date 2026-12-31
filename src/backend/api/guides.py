@@ -4,6 +4,7 @@ GET  /api/guides/options          what the start pages need to know
 POST /api/guides/sample           a draft of the sample sheet, without a model
 POST /api/guides                  a draft of a pasted sheet, checked by AI
 POST /api/guides/drafts           a draft from published pages, checked by AI
+POST /api/guides/example-copies   a draft with the content of an example guide, without a model
 
 No endpoint lists the guides. There is no sign-in, so a list would show everyone's to everyone.
 The pasted text may be about a patient by mistake. It must never be written to a log.
@@ -36,7 +37,8 @@ from core.llm_client import has_api_key
 from core.sheets.recognizer import is_surely_something_else
 from core.sheets.sorter import sort_sheet
 from core.surgeries import surgery_by_id
-from db.guides import Phones
+from db.example_addresses import is_example
+from db.guides import Phones, copy_to_new_guide, latest_version
 from db.models import Guide
 from ingestion.draft_importer import add_drafted_guide
 from ingestion.sheet_importer import ClinicSheet, add_pasted_sheet, add_sample_sheet
@@ -72,6 +74,12 @@ class DraftIn(_NewGuideIn):
     """An id from the list of surgeries, never free text, so nothing typed can reach the model."""
 
     surgery_id: str
+
+
+class ExampleIn(CamelModel):
+    model_config = ConfigDict(extra="forbid")
+
+    example_id: str
 
 
 class NewGuideOut(CamelModel):
@@ -157,6 +165,17 @@ def draft_from_sources(chosen: DraftIn, session: DatabaseSession) -> NewGuideOut
     result = answer_from_the_model("draft a guide", lambda: draft_guide(packet))
     guide = add_drafted_guide(session, surgery, packet, result, chosen.phones)
     return _saved_and_checked(session, guide)
+
+
+@router.post("/example-copies", status_code=201, response_model=NewGuideOut)
+def copy_example(chosen: ExampleIn, session: DatabaseSession) -> NewGuideOut:
+    """How an example is changed: nobody can change the one that everyone sees."""
+    example = latest_version(session, chosen.example_id)
+    if example is None or not is_example(example.guide):
+        raise HTTPException(status_code=404, detail="No example guide has this address.")
+    copy = copy_to_new_guide(session, example)
+    session.commit()
+    return _new_guide(copy.guide)
 
 
 def _saved_and_checked(session: Session, guide: Guide) -> NewGuideOut:

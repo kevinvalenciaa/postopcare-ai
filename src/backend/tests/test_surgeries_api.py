@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from db import finished_guides
 from db.guides import copy_to_draft, publish_demo
 from db.models import GuideVersion, get_session
+from ingestion.example_guides import add_missing_examples
 from tests.patient_links import GALLBLADDER_GUIDE, approved_guide, demo_guide, withdraw
 
 # No other test makes a guide for these, and the whole run shares one database.
@@ -35,10 +36,17 @@ def publish(session: Session, make: Callable, surgery: dict[str, str | None]) ->
     return version
 
 
+@pytest.fixture
+def without_examples(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every surgery with sources has an example so far, which would answer for it."""
+    monkeypatch.setattr(finished_guides, "EXAMPLE_ADDRESSES", {})
+
+
 # The answers
 
 
 @pytest.mark.parametrize("name", ["lap chole", "TKR"])
+@pytest.mark.usefixtures("without_examples")
 def test_surgery_with_sources_can_be_drafted(client: TestClient, name: str):
     answer = search(client, name)
     assert (answer["result"], answer["guide"]) == ("can_be_drafted", None)
@@ -59,7 +67,7 @@ def test_unclear_name_offers_each_surgery_with_its_own_answer(client: TestClient
     answer = search(client, "hernia repair")
     assert answer["result"] == "ask_which"
     assert [(each["surgery"]["name"], each["result"]) for each in answer["choices"]] == [
-        ("Inguinal hernia repair", "can_be_drafted"),
+        ("Inguinal hernia repair", "ready"),
         ("Umbilical hernia repair", "needs_your_sheet"),
         ("Incisional hernia repair", "needs_your_sheet"),
         ("Hiatal hernia repair", "needs_your_sheet"),
@@ -165,10 +173,11 @@ def test_approved_guide_makes_a_surgery_ready(client: TestClient, app_session: S
         "operationName": APPROVED["operation_name"],
         "patientSlug": version.patient_slug,
         "isExample": False,
+        "reviewId": None,
     }
 
 
-def test_answer_never_gives_the_address_of_the_review_page(
+def test_answer_never_gives_the_review_address_of_a_clinics_guide(
     client: TestClient, app_session: Session
 ):
     version = publish(app_session, approved_guide, APPROVED)
@@ -206,11 +215,22 @@ def test_guide_without_a_link_makes_nothing_ready(session: Session):
     assert finished_guides.finished_guide_for(session, APPROVED["surgery_id"]) is None
 
 
-def test_example_guide_that_ships_with_the_app_is_ready(
-    session: Session, monkeypatch: pytest.MonkeyPatch
-):
-    example = publish(session, demo_guide, DEMO)
-    examples = {DEMO["surgery_id"]: example.patient_slug}
-    monkeypatch.setattr(finished_guides, "EXAMPLE_GUIDES", examples)
-    finished = finished_guides.finished_guide_for(session, DEMO["surgery_id"])
-    assert (finished.patient_slug, finished.is_example) == (example.patient_slug, True)
+def test_example_guide_that_ships_with_the_app_is_ready(client: TestClient):
+    answer = search(client, "TKR")
+    assert (answer["result"], answer["guide"]) == (
+        "ready",
+        {
+            "operationName": "Knee replacement",
+            "patientSlug": "knee-demo",
+            "isExample": True,
+            "reviewId": "knee-demo",
+        },
+    )
+
+
+def test_approved_guide_comes_before_an_example(session: Session):
+    knee = {"surgery_id": "knee-replacement"}
+    add_missing_examples(session)
+    approved = publish(session, approved_guide, knee)
+    finished = finished_guides.finished_guide_for(session, knee["surgery_id"])
+    assert (finished.patient_slug, finished.is_example) == (approved.patient_slug, False)

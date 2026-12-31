@@ -2,17 +2,16 @@
 
 `planted_faults.json` measures the rule checks in `core/checks/`: how many real faults they catch, and how often they complain about good lines. All of it is made up. None of it comes from a real clinic's sheet.
 
-It has two sets. `tuning` was used while writing the rules. `held_out` was written in two batches, without seeing the rules. Each batch was run once against rules that had been frozen first, which is the fairest measure of how they do on a sheet nobody has tried yet:
+It has two sets. `tuning` was used while writing the rules. `held_out` was written without seeing the rules, but they were then fixed with what it showed. So **neither set says how the rules do on a sheet that nobody has tried yet.** For that, there is the blind set in [`tests/evals`](../evals/README.md), where the rules alone find far fewer mistakes.
 
-| First look | Faults caught | Changed numbers | Dropped "do not"s | Good lines flagged |
-| --- | --- | --- | --- | --- |
-| Batch 1 | 64 of 72 (89%) | 12 of 12 | 12 of 12 | 4 of 151 |
-| Batch 2 | 164 of 185 (89%) | 33 of 33 | 25 of 27 | 3 of 170 |
-| Both | 228 of 257 (89%) | 45 of 45 | 37 of 39 | 7 of 321 (2%) |
+On December 30, 2026, the rules catch:
 
-The two dropped "do not"s did raise a blocking problem on the right line, but as `source_rights`: "This line has to read…". Batch 2 also had one false gap, a "no line says to call for worse pain" on a guide that had one.
+| Set | Faults caught | Good lines flagged |
+| --- | --- | --- |
+| `tuning` | 111 of 111 | 0 of 140 |
+| `held_out` | 254 of 257 | 0 of 321 |
 
-The rules were then fixed, so a run today is no longer a first look. It should catch all but three contradictions: `bluffstreet-visit-two-dates`, `tamarack-desk-3-weeks` and `copperfield-desk-twice`.
+They miss three contradictions: `bluffstreet-visit-two-dates`, `tamarack-desk-3-weeks` and `copperfield-desk-twice`.
 
 ```sh
 cd src/backend

@@ -35,6 +35,7 @@ from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, suggestion_key
 from core.review.state import Review, Suggestion, review_of
 from core.wording import quoted_parts
+from db.example_addresses import is_example
 from db.guides import newest_open_version, open_links_have_other_phones, wording_is_allowed
 from db.models import (
     ActionLevel,
@@ -228,6 +229,7 @@ class PublishedOut(_VersionOut):
     signed_by_name: str
     signed_on: date
     patient_path: str
+    is_example: bool  # one that ships with the app, which only a copy can change
 
 
 VersionShown = Union[DraftOut, PublishedOut]
@@ -242,6 +244,7 @@ def version_shown(version: GuideVersion, today: date) -> VersionShown:
         signed_by_name=version.signed_by_name,
         signed_on=version.signing_date,
         patient_path=f"/h/{version.patient_slug}",
+        is_example=is_example(version.guide),
     )
 
 

@@ -1,0 +1,17 @@
+activity|D|*|||Walk with your walker or cane every 1 to 2 hours while you are awake.
+activity|D|*|||Do your exercises 3 times a day.
+lifting|A|*||Do not|lift more than 10 lb
+activity|A|*||Do not|kneel on your new knee
+driving|A|*||Do not|drive until your surgeon says it is safe
+driving,medicines|A|*||Do not|drive while you take opioid pain pills
+wound_care|D|0-6|||Keep the bandage clean and dry for 7 days.
+showering|D|3-|||You may shower after 48 hours. Cover the bandage first.
+showering|A|*|||No baths, pools or hot tubs until your surgeon says the cut has healed.
+pain|D|*|||Ice your knee for 20 minutes at a time, several times a day.
+pain,bleeding|N|*|||Swelling and bruising down the leg are normal for a few weeks.
+infection|H|*|||a fever over 101°F
+infection|H|*|||redness that spreads, or pus from the cut
+clot_signs|H|*|||pain in your calf, or a leg that swells and stays swollen
+clot_signs|E|*|||you have chest pain
+clot_signs|E|*|||you have trouble breathing
+other,follow_up|D/H|*|||Questions? Call 402-555-0136, 8 a.m. to 5 p.m.

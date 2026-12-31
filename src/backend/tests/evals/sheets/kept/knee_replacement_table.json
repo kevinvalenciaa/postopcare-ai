@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 411,
+     "tokens_out": 14
+    },
+    "seconds": 1.0
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[4,6],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,7],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[4,8],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[5,9],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[4,10],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,12],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[14,15],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[14,16],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"}],\"left_out\":[1,2]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1155,
+     "tokens_out": 417
+    },
+    "seconds": 3.0
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 411,
+     "tokens_out": 14
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[4,6],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,7],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[4,8],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[5,9],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[4,10],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,11],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,12],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[14,15],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[14,16],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"}],\"left_out\":[1,2]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1155,
+     "tokens_out": 521
+    },
+    "seconds": 3.7
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 411,
+     "tokens_out": 14
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[3],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[4,6],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,7],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[4,8],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[4,10],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[5,9],\"topic\":\"showering\",\"action_level\":\"none\"},{\"pieces\":[5,11],\"topic\":\"pain\",\"action_level\":\"none\"},{\"pieces\":[5,12],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"wound_care\",\"action_level\":\"none\"},{\"pieces\":[14,15],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"},{\"pieces\":[14,16],\"topic\":\"clot_signs\",\"action_level\":\"call_911\"}],\"left_out\":[1,2]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1155,
+     "tokens_out": 366
+    },
+    "seconds": 2.6
+   }
+  }
+ ]
+}
