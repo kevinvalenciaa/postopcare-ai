@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from core.cases import is_a_command, is_advice_for_a_case
+from core.cases import is_a_command, tells_about_a_case
 from core.checks.medicines import names_a_medicine
 from core.checks.warning_signs import names_a_sign
 from core.headings import is_heading
@@ -102,7 +102,7 @@ def names_a_symptom(text: str) -> bool:
 def is_surely_advice(text: str) -> bool:
     """ "Do not drink alcohol", "You may shower" and "Swelling is normal", unlike "No urine"."""
     plain = " ".join(straight_quotes(text).split())
-    if is_advice_for_a_case(plain) or _TELLS_WHAT_TO_EXPECT.search(plain):
+    if tells_about_a_case(plain) or _TELLS_WHAT_TO_EXPECT.search(plain):
         return True
     label = _LABEL.match(plain)
     plain = _FIRST_WORDS.sub("", plain[label.end() if label else 0 :], count=1)
