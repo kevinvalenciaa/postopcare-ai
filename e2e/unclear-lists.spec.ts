@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import { alert, check, expectGoodPage, fillIn, REVIEW_PAGE, sheetLines } from './clinic';
 import { group, guideWith, publish } from './patient';
@@ -34,6 +34,24 @@ async function writeOut(page: Page, text: string) {
   await button(page, 'Write out line 1').click();
   await openProblem(page).getByLabel('What patients will read').fill(text);
   await button(page, 'Save lines').click();
+}
+
+/** Drags the mouse from the first cell of a row to the last cell of another, and copies that. */
+async function copyRows(page: Page, first: number, last: number) {
+  const rows = openProblem(page).getByRole('region', { name: 'What it says now' }).getByRole('row');
+  const start = await boxOf(rows.nth(first).getByRole('cell').first());
+  const end = await boxOf(rows.nth(last).getByRole('cell').last());
+  await page.mouse.move(start.x + 1, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width - 1, end.y + end.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.press('ControlOrMeta+C');
+}
+
+async function boxOf(cell: Locator) {
+  const box = await cell.boundingBox();
+  if (!box) throw new Error('The cell isn’t on the screen');
+  return box;
 }
 
 test.describe('A list with an unclear heading', () => {
@@ -178,6 +196,26 @@ test.describe('A table that patients can’t read', () => {
     const form = page.getByRole('form', { name: 'Write out line 1' });
     await expect(form.getByLabel('What patients will read')).toHaveValue('You may walk.');
   });
+});
+
+test.describe('Rows copied from a table that patients can’t read', () => {
+  for (const [name, table, copied] of [
+    ['with a ✓ under “No”', TABLE, TABLE],
+    ['with an empty cell', 'Now\tLater\nWalk\tDrive\n\tSwim', 'Now\tLater\nWalk\tDrive\nSwim'],
+  ]) {
+    test(`are asked about again, ${name}`, async ({ page }) => {
+      await openPasted(page, table, UNREADABLE);
+      await button(page, 'Write out line 1').click();
+      await copyRows(page, 0, table.split('\n').length - 1);
+      const text = openProblem(page).getByLabel('What patients will read');
+      await text.press('ControlOrMeta+V');
+      await expect(text).toHaveValue(copied);
+      await button(page, 'Save lines').click();
+      await expect(text).toHaveCount(0);
+      await expect(messages(page, UNREADABLE)).toHaveCount(1);
+      await expect(sheetLines(page)).toHaveCount(1);
+    });
+  }
 });
 
 for (const [device, viewport] of Object.entries(DEVICES)) {

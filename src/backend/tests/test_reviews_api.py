@@ -333,6 +333,17 @@ def test_heading_typed_for_a_table_stays_above_its_items(client: TestClient):
     assert screen.texts == ["You may walk and use stairs.", "Do not:\nDrive\nSwim"]
 
 
+@pytest.mark.parametrize(
+    "copied", ["Driving\t\t✓", "Walking\t✓\t\nStairs\t✓\t\nDriving\t\t✓\nSwimming\t\t✓", "\tDriving"]
+)
+def test_rows_copied_from_a_table_are_asked_about(client: TestClient, copied: str):
+    screen = open_draft(client, ACTIVITIES)
+    left_out = ["Walking", "Stairs", "Swimming"]
+    assert screen.write_out(ACTIVITIES["text"], copied, leftOut=left_out).status_code == 200
+    assert screen.texts == [copied]
+    assert Kind.mixed_sides in screen.kinds()
+
+
 @pytest.mark.parametrize("way", ["write_out", "reword"])
 def test_items_in_no_line_are_asked_about(client: TestClient, way: str):
     screen = open_draft(client, ACTIVITIES)

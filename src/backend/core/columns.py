@@ -44,4 +44,9 @@ def is_in_columns(row: str) -> bool:
 
 
 def has_columns(text: str) -> bool:
-    return any(map(is_in_columns, text.split("\n")))
+    return any(is_in_columns(row) or _has_an_empty_cell(row) for row in text.split("\n"))
+
+
+def _has_an_empty_cell(row: str) -> bool:
+    """ "Swim" with nothing in the cell in front of it or behind it."""
+    return row.strip() != "" and (row.startswith("\t") or row.endswith("\t"))

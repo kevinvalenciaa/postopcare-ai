@@ -19,8 +19,8 @@ _FOODS = (
     r"|sodas?|dairy|citrus)"
 )
 _NAMED = (
-    rf"(?:{ACTIVITIES}|{OFTEN_BANNED}|{_FOODS}|bending\s+over|walks?|biking|aspirin|ibuprofen"
-    r"|naproxen|lotions?|creams?|heating\s+pads?)"
+    rf"(?:{ACTIVITIES}|{OFTEN_BANNED}|{_FOODS}|bend(?:ing)?\s+over|squat(?:s|ting)?|walks?"
+    r"|biking|aspirin|ibuprofen|naproxen|lotions?|creams?|heating\s+pads?)"
 )
 _DESCRIBED = (
     r"(?:any|a|an|the|your|light|heavy|heavier|strenuous|vigorous|intense|hard|hot|contact"

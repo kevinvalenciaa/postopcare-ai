@@ -6,9 +6,10 @@ from typing import Optional
 
 import pytest
 
+from core.checks.mixed_sides import is_a_table, what_is_mixed
 from core.review.listed_items import ListedItem, in_no_line, items_of
 from core.review.written_out import lines_written
-from db.models import Option, Statement
+from db.models import ActionLevel, Option, Statement
 
 
 @pytest.mark.parametrize(
@@ -96,3 +97,59 @@ def test_each_row_is_a_line():
 def test_heading_keeps_the_rows_below_it(heading: str):
     text = f"You may walk.\n{heading}\nDrive\nSwim\n\nRest often."
     assert lines_written(text) == ["You may walk.", f"{heading}\nDrive\nSwim", "Rest often."]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        "Driving\t\t✓",
+        "Walking\t✓\t\nDriving\t\t✓",
+        "Driving\tNo\tYes\nYou may walk.",
+        "Walk\tDrive\nSwim",  # a browser copies no tab for the empty cell in front of "Swim"
+        "Walk\tDrive\n\nSwim",
+        "\tSwim",  # below "Do not", with nothing below "You may"
+        "Driving\t",  # with no "✓" below "Yes"
+    ],
+)
+def test_rows_copied_from_a_table_are_still_a_table(rows: str):
+    [line] = lines_written(rows)
+    assert is_a_table(line)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    ["Swim\nLift a child", "Bend over\nSquat", "You may walk.\nDriving", "Do not lift.\nDriving"],
+)
+def test_items_copied_from_one_column_are_asked_about(rows: str):
+    [line] = lines_written(rows)
+    assert what_is_mixed(line, ActionLevel.none)
+
+
+def test_items_below_a_heading_can_only_name_an_activity():
+    assert lines_written("You may:\nSwim\n\nDo not:\nDrive") == ["You may:\nSwim", "Do not:\nDrive"]
+
+
+def test_empty_cells_of_a_copied_row_stay():
+    assert lines_written("Driving \t\t ✓") == ["Driving\t\t✓"]
+
+
+def test_tab_behind_a_bullet_is_no_column():
+    assert lines_written("•\tYou may walk.\n•\tDo not drive.") == [
+        "• You may walk.",
+        "• Do not drive.",
+    ]
+
+
+@pytest.mark.parametrize(
+    "rows", ["✗\nDriving", "Driving\n✓", "Driving\nNo", "🚫\nDriving\nSwimming", "👎\nDriving"]
+)
+def test_sign_in_a_row_of_its_own_stays_with_its_words(rows: str):
+    assert lines_written(rows) == [rows]
+
+
+@pytest.mark.parametrize("ruler", ["", "---", "_____", "* * *", "•"])
+def test_row_that_says_nothing_is_no_line(ruler: str):
+    assert lines_written(f"You may walk.\n{ruler}\nDo not drive.") == [
+        "You may walk.",
+        "Do not drive.",
+    ]

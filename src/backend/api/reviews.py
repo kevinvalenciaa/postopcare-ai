@@ -98,7 +98,7 @@ class ChangedLinesIn(LeavingOutIn):
 
 
 class WrittenOutIn(LeavingOutIn):
-    text: LineText
+    text: TypedText  # a tab at an end is an empty cell of a table
     topic: Topic
     confirmed_details: ConfirmedDetails = ()
 
