@@ -58,6 +58,7 @@ from db.guides import (
     DEMO_REVIEWER,
     ExampleIsFixed,
     begin_change,
+    begin_change_if_unchanged,
     copy_to_draft,
     latest_version,
     newest_open_version,
@@ -188,8 +189,7 @@ def _latest(public_id: str, session: DatabaseSession) -> GuideVersion:
     return version
 
 
-def _draft_to_change(public_id: str, session: Session) -> GuideVersion:
-    begin_change(session)
+def _draft(public_id: str, session: Session) -> GuideVersion:
     version = _latest(public_id, session)
     if version.state is not VersionState.draft:
         shown = version_shown(version, date.today())
@@ -200,13 +200,20 @@ def _draft_to_change(public_id: str, session: Session) -> GuideVersion:
 def _review_on_screen(
     public_id: str, session: DatabaseSession, if_match: Annotated[str, Header()]
 ) -> Review:
-    """The draft, held for one change. Refused unless it is what the page shows."""
+    """The draft, held for one change. Refused unless it is what the page shows.
+
+    The rules take their time, so they run before anyone else is kept from saving. If someone saved
+    something in this guide until then, they run again on that.
+    """
     today = date.today()
-    review = review_of(_draft_to_change(public_id, session), today)
-    shown = draft_shown(review, today)
-    if shown.revision != if_match:
-        raise ChangeRefused(412, "This guide has changed since you opened this page.", shown)
-    return review
+    while True:
+        review = review_of(_draft(public_id, session), today)
+        shown = draft_shown(review, today)
+        if shown.revision != if_match:
+            raise ChangeRefused(412, "This guide has changed since you opened this page.", shown)
+        if begin_change_if_unchanged(session, review.draft):
+            return review
+        session.rollback()
 
 
 LatestVersion = Annotated[GuideVersion, Depends(_latest)]
@@ -369,7 +376,8 @@ def check_with_ai(
     guide = shown_guide(review.draft)
     session.rollback()  # the guide can change while the model works
     check = answer_from_the_model("check a guide", lambda: check_lines(guide))
-    draft = _draft_to_change(public_id, session)
+    begin_change(session)
+    draft = _draft(public_id, session)
     draft.ai_check = with_earlier_findings(check, ai_check_of(draft)).to_store()
     return _saved(session, draft)
 

@@ -51,8 +51,10 @@ __pycache__/
 *.so
 .Python
 
-# sqlite databases
+# sqlite databases, with the files that hold the newest changes
 *.db
+*.db-shm
+*.db-wal
 
 # output of earlier scraper versions: publishers' text that must not be committed
 *_articles.json

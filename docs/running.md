@@ -24,6 +24,16 @@ The backend reads these variables:
 
 The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
 
+## Back up the guides
+
+They are all in `src/backend/postopcare.db`, unless `DATABASE_URL` says otherwise. While the API runs, the newest changes are in a second file beside it, `postopcare.db-wal`. A copy of `postopcare.db` alone can miss them, and can even be empty. This makes a full copy, also while the API runs. From `src/backend` with the venv active:
+
+```bash
+python -c "import sqlite3; sqlite3.connect('postopcare.db').backup(sqlite3.connect('backup.db'))"
+```
+
+To copy by hand, stop the API first, and take every file whose name starts with `postopcare.db`. To put a copy back, stop the API, delete those files and put the copy in their place, with `backup.db` renamed to `postopcare.db`. The database has to be on a disk of this computer, not on a network drive.
+
 ## Open a guide on a phone
 
 By default, the QR code on a printed guide holds `http://localhost:3000/h/...`. On a phone, `localhost` is the phone itself, so the code opens nothing. To try it, the phone has to be on the same Wi-Fi as your computer.
