@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from core.cases import is_advice_for_a_case, names_a_case, tells_about_a_case
+from core.cases import (
+    is_advice_for_a_case,
+    is_surely_advice_for_a_case,
+    names_a_case,
+    tells_about_a_case,
+)
 
 FINISHED_RULES = [
     "If you have a drain, keep it dry",
@@ -61,6 +66,37 @@ def test_a_condition_names_a_case(text: str):
 )
 def test_no_other_words_name_a_case(text: str):
     assert not names_a_case(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If you have a drain, keep it dry",
+        "If you take a blood thinner, call us",
+        "If you take narcotics, rest",
+        "If you take opioids, take them with food",
+        "If you have a cast, get help right away",
+        "If you have a fever, get medical help",
+    ],
+)
+def test_a_rule_surely_says_enough(text: str):
+    assert is_surely_advice_for_a_case(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If you take opioids, it is not safe",
+        "Until your stitches are out, wait",
+        "If you take opioids, do not take them with",
+        "If you have a drain, do not clean it with:",
+        "If you have a drain, call us before",
+        "If you have a cast, call your doctor before you",
+        "If you have a cast, get help",
+    ],
+)
+def test_a_rule_that_may_go_on_below_is_not_sure(text: str):
+    assert not is_surely_advice_for_a_case(text)
 
 
 @pytest.mark.parametrize("text", FINISHED_RULES + HEADINGS_WITH_A_VERB)

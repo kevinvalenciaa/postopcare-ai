@@ -51,6 +51,14 @@ def copies_for_the_others(sheet: str) -> list[str]:
     ]
 
 
+def assert_rows_keep_their_heading(sheet: str, heading: str, rows: Sequence[str]) -> None:
+    for guide in guides_of_many_answers(sheet):
+        for row in rows:
+            [line] = [line for line in guide.statements if row in line.text]
+            assert line.text.startswith(heading)
+            assert line.option is None
+
+
 @pytest.mark.parametrize(
     "rule, option",
     [
@@ -60,7 +68,6 @@ def copies_for_the_others(sheet: str) -> list[str]:
         ("• If you take a blood thinner, call us", Option.blood_thinner),
         ("• If you have a drain, keep it dry", Option.drain),
         ("• If you have a drain - pin it to your shirt", Option.drain),
-        ("• While you take opioids, avoid alcohol", Option.opioid),
     ],
 )
 def test_only_the_finished_rule_is_for_some(rule: str, option: Option):
@@ -68,11 +75,11 @@ def test_only_the_finished_rule_is_for_some(rule: str, option: Option):
         assert marks == {rule.removeprefix("• "): option} | FOR_EVERYONE
 
 
-def test_a_list_that_may_belong_to_a_rule_is_asked_about():
+@pytest.mark.parametrize("bullet", ["", "• "])
+def test_a_list_that_may_belong_to_a_rule_is_asked_about(bullet: str):
     rule = "While you take opioids, avoid alcohol"
-    for guide in sorted_guides(f"{rule}\n{OTHER_ROWS}\n"):
-        [line] = guide.statements
-        assert line.option is None
+    for guide in sorted_guides(f"{bullet}{rule}\n{OTHER_ROWS}\n"):
+        assert all(line.option is None for line in guide.statements)
         assert any(f"whether “{rule}” says" in problem.message for problem in problems_in(guide))
 
 
@@ -88,15 +95,49 @@ def test_a_list_that_may_belong_to_a_rule_is_asked_about():
         ("After 2 weeks, you can do more", ["Drive", "Swim"]),
         ("If you have a drain, take care of it", ["Pin it up", "Do not swim"]),
         ("If you have a drain, store it safely", ["Swim", "Take a bath"]),
+        ("Until your stitches are out, wait", ["Swim", "Take a bath"]),
+        ("If you take opioids, it is not safe", ["Drive", "Drink alcohol"]),
+        ("If you take opioids, do not take them with", ["Alcohol", "Sleeping pills"]),
+        ("If you have a cast, get help before you", ["Shower", "Climb stairs"]),
     ],
 )
 def test_a_list_stays_with_a_heading_that_has_a_verb(heading: str, items: Sequence[str]):
     rows = "\n".join(f"• {item}" for item in items)
-    for guide in guides_of_many_answers(f"{heading}\n{rows}\n"):
-        for item in items:
-            [line] = [line for line in guide.statements if item in line.text]
-            assert line.text.startswith(heading)
-            assert line.option is None
+    assert_rows_keep_their_heading(f"{heading}\n{rows}\n", heading, items)
+
+
+@pytest.mark.parametrize("mark, mark_below", [("•", "o"), ("•", "-"), ("1.", "•"), ("-", "•")])
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "If you take opioids, it is not safe",
+        "After surgery, you must wait 6 weeks",
+        "While you heal, you can't do everything",
+        "Until your stitches are out, wait",
+        "If you take opioids, do not take them before",
+    ],
+)
+def test_a_list_with_other_bullets_stays_with_its_heading(
+    heading: str, mark: str, mark_below: str
+):
+    """As Word pastes a list within a list, without the spaces in front of it."""
+    items = ["Drive", "Drink alcohol"]
+    rows = "\n".join(f"{mark_below} {item}" for item in items)
+    assert_rows_keep_their_heading(f"{mark} {heading}\n{rows}\n", heading, items)
+
+
+def test_a_list_with_the_same_bullets_stays_with_a_heading_that_leaves_it_open():
+    heading, items = "If you take opioids, it is not safe", ["Drive", "Drink alcohol"]
+    rows = "\n".join(f"• {item}" for item in items)
+    assert_rows_keep_their_heading(f"• {heading}\n{rows}\n", heading, items)
+
+
+@pytest.mark.parametrize("mark_below", ["o", "-"])
+def test_a_finished_rule_leaves_rows_with_other_bullets_alone(mark_below: str):
+    rule = "If you have a drain, keep it dry"
+    rows = "\n".join(f"{mark_below} {row}" for row in FOR_EVERYONE)
+    for marks in marks_of(f"• {rule}\n{rows}\n"):
+        assert marks == {rule: Option.drain} | FOR_EVERYONE
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,7 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.answers import has_an_answer
-from core.cases import is_advice_for_a_case, names_a_case
+from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.limiting_headings import names_a_limit
@@ -493,7 +493,7 @@ def _is_for_what_to_do(heading: Piece) -> bool:
 
 def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
     is_set_further_in = block.indent > scope.block.indent + 1
-    if is_advice_for_a_case(scope.piece.text) and not is_set_further_in:
+    if is_surely_advice_for_a_case(scope.piece.text) and not is_set_further_in:
         return None
     is_apart = block.follows_gap and not scope.opens and not is_set_further_in
     if _is_nested(block, scope.block) and not is_apart:

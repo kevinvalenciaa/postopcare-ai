@@ -28,6 +28,10 @@ OPENINGS = {
         "If you have a drain, empty it 2 - 3 times a day.",
         "If you have a drain, empty it 2–3 times a day.",
         "If you have a drain, call us if your temperature is 101°F or higher.",
+        "If you have a drain, call us if your temperature is 101 °F or higher.",
+        "If you have a drain, call us if your temperature is 101 ° F or higher.",
+        "If you have a drain, call us if your temperature is 101 ° or higher.",
+        "If you have a drain, call us if your temperature is over 101° for 2 days.",
         "If you have a drain, empty it twice a day, and write down how much comes out.",
         "If you have a drain in place, pin it to your shirt.",
         "If you have a drain, then empty it every morning.",
@@ -230,13 +234,14 @@ TRAPS = {
         "If you have a drain, keep it in Milk",
         "If you take a blood thinner, call Do not take aspirin",
         "► If you have a drain, keep it dry ► No tub baths for 2 weeks ► Do not smoke",
+        "If you have a drain, call us at 402-555-0100 ° No tub baths for 2 weeks",
         "If you have a drain, keep it dry/no tub baths for 2 weeks",
         "If you have a drain, keep it dry–no tub baths for 2 weeks",
     ],
 }
 
 # The last ones are characters of symbol fonts, as Word uses them.
-SIGNS_BETWEEN_ROWS = "►➤◆»→|/▪●■◦‣✓✗❖★☐>~#=+\\_\uf0b7\uf0a7\uf0fc"
+SIGNS_BETWEEN_ROWS = "►➤◆»→|/▪●■◦°‣✓✗❖★☐>~#=+\\_\uf0b7\uf0a7\uf0fc"
 
 OWN_CONDITIONS = [
     (Option.drain, "If you have a drain: Empty it twice a day."),

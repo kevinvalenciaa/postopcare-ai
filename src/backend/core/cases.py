@@ -52,7 +52,8 @@ _STARTS_WITH_SOME = re.compile(rf"\W*(?!{_ASKS_WHEN})(?:{_FOR_SOME})\b", re.IGNO
 _STARTS_WITH_A_CASE = re.compile(
     rf"\W*(?!{_ASKS_WHEN})(?:{_FOR_SOME}|once|before|after|until)\b", re.IGNORECASE
 )
-_SAYS_ENOUGH = re.compile(r"(?:rest|sit|sleep|stop|wait|walk)\W*", re.IGNORECASE)
+_ONE_WORD_RULE = r"(?:rest|sit|sleep|stop|walk)\W*"
+_MAY_SAY_ENOUGH = re.compile(rf"{_ONE_WORD_RULE}|wait\W*", re.IGNORECASE)
 _PART_BREAK = re.compile(r",\s*|\s*—\s*|\s+[-–]\s+")
 _CALLS = re.compile(
     r"\b(?:call|contact|dial|notify|page|phone|ring)\s+(?:us|911|your|the)\b", re.IGNORECASE
@@ -95,7 +96,13 @@ _GETS_HELP = (
     r"|go to (?:the|an|your) (?:\w+ )?(?:emergency|hospital|er))\b"
 )
 _SURELY_SAYS_ENOUGH = re.compile(
-    rf"{_SAYS_ENOUGH.pattern}|(?:{_HANDLES_IT}|{_GETS_HELP}).*", re.IGNORECASE
+    rf"{_ONE_WORD_RULE}|(?:{_HANDLES_IT}|{_GETS_HELP}).*", re.IGNORECASE
+)
+# "Do not take them with", "call us before you" and "get help" may go on in the rows below.
+_MAY_GO_ON = re.compile(
+    r"\b(?:(?:after|as|at|before|by|during|every|from|if|in|on|than|until|when|while|with|without)"
+    r"(?: (?:it|they|you|your))?|(?:get|seek) help)\W*$",
+    re.IGNORECASE,
 )
 
 
@@ -117,7 +124,7 @@ def is_advice_for_a_case(text: str) -> bool:
 
 def is_surely_advice_for_a_case(text: str) -> bool:
     """ "If you have a drain, keep it dry", unlike "If you have a cast, your skin needs care"."""
-    if not is_advice_for_a_case(text):
+    if not is_advice_for_a_case(text) or _MAY_GO_ON.search(text):
         return False
     clauses = _clauses_for_a_case(straight_quotes(text))
     says_enough = any(map(_SURELY_SAYS_ENOUGH.fullmatch, clauses))
@@ -134,7 +141,7 @@ def _clauses_for_a_case(text: str) -> list[str]:
     if _STARTS_WITH_A_CASE.match(text) is None:
         return []
     _, *parts = _PART_BREAK.split(text)
-    return [part for part in parts if starts_a_clause(part) or _SAYS_ENOUGH.fullmatch(part)]
+    return [part for part in parts if starts_a_clause(part) or _MAY_SAY_ENOUGH.fullmatch(part)]
 
 
 def _sends_a_case_for_help(text: str) -> bool:
