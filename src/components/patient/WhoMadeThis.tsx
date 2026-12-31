@@ -1,5 +1,9 @@
 import { longDate } from '@/lib/longDate';
 import { OpenGuide } from '@/types/patientGuide';
+import { ExternalLink } from '../clinic/ExternalLink';
+
+/** A full stop or a bracket after an address is not a part of it. */
+const ADDRESS = /(https:\/\/\S*[^\s.,)])/;
 
 export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
   const role = guide.signedByRole && ` (${guide.signedByRole})`;
@@ -18,12 +22,24 @@ export function WhoMadeThis({ guide }: { guide: OpenGuide }) {
           <ul className="list-disc space-y-1 pl-5 marker:text-gray-400 print:space-y-0">
             {guide.credits.map((credit) => (
               <li key={credit} className="wrap-anywhere">
-                {credit}
+                <TextWithLinks>{credit}</TextWithLinks>
               </li>
             ))}
           </ul>
         </>
       )}
     </div>
+  );
+}
+
+function TextWithLinks({ children: text }: { children: string }) {
+  return text.split(ADDRESS).map((part, index) =>
+    ADDRESS.test(part) ? (
+      <ExternalLink key={index} href={part}>
+        {part}
+      </ExternalLink>
+    ) : (
+      part
+    )
   );
 }

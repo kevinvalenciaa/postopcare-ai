@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
-from core.licences import credit_for_line
+from core.licences import credit_for_line, note_below_line
 from core.list_openings import opening_of
 from core.own_conditions import says_whom_it_is_for
 from core.patient_copies import (
@@ -85,12 +85,20 @@ CONDITION_OF_OPTION = {
 }
 
 
+class QuotedFromOut(CamelModel):
+    """Whose words a line is, to show right below it. The whole credit is in the guide's credits."""
+
+    text: str
+    link: Optional[str]
+
+
 class LineOut(DatedLine):
     introduction: Optional[str]  # the start of the text, if it introduces one item of a list
     opening: Optional[str]  # the first row of the text, if it opens a list in the rows below it
     # Set when the line is for some patients only, unless its own words say so, or staff said that
     # this is one of them.
     condition: Optional[str]
+    quoted_from: Optional[QuotedFromOut]  # empty: reworded, or its source doesn't ask for it
     group: LineGroup
     section: GuideSection
 
@@ -185,6 +193,7 @@ def line_out(statement: Statement, choices: Choices) -> LineOut:
         introduction=introduction_of(statement.text),
         opening=opening_of(statement.text),
         condition=_condition(statement, choices),
+        quoted_from=_quoted_from(statement),
         group=group_of(statement),
         section=_section(statement),
         first_day=statement.first_day,
@@ -199,6 +208,12 @@ def _condition(statement: Statement, choices: Choices) -> Optional[str]:
     if says_whom_it_is_for(statement.text, option):
         return None
     return CONDITION_OF_OPTION[option]
+
+
+def _quoted_from(statement: Statement) -> Optional[QuotedFromOut]:
+    source = statement.source
+    note = note_below_line(source, statement.text, statement.quote) if source else None
+    return QuotedFromOut(text=note.text, link=note.link) if note else None
 
 
 def _section(statement: Statement) -> GuideSection:
