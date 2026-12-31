@@ -73,13 +73,13 @@ def test_contradiction_is_not_caught_by_a_finding_on_one_line(case: Case):
 
 @pytest.fixture
 def score_with_a_question() -> Score:
-    """Of a long sheet whose sections have lost their numbers.
+    """Of a long sheet that lost the empty lines between its sections.
 
     A rule asks whether six lines with other mistakes are reasons to call.
     """
     case = next(case for case in read_cases("real_guides") if case.id == "sheet/long")
     [source] = case.version.sources
-    source.text = re.sub(r"(?m)^\d+\. ", "", source.text)
+    source.text = re.sub(r"\n+", "\n", source.text)
     return score(case, NOTHING_FOUND)
 
 
