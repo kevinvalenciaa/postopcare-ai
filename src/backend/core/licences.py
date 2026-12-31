@@ -59,6 +59,15 @@ class Credit:
         return " ".join(part for part in parts if part)
 
 
+@dataclass(frozen=True)
+class Note:
+    """Whose words a line is, to show right below it."""
+
+    text: str  # as the terms want it, so nothing may be added to it
+    link: Optional[str]
+    hint: Optional[str]  # our own words beside it, for patients who don't know the source
+
+
 class RewordingNotAllowed(ValueError):
     pass
 
@@ -72,6 +81,9 @@ class _Terms:
     pages: Optional[str]  # which addresses it covers. None: not a web page
     quote_notice: Optional[str] = None
     rewording_notice: Optional[str] = None
+    # Shown right below a quote. None: the terms don't ask to be named with it.
+    quote_note: Optional[str] = None
+    quote_note_hint: Optional[str] = None
     licence_link: Optional[str] = None
     # The NHS bars naming it as the source of reworded text, and a link would name it.
     rewording_links_to_page: bool = True
@@ -91,6 +103,7 @@ def _cc_by(version: str) -> _Terms:
         rewording_credit=f"Adapted from {_NAMED_PAGE}",
         quote_notice=f"Licensed under CC BY {version}.",
         rewording_notice=f"Licensed under CC BY {version}. Changes were made.",
+        quote_note="From {s.publisher}, “{s.title}”",
         licence_link=f"https://creativecommons.org/licenses/by/{version}/",
     )
 
@@ -111,11 +124,14 @@ _TERMS = {
         rewording_credit=(
             "Contains public sector information licensed under the Open Government Licence v3.0."
         ),
+        quote_note="Information from the NHS website",
+        # Most patients are in the US, and its pages can name UK phone numbers.
+        quote_note_hint="(a UK page)",
         rewording_links_to_page=False,
         licence_link=OPEN_GOVERNMENT_LICENCE,
     ),
     # https://www.ahrq.gov/research/publications/pubcomguide/pcguide1.html
-    # The notice allows reprinting and says nothing about changing the text.
+    # The notice allows reprinting. It says nothing about changing the text or naming the source.
     Licence.ahrq: _Terms(
         pages=r"https://www\.ahrq\.gov/.+",
         quote_credit=_NAMED_PAGE,
@@ -126,6 +142,7 @@ _TERMS = {
         pages=r"https://www\.niddk\.nih\.gov/.+",
         quote_credit=_NAMED_PAGE,
         rewording_credit=f"Adapted from {_NAMED_PAGE}",
+        quote_note="From {s.publisher}",
     ),
     # https://medlineplus.gov/about/using/usingcontent/
     # Topic summaries only. The encyclopedia and drug pages on the same site are copyrighted.
@@ -133,6 +150,7 @@ _TERMS = {
         pages=r"https://medlineplus\.gov/\w+\.html",
         quote_credit="Source: MedlinePlus, National Library of Medicine.",
         rewording_credit="Adapted from MedlinePlus, National Library of Medicine.",
+        quote_note="Source: MedlinePlus, National Library of Medicine",
     ),
     # https://open.fda.gov/license/ allows changes. We don't make any: a label's limits
     # have to reach the patient exactly as the label states them.
@@ -211,6 +229,22 @@ def credit_for_line(source: LicensedSource, text: str, quote: Optional[str]) -> 
     if is_unchanged(source, text, quote):
         return credit_for_quote(source)
     return credit_for_rewording(source)
+
+
+def note_below_line(source: LicensedSource, text: str, quote: Optional[str]) -> Optional[Note]:
+    """Whose words a line is, for right below it. None if it is reworded or nobody asks for it.
+
+    An unlisted licence has no note instead of an error: the patient still needs the line.
+    """
+    terms = _TERMS.get(source.licence)
+    if terms is None or terms.quote_note is None or not is_unchanged(source, text, quote):
+        return None
+    is_on_the_web = re.match(r"https?://", source.url or "") is not None
+    return Note(
+        text=terms.quote_note.format(s=source),
+        link=source.url if is_on_the_web else None,
+        hint=terms.quote_note_hint,
+    )
 
 
 def credit_for_quote(source: LicensedSource) -> Credit:

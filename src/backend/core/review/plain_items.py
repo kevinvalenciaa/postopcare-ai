@@ -12,6 +12,7 @@ import re
 from core.headings import ACTIVITIES
 from core.often_banned import ACTIVITY as OFTEN_BANNED
 from core.quantities import NUMBER
+from core.review.item_words import ITEM_NAMES, WORDS_BESIDE_THEM
 
 _FOODS = (
     r"(?:(?:spicy|fried|fatty|greasy|crunchy|hard|acidic|hot|cold|raw|salty|sugary|carbonated"
@@ -19,15 +20,17 @@ _FOODS = (
     r"|sodas?|dairy|citrus)"
 )
 _NAMED = (
-    rf"(?:{ACTIVITIES}|{OFTEN_BANNED}|{_FOODS}|bend(?:ing)?\s+over|squat(?:s|ting)?|walks?"
-    r"|biking|aspirin|ibuprofen|naproxen|lotions?|creams?|heating\s+pads?)"
+    rf"(?:{ACTIVITIES}|{OFTEN_BANNED}|{_FOODS}|{ITEM_NAMES}"
+    r"|bend(?:ing)?\s+over|squat(?:s|ting)?|walks?|biking|aspirin|ibuprofen|naproxen"
+    r"|lotions?|creams?|heating\s+pads?)"
 )
 _DESCRIBED = (
     r"(?:any|a|an|the|your|light|heavy|heavier|strenuous|vigorous|intense|hard|hot|contact"
     r"|high-impact|short|air)"
 )
 _WITH_IT = (
-    r"(?:child(?:ren)?|bab(?:y|ies)|kids?|pets?|groceries|laundry|luggage|furniture|objects?|things"
+    rf"(?:{WORDS_BESIDE_THEM}|blow(?:ing)?\s+up|take\s+out|taking\s+out"
+    r"|child(?:ren)?|bab(?:y|ies)|kids?|pets?|groceries|laundry|luggage|furniture|objects?|things"
     r"|items|cars?|trucks?|bikes?|lawn|floors?|legs?|knees?|waist|overhead|class(?:es)?"
     r"|use|using|take|taking|play|playing|ride|riding|have|having|go|going|soak|soaking)"
 )

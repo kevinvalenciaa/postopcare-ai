@@ -13,7 +13,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import object_session
 
 from core.checks import Kind
-from core.licences import Licence, RewordingNotAllowed, credit_for_line
+from core.licences import (
+    OPEN_GOVERNMENT_LICENCE,
+    Licence,
+    RewordingNotAllowed,
+    credit_for_line,
+)
 from core.review.decisions import suggestion_key
 from core.review.line_groups import group_for
 from db.guides import publish_demo
@@ -306,8 +311,9 @@ UNCLEAR_LIST = {"topic": "activity", "text": "At home:\nDriving\nSwimming"}
 
 
 def choose_reading(screen: ReviewScreen, side: str) -> None:
-    readings = {each["side"]: each["text"] for each in screen.problem(Kind.mixed_sides)["readings"]}
-    line = screen.line(UNCLEAR_LIST["text"])
+    problem = screen.problem(Kind.mixed_sides)
+    readings = {each["side"]: each["text"] for each in problem["readings"]}
+    line = next(line for line in screen.shown["lines"] if line["id"] == problem["lineIds"][0])
     changed = named(line) | {"topic": line["topic"], "text": readings[side]}
     screen.settle("PUT", "/lines", {"lines": [changed]})
 
@@ -391,6 +397,91 @@ def test_dont_that_no_list_knows_is_asked_about_when_copied(client: TestClient):
     screen = open_draft(client, {"topic": "activity", "text": table})
     screen.write_out(table, "Chew gum\nCook\nYou may walk.\nDo not drive.")
     assert Kind.mixed_sides in screen.kinds()
+
+
+THINGS = {
+    "topic": "other",
+    "text": "Item\tYes\tNo\nChew gum\t\t✓\nFish oil\t\t✓\nMop floors\t\t✓",
+}
+BARE_ITEMS = "Chew gum, fish oil, mop floors"
+
+
+@pytest.mark.parametrize("bare", [BARE_ITEMS, "Fish oil\nChew gum\nMop floors", "Mop floors"])
+def test_line_that_only_names_items_of_a_table_is_asked_about(client: TestClient, bare: str):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], bare, leftOut=["Chew gum", "Fish oil"])
+    assert screen.texts != [THINGS["text"]]
+    asked = {id for each in problems_about_sides(screen) for id in each["lineIds"]}
+    assert asked == {line["id"] for line in screen.shown["lines"]}
+
+
+def test_table_edited_into_a_line_that_only_names_its_items_is_asked_about(client: TestClient):
+    screen = open_draft(client, THINGS)
+    assert screen.reword(THINGS["text"], BARE_ITEMS).status_code == 200
+    assert Kind.mixed_sides in screen.kinds()
+
+
+@pytest.mark.parametrize(("side", "group"), [("do", "do"), ("dont", "avoid")])
+def test_items_of_a_table_are_settled_with_a_button(client: TestClient, side: str, group: str):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], BARE_ITEMS)
+    choose_reading(screen, side)
+    assert Kind.mixed_sides not in screen.kinds()
+    assert group_for_patients(client, screen) == group
+
+
+def test_line_with_the_items_of_a_table_cannot_lose_one(client: TestClient):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], BARE_ITEMS)
+    response = screen.reword(BARE_ITEMS, "Do not chew gum.")
+    assert response.json()["itemsInNoLine"] == ["fish oil", "mop floors"]
+
+
+def test_two_lines_with_the_same_items_are_settled_one_after_the_other(client: TestClient):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], BARE_ITEMS)
+    screen.write(BARE_ITEMS)
+    choose_reading(screen, "dont")
+    assert len(problems_about_sides(screen)) == 1
+    choose_reading(screen, "dont")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_guide_can_have_the_same_table_twice(client: TestClient):
+    screen = open_draft(client, THINGS, THINGS)
+    [problem] = problems_about_sides(screen)
+    assert len(problem["lineIds"]) == 2
+
+
+def test_line_that_was_on_the_sheet_beside_the_table_is_not_asked_about(client: TestClient):
+    screen = open_draft(client, THINGS, {"topic": "other", "text": "Chew gum"})
+    screen.write_out(THINGS["text"], "Do not chew gum, take fish oil or mop floors.")
+    assert THINGS["text"] not in screen.texts
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_items_of_a_deleted_table_are_asked_about(client: TestClient):
+    screen = open_draft(client, THINGS)
+    screen.write(BARE_ITEMS)
+    screen.delete(THINGS["text"])
+    assert Kind.mixed_sides in screen.kinds()
+
+
+def problems_about_sides(screen: ReviewScreen) -> list[dict[str, Any]]:
+    return [each for each in screen.shown["problems"] if each["kind"] == Kind.mixed_sides]
+
+
+def test_rows_that_say_from_when_are_lines_with_a_first_day(client: TestClient):
+    table = "Activity\tWhen\nWalking\tToday\nDriving\t2 weeks\nSwimming\t6 weeks"
+    screen = open_draft(client, {"topic": "activity", "text": table})
+    screen.write_out(
+        table, "Walking: OK\nDriving: OK after 2 weeks\nSwimming: OK after 6 weeks"
+    )
+    assert [(line["text"], line["firstDay"]) for line in screen.shown["lines"]] == [
+        ("Walking: OK", None),
+        ("Driving: OK after 2 weeks", 14),
+        ("Swimming: OK after 6 weeks", 42),
+    ]
 
 
 def test_list_indented_with_tabs_is_no_table(client: TestClient):
@@ -1463,6 +1554,73 @@ def test_edited_line_no_longer_credits_its_source(settled: ReviewScreen, client:
     settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
     settled.settle("POST", "/approval", {})
     assert str(credit) not in credits(client, settled)
+
+
+NHS_WORDS = "You should only do as much as you feel able to in the days after your operation."
+QUOTED_LINE = {
+    "topic": "activity",
+    "text": NHS_WORDS,
+    "origin": Origin.source,
+    "source": "page",
+    "quote": NHS_WORDS,
+}
+NHS_ADDRESS = "https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/"
+REWORDED_NHS_CREDIT = (
+    "Contains public sector information licensed under the Open Government Licence v3.0. "
+    + OPEN_GOVERNMENT_LICENCE
+)
+
+
+@pytest.fixture
+def quoting(client: TestClient) -> ReviewScreen:
+    """A draft with one line, in the words of the NHS."""
+    page = {
+        "publisher": "NHS website",
+        "title": "Recovery",
+        "url": NHS_ADDRESS,
+        "licence": Licence.nhs,
+        "credit": "Stored",
+        "text": NHS_WORDS,
+    }
+    return open_draft(client, QUOTED_LINE, sources={"page": page})
+
+
+def as_patients_see_it(client: TestClient, screen: ReviewScreen) -> dict[str, Any]:
+    with get_session() as session:
+        publish_demo(session, session.get_one(GuideVersion, stored_version(screen).id))
+        session.commit()
+    screen.reload()
+    return patient_guide(client, screen)
+
+
+def test_changed_quote_no_longer_says_whose_words_it_is(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    [line] = as_patients_see_it(client, quoting)["lines"]
+    assert line["quotedFrom"] is None
+
+
+def test_changed_quote_is_credited_as_reworded(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_quote_changed_twice_is_credited_as_reworded(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    quoting.reword("Do only what you feel able to.", "Do what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_changed_quote_is_the_clinicians_own_line(quoting: ReviewScreen):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    line = stored_line(quoting, "Do only what you feel able to.")
+    assert (line.origin, line.quote) == (Origin.clinician, None)
+
+
+def test_changed_quote_of_a_page_that_forbids_it_is_not_credited(client: TestClient):
+    words = QUOTED_ONLY["sources"]["page"]["text"]
+    screen = open_draft(client, REWORDED | {"text": words, "quote": words}, **QUOTED_ONLY)
+    screen.reword(words, "Do not lift over 5 pounds for 2 weeks.")
+    assert as_patients_see_it(client, screen)["credits"] == []
 
 
 # A new version

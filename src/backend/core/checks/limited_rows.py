@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Iterator, NamedTuple, Optional
 
+from core.checks.flat_items import is_surely_an_item
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines, words_in
 from core.checks.page_ends import is_at_a_page_break, is_part_of_the_page
@@ -62,7 +63,9 @@ def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
         rows = (
             _column_below(heading, sheet) if heading.is_in_a_table else _rows_below(heading, sheet)
         )
-        yield LimitedList(heading, [part for row in rows for part in _parts(row, sheet)])
+        parts = [part for row in rows for part in _parts(row, sheet)]
+        if not is_surely_an_item(heading, sheet.rows, [part.text for part in parts]):
+            yield LimitedList(heading, parts)
 
 
 # Headings

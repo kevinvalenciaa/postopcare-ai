@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from core.checks.findings import LeftOut
 from core.guide_days import days_in
+from core.licences import is_unchanged, may_reword
 from core.review.audiences import Audience, option_after_edit, option_for
 from core.review.line_groups import (
     GroupNotChosen,
@@ -88,11 +89,11 @@ def add_left_out(session: Session, draft: GuideVersion, left_out: LeftOut) -> St
 
 
 def change_line(session: Session, line: Statement, written: WrittenLine) -> None:
-    """New words are the reviewer's own, so they lose the source. The first words bring it back."""
+    """New words are the reviewer's own. The first words bring back the source."""
     before, record = _fields(line), _record_of(line)
     first = (record.before or record.added_as) if record else before
     same = next((each for each in (first, before) if same_words(each["text"], written.text)), None)
-    _credit(line, same or {"origin": Origin.clinician, "source_id": None, "quote": None})
+    _credit(line, same or _in_new_words(line))
     line.action_level = _group_after(line, written)
     line.option = _option_after(line, written)
     if (line.text, line.topic) != (written.text, written.topic):
@@ -100,6 +101,25 @@ def change_line(session: Session, line: Statement, written: WrittenLine) -> None
     require_allowed_wording(line)
     _keep_record(line, before)
     session.flush()
+
+
+def _in_new_words(line: Statement) -> Fields:
+    """The line loses its source, unless it was a quote: reworded, that still needs a credit."""
+    was_reworded_before = line.origin is Origin.clinician
+    source = line.source if was_reworded_before or _is_quote_to_reword(line) else None
+    return {
+        "origin": Origin.clinician,
+        "source_id": source.id if source else None,
+        "quote": None,
+    }
+
+
+def _is_quote_to_reword(line: Statement) -> bool:
+    return (
+        line.source is not None
+        and may_reword(line.source.licence)
+        and is_unchanged(line.source, line.text, line.quote)
+    )
 
 
 def write_out(session: Session, line: Statement, texts: Sequence[str], topic: Topic) -> None:
