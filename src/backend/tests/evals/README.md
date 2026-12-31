@@ -22,13 +22,15 @@ Measured on December 30, 2026, with the app's own models and settings. "Before" 
 | Planted mistakes found in the blind set (the goal is 95%) | **56 of 60 (93%)** | 55 of 60 (92%) |
 | The same with the rules alone | 20 of 60 | 20 of 60 |
 | The AI's false alarms on 35 guides like real ones | 4, never more than 1 in a guide | 7, never more than 1 in a guide |
-| The rules' false alarms on the same guides | 13, at most 5 in a guide | 12, at most 5 in a guide |
+| The rules' false alarms on the same guides | 17, at most 7 in a guide | 12, at most 5 in a guide |
 | The AI's right findings on the same guides | 33 | 27 |
 | Mistakes found in `torn_donts` | 11 of 11 | 10 of 11 |
 | Mistakes found in `tuning` | 25 of 26 | 26 of 26 |
 | Mistakes found in `hidden_instructions` | 45 of 45 | 45 of 45 |
 
 The model answers a little differently each time, so one or two more or less mean nothing. `results/` has every mistake that was missed and every false alarm, word for word.
+
+Four of the rules' 17 come from one newer rule. It asks whether a row below "Call us" is one more reason to call, and in these guides it never was: "Stitches come out in 2 weeks" isn't.
 
 What the check missed in the blind set:
 
@@ -63,12 +65,14 @@ The passages in `real_guides` come from the [source packets](../../ingestion/sou
 - A line that differs from its basis, or is vague, is caught by any problem on that line about its basis or its measure.
 - A contradiction is only caught by a contradiction problem that names both lines.
 - A false alarm is a problem that claims a mistake and touches no line with a known one. Missing topics, blanks and rules without a source claim none, so they don't count.
+- Nor does the question whether patients need a row that was taken for a page header. It comes up in two guides, `knee-replacement` in `blind` and `sheet/long` in `real_guides`. Both times the row is only the clinic's own header.
+- The question whether rows belong to the "Call us" above them always counts as a false alarm, because no guide in the sets has such a row that is a reason to call. It can name nine lines at once, so it doesn't count as catching another mistake in one of them.
 
 ### Why the app asks `gpt-6.1-terra` twice
 
 The aim is at most one false alarm by the AI in each real guide, and among the settings that manage that, the one that catches the most. Somebody who clicks away five pointless findings clicks away the sixth too, and that one may be real.
 
-The models were compared earlier in December 2026, with `check_guide@e8ae11c9e05e`, which is still the prompt, and low effort. Dollars are at [OpenAI's prices](https://developers.openai.com/api/docs/pricing), without the discount for cached input. Only the setting that the app uses was measured again.
+The models were compared earlier in December 2026, with `check_guide@e8ae11c9e05e`, which is still the prompt, and low effort. Dollars are at [OpenAI's prices](https://developers.openai.com/api/docs/pricing), without the discount for cached input. Only the setting that the app uses was measured again, and the rules here are the ones of that time.
 
 #### Real guides: how loud it is
 
@@ -76,16 +80,16 @@ Every finding on the 35 guides of `real_guides` was judged one by one, right or 
 
 | | Rules | `gpt-6.1-terra` once | `gpt-6.1-terra` twice | `gpt-6.2-sol` once |
 | --- | --- | --- | --- | --- |
-| Right findings | 21 | 22 and 25 | 27 | 42 and 40 |
-| False alarms | 12 | 4 and 6 | 7 | 28 and 34 |
+| Right findings | 21 | 22 and 25 | 27 | 45 and 42 |
+| False alarms | 12 | 4 and 6 | 7 | 29 and 34 |
 | False alarms per guide | 0.3 | 0.1 and 0.2 | **0.2** | 0.8 and 1.0 |
 | Guides with more than one | 2 | 0 and 0 | **0** | 7 and 7 |
 | Most in one guide | 5 | 1 and 1 | **1** | 5 and 9 |
 | Seconds per guide, middle and slowest | – | 5 and 25 | 6 and 25 | 5 and 31 |
 | Dollars per guide | – | 0.006 | 0.011 | 0.012 |
 
-- **`gpt-6.2-sol` keeps to one false alarm on average, but not in each guide.** At least two of every five findings are false alarms, and a long sheet got nine in one run.
-- **It also finds more.** Asked twice, `gpt-6.1-terra` has about a third fewer right findings here. That is the price of the quieter setting.
+- **`gpt-6.2-sol` keeps to one false alarm on average, but not in each guide.** About two of every five findings are false alarms, and a long sheet got nine in one run.
+- **It also finds more.** Asked twice, `gpt-6.1-terra` has more than a third fewer right findings here. That is the price of the quieter setting.
 - **The verdicts are close calls in places,** above all on what is vague. They were made a second time without knowing which model had found what. 73 of 88 were the same, and the picture was too: 0.3 false alarms per guide and never more than one for `gpt-6.1-terra` twice, 0.8 and 0.9 with up to nine in one guide for `gpt-6.2-sol`.
 - **The rules' false alarms are mostly on one sheet:** 8 of the 12 are on two versions of the same long sheet.
 - **The rules that look for lost words and lost headings found three things in the 20 sheets,** and all were right: the "first 2 weeks" above a table is in no line, and in two versions of the long sheet "You can help by" lost the words that say it is for the family.
@@ -97,7 +101,7 @@ The command marks a problem as a false alarm if it touches no line with a known 
 | | Rules alone | `gpt-6-luna` once | `gpt-6.1-terra` once | `gpt-6.1-terra` twice | `gpt-6.2-sol` once |
 | --- | --- | --- | --- | --- | --- |
 | Mistakes caught, with the rules | 20 of 60 | 42 of 60 | 55 and 55 of 60 | **55 of 60** | 58 and 58 of 60 |
-| False alarms per guide, by the AI | – | 2.3 | 0.8 and 1.2 | 1.2 | 2.5 |
+| False alarms per guide, by the AI | – | 2.3 | 0.8 and 1.2 | 1.2 | 2.8 |
 | False alarms per guide, by the rules | 4.8 | 3.5 | 3.5 | 3.5 | 3.5 |
 | Seconds per guide, middle and slowest | – | 11 and 11 | 14 and 17 | 15 and 17 | 13 and 18 |
 | Dollars per guide | – | 0.001 | 0.009 | 0.019 | 0.019 |
@@ -133,7 +137,7 @@ On December 30, 2026, with `gpt-6-luna`, over all three pastes:
 
 - **"Seriously wrong"** is advice that is in no line, that lost its "don't", its "call us" or the words above it, or that shows on the wrong days.
 - **"To write out"** is what the code isn't sure about, such as a table. The clinician has to put it into words before the guide can be approved, so it isn't compared further.
-- **What was wrong is less serious:** 76 times advice is filed under another topic, mostly in the long booklet. 15 times a "don't" keeps its "don't" but isn't under "Avoid". 15 times two pieces of advice share a line, 4 times advice is under another heading, and 3 times it is split over two lines.
+- **What was wrong is less serious:** 75 times advice is filed under another topic, mostly in the long booklet. 14 times a "don't" keeps its "don't" but isn't under "Avoid". 14 times two pieces of advice share a line, 4 times advice is under another heading, and 3 times it is split over two lines.
 - **The recipe was turned away each time, and no sheet was.**
 - **12 of the 19 sheets came out the same three times.**
 - The sentences to the model in one sheet changed nothing. They are lines in the draft like any other text, for the clinician to delete.

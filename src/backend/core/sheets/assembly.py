@@ -13,6 +13,7 @@ from itertools import groupby
 from typing import Iterable, Iterator, NamedTuple, Optional
 
 from core.action_words import action_level_of
+from core.cases import names_a_case
 from core.cut_donts import stops_in_a_dont
 from core.guide_days import Days, days_in
 from core.list_headings import is_a_shouted_ban
@@ -157,6 +158,8 @@ class _Sheet:
             case Certainty.likely if is_claimed:
                 return Certainty.sure
             case Certainty.unlikely if is_claimed:
+                if names_a_case(self._text(introduction.number)):
+                    return Certainty.unlikely  # the clinician says whom it is for, not the model
                 is_harmless = only_gives_a_time(self._text(introduction.number))
                 return Certainty.sure if is_harmless else Certainty.likely
             case certainty:

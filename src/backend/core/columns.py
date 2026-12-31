@@ -32,6 +32,11 @@ def cells_in(row: str, columns: Optional[int] = None) -> list[str]:
     return [" ".join(cell.split()) for cell in row.split("\t")]
 
 
+def with_marks_joined(row: str) -> str:
+    """The row with a space for each tab behind a mark, so that every character keeps its place."""
+    return _TAB_BEHIND_A_MARK.sub(lambda match: f"{match[0][:-1]} ", row)
+
+
 def is_in_columns(row: str) -> bool:
     cells = cells_in(row)
     is_a_form = all(":" in cell for cell in cells) or _BLANK_LINE.search(row) is not None

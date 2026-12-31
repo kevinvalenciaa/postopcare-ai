@@ -226,6 +226,8 @@ def test_every_part_that_is_not_asked_would_be_asked_otherwise(surgery_id: str):
 NOT_MISSED = {
     "Don’t drive for 48 hours after surgery.": "the line on braking hard limits driving too",
     "Don’t drive until you can brake hard without any pain or discomfort.": "so does 48 hours",
+    "Don’t play sports or do hard exercise for ____ after surgery.": "the page on knees has a line on"
+    " high-impact and one on low-impact sports",
     "It may take several months or longer to fully recover.": "it tells what to expect",
     "When going up and down stairs:\n- Have someone help you.\n- Use the handrail on the side you did"
     " NOT have surgery on.\n- Go up or down one step at a time.": "its “not” is about which side",
@@ -287,16 +289,50 @@ def test_deleting_any_limit_of_a_draft_is_asked_about(surgery_id: str):
         ("You may shower", "No line says when patients may shower."),
         ("Don’t take a bath", "No line says when patients may take a bath or swim."),
         ("You may go back to work", "No line says when patients may go back to work."),
-        ("Don’t play sports", "No line says when patients may play sports or do hard exercise."),
+        (
+            ("Don’t play sports", "Walking is usually good"),  # the second is on low-impact sports
+            "No line says when patients may play sports or do hard exercise.",
+        ),
         ("Come back for", "No line says when to come back for a visit."),
     ],
 )
 @pytest.mark.parametrize("surgery_id", SURGERIES)
-def test_draft_without_a_limit_of_the_surgeon_says_so(surgery_id: str, limit: str, message: str):
+def test_draft_without_a_limit_of_the_surgeon_says_so(
+    surgery_id: str, limit: str | tuple[str, ...], message: str
+):
     version = with_every_passage(surgery_id)
     version.statements = [line for line in version.statements if not line.text.startswith(limit)]
     problems = check_guide(version, packet_for(surgery_id), date(2026, 12, 1)).problems
     assert message in [problem.message for problem in problems]
+
+
+OFF_LIMITS = (
+    "Any high-impact sports or activities where you could fall or get hit are off limits for good "
+    "(permanently)."
+)
+ASK_ABOUT_LOW_IMPACT = (
+    "Find out when you can do other low-impact activities (like swimming, biking, or golfing) in "
+    "the months after surgery."
+)
+
+
+def is_silent_on_sports(*lines: str) -> bool:
+    version = a_draft(pages_to_draft_from(packet_for(KNEE)), *lines)
+    problems = check_guide(version, packet_for(KNEE), date(2026, 12, 1)).problems
+    return "missing:activity:strenuous" in [problem.key for problem in problems]
+
+
+def test_a_line_on_high_impact_and_one_on_low_impact_sports_are_on_all_sports():
+    assert not is_silent_on_sports(OFF_LIMITS, ASK_ABOUT_LOW_IMPACT)
+
+
+@pytest.mark.parametrize("line", [OFF_LIMITS, ASK_ABOUT_LOW_IMPACT])
+def test_a_line_on_half_of_the_sports_leaves_the_rest_open(line: str):
+    assert is_silent_on_sports(line)
+
+
+def test_low_impact_sports_need_a_when():
+    assert is_silent_on_sports(OFF_LIMITS, "You can try low-impact activities, such as walking.")
 
 
 # Answering

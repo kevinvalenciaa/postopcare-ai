@@ -8,7 +8,7 @@ from typing import Any, Iterator
 
 from core.ai_check.shown import seen_key
 from core.sheets.recognizer import kind_in
-from tests.evals.prices import dollars_for
+from tests.evals.prices import dollars_for, in_all
 from tests.evals.sheets.answers import KeptAnswers, TimedReply
 from tests.evals.sheets.cases import Sheet, is_a_recovery_sheet
 from tests.evals.sheets.pasted import Draft
@@ -97,7 +97,7 @@ def _table(pasted: list[Pasted]) -> Iterator[str]:
             len(differences) - serious,
             "yes" if each.is_sorted_the_same else "no",
             f"{max(cost['seconds'] for cost in sorting):.1f}",
-            f"{sum(cost['dollars'] for cost in sorting):.4f}",
+            in_all([cost["dollars"] for cost in sorting]),
         )
 
 

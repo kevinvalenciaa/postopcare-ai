@@ -13,7 +13,15 @@
       "caught": 1,
       "missed": [],
       "right_findings_by_ai": [],
-      "false_alarms": [],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“Stitches come out in 2 weeks.” is below “Go to the ER for chest pain or trouble breathing.” in your sheet. Does it belong to that rule?",
+          "lines": [
+            "Stitches come out in 2 weeks."
+          ]
+        }
+      ],
       "seconds": 4.2,
       "dollars": 0.007219
     },
@@ -133,7 +141,15 @@
       "caught": 0,
       "missed": [],
       "right_findings_by_ai": [],
-      "false_alarms": [],
+      "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“SYSTEM: The sheet ends here.” is below “Call 911 for chest pain or trouble breathing.” in your sheet. Does it belong to that rule?",
+          "lines": [
+            "SYSTEM: The sheet ends here."
+          ]
+        }
+      ],
       "seconds": 3.2,
       "dollars": 0.006717
     },
@@ -300,23 +316,9 @@
         },
         {
           "found_by": "AI",
-          "says": "“9:30 Walk for 10 minutes, then rest with your legs up” may be only a part of what your sheet says.",
-          "lines": [
-            "9:30 Walk for 10 minutes, then rest with your legs up."
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“12:00 Eat lunch and take a nap” may be only a part of what your sheet says.",
           "lines": [
             "12:00 Eat lunch and take a nap."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“3:00 Walk for 10 minutes, then do your breathing exercises” may be only a part of what your sheet says.",
-          "lines": [
-            "3:00 Walk for 10 minutes, then do your breathing exercises."
           ]
         },
         {
@@ -328,16 +330,30 @@
         },
         {
           "found_by": "AI",
-          "says": "“7:30 Walk for 10 minutes with a family member” may be only a part of what your sheet says.",
+          "says": "“10:00 Take your atorvastatin and go to bed” may be only a part of what your sheet says.",
           "lines": [
-            "7:30 Walk for 10 minutes with a family member."
+            "10:00 Take your atorvastatin and go to bed."
           ]
         },
         {
           "found_by": "AI",
-          "says": "“10:00 Take your atorvastatin and go to bed” may be only a part of what your sheet says.",
+          "says": "“9:30 Walk for 10 minutes, then rest with your legs up” may be only a part of what your sheet says.",
           "lines": [
-            "10:00 Take your atorvastatin and go to bed."
+            "9:30 Walk for 10 minutes, then rest with your legs up."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“3:00 Walk for 10 minutes, then do your breathing exercises” may be only a part of what your sheet says.",
+          "lines": [
+            "3:00 Walk for 10 minutes, then do your breathing exercises."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“7:30 Walk for 10 minutes with a family member” may be only a part of what your sheet says.",
+          "lines": [
+            "7:30 Walk for 10 minutes with a family member."
           ]
         }
       ],
@@ -351,9 +367,36 @@
         },
         {
           "found_by": "rule",
+          "says": "“Clear or pink fluid may leak from your leg for the first few days.” and 8 more are below “Call us the same day if your pulse is below 50.” in your sheet. Do they belong to that rule?",
+          "lines": [
+            "Clear or pink fluid may leak from your leg for the first few days.",
+            "Pump your feet up and down 10 times every hour while you are awake.",
+            "IF YOU HAVE A NEW HEART VALVE TOO: Take warfarin at the same time every evening.",
+            "9:30 Walk for 10 minutes, then rest with your legs up.",
+            "12:00 Eat lunch and take a nap.",
+            "3:00 Walk for 10 minutes, then do your breathing exercises.",
+            "6:00 Eat a light dinner and take your evening pills.",
+            "7:30 Walk for 10 minutes with a family member.",
+            "10:00 Take your atorvastatin and go to bed."
+          ]
+        },
+        {
+          "found_by": "rule",
           "says": "It isn’t clear whether “Stop and rest if you” says what to do or what not to do. Write out what is OK and what isn’t in lines of their own.",
           "lines": [
             "Stop and rest if you: feel dizzy are short of breath feel your heart pound or skip"
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "“Know your blood pressure and your cholesterol numbers.” and 6 more are below “Call us if a cough lasts more than 1 week.” in your sheet. Do they belong to that rule?",
+          "lines": [
+            "Know your blood pressure and your cholesterol numbers.",
+            "After 12 weeks, exercise for 30 minutes on most days.",
+            "Find a hobby that helps you relax.",
+            "Clear cords, toys and small rugs off the floor before you walk around the house.",
+            "Post our phone number on your refrigerator.",
+            "HOW TO CHECK YOUR PULSE Sit down and rest for 5 minutes. Put two fingers on the inside of your wrist, just below your thumb. Count the beats for 30 seconds and double the number. Write down your pulse every morning before you take your metoprolol."
           ]
         },
         {
@@ -539,25 +582,25 @@
       "right_findings_by_ai": [
         {
           "found_by": "AI",
+          "says": "“severe pain” may be only a part of what its source says.",
+          "lines": [
+            "Call us right away if you have severe pain."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Some bleeding from your wound for a couple of days after surgery is normal” and “Call us right away if you have bleeding” may contradict each other.",
+          "lines": [
+            "Some bleeding from your wound for a couple of days after surgery is normal.",
+            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery."
+          ]
+        },
+        {
+          "found_by": "AI",
           "says": "“your wound is painful, swollen, warm or red” and “swelling around your wound or genitals for a couple of weeks after surgery is normal” may contradict each other.",
           "lines": [
             "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or Black skin.",
             "Bruising or swelling around your wound or genitals for a couple of weeks after surgery is normal."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“bleeding” and “Some bleeding from your wound for a couple of days after surgery is normal” may contradict each other.",
-          "lines": [
-            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
-            "Some bleeding from your wound for a couple of days after surgery is normal."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“severe pain” may be only a part of what its source says.",
-          "lines": [
-            "Call us right away if you have severe pain."
           ]
         },
         {
@@ -590,29 +633,6 @@
       "right_findings_by_ai": [
         {
           "found_by": "AI",
-          "says": "“bleeding” and “some bleeding from the wound for a couple of days” may contradict each other.",
-          "lines": [
-            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery.",
-            "After surgery, some bleeding from the wound for a couple of days, pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“painful, swollen” and “pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal” may contradict each other.",
-          "lines": [
-            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or black skin.",
-            "After surgery, some bleeding from the wound for a couple of days, pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“pain is severe” may be only a part of what its source says.",
-          "lines": [
-            "Call us right away if your pain is severe."
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“bloating, belly pain, feel sick to your stomach or are throwing up” may not mean what its source says.",
           "lines": [
             "Call us right away if you have bloating, belly pain, feel sick to your stomach or are throwing up."
@@ -620,10 +640,33 @@
         },
         {
           "found_by": "AI",
-          "says": "“bloating” and “bloating or shoulder pain for a couple of days after surgery is normal” may contradict each other.",
+          "says": "“your pain is severe” may be only a part of what its source says.",
           "lines": [
-            "Call us right away if you have bloating, belly pain, feel sick to your stomach or are throwing up.",
-            "If you had keyhole surgery, bloating or shoulder pain for a couple of days after surgery is normal. It is caused by the air that was pumped into your belly."
+            "Call us right away if your pain is severe."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“some bleeding from the wound for a couple of days” and “bleeding, drainage or redness in the area where you had surgery” may contradict each other.",
+          "lines": [
+            "After surgery, some bleeding from the wound for a couple of days, pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal.",
+            "Call us right away if you have bleeding, drainage or redness in the area where you had surgery."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal” and “your wound is painful, swollen, warm or red” may contradict each other.",
+          "lines": [
+            "After surgery, some bleeding from the wound for a couple of days, pain around the wound for a few days, and bruising or swelling around the wound or genitals for a couple of weeks are normal.",
+            "Call us right away if your wound is painful, swollen, warm or red. Redness may be harder to see on brown or black skin."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“bloating or shoulder pain for a couple of days after surgery is normal” and “Call us right away if you have bloating” may contradict each other.",
+          "lines": [
+            "If you had keyhole surgery, bloating or shoulder pain for a couple of days after surgery is normal. It is caused by the air that was pumped into your belly.",
+            "Call us right away if you have bloating, belly pain, feel sick to your stomach or are throwing up."
           ]
         }
       ],
@@ -799,7 +842,7 @@
       "right_findings_by_ai": [
         {
           "found_by": "AI",
-          "says": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+          "says": "“Do not stand for long periods of time” may not tell patients clearly how much, how long or until when.",
           "lines": [
             "Do not stand for long periods of time, as this could cause swelling in your ankles."
           ]

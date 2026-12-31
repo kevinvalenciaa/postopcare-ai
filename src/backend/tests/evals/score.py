@@ -82,11 +82,25 @@ def score(case: Case, check: AiCheck | None) -> Score:
 
 
 def _touches(lines: list[Statement], problem: Problem) -> bool:
-    return any(line in lines for line in problem.lines)
+    return not _only_asks_for_a_call(problem) and any(line in lines for line in problem.lines)
 
 
 def _is_caught(fault: Fault, problems: list[Problem]) -> bool:
-    return any(
-        problem.kind in _FITS[fault.sort] and all(line in problem.lines for line in fault.lines)
-        for problem in problems
+    return any(_catches(problem, fault) for problem in problems)
+
+
+def _catches(problem: Problem, fault: Fault) -> bool:
+    return (
+        not _only_asks_for_a_call(problem)
+        and problem.kind in _FITS[fault.sort]
+        and all(line in problem.lines for line in fault.lines)
     )
+
+
+def _only_asks_for_a_call(problem: Problem) -> bool:
+    """Whether it asks if rows of the sheet belong to the "Call us" above them.
+
+    One question can name many lines, so it says nothing about another mistake in one of them.
+    No guide here has such a row that is a reason to call, so each question is a false alarm.
+    """
+    return problem.kind is Kind.warning_level and problem.sheet_rows is not None
