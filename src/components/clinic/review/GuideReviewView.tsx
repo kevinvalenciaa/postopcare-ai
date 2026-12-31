@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { updateStatus, useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { GuideReview } from '@/types/clinicGuide';
 import { Button } from '@/components/ui/button';
+import { AskBeforeLeaving } from './AskBeforeLeaving';
 import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
@@ -34,6 +35,7 @@ function Guide({ id }: { id: string }) {
       </h1>
       <WayBack id={id} />
       {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
+      <AskBeforeLeaving />
     </>
   );
 }
