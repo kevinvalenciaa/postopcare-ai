@@ -90,6 +90,7 @@ class QuotedFromOut(CamelModel):
 
     text: str
     link: Optional[str]
+    hint: Optional[str]  # beside the link, not a part of it
 
 
 class LineOut(DatedLine):
@@ -213,7 +214,7 @@ def _condition(statement: Statement, choices: Choices) -> Optional[str]:
 def _quoted_from(statement: Statement) -> Optional[QuotedFromOut]:
     source = statement.source
     note = note_below_line(source, statement.text, statement.quote) if source else None
-    return QuotedFromOut(text=note.text, link=note.link) if note else None
+    return QuotedFromOut(text=note.text, link=note.link, hint=note.hint) if note else None
 
 
 def _section(statement: Statement) -> GuideSection:
