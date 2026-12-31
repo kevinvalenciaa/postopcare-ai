@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from functools import cached_property
@@ -59,6 +60,8 @@ class StageRule:
             return False
         if self.begins_stricter_than(other) or other.begins_stricter_than(self):
             return False
+        if self._gives_way_to(other) or other._gives_way_to(self):
+            return False
         if self.weight and other.weight:
             return not self.weight.overlaps(other.weight)
         only_one_has_a_weight = (self.weight is None) != (other.weight is None)
@@ -66,6 +69,8 @@ class StageRule:
 
     def rules_out(self, later: StageRule) -> bool:
         """Whether surely nobody can follow both in a week that they share."""
+        if self._gives_way_to(later):
+            return False
         if self._limits_lifting_unlike(later):
             begin_at_once = max(self.stage.first, 1) == max(later.stage.first, 1)
             return not begin_at_once  # "no lifting for 2 weeks" can be the stricter part of 6
@@ -83,6 +88,14 @@ class StageRule:
             return True
         allows_more = later.weight is not None or self._bans_more_lifting_than(later)
         return self.weight is None and allows_more
+
+    def _gives_way_to(self, later: StageRule) -> bool:
+        """ "Up to 10 pounds after 2 weeks" is over when "up to 20 after 6 weeks" begins."""
+        has_no_end = self.stage.last == math.inf
+        both_have_a_weight = self.weight is not None and later.weight is not None
+        ends_there = both_have_a_weight and self.stage.last == later.stage.first
+        begins_earlier = self.stage.start < later.stage.start
+        return begins_earlier and (has_no_end or ends_there) and self.leads_to(later)
 
     def _says_the_same_as(self, other: StageRule) -> bool:
         """ "Weeks 1 to 2: Do not drive." and "Weeks 3 to 6: Do not drive."."""
