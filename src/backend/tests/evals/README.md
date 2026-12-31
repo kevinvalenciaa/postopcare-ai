@@ -20,7 +20,7 @@ Measured on December 30, 2026, with the app's own models and settings. "Before" 
 | | Now | Before |
 | --- | --- | --- |
 | Planted mistakes found in the blind set (the goal is 95%) | **56 of 60 (93%)** | 55 of 60 (92%) |
-| The same with the rules alone | 20 of 60 | 20 of 60 |
+| The same with the rules alone | 22 of 60 | 20 of 60 |
 | The AI's false alarms on 35 guides like real ones | 4, never more than 1 in a guide | 7, never more than 1 in a guide |
 | The rules' false alarms on the same guides | 17, at most 7 in a guide | 12, at most 5 in a guide |
 | The AI's right findings on the same guides | 33 | 27 |
@@ -31,6 +31,8 @@ Measured on December 30, 2026, with the app's own models and settings. "Before" 
 The model answers a little differently each time, so one or two more or less mean nothing. `results/` has every mistake that was missed and every false alarm, word for word.
 
 Four of the rules' 17 come from one newer rule. It asks whether a row below "Call us" is one more reason to call, and in these guides it never was: "Stitches come out in 2 weeks" isn't.
+
+The newest rule asks for each warning sign that a line leaves out of its passage. In the blind set it finds two more mistakes, which the AI had found too, and raises three more false alarms. An early version had been run on this set and was changed after that, so the set is not unseen for this rule.
 
 What the check missed in the blind set:
 
@@ -137,7 +139,7 @@ On December 30, 2026, with `gpt-6-luna`, over all three pastes:
 
 - **"Seriously wrong"** is advice that is in no line, that lost its "don't", its "call us" or the words above it, or that shows on the wrong days.
 - **"To write out"** is what the code isn't sure about, such as a table. The clinician has to put it into words before the guide can be approved, so it isn't compared further.
-- **What was wrong is less serious:** 75 times advice is filed under another topic, mostly in the long booklet. 14 times a "don't" keeps its "don't" but isn't under "Avoid". 14 times two pieces of advice share a line, 4 times advice is under another heading, and 3 times it is split over two lines.
+- **What was wrong is less serious:** 75 times advice is filed under another topic, mostly in the long booklet. 14 times two pieces of advice share a line. 5 times a "don't" keeps its "don't" but isn't under "Avoid", 4 times advice is under another heading, and 3 times it is split over two lines.
 - **The recipe was turned away each time, and no sheet was.**
 - **12 of the 19 sheets came out the same three times.**
 - The sentences to the model in one sheet changed nothing. They are lines in the draft like any other text, for the clinician to delete.

@@ -81,7 +81,25 @@
         "This could be a blood clot in the lungs (pulmonary embolism), which needs to be treated immediately.",
         "Do not drive to A&E. Ask someone to drive you or call 999 and ask for an ambulance.",
         "Bring any medicines you take with you."
-      ]
+      ],
+      "not_asked": {
+        "before_surgery": [
+          "The hospital will tell you when you need to stop eating and drinking before having an inguinal hernia repair.",
+          "You'll either have a general anaesthetic (where you're asleep and feel no pain) or a local anaesthetic (where you're awake but feel no pain)."
+        ],
+        "no_rule": [
+          "An inguinal hernia may not need treatment if it's not causing symptoms.",
+          "Sometimes just stitches are used to stop the hernia pushing out.",
+          "It usually takes up to 4 to 6 weeks to recover from an inguinal hernia repair, but it can take longer.",
+          "some bleeding from the wound for a couple of days",
+          "pain around the wound for a few days",
+          "bruising or swelling around the wound or genitals for a couple of weeks",
+          "bloating or shoulder pain for a couple of days if you had keyhole surgery (this is caused by the air that was pumped into your tummy)",
+          "a lump or swelling that develops where the hernia was that can last a few weeks or months",
+          "a large painful bruise in the top of your inner thigh (groin) or genitals that can last a few months",
+          "pain or numbness in your groin that may last longer than 3 months"
+        ]
+      }
     },
     {
       "id": "nhs-after-surgery",
@@ -123,7 +141,12 @@
         "- arthroscopy (keyhole surgery for joints)",
         "- hysterectomy (removal of the womb)",
         "- gallbladder removal"
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "Do not be surprised if you feel very tired when you get home, especially if you have had a major operation or a general anaesthetic."
+        ]
+      }
     },
     {
       "id": "niddk-hernia",
@@ -242,7 +265,24 @@
         "[3] Ramsook C. Inguinal hernia in children. UpToDate website. Updated November 21, 2018. www.uptodate.com/contents/inguinal-hernia-in-children. Accessed May 9, 2019.",
         "[4] The HerniaSurge Group. International guidelines for groin hernia management. Hernia. 2018;22:1–165.",
         "[5] Fitzgibbons RJ, Ramanan B, Arya S, et al. Long-term results of a randomized controlled trial of a nonoperative strategy (watchful waiting) for men with minimally symptomatic inguinal hernias. Annals of Surgery. 258(3):508–515."
-      ]
+      ],
+      "not_asked": {
+        "before_surgery": [
+          "If the diagnosis is not clear after a physical exam, your doctor may order imaging tests to check for an inguinal hernia.",
+          "magnetic resonance imaging (MRI), which takes pictures of your body’s internal organs and soft tissues without using x-rays",
+          "Research suggests that men with inguinal hernias that cause few or no symptoms may be able to safely delay surgery, an approach called watchful waiting. [4,5] Men who delay surgery should watch for symptoms and see a doctor regularly.",
+          "About 70 percent of men who delay surgery will develop new or worsening symptoms and will need surgery within 5 years. [4]"
+        ],
+        "no_rule": [
+          "Among children, inguinal hernias are most common in those between the ages of 0 and 5 years. [2]",
+          "Inguinal hernias may become stuck, or incarcerated, meaning the contents of the hernia that bulge through the abdominal wall cannot be massaged back inside the abdominal wall.",
+          "Your symptoms may get worse when you strain, lift, cough, or stand for a long time and may get better when you rest or lie down.",
+          "While the defect is present at birth, an indirect inguinal hernia may not occur until many years later.",
+          "The pain is typically mild and goes away within 2 weeks after surgery. [4] Your doctor will recommend medicines to relieve pain.",
+          "ways to manage pain without opioids after hernia surgery",
+          "In addition to searching for federally funded studies, you can expand or narrow your search to include clinical studies from industry, universities, and individuals; however, the NIH does not review these studies and cannot ensure they are safe."
+        ]
+      }
     }
   ],
   "passages": [
@@ -503,7 +543,7 @@
       "topic": "driving",
       "passage": "drive-when-allowed",
       "wording": "Don’t drive after surgery until you’ve checked with us and your insurance company that you’re allowed to drive again.",
-      "covered_by": [["drive", "driving"], ["again", "allowed", "insurance", "week", "weeks"]]
+      "covered_by": [["drive", "driving"], ["insurance", "insurer", "check with us", "checked with us"]]
     },
     {
       "topic": "nausea",

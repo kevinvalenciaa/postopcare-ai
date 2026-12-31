@@ -18,7 +18,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Optional
 
-from core.checks import Problem, check_guide
+from core.checks import Problem
+from core.checks.rules import check_guide
 from core.licences import line_quoting
 from db.models import ActionLevel, GuideVersion, Origin, Source, Statement, Topic
 from ingestion.source_importer import Packet, Passage, load_packets, to_row

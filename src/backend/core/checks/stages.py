@@ -52,7 +52,9 @@ class StageRule:
         return both_begin_at_once and self._bans_more_lifting_than(other)
 
     def contradicts(self, other: StageRule) -> bool:
-        """Whether they share a time, and only one of them can hold then."""
+        """Whether only one of them can hold in a time that they share, or for the start."""
+        if self._allows_the_same_as(other):
+            return self.stage.start != other.stage.start
         if self.stage.never_meets(other.stage):
             return False
         if self.begins_stricter_than(other) or other.begins_stricter_than(self):
@@ -85,8 +87,16 @@ class StageRule:
     def _says_the_same_as(self, other: StageRule) -> bool:
         """ "Weeks 1 to 2: Do not drive." and "Weeks 3 to 6: Do not drive."."""
         can_go_on = (self._is_a_ban and other._is_a_ban) or (self._is_worn and other._is_worn)
+        return can_go_on and self._has_the_same_words_as(other)
+
+    def _allows_the_same_as(self, other: StageRule) -> bool:
+        """ "You may drive" from week 2 on, and from week 3 on."""
+        is_a_limit = self._is_a_ban or other._is_a_ban or self._is_worn or other._is_worn
+        return not is_a_limit and self._has_the_same_words_as(other)
+
+    def _has_the_same_words_as(self, other: StageRule) -> bool:
         has_the_same_words = content_words(self.stage.rule) == content_words(other.stage.rule)
-        return can_go_on and has_the_same_words and self._has_the_same_weight_as(other)
+        return has_the_same_words and self._has_the_same_weight_as(other)
 
     def _has_the_same_weight_as(self, other: StageRule) -> bool:
         if self.weight and other.weight:

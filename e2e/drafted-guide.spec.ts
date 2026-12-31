@@ -20,6 +20,8 @@ const OPEN_GOVERNMENT_LICENCE =
 const AI_HELPED = 'AI helped to write this guide from the sources listed below.';
 
 const openProblem = (page: Page) => page.getByRole('article');
+const leaveOutButtons = (page: Page) =>
+  openProblem(page).getByRole('button', { name: 'Leave it out' });
 const whatIsLeft = (page: Page) => page.getByRole('status');
 const approveButton = (page: Page) => page.getByRole('button', { name: 'Approve', exact: true });
 const topic = (page: Page, name: string) =>
@@ -54,9 +56,20 @@ async function settle(page: Page) {
     const unit = numbers.getByLabel('Unit');
     if (await unit.isVisible()) await unit.selectOption('weeks');
     await numbers.getByRole('button', { name: 'Save this line' }).click();
+  } else if (await leaveOutButtons(page).first().isVisible()) {
+    await leaveOutEach(page);
   } else {
     await problem.getByRole('button', { name: /^(Not needed|Keep as it is)$/ }).click();
   }
+}
+
+async function leaveOutEach(page: Page) {
+  const buttons = leaveOutButtons(page);
+  for (let left = await buttons.count(); left > 1; left--) {
+    await buttons.first().click();
+    await expect(buttons).toHaveCount(left - 1);
+  }
+  await buttons.click();
 }
 
 /** Does one thing, and waits until the page has moved the focus to the next one. */
@@ -69,6 +82,7 @@ async function finish(page: Page, act: () => Promise<void>) {
 
 /** Settles and confirms what the focus moves to, until nothing is left. Returns its topics. */
 async function finishDraft(page: Page): Promise<string[]> {
+  test.slow(); // it takes about 40 clicks, and the guide is checked again after each
   const topics: string[] = [];
   await finish(page, () => settle(page)); // the phone numbers, which are in no topic
   while (await approveButton(page).isDisabled()) {
@@ -179,6 +193,8 @@ test.describe('A topic', () => {
 
     await activity.getByRole('button', { name: 'Problem: Blank' }).click();
     await finish(page, () => settle(page));
+    await expect(confirmButton(activity)).toBeHidden();
+    await finish(page, () => settle(page)); // what the draft leaves out about activity
 
     await expect(activity).toBeFocused();
     await expect(confirmButton(activity)).toBeEnabled();
@@ -186,14 +202,14 @@ test.describe('A topic', () => {
 
   test('can be confirmed, and the confirmation undone', async ({ page, request }) => {
     await openDraft(page, request);
-    const food = topic(page, 'Food and drink');
+    const medicines = topic(page, 'Medicines');
 
-    await confirmButton(food).click();
-    await expect(food.getByText('Confirmed')).toBeVisible();
+    await confirmButton(medicines).click();
+    await expect(medicines.getByText('Confirmed')).toBeVisible();
     await expect(page.getByText('1 of 10 topics are confirmed.')).toBeVisible();
 
-    await food.getByRole('button', { name: 'Undo' }).click();
-    await expect(confirmButton(food)).toBeVisible();
+    await medicines.getByRole('button', { name: 'Undo' }).click();
+    await expect(confirmButton(medicines)).toBeVisible();
     await expect(page.getByText('Nobody has checked it yet.')).toBeVisible();
   });
 
@@ -249,7 +265,7 @@ test.describe('What is not in the draft', () => {
   }) => {
     await openDraft(page, request, KNEE);
     const bleeding = topic(page, 'Bleeding');
-    const leftOut = /^2 warning signs from .* are in no line\.$/;
+    const leftOut = /^2 warning signs from .* are in no line: “something like a nosebleed/;
     await bleeding.getByRole('button', { name: leftOut }).click();
     await expect(openProblem(page)).toContainText('- Call if a bruise keeps getting bigger.');
 
@@ -262,6 +278,56 @@ test.describe('What is not in the draft', () => {
 
     await expect(bleeding.getByText('Warning sign left out')).toBeHidden();
     await expect(confirmButton(bleeding)).toBeVisible();
+  });
+});
+
+test.describe('A “do not” or a time that no line has', () => {
+  const ABOUT_FOOD = 'Should the guide say this about food and drink too?';
+  const NO_ALCOHOL = 'Do not drink alcohol for 48 hours.';
+  const NO_SODA = 'Avoid soda and fizzy drinks.';
+
+  const passage = (page: Page, text: string) =>
+    openProblem(page).getByRole('listitem').filter({ hasText: text });
+
+  async function openQuestion(page: Page, request: APIRequestContext) {
+    await openDraft(page, request);
+    await page.getByRole('button', { name: ABOUT_FOOD }).click();
+    await expect(openProblem(page)).toBeFocused();
+  }
+
+  test('is one question for each topic, with every passage and its source', async ({
+    page,
+    request,
+  }) => {
+    await openQuestion(page, request);
+    await expect(leaveOutButtons(page)).toHaveCount(3);
+    await expect(passage(page, NO_ALCOHOL)).toContainText('Information from the NHS website');
+    await expect(passage(page, NO_SODA)).toContainText('Recovering After Emergency');
+  });
+
+  test('becomes a line with one click, and the next passage follows', async ({ page, request }) => {
+    await openQuestion(page, request);
+
+    await passage(page, NO_ALCOHOL).getByRole('button', { name: 'Add this line' }).click();
+
+    await expect(leaveOutButtons(page)).toHaveCount(2);
+    await expect(openProblem(page)).toBeFocused();
+    await expect(openProblem(page)).toContainText(ABOUT_FOOD);
+    await expect(lineIn(topic(page, 'Food and drink'), NO_ALCOHOL).last()).toBeVisible();
+  });
+
+  test('can be left out, and the answer undone', async ({ page, request }) => {
+    await openQuestion(page, request);
+
+    await passage(page, NO_SODA).getByRole('button', { name: 'Leave it out' }).click();
+    await expect(leaveOutButtons(page)).toHaveCount(2);
+
+    const answers = page.getByRole('region', { name: 'Your changes' });
+    const answer = answers.getByRole('listitem').filter({ hasText: 'Left out' });
+    await expect(answer).toContainText(NO_SODA);
+    await answer.getByRole('button', { name: 'Undo' }).click();
+    await expect(answer).toBeHidden();
+    await expect(leaveOutButtons(page)).toHaveCount(3);
   });
 });
 
@@ -278,8 +344,10 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
     await openDraft(page, request);
     await expectGoodPage(page);
     await page.getByText(/^Treatment for Gallstones \(\d+\)$/).click();
-    await confirmButton(topic(page, 'Food and drink')).click();
+    await confirmButton(topic(page, 'Medicines')).click();
     await topic(page, 'Lifting').getByRole('button', { name: 'Problem: Blank' }).click();
+    await expectGoodPage(page);
+    await page.getByRole('button', { name: /^Should the guide say this about activity/ }).click();
     await expectGoodPage(page);
   });
 }

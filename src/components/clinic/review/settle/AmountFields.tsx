@@ -44,8 +44,8 @@ const NUMBER_FIELDS: Record<Exclude<Amount, 'time'>, NumberFieldSettings> = {
 
 interface AmountFieldProps {
   asksFor: Amount;
-  /** Gets the words for the line, or '' while a box is empty or has a mistake in it. */
-  onChange: (words: string) => void;
+  /** Gets the words for the line, '' while a box has a mistake in it, or null if nothing is typed. */
+  onChange: (words: string | null) => void;
 }
 
 /** Starts empty: the app never proposes a number. */
@@ -61,6 +61,7 @@ function NumberField({ label, suffix, limits, inWords, onChange }: NumberFieldPr
 
   function change(typed: string) {
     setNumber(typed);
+    if (typed === '') return onChange(null);
     onChange(isPlainNumber(typed, limits) ? inWords(typed) : '');
   }
 
@@ -82,6 +83,7 @@ function TimeField({ onChange }: Pick<AmountFieldProps, 'onChange'>) {
   function change(changes: Partial<typeof time>) {
     const { number, unit } = { ...time, ...changes };
     setTime({ number, unit });
+    if (number === '' && unit === '') return onChange(null);
     const isFilledIn = unit !== '' && isPlainNumber(number, limitsOf(unit));
     // "1 week", but "2 weeks"
     onChange(isFilledIn ? `${number} ${number === '1' ? unit.slice(0, -1) : unit}` : '');

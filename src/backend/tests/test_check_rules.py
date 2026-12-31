@@ -362,7 +362,15 @@ def test_dont_with_its_end_does_not_stop_in_the_middle(text: str):
     assert not any("stops in the middle" in message for message in messages)
 
 
-@pytest.mark.parametrize("text", ["Walk ✗ Smoke", "Smoke ✗ Kneel ✗", "✗ Smoke. Kneel."])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Walk ✗ Smoke",
+        "Smoke ✗ Kneel ✗",
+        "✗ Smoke. Kneel.",
+        "✗ Smoke. Stay out of the pool.",
+    ],
+)
 def test_cross_that_may_belong_to_other_words_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
     assert problem.message.startswith("It isn’t clear what the ✗ in this line crosses out")
@@ -962,6 +970,9 @@ def test_going_back_to_the_clinic_is_a_follow_up_visit(text: str):
     ("text", "topic"),
     [
         ("Have someone drive you home.", "driving"),
+        ("Do not drive to the emergency room.", "driving"),
+        ("Sit in chairs with arms, so you can lift yourself out of the chair.", "lifting"),
+        ("Wait 3 months before you see your dentist, even for a checkup.", "follow_up"),
         ("Pick up your prescription at the pharmacy.", "lifting"),
         ("Call us before you run out of pills.", "activity"),
         ("Clear fluid may drain from the cut.", "food"),

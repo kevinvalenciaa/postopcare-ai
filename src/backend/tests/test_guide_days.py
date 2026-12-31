@@ -33,7 +33,8 @@ def days_of(text: str) -> Days:
         ("Don’t lift for 4 to 6 weeks.", (0, 41)),
         ("For 2 weeks, don’t lift more than 10 lb.", (0, 13)),
         ("Do not: lift more than 10 lb for 2 weeks", (0, 13)),
-        ("FIRST 2 WEEKS: Do not: drive", (0, 13)),
+        ("For the first 2 weeks, do not: drive", (0, 13)),
+        ("Do not: For 2 weeks: drive", (0, 13)),
         ("Avoid stairs until 2 weeks after surgery.", (0, 13)),
         ("Can I drive? Not for 1 week.", (0, 6)),
         ("You may shower after 24 hours.", (2, None)),
@@ -48,6 +49,37 @@ def days_of(text: str) -> Days:
 )
 def test_words_with_one_time_give_days(text: str, days: tuple[int | None, int | None]):
     assert days_of(text) == days
+
+
+# On a sheet, "DO NOT" can stand below "FIRST 2 WEEKS" as a heading of its own.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "First 6 weeks: DO NOT: smoke",
+        "FIRST 2 WEEKS: Do not: drive",
+        "For 2 weeks: Never: smoke",
+        "For 2 weeks: Things to avoid: driving",
+        "First 2 weeks: NOT OK: driving",
+        "First 24 hours: You should not: drive",
+        "Until 2 weeks after surgery: DO NOT: smoke",
+        "For 2 weeks: Diet: Do not drink alcohol",
+        "Activity: For 2 weeks: Do not: drive",
+        "First 2 weeks DO NOT: smoke",
+        "First 2 weeks: DO NOT… smoke",
+        "After 2 weeks: Diet: Drink plenty of water",
+        "After 2 weeks: Wound care: Keep the bandage dry",
+    ],
+)
+def test_line_below_a_heading_of_its_own_shows_every_day(text: str):
+    assert days_of(text) == EVERY_DAY
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["After 2 weeks: You may: drive", "After 2 weeks: Wound care: Take off the bandage"],
+)
+def test_permission_or_removal_below_a_heading_of_its_own_still_waits(text: str):
+    assert days_of(text) == (14, None)
 
 
 @pytest.mark.parametrize(
@@ -682,6 +714,15 @@ def test_a_time_that_leaves_doubt_gives_every_day(text: str):
         "Return to the office after 2 weeks.",
         "Return to see your surgeon after 2 weeks.",
         "Go back to your surgeon after 2 weeks.",
+        "Come to our office after 2 weeks.",
+        "Go to the clinic after 2 weeks.",
+        "Stop by your surgeon’s office after 2 weeks.",
+        "Come in after 2 weeks.",
+        "Bring your brace in after 2 weeks.",
+        "We will check your cut after 2 weeks.",
+        "Have your staples taken out after 10 days.",
+        "Your stitches come out after 10 days.",
+        "Have an X-ray after 6 weeks.",
     ],
 )
 def test_warnings_and_visits_show_from_the_start(text: str):
@@ -696,9 +737,12 @@ def test_warnings_and_visits_show_from_the_start(text: str):
         "Return to office work after 2 weeks.",
         "Go back to your office after 2 weeks.",
         "You may return to the office after 2 weeks.",
+        "You may go to the office after 2 weeks.",
+        "Go to your office after 2 weeks.",
+        "You may take off the splint after 2 weeks.",
     ],
 )
-def test_going_back_to_work_or_sports_is_no_visit(text: str):
+def test_going_back_to_daily_life_is_no_visit(text: str):
     assert days_of(text) == (14, None)
 
 
