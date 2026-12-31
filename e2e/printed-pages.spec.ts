@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { GROUPS } from '../src/components/patient/groups';
-import { startsInFirstWeek } from '../src/lib/guideDays';
+import { startsInFirstWeek, whenLabel } from '../src/lib/guideDays';
 import type { GuideLine } from '../src/types/patientGuide';
 import { guideWith, Line, openGuide, publish } from './patient';
 import { PaperSize, PrintedRow, printedRows, withoutSpaces } from './printout';
@@ -18,19 +18,21 @@ interface Fragment {
   title: string;
   /** Null in "Get help", which is for any time. */
   period: string | null;
+  /** With its days, if it has any. */
   opening: string | null;
 }
 
 function fragmentsOf(line: GuideLine): Fragment[] {
   const isAdvice = ['do', 'avoid', 'medicines'].includes(line.group);
   const opening = line.opening ?? line.introduction;
+  const days = line.opening && whenLabel(line);
   const below = opening === null ? line.text : line.text.slice(opening.length);
   const parts = line.opening === null ? [below] : below.trim().split('\n');
   return parts.map((part) => ({
     text: withoutSpaces(part),
     title: withoutSpaces(GROUPS[line.group].title),
     period: isAdvice ? PERIODS[startsInFirstWeek(line) ? 0 : 1] : null,
-    opening: opening && withoutSpaces(opening),
+    opening: opening && withoutSpaces(days ? `${opening} (${days})` : opening),
   }));
 }
 
@@ -103,6 +105,7 @@ const rowsOf = (count: number, row: (number: number) => string) =>
 function longGuide(linesInFront: number) {
   const signs = rowsOf(14, (number) => `- If you have sign ${number}s`);
   const activities = rowsOf(14, (number) => `Activity ${number}s`);
+  const laterActivities = rowsOf(14, (number) => `Later activity ${number}s`);
   const longLine = 'Words that go on. '.repeat(18);
   return guideWith(
     ...numbered(linesInFront, (n) => `Call 911 for reason ${n}.`, { action_level: 'call_911' }),
@@ -111,6 +114,7 @@ function longGuide(linesInFront: number) {
     ...numbered(14, (n) => `Do not: try thing ${n}.`, {}),
     { topic: 'activity', text: `At home: Avoid these:\n${activities}` },
     ...numbered(6, (n) => `Pill advice ${n}. ${longLine}`, { topic: 'medicines' }),
+    { topic: 'activity', text: `You may:\n${laterActivities}`, first_day: 42 },
     ...numbered(8, (n) => `Later tip ${n}. ${longLine}`, { first_day: 14 })
   );
 }

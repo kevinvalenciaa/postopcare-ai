@@ -67,16 +67,18 @@ function WholeLine({ line, days }: SingleLineProps) {
 }
 
 /**
- * One line that is a list, such as "Avoid these:" with a row for each item. The line breaks stay in
- * the text, so that it is the approved wording for whatever reads or copies it.
+ * One line that is a list, such as "Avoid these:" with a row for each item. Its days stand beside
+ * the heading, because they hold for every row, also on the next page. The line breaks stay in the
+ * text, so that it is the approved wording for whatever reads or copies it.
  */
 function LineWithList({ line, opening, days }: SingleLineProps & { opening: string }) {
   const [, ...rows] = line.text.split('\n');
-  const lastRow = rows.pop();
   const heading = (
     <>
       <Condition of={line} />
       <span className="wrap-anywhere">{opening}</span>
+      {days && ' '}
+      <Days>{days}</Days>
       {'\n'}
     </>
   );
@@ -87,9 +89,6 @@ function LineWithList({ line, opening, days }: SingleLineProps & { opening: stri
           {`${row}\n`}
         </div>
       ))}
-      <div className="break-inside-avoid wrap-anywhere">
-        {lastRow} <Days>{days}</Days>
-      </div>
     </GoesOnBelowHeading>
   );
 }
