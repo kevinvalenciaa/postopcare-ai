@@ -45,7 +45,8 @@ _AROUND_A_TIME = (
 )
 # Any words about time, in any order: "24 hours after surgery", "DAYS 2 TO 10", "tonight".
 TIME_WORDS = (
-    rf"(?:(?:{_UNIT}|{_NUMBER}|{_AROUND_A_TIME}|today|tonight|tomorrow)\b\s*|[-–+&(),]\s*)+"
+    rf"(?:(?:{_UNIT}|{_NUMBER}|{_AROUND_A_TIME}|today|tonight|tomorrow)\b\s*"
+    r"|[-‐‑‒–—―−+&(),]\s*)+"
 )
 _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WORDS}"
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"

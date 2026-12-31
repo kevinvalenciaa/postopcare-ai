@@ -39,9 +39,10 @@ def test_range_can_have_any_dash(text: str):
     assert (weeks.low, weeks.high) == (168, 336)
 
 
-def test_dash_between_a_week_and_a_weight_makes_no_range_of_weeks():
-    (week,) = quantities("Week 2 – 10 pounds")
-    assert week.words == "Week 2"
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- ", "–"])
+def test_dash_between_a_week_and_a_weight_makes_no_range(dash: str):
+    amounts = quantities(f"Week 2{dash}10 pounds")
+    assert [amount.words for amount in amounts] == ["Week 2", "10 pounds"]
 
 
 @pytest.mark.parametrize("text", ["fever over 101", "101°F", "101 degrees"])

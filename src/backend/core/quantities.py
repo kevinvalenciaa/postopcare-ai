@@ -200,14 +200,22 @@ def sets_a_limit(text: str) -> bool:
 def quantities(text: str) -> tuple[Quantity, ...]:
     """Every amount in a text, in order."""
     text = _blank_out_non_amounts(text)
-    found: list[Quantity] = []
-    for read in (_read_days, _read_single_units, _read_amounts):
+    found = _read_days(text)
+    text_without_days = _without(found, text)
+    for read in (_read_single_units, _read_amounts):
         found += [
             quantity
-            for quantity in read(text)
+            for quantity in read(text, text_without_days)
             if not any(quantity.start < other.end and other.start < quantity.end for other in found)
         ]
     return tuple(sorted(found, key=lambda quantity: quantity.start))
+
+
+def _without(found: list[Quantity], text: str) -> str:
+    """ "###### – 10 pounds" for "Week 2 – 10 pounds", which is no range from 2 to 10."""
+    for quantity in found:
+        text = text[: quantity.start] + "#" * (quantity.end - quantity.start) + text[quantity.end :]
+    return text
 
 
 def _blank_out_non_amounts(text: str) -> str:
@@ -230,9 +238,9 @@ def _read_days(text: str) -> list[Quantity]:
     return found
 
 
-def _read_amounts(text: str) -> list[Quantity]:
+def _read_amounts(text: str, text_without_days: str) -> list[Quantity]:
     found = []
-    for match in _AMOUNT.finditer(text):
+    for match in _AMOUNT.finditer(text_without_days):
         low, high = _range(match)
         span = match.span()
         if match["time"]:
@@ -254,15 +262,15 @@ def _read_amounts(text: str) -> list[Quantity]:
     return found
 
 
-def _read_single_units(text: str) -> list[Quantity]:
+def _read_single_units(text: str, text_without_days: str) -> list[Quantity]:
     """ "a week", "the first day" and "a day or two"."""
     found = []
-    for match in _ONE_UNIT.finditer(text):
+    for match in _ONE_UNIT.finditer(text_without_days):
         high = 2 if (match["or_two"] or "").lower().endswith("two") else 1
         if match["unit"].lower().endswith("s"):  # "for weeks" gives no number
             continue
         found.append(_time(text, match.span("amount"), 1, high, match["unit"]))
-    for match in _ONE_UNIT_AFTER.finditer(text):
+    for match in _ONE_UNIT_AFTER.finditer(text_without_days):
         found.append(_time(text, match.span("amount"), 1, 1, match["unit"]))
     return found
 

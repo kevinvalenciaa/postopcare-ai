@@ -367,7 +367,8 @@ def _clauses_of(sentence: str) -> Iterator[str]:
             _is_in_an_amount(cut) or _is_a_rule_and_its_time(before, after)
         )
         takes_back_a_part = (cut["dash"] or cut["but"]) and _begins_later_in_part(before, after)
-        if not (is_beside_its_time or takes_back_a_part):
+        opens_an_aside = cut["dash"] and _is_a_time_behind_a_dash(sentence[end:])
+        if not (is_beside_its_time or takes_back_a_part or opens_an_aside):
             yield before
             start = cut.end()
     yield sentence[start:]
@@ -382,6 +383,12 @@ def _is_in_an_amount(cut: re.Match[str]) -> bool:
 def _is_a_rule_and_its_time(before: str, after: str) -> bool:
     """ "Weeks 1 to 5 – Do not drive" and "No driving – 5 weeks"."""
     return is_only_a_time(before) or (is_only_a_time(after) and not sets_a_limit(before))
+
+
+def _is_a_time_behind_a_dash(rest: str) -> bool:
+    """ " – for 6 weeks.", behind "Wear the sling – day and night"."""
+    dash = _CLAUSE_BREAK.match(rest)
+    return dash is not None and dash["dash"] is not None and is_only_a_time(rest[dash.end() :])
 
 
 def _begins_later_in_part(before: str, after: str) -> bool:
