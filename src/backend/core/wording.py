@@ -220,8 +220,13 @@ _ENDINGS = ("ing", "ed", "es", "s", "e")
 @lru_cache(maxsize=4096)
 def content_words(text: str) -> frozenset[str]:
     """The words that show what a text is about, without their endings: "drive", "driving"."""
-    words = re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", ""))
-    return frozenset(_stem(word) for word in words if word not in _COMMON_WORDS) - _COMMON_STEMS
+    return word_stems(text) - _COMMON_STEMS
+
+
+@lru_cache(maxsize=4096)
+def word_stems(text: str) -> frozenset[str]:
+    """All the words of a text, without their endings."""
+    return frozenset(map(_stem, re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", ""))))
 
 
 def _stem(word: str) -> str:
