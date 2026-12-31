@@ -124,6 +124,8 @@ DONTS_ABOUT_SEVERAL_THINGS = [
     "Do not drink coffee, tea, or soda at night.",
     "Do NOT play sports where you could get hit or fall, like football, hockey, or soccer.",
     "Avoid bending, lifting and twisting for 6 weeks.",
+    "Avoid bending and lifting because it is bad for your back.",
+    "Avoid smoking and being around people who are smoking.",
     "Avoid nuts, seeds and raw vegetables for 4 weeks.",
     "Avoid alcohol, Xanax and driving for 24 hours.",
     "Don't drive for 1 week, or while you're taking opioid pain medicine.",
@@ -331,6 +333,15 @@ STEP_BEHIND_A_DONT = [
 ]
 
 # A capital can begin a step that lost its full stop, or stand in a title.
+ALLOWED_BESIDE_WHAT_TO_AVOID = [
+    "Avoid bending (walking is okay).",
+    "Avoid lifting, walking is fine.",
+    "Avoid lifting, walking OK",
+    "Avoid lifting, showering can start tomorrow.",
+    "Avoid lifting, walking won't hurt.",
+    "Avoid lifting, walking 3 times a day.",
+]
+
 CAPITAL_THAT_IS_NO_NAME = [
     "Do not smoke, Hydrate.",
     "Avoid alcohol, and Hydrate.",
@@ -421,6 +432,7 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *STEP_BEHIND_A_MARK,
         *STEP_IN_THE_NEXT_ROW,
         *STEP_BEHIND_A_DONT,
+        *ALLOWED_BESIDE_WHAT_TO_AVOID,
         *CAPITAL_THAT_IS_NO_NAME,
         *STEP_BEHIND_AN_OR,
         *STEP_IN_A_REASON,

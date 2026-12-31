@@ -49,11 +49,18 @@ _NAMES_IN_A_LIST = re.compile(
 _ONLY_NAMES = re.compile(
     rf"{_MEDICINE}(?:(?:,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+){_MEDICINE})*", re.IGNORECASE
 )
-# "Your pool", unlike "your dressing should be changed daily".
+# "Your pool", unlike "your dressing should be changed daily" and "walking is fine".
+_NEXT_CLAUSE = (
+    r"\b(?:until|unless|while|when|if|before|after|that|who|where|which|because|since|so)\b"
+)
+_SAYS_MORE = (
+    r"\b(?:should|must|may|can|could|will|needs?|has|have|is|are|was|were|helps?|\w+n't"
+    r"|(?<!not\s)(?:ok|okay|fine|safe|allowed|encouraged|recommended))\b"
+)
+_WITH_NO_MORE_SAID = rf"(?!(?:(?!{_NEXT_CLAUSE}).)*{_SAYS_MORE})"
 _ONE_OF_THEM = (
     r"(?:an?|the|any|anything|other|your|some|these|those|similar|more|another)\b"
-    r"(?!(?:(?!\b(?:until|unless|while|when|if|before|after|that|where)\b).)*"
-    r"\b(?:should|must|may|can|could|will|needs?|has|have|is|are|was|were|helps?)\b)"
+    rf"{_WITH_NO_MORE_SAID}"
 )
 _NEVER_ASKED = r"(?:drive|smoke|vape|drink\s+alcohol|use\s+e-cigarettes)(?=\W*$|\s+(?:while|or)\b)"
 _LENGTH_OR_AMOUNT = (
@@ -82,7 +89,10 @@ _OR_SOMEONE_MUST = re.compile(rf"\bor\s+{_SOMEONE_MUST}", re.IGNORECASE)
 # "Avoid bending and twisting". "Do not lie flat, propping up your head" asks for something.
 _NAMES_WHAT_TO_AVOID = re.compile(r"\b(?:avoid(?:ing)?|no|from)\s+$", re.IGNORECASE)
 _DOING_SOMETHING = r"(?!(?:bring|ring|sing|swing|cling|sting|string|sling|wring)\b)\w+ing\b"
-_ALSO_AVOIDED = re.compile(rf"(?:{_QUALITY}\s+)*{_DOING_SOMETHING}", re.IGNORECASE)
+_HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice|slowly|gently|instead)\b"
+_ALSO_AVOIDED = re.compile(
+    rf"(?:{_QUALITY}\s+)*{_DOING_SOMETHING}{_WITH_NO_MORE_SAID}(?!.*{_HOW_OFTEN})", re.IGNORECASE
+)
 # "Until you can turn your head and are off pain medicine"
 _WAITS = re.compile(r"\b(?:until|unless|if|when|while|before)\b", re.IGNORECASE)
 _ALSO_WAITS_FOR = re.compile(
@@ -94,7 +104,6 @@ _ALSO_WAITS_FOR = re.compile(
 
 # The last "or" in "drive, lift or swim" makes all of it one don't. "Sip water or juice" can still
 # be a step, so several words count only if "or" or the next verb shows that they belong to a list.
-_HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice|slowly|gently|instead)\b"
 _ITEM = (
     rf"(?=\S)(?!{_SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)"
     rf"(?:(?!{_HOW_OFTEN}|\d|\bor\b)[^,])+?"
