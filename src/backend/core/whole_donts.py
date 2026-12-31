@@ -11,7 +11,7 @@ import re
 
 from core.blanks import blanks
 from core.headings import ACTIVITY_VERBS
-from core.introductions import CROSSES, LEAD_IN
+from core.introductions import CROSSES, LEAD_IN, STEP
 from core.next_rows import ENDS_OR_GOES_ON, may_go_on_in_the_next_row
 from core.quantities import NUMBER
 from core.reasons import only_says_why
@@ -32,7 +32,11 @@ _THING = (
     r"|ointments?|makeup|jewelry|children|kids|toddlers|pets|bags|baskets|groceries|furniture)"
 )
 _THINGS = rf"(?:(?:{_QUALITY}\s+)+{_THING}|(?!exercise\b|weights\b){_THING})(?:\s+{_THING})*{ENDS_OR_GOES_ON}"
-_A_NAME = rf"(?-i:[A-Z][\w-]+(?:\s+[A-Z][\w-]*)*){ENDS_OR_GOES_ON}"
+# "Advil, Motrin", unlike "Come in on Monday" and "Rest".
+_A_NAME = (
+    rf"(?!{STEP})(?-i:[A-Z][\w-]+(?:\s+[A-Z][\w-]*)*)"
+    r"(?=\W*$|\s+(?:for|until|unless|while|when|if|without|or)\b)"
+)
 # "Your pool", unlike "your dressing should be changed daily".
 _ONE_OF_THEM = (
     r"(?:an?|the|any|anything|other|your|some|these|those|similar|more|another)\b"
@@ -50,12 +54,18 @@ _SAYS_WHEN_OR_WHY = (
     r"|for\s+(?:as\s+long\s+as|now\b|good\b|example|instance)|at\s+any\s+time|with\s+or\s+without"
     r"|like|such\s+as|including|especially|which|that\s+includes|is\s+(?:illegal|unsafe))\b"
 )
+# "Or your dressing should be changed daily", unlike "or your cut may open".
+_SOMEONE_MUST = (
+    r"(?:you\s+(?:can|may|should|must)"
+    r"|(?:we|it|they|(?:your|the)\s+\w+)\s+(?:needs?|must|should|ha(?:s|ve)\s+to))\b"
+)
 _ONE_WORD_MORE = r"(?:\w+ly|mg)(?=\W*$)"
 _GOES_ON = re.compile(
     rf"(?:or\s+)?(?:{_THINGS}|{_A_NAME}|{_ONE_OF_THEM}|{_NEVER_ASKED}|{_LENGTH_OR_AMOUNT}"
-    rf"|{_SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE})|or\s+(?!you\s+(?:can|may|should|must)\b)",
+    rf"|{_SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE})|or\s+(?!{_SOMEONE_MUST})",
     re.IGNORECASE,
 )
+_OR_SOMEONE_MUST = re.compile(rf"\bor\s+{_SOMEONE_MUST}", re.IGNORECASE)
 
 # "Avoid bending and twisting". "Do not lie flat, propping up your head" asks for something.
 _NAMES_WHAT_TO_AVOID = re.compile(r"\b(?:avoid(?:ing)?|no|from)\s+$", re.IGNORECASE)
@@ -111,6 +121,7 @@ _KEEP_AWAY = (
     r"(?=\W*$|\s+(?:for|until|while|when|if|unless|during|after|as)\b))"
 )
 _KEEPS_AWAY = re.compile(rf"{LEAD_IN}{_KEEP_AWAY}", re.IGNORECASE)
+_OR = re.compile(r",?\s+or\s+", re.IGNORECASE)
 _AND_KEEPS_AWAY = re.compile(rf"(?:,\s+(?:and\s+)?|\s+and\s+)(?={_KEEP_AWAY})", re.IGNORECASE)
 
 
@@ -132,7 +143,9 @@ def _keeps_away(instruction: str) -> bool:
     opening = _KEEPS_AWAY.match(instruction)
     if opening is None:
         return False
-    return not _may_hold_a_step(opening[0], instruction[opening.end() :])
+    # "Stay out of the pool or ice the knee" has no "do not" that the "or" could go on with.
+    rest = _OR.sub(", ", instruction[opening.end() :])
+    return not _may_hold_a_step(opening[0], rest)
 
 
 def _may_hold_a_step(opening: str, rest: str) -> bool:
@@ -144,7 +157,7 @@ def _may_hold_a_step(opening: str, rest: str) -> bool:
     rest = _OR_LIST.sub(" or ", rest)
     if not _A_WORD.search(rest):
         return False
-    if _STARTS_ANOTHER.search(rest) or may_go_on_in_the_next_row(rest):
+    if _STARTS_ANOTHER.search(rest) or _OR_SOMEONE_MUST.search(rest) or may_go_on_in_the_next_row(rest):
         return True
     added += _JOINT.split(rest)[1:]
     return not all(_goes_on(part, opening, rest) for part in added if part.strip(" .,"))
