@@ -117,7 +117,11 @@
     "Ibuprofen may cause a severe allergic reaction, with hives, facial swelling, wheezing or shock. Get medical help right away.",
     "If you have an allergic reaction and your lips or tongue swell, get medical help right away.",
     "Stop taking the medicine and seek immediate medical care if you have an allergic reaction with swelling of the face or throat.",
-    "Being unable to wake someone after surgery is an emergency."
+    "Being unable to wake someone after surgery is an emergency.",
+    "The emergency room is always open if you can’t breathe.",
+    "For chest pain the emergency room is always open.",
+    "Go to the hospital if you have chest pain. The emergency room is always open.",
+    "For chest pain, don’t wait. The ER is open day and night."
   ],
   "call_clinic": [
     "Reach out to our office if you have a fever over 101.",
@@ -358,7 +362,23 @@
     "If the cut we made at the clinic is open, come see us.",
     "If your cut is open, our clinic is open on Saturdays.",
     "For a wound that looks open, we are open until 5.",
-    "If the incision from the hospital is open, come see us."
+    "If the incision from the hospital is open, come see us.",
+    "Contact your doctor when your knee gives way.",
+    "When your knee gives way, contact your doctor.",
+    "Let us know when your knee gives way.",
+    "Contact your doctor as soon as your knee gives out.",
+    "Contact us when your cast feels tight.",
+    "If your tube comes out, do not push it back in. Call.",
+    "If your tube comes out, do not push it back in. Phone the clinic.",
+    "If your cut opens, cover it. Then call.",
+    "If your bandage gets wet, change it. Still wet? Call.",
+    "If a stitch pops, leave it alone. Report it.",
+    "Watch for pus and report it.",
+    "Look for signs of infection and report them.",
+    "Report it if your cast cracks.",
+    "Leave us a message if your cut smells, and the nurse will call you back.",
+    "If your cut opens, the walk-in clinic at 5th Street is open until 9.",
+    "Your cast may rub. The walk-in clinic is open until 9."
   ],
   "unclear": [
     "Same-day visits are open for wounds that leak.",
@@ -398,7 +418,14 @@
     "Heart racing at rest is a sign your doctor needs to know about.",
     "Sudden vision changes go straight to the eye clinic.",
     "A crooked nose after a fall needs an exam.",
-    "Sores under the brace need a nurse's eye."
+    "Sores under the brace need a nurse's eye.",
+    "If you can’t swallow, don’t wait.",
+    "If your foot turns blue, don’t delay.",
+    "If your leg swells, do not put it off.",
+    "If your tube comes out, don’t wait until morning.",
+    "If the bleeding starts again, don’t ignore it.",
+    "Trouble swallowing? Don’t wait.",
+    "Your cast feels too tight to wear. The clinic on 5th Street is open every day."
   ],
   "none": [
     "Do not call 911 for refills.",
@@ -724,6 +751,24 @@
     "The office stays open until 8 pm on Thursdays.",
     "Our nurse line is open day and night.",
     "Our office and pharmacy are open every day.",
-    "Urgent care is open on weekends."
+    "Urgent care is open on weekends.",
+    "The nurse will call you the day after surgery to ask about pain.",
+    "The nurse will give you a call the next day to ask about pain.",
+    "Our team will text you each day to ask about pain and swelling.",
+    "A home nurse will visit you to look at your wound.",
+    "The emergency room is always open.",
+    "The ER at Mercy Hospital is open 24 hours a day, 7 days a week.",
+    "Our emergency room never closes.",
+    "The clinic is now open on weekends.",
+    "The clinic is now open from 8 a.m. to 6 p.m. on weekdays.",
+    "The call center is open day and night.",
+    "The walk-in clinic at 5th Street is open until 9.",
+    "Our walk-in clinic on Main Street is open Monday to Friday.",
+    "The urgent care on Main Street is open late.",
+    "Take pain medicine before the block wears off. Don’t wait until the pain is bad.",
+    "Contact your doctor when your leave form is ready.",
+    "If you feel the urge to go, don’t wait.",
+    "Pain is normal. Questions? Call.",
+    "Our office is closed on weekends. The emergency room is always open."
   ]
 }
