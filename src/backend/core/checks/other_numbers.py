@@ -46,6 +46,44 @@ _PHONE_NUMBER = re.compile(
     rf"|(?P<with_letters>{_WITH_LETTERS})|{_LETTERS_TO_CALL}",
     re.IGNORECASE,
 )
+
+# Behind a label, such as "Nurse line:", less has to look like a phone number.
+_NAMES_A_PHONE = (
+    r"\b(?:call|phone|telephone|tel|dial|text|(?:reach|contact) (?:us|(?:our|the|your) \w+)"
+    r"|(?:our|clinic|office) number"
+    r"|(?:nurses?|help|hot|advice|care|crisis|emergency|information|triage)[- ]?line)\b"
+)
+_NAMES_WHO_ANSWERS = (
+    r"\b(?:nurses?|doctor|surgeon|office|clinic|hospital|pharmacy|days?|daytime|nights?|weekends?"
+    r"|after[- ]hours|emergenc(?:y|ies)|appointments?|scheduling|questions|contact|number)"
+    r"(?: \([^()\d]*\))? ?[:?] ?"
+)
+_UP_TO_IT = r"(?:(?!\bfax\b)[^\d.;\n]){0,60}"
+_RIGHT_BEFORE_IT = (
+    r"(?: (?:us|numbers?|(?:our|the) \w+(?: line)?))?(?: \([^()\d]*\))?(?: (?:at|is))?:? ?"
+)
+_THREE_DIGITS = r"(?!(?:[2-9]11|988)\b)[2-9]\d\d"  # "CALL 911 FOR HELP"
+_NOTHING_ELSE = (  # "Office: 800 MAIN STREET" and "300-West Building"
+    r"(?!(?:north|south|east|west|main|center|floor|level|pounds?\b|dollars?\b)"
+    r"|[a-z ]*\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|boulevard|blvd|way|highway|parkway"
+    r"|building|tower|wing|floor)\b)"
+)
+_NO_SENTENCE = (  # "WEEKENDS: 800 TO NOON" and "CALL 402 IF YOU ARE LATE"
+    r"(?!(?:to|until|till|and|or|if|from|for|when|before|after|at|in|on|is|are|by|with)\b)"
+)
+_FOUR_TO_SIX_LETTERS = r"(?-i:[A-Z](?:[A-Z]{3,5}|[a-z]{3,5}))\b"
+_WITH_A_DASH = (
+    rf"(?:\([2-9]\d\d\) ?|{_THREE_DIGITS}{_DASH}){_NO_UNIT}{_NOTHING_ELSE}"
+    rf"(?:{_SEVEN_KEYS}|{_FOUR_TO_SIX_LETTERS})"
+)
+_WITH_SPACES = rf" {_NO_UNIT}{_NOTHING_ELSE}{_NO_SENTENCE}{_SEVEN_CAPITALS}"
+_ONLY_DIGITS = rf"[2-9]\d\d ?\d{{4}}{_ENDS}(?! (?-i:[A-Z]))"  # unlike "300 4500 Main Street"
+_BEHIND_A_LABEL = re.compile(
+    rf"(?:{_NAMES_A_PHONE}{_UP_TO_IT}|{_NAMES_WHO_ANSWERS})(?P<number>{_WITH_A_DASH}|{_ONLY_DIGITS})"
+    rf"|{_NAMES_A_PHONE}{_RIGHT_BEFORE_IT}(?P<with_spaces>{_THREE_DIGITS}{_WITH_SPACES})"
+    rf"|{_NAMES_WHO_ANSWERS}(?P<toll_free>{_TOLL_FREE}{_WITH_SPACES})",
+    re.IGNORECASE,
+)
 _KEYPAD = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "22233344455566677778889999")
 _EXTENSION = re.compile(r"(?:ext|x|#).*", re.IGNORECASE)
 
@@ -93,6 +131,15 @@ def _mentions(guide: CheckedGuide) -> Iterator[_Mention]:
                     yield _Mention(line, sentence, name, (_digits_on_keypad(name),))
                 elif name := match["letters_to_call"]:
                     yield _Mention(line, sentence, name, _with_and_without_area_code(name))
+            for number in _numbers_behind_labels(sentence):
+                yield _Mention(line, sentence, number, _with_and_without_area_code(number))
+
+
+def _numbers_behind_labels(sentence: str) -> Iterator[str]:
+    """ "402-GO-NURSE" in "Nurse line: 402-GO-NURSE", without what is a number anywhere."""
+    rest = _PHONE_NUMBER.sub(" ", sentence)
+    for match in _BEHIND_A_LABEL.finditer(rest):
+        yield match["number"] or match["with_spaces"] or match["toll_free"]
 
 
 def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
