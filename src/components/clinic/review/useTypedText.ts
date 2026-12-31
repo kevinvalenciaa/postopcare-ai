@@ -10,6 +10,16 @@ import {
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
 import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
+import {
+  FilledIn,
+  filledInFor,
+  finishedLine,
+  isStarted,
+  LineTexts,
+  textsOf,
+} from './settle/finishedLine';
+
+type FilledInByProblem = Partial<Record<string, FilledIn>>;
 
 export const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
 
@@ -37,8 +47,8 @@ export interface TypedLine extends Typed<WrittenLine> {
 export function useTypedText() {
   const [lines, setLines] = useState<TypedLine[]>([]);
   const [phones, setPhones] = useState<Typed<Phones> | null>(null);
-  /** Whether the open problem has numbers filled in. Its form holds them, and goes with it. */
-  const [isFillInStarted, setFillInStarted] = useState(false);
+  /** By the key of the problem that it settles. */
+  const [filledIn, setFilledIn] = useState<FilledInByProblem>({});
   /** The form that kept the guide from being approved. */
   const [stoppedAt, setStoppedAt] = useState<string | null>(null);
 
@@ -76,6 +86,22 @@ export function useTypedText() {
     setStoppedAt(null);
   }
 
+  /** `lines` is what the lines of the problem say now. */
+  function fillIn(
+    problemKey: string,
+    lines: LineTexts,
+    change: (before: FilledIn) => Partial<FilledIn>
+  ) {
+    setFilledIn((all) => {
+      const before = filledInFor(lines, all[problemKey]);
+      return { ...all, [problemKey]: { ...before, ...change(before) } };
+    });
+  }
+
+  function clearFilledIn(problemKey: string) {
+    setFilledIn((all) => ({ ...all, [problemKey]: undefined }));
+  }
+
   function closeUnchanged() {
     setLines((before) => before.filter(hasChanged));
     setPhones((before) => (before && hasChanged(before) ? before : null));
@@ -84,15 +110,16 @@ export function useTypedText() {
   return {
     lines,
     phones,
-    isFillInStarted,
+    filledIn,
     stoppedAt,
     openLine,
     typeLine,
     closeLine,
     typePhones,
     closePhones,
+    fillIn,
+    clearFilledIn,
     closeUnchanged,
-    setFillInStarted,
     setStoppedAt,
   };
 }
@@ -119,6 +146,46 @@ export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
   const initial = { text: line.text, topic: line.topic, ...LEFT_ALONE };
   const id = `edit-${line.id}`;
   return { id, line, problemKey, initial, typed: initial, isWrittenOut: false };
+}
+
+/**
+ * What someone filled in, as text, for the lines that no box holds it for any more. A line that says
+ * something else now gets none of it, because the old words would take the place of the new ones.
+ */
+export function finishedLinesToOffer(
+  filledIn: FilledInByProblem,
+  before: GuideReview,
+  now: GuideReview
+): TypedLine[] {
+  if (before.status !== 'draft') return [];
+  return before.problems.flatMap(({ key, fillIn }) => {
+    if (!fillIn) return [];
+    const typed = filledInFor(textsOf(fillIn, before), filledIn[key]);
+    if (!isStarted(typed)) return [];
+    return fillIn.lines
+      .map((line) => ({ line, was: before.lines.find(({ id }) => id === line.lineId)! }))
+      .filter(({ was }) => isLeftOver(was, now) && !isInBoxes(typed, key, now))
+      .map(({ line, was }) => {
+        const form = editOf(was, null);
+        const text = finishedLine(line, typed);
+        const actionLevel = typed.groups[was.id] ?? null;
+        return { ...form, typed: { ...form.typed, text, actionLevel } };
+      });
+  });
+}
+
+/** Whether the line is gone, or still says what it said when someone filled it in. */
+function isLeftOver(was: SheetLine, now: GuideReview): boolean {
+  if (now.status !== 'draft') return true;
+  const line = now.lines.find(({ id }) => id === was.id);
+  return !line || line.text === was.text;
+}
+
+/** Whether the boxes still show it: the problem is there, and all of its lines are the same. */
+function isInBoxes(typed: FilledIn, problemKey: string, now: GuideReview): boolean {
+  if (now.status !== 'draft') return false;
+  const fillIn = now.problems.find(({ key }) => key === problemKey)?.fillIn;
+  return Boolean(fillIn) && filledInFor(textsOf(fillIn!, now), typed) === typed;
 }
 
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
@@ -150,24 +217,34 @@ export interface Unsaved {
   id: string;
   /** As in "Save or cancel line 6 first". */
   name: string;
+  /** The problem that has to be open to show it. */
+  problemKey?: string;
 }
 
 /** The first form with something in it that isn't saved. */
 export function findUnsaved(
-  { lines, phones, isFillInStarted }: Pick<TypedText, 'lines' | 'phones' | 'isFillInStarted'>,
+  { lines, phones, filledIn }: Pick<TypedText, 'lines' | 'phones' | 'filledIn'>,
   review: GuideReview
 ): Unsaved | undefined {
   const form = lines.find(hasChanged);
   if (form) return { id: form.id, name: nameOf(form, review) };
   if (phones && hasChanged(phones)) return { id: PHONE_FORM, name: 'the phone numbers' };
-  if (isFillInStarted) return { id: FILL_IN_FORM, name: 'what you filled in' };
-  return undefined;
+  const problem = review.status === 'draft' && startedProblem(filledIn, review);
+  if (!problem) return undefined;
+  return { id: FILL_IN_FORM, name: 'what you filled in', problemKey: problem.key };
+}
+
+/** The first problem with something in its boxes. It may have had boxes before, and none now. */
+function startedProblem(filledIn: FilledInByProblem, review: DraftReview): Problem | undefined {
+  return review.problems.find(
+    ({ key, fillIn }) => fillIn && isStarted(filledInFor(textsOf(fillIn, review), filledIn[key]))
+  );
 }
 
 function nameOf({ line }: TypedLine, review: GuideReview): string {
   if (line === null) return 'the new line';
-  const lines = review.status === 'draft' ? numbered(review) : [];
-  const edited = lines.find(({ id }) => id === line.id);
+  if (review.status !== 'draft') return 'the line you changed';
+  const edited = numbered(review).find(({ id }) => id === line.id);
   return edited ? `line ${edited.number}` : 'the line that was deleted';
 }
 
