@@ -6,13 +6,14 @@ interface GoesOnBelowHeadingProps {
 }
 
 /**
- * On paper it can go on on the next page, and its heading is printed there again: "drive" must
- * never stand there without its "Do not:". It is a table header, because browsers repeat those.
+ * Where headings repeat, this can go on on the next page with its heading above it again: "drive"
+ * must never stand there without its "Do not:". The heading is a table header there, because those
+ * are what a browser repeats.
  */
 export function GoesOnBelowHeading({ heading, children }: GoesOnBelowHeadingProps) {
   return (
-    <div className="print:table print:w-full">
-      <div className="print:table-header-group print:break-inside-avoid print:break-after-avoid">
+    <div className="headings-repeat:table headings-repeat:w-full">
+      <div className="break-after-avoid headings-repeat:table-header-group headings-repeat:break-inside-avoid">
         {heading}
       </div>
       {children}

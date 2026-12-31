@@ -8,12 +8,15 @@ interface LineListProps {
   daysOf?: (line: GuideLine) => string | null;
 }
 
-/** Lines in the clinic's order. Neighbors with the same introduction share it. */
+/**
+ * Lines in the clinic's order. Neighbors with the same introduction share it. On paper each list
+ * stays whole if it fits on a page, unless its heading would be above the rest of it again.
+ */
 export function LineList({ lines, daysOf = whenLabel }: LineListProps) {
   return (
     <ul className="list-disc space-y-1.5 pl-5 text-gray-900 marker:text-gray-400 print:space-y-0.5">
       {byIntroduction(lines).map((neighbors, index) => (
-        <li key={index}>
+        <li key={index} className="break-inside-avoid headings-repeat:break-inside-auto">
           {neighbors.length > 1 ? (
             <IntroducedList lines={neighbors} daysOf={daysOf} />
           ) : (

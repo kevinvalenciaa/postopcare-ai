@@ -11,14 +11,23 @@ import { ADVICE_GROUPS, GROUPS, linesInGroup } from './groups';
 
 const QR_CODE_PX = 104;
 
+interface PrintedGuideProps {
+  guide: OpenGuide;
+  headingsRepeat: boolean;
+}
+
 /**
  * The whole guide on paper, each line once, whatever is open on screen. It is a
- * table because browsers repeat a table's header on every printed page, which
+ * table because most browsers repeat a table's header on every printed page, which
  * keeps the demo banner on each one however long the guide is.
  */
-export function PrintedGuide({ guide }: { guide: OpenGuide }) {
+export function PrintedGuide({ guide, headingsRepeat }: PrintedGuideProps) {
   return (
-    <table role="presentation" className="hidden w-full text-[12pt] leading-snug print:table">
+    <table
+      role="presentation"
+      className="hidden w-full text-[12pt] leading-snug print:table"
+      data-headings-repeat={headingsRepeat || undefined}
+    >
       {guide.isDemo && (
         <thead>
           <tr>
