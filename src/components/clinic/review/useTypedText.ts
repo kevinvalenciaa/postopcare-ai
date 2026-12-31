@@ -149,7 +149,7 @@ export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
 }
 
 /**
- * What someone filled in, as text, for the lines that are gone or whose problem is. A line that says
+ * What someone filled in, as text, for the lines that no box holds it for any more. A line that says
  * something else now gets none of it, because the old words would take the place of the new ones.
  */
 export function finishedLinesToOffer(
@@ -164,7 +164,7 @@ export function finishedLinesToOffer(
     if (!isStarted(typed)) return [];
     return fillIn.lines
       .map((line) => ({ line, was: before.lines.find(({ id }) => id === line.lineId)! }))
-      .filter(({ was }) => isLeftOver(was, key, now))
+      .filter(({ was }) => isLeftOver(was, now) && !isInBoxes(typed, key, now))
       .map(({ line, was }) => {
         const form = editOf(was, null);
         const text = finishedLine(line, typed);
@@ -174,12 +174,18 @@ export function finishedLinesToOffer(
   });
 }
 
-/** Whether no number box is left for what was filled in for this line. */
-function isLeftOver(was: SheetLine, problemKey: string, now: GuideReview): boolean {
+/** Whether the line is gone, or still says what it said when someone filled it in. */
+function isLeftOver(was: SheetLine, now: GuideReview): boolean {
   if (now.status !== 'draft') return true;
   const line = now.lines.find(({ id }) => id === was.id);
-  const isSettled = !now.problems.some(({ key }) => key === problemKey);
-  return !line || (isSettled && line.text === was.text);
+  return !line || line.text === was.text;
+}
+
+/** Whether the boxes still show it: the problem is there, and all of its lines are the same. */
+function isInBoxes(typed: FilledIn, problemKey: string, now: GuideReview): boolean {
+  if (now.status !== 'draft') return false;
+  const fillIn = now.problems.find(({ key }) => key === problemKey)?.fillIn;
+  return Boolean(fillIn) && filledInFor(textsOf(fillIn!, now), typed) === typed;
 }
 
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
