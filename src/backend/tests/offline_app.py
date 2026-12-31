@@ -18,6 +18,7 @@ from tests.fake_openai import running_fake_openai
 PUBLISH_PATH = "/test/patient-links"
 MODEL_REQUESTS_PATH = "/test/model-requests"
 FAILING_LINK = "/api/patient-guides/api-failure"
+ENDED_GUIDE = "has-ended"  # as if this address were a visitor's in a public demo
 
 
 @contextmanager
@@ -41,8 +42,10 @@ def offline_app() -> Iterator[FastAPI]:
 
 
 def add_browser_test_helpers(app: FastAPI) -> None:
-    """Let a browser test publish a guide, count what a model was asked, and make the API fail."""
+    """Let a browser test publish a guide, count what a model was asked, and get rare answers."""
     # Imported here because the app must load its test settings first.
+    from api.shared import report_guide_has_ended
+    from db.ended_guides import GuideHasEnded
     from db.models import get_session
     from tests import fake_openai
     from tests.patient_links import approved_guide, demo_guide, withdraw
@@ -68,9 +71,11 @@ def add_browser_test_helpers(app: FastAPI) -> None:
         return sum(about in str(request["messages"]) for request in fake_openai.model.requests)
 
     @app.middleware("http")
-    async def fail_on_request(request: Request, call_next) -> Response:
+    async def answer_as_asked_for(request: Request, call_next) -> Response:
         if request.url.path == FAILING_LINK:
             return Response(status_code=500)
+        if ENDED_GUIDE in request.url.path.split("/"):
+            return report_guide_has_ended(request, GuideHasEnded())
         return await call_next(request)
 
 

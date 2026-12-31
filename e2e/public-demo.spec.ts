@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { DEVICES } from './accessibility';
+import { DEVICES, expectNoViolations } from './accessibility';
 import { expectGoodPage, REVIEW_PAGE, sheetField, sheetLines } from './clinic';
 
 const REASON = 'Today’s live AI is used up.';
@@ -11,6 +11,10 @@ const LIMIT = {
     { operationName: 'Knee replacement', patientSlug: 'knee-demo' },
   ],
 };
+
+// The API answers for this address as if its guide had ended. See src/backend/tests/offline_app.py.
+const ENDED = 'has-ended';
+const STAFF_PAGES = ['review', 'fit', 'hand-over'];
 
 const notice = (page: Page) => page.getByRole('region', { name: 'Daily limit' });
 const aiCheck = (page: Page) => page.getByRole('region', { name: 'AI check' });
@@ -87,6 +91,46 @@ test('Below the daily limit, the public demo can check a guide with AI', async (
   await expect(aiCheck(page).getByRole('button', { name: 'Check with AI' })).toBeVisible();
 });
 
+test.describe('Once a visitor’s guide has ended', () => {
+  for (const name of STAFF_PAGES) {
+    test(`its page “${name}” says so and what to do instead`, async ({ page }) => {
+      await page.goto(`/guides/${ENDED}/${name}`);
+      await expect(page.getByRole('heading', { name: 'This guide has ended' })).toBeVisible();
+      await page.getByRole('link', { name: 'Go to the start page' }).click();
+      await expect(page).toHaveURL('/');
+    });
+  }
+
+  test('its patient link says so and whom to call', async ({ page }) => {
+    await page.goto(`/h/${ENDED}`);
+    const message = page.getByRole('heading', { name: /^This demo guide has ended/ });
+    await expect(message).toContainText('In an emergency, call 911.');
+    await page.getByRole('link', { name: 'Make a new one or open an example' }).click();
+    await expect(page).toHaveURL('/');
+  });
+
+  test('the list on the start page says so', async ({ page }) => {
+    await page.addInitScript(
+      (guides) => localStorage.setItem('guides-made-here', guides),
+      JSON.stringify([{ id: ENDED, name: 'Our guide', madeOn: '2026-12-01' }])
+    );
+    await page.goto('/');
+    const list = page.getByRole('region', { name: 'Guides made on this computer' });
+    await expect(list.getByRole('listitem')).toContainText('Ended after a day');
+    await expect(list.getByRole('link')).toHaveCount(0);
+  });
+});
+
+for (const address of [
+  ...STAFF_PAGES.map((name) => `/guides/knee-demo/${name}`),
+  '/h/knee-demo',
+]) {
+  test(`Search engines are told not to list ${address}`, async ({ page }) => {
+    await page.goto(address);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  });
+}
+
 for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`On a ${device}`, () => {
     test.use({ viewport });
@@ -98,6 +142,13 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         await expect(notice(page)).toBeVisible();
         await expectGoodPage(page);
       }
+    });
+
+    test('the pages of a guide that has ended are accessible', async ({ page }) => {
+      await page.goto(`/guides/${ENDED}/review`);
+      await expectGoodPage(page);
+      await page.goto(`/h/${ENDED}`);
+      await expectNoViolations(page);
     });
   });
 }

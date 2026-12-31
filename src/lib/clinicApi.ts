@@ -44,6 +44,8 @@ export class ItemsInNoLine extends Error {
 
 class NotFound extends Error {}
 
+class GuideHasEnded extends Error {}
+
 /** The new words of a line under "Call 911" or "Call us" don't say whether it still belongs there. */
 export class GroupMissing extends Error {}
 
@@ -107,6 +109,7 @@ export async function loadGuideStatus(id: string): Promise<GuideStatus> {
     return (await response.json()).status;
   } catch (error) {
     if (error instanceof NotFound) return 'gone';
+    if (error instanceof GuideHasEnded) return 'ended';
     throw error;
   }
 }
@@ -198,6 +201,7 @@ async function errorFrom(response: Response): Promise<Error> {
   const body = await response.json().catch(() => null);
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
   if (body?.itemsInNoLine) return new ItemsInNoLine(body.detail, body.itemsInNoLine);
+  if (body?.hasEnded) return new GuideHasEnded(body.detail);
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
   if (body?.isGroupMissing) return new GroupMissing(body.detail);

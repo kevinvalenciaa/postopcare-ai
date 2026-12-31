@@ -361,5 +361,8 @@ export interface PublishedReview extends GuideVersion {
 
 export type GuideReview = DraftReview | PublishedReview;
 
-/** Gone: the API knows no guide with this id. */
-export type GuideStatus = GuideReview['status'] | 'gone';
+/**
+ * Gone: the API knows no guide with this id. Ended: it was a visitor's in the public demo, and its
+ * day is over.
+ */
+export type GuideStatus = GuideReview['status'] | 'gone' | 'ended';

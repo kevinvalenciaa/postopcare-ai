@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EndedNotice } from '@/components/patient/EndedNotice';
 import { GuideNotLoaded } from '@/components/patient/GuideNotLoaded';
 import { PatientGuideView } from '@/components/patient/PatientGuideView';
 import { WithdrawnNotice } from '@/components/patient/WithdrawnNotice';
@@ -26,6 +27,7 @@ export default async function PatientPage(props: PatientPageProps) {
   const { slug } = await props.params;
   const guide = await loadFrom(props);
   if (guide === null) return <GuideNotLoaded />;
+  if (guide.status === 'ended') return <EndedNotice />;
   if (guide.status === 'withdrawn') return <WithdrawnNotice guide={guide} />;
   return <PatientGuideView slug={slug} guide={guide} />;
 }

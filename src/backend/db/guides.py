@@ -18,6 +18,7 @@ from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from core.licences import RewordingNotAllowed, is_unchanged, may_reword
+from db.ended_guides import refuse_ended
 from db.example_addresses import is_example
 from db.models import Approver, Guide, GuideVersion, Statement, VersionState, utc_now
 from db.random_ids import random_id
@@ -173,14 +174,21 @@ def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
 
 
 def latest_version(session: Session, public_id: str) -> Optional[GuideVersion]:
-    """The version behind a guide's address: its draft, or the last one published."""
-    return session.scalar(
+    """The version behind a guide's address: its draft, or the last one published.
+
+    Raises:
+        GuideHasEnded: It was a visitor's, in the public demo.
+    """
+    version = session.scalar(
         select(GuideVersion)
         .join(Guide)
         .where(Guide.public_id == public_id)
         .order_by(GuideVersion.number.desc())
         .limit(1)
     )
+    if version:
+        refuse_ended(version.guide)
+    return version
 
 
 def newest_open_version(guide: Guide) -> Optional[GuideVersion]:
@@ -233,6 +241,9 @@ def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGu
     """Find what a patient link shows. None means no such link.
 
     A closed link gives the phone numbers of the newest version, since its own may be out of use.
+
+    Raises:
+        GuideHasEnded: It was a visitor's, in the public demo.
     """
     # Drafts are left out by state too: their slug is NULL, so an empty slug would match one.
     version = session.scalar(
@@ -240,7 +251,10 @@ def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGu
             GuideVersion.patient_slug == slug, GuideVersion.state != VersionState.draft
         )
     )
-    if version is None or version.state in OPEN_STATES:
+    if version is None:
+        return None
+    refuse_ended(version.guide)
+    if version.state in OPEN_STATES:
         return version
     published = [each for each in version.guide.versions if each.state is not VersionState.draft]
     daytime_phone, after_hours_phone = _phones(max(published, key=_number))
