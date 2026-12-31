@@ -10,7 +10,7 @@ import re
 from dataclasses import replace
 from itertools import takewhile
 
-from core.cases import is_advice_for_a_case
+from core.cases import is_surely_advice_for_a_case
 from core.list_headings import (
     could_be_a_heading,
     could_be_an_item,
@@ -46,7 +46,9 @@ def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
 
 
 def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
-    if block.table or block.may_be_page_header or not below or is_advice_for_a_case(block.text):
+    if block.table or block.may_be_page_header or not below:
+        return False
+    if is_surely_advice_for_a_case(block.text):
         return False
     if below[0].table:
         is_above_it = not (block.is_item or _names_the_sheet(block.text))

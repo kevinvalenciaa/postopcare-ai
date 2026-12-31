@@ -11,7 +11,7 @@ from typing import Optional, Sequence
 
 import pytest
 
-from db.models import Option
+from db.models import ActionLevel, Option
 from tests.pasted_sheets import guides_of_many_answers, problems_in, sorted_guides
 
 FOR_DRAINS = {
@@ -57,13 +57,89 @@ def copies_for_the_others(sheet: str) -> list[str]:
         ("If you take a blood thinner, call us", Option.blood_thinner),
         ("If you have a drain, keep it dry", Option.drain),
         ("If you have a drain - pin it to your shirt", Option.drain),
-        ("While you take opioids, avoid alcohol", Option.opioid),
+        ("• If you take a blood thinner, call us", Option.blood_thinner),
+        ("• If you have a drain, keep it dry", Option.drain),
+        ("• If you have a drain - pin it to your shirt", Option.drain),
+        ("• While you take opioids, avoid alcohol", Option.opioid),
     ],
 )
-@pytest.mark.parametrize("bullet", ["", "• "])
-def test_only_the_finished_rule_is_for_some(rule: str, option: Option, bullet: str):
-    for marks in marks_of(f"{bullet}{rule}\n{OTHER_ROWS}\n"):
-        assert marks == {rule: option} | FOR_EVERYONE
+def test_only_the_finished_rule_is_for_some(rule: str, option: Option):
+    for marks in marks_of(f"{rule}\n{OTHER_ROWS}\n"):
+        assert marks == {rule.removeprefix("• "): option} | FOR_EVERYONE
+
+
+def test_a_list_that_may_belong_to_a_rule_is_asked_about():
+    rule = "While you take opioids, avoid alcohol"
+    for guide in sorted_guides(f"{rule}\n{OTHER_ROWS}\n"):
+        [line] = guide.statements
+        assert line.option is None
+        assert any(f"whether “{rule}” says" in problem.message for problem in problems_in(guide))
+
+
+@pytest.mark.parametrize(
+    "heading, items",
+    [
+        (
+            "If you take a blood thinner, some pills are not safe",
+            ["Aspirin", "Ibuprofen", "Naproxen"],
+        ),
+        ("If you have a cast, there are things you can't do", ["Swim", "Lift your child"]),
+        ("Until your visit, avoid strenuous activity", ["Jogging", "Yard work"]),
+        ("After 2 weeks, you can do more", ["Drive", "Swim"]),
+        ("If you have a drain, take care of it", ["Pin it up", "Do not swim"]),
+        ("If you have a drain, store it safely", ["Swim", "Take a bath"]),
+    ],
+)
+def test_a_list_stays_with_a_heading_that_has_a_verb(heading: str, items: Sequence[str]):
+    rows = "\n".join(f"• {item}" for item in items)
+    for guide in guides_of_many_answers(f"{heading}\n{rows}\n"):
+        for item in items:
+            [line] = [line for line in guide.statements if item in line.text]
+            assert line.text.startswith(heading)
+            assert line.option is None
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "If you take a blood thinner, follow these steps",
+        "If you take a blood thinner, be careful",
+        "If you take a blood thinner, there are a few rules",
+    ],
+)
+def test_the_review_page_asks_about_rows_that_lose_their_heading(heading: str):
+    rows = ["Do not take it for 2 days", "Start it again on day 3"]
+    for guide in guides_of_many_answers("\n".join([heading, *rows])):
+        has_lost_it = any(
+            row in line.text and heading not in line.text
+            for row, line in product(rows, guide.statements)
+        )
+        assert not has_lost_it or any(heading in each.message for each in problems_in(guide))
+
+
+def test_a_finished_rule_is_never_a_title():
+    rule = "When you leave the hospital, keep it dry"
+    for guide in guides_of_many_answers(f"{rule}\nPage 1 of 2\n• Eat fruit\n• Walk every day\n"):
+        assert any(rule in line.text for line in guide.statements)
+
+
+@pytest.mark.parametrize("clause", ["your skin needs care", "no heavy meals", "cover the spot"])
+def test_the_review_page_asks_below_a_rule_that_may_be_a_heading(clause: str):
+    """No list has every heading. So only a rule that surely says enough gets no question."""
+    heading = f"If you had a skin graft, {clause}"
+    for guide in sorted_guides(f"{heading}\n• Travel by plane\n"):
+        [line] = [line for line in guide.statements if "Travel by plane" in line.text]
+        is_asked = any(heading in problem.message for problem in problems_in(guide))
+        assert heading in line.text or is_asked
+
+
+def test_signs_below_the_following_keep_their_call():
+    signs = ["Chest pain", "Trouble breathing"]
+    sheet = "\n".join(["If you notice the following, call 911", *(f"• {sign}" for sign in signs)])
+    for guide in sorted_guides(sheet):
+        for sign in signs:
+            [line] = [line for line in guide.statements if sign in line.text]
+            assert line.action_level is ActionLevel.call_911
 
 
 @pytest.mark.parametrize("gap", GAPS.values(), ids=GAPS)

@@ -132,11 +132,13 @@ def _keeps_a_ban_from_its_items(
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
     """ "Call 911" with nothing below it is a line. So is "2 weeks" under "Driving"."""
+    finished_rules = {piece.number for piece in pieces if is_advice_for_a_case(piece.text)}
     introducing = {
         introduction.number
         for piece in pieces
         for introduction in piece.introductions
         if introduction.certainty is not Certainty.unlikely
+        or introduction.number not in finished_rules
     }
     return [
         replace(piece, kind=Kind.text)
@@ -412,7 +414,7 @@ class _Reader:
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
-        if block.is_item or has_a_null_sign(block.text):
+        if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True
