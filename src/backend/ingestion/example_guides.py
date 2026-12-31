@@ -1,8 +1,9 @@
 """The finished guides that ship with the app: one file each in demo/examples.
 
 Each was drafted from published pages by the model, settled on the review page like any other
-guide, and written to its file by ingestion/example_exporter.py. The app adds them at every start,
-so they need no key and no model. demo/examples/README.md says how to make one again.
+guide, and written to its file by ingestion/example_exporter.py. ingestion/example_updater.py puts
+them into the database when the app starts, so they need no key and no model. demo/examples/README.md
+says how to make one again.
 
 A file names each page by its id in the surgery's source packet, which has the page's text.
 """
@@ -14,11 +15,10 @@ from pathlib import Path
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from db.example_addresses import EXAMPLE_ADDRESSES
-from db.guides import begin_change, publish_example, start_draft
+from db.guides import publish_example, start_draft
 from db.models import (
     ActionLevel,
     Choice,
@@ -95,25 +95,24 @@ def file_of(surgery_id: str) -> Path:
     return EXAMPLES_DIR / f"{surgery_id.replace('-', '_')}.json"
 
 
-def add_missing_examples(session: Session) -> None:
-    """Asked twice, it adds nothing. An example that is there already stays as it is."""
-    begin_change(session)
-    for surgery_id, address in EXAMPLE_ADDRESSES.items():
-        if not session.scalar(select(Guide.id).where(Guide.public_id == address)):
-            add_example(session, surgery_id, address)
+def shipped_examples() -> dict[str, ExampleGuide]:
+    """By surgery id, as their files are now."""
+    return {
+        surgery_id: ExampleGuide.model_validate_json(
+            file_of(surgery_id).read_text(encoding="utf-8")
+        )
+        for surgery_id in EXAMPLE_ADDRESSES
+    }
 
 
-def add_example(session: Session, surgery_id: str, address: str) -> GuideVersion:
-    example = ExampleGuide.model_validate_json(file_of(surgery_id).read_text(encoding="utf-8"))
-    guide = Guide(
-        public_id=address, surgery_id=surgery_id, operation_name=example.operation_name
-    )
+def add_version(session: Session, guide: Guide, example: ExampleGuide) -> GuideVersion:
+    """Publish an example as the next version of its guide, which can be a new one."""
     version = start_draft(session, guide, example.model_version, example.prompt_version)
     version.drafting = example.drafting
     version.ai_check = example.ai_check
     version.daytime_phone = example.daytime_phone
     version.after_hours_phone = example.after_hours_phone
-    pages = _copy_pages(surgery_id, example.pages)
+    pages = copy_pages(guide.surgery_id, example.pages)
     version.sources = list(pages.values())
     session.flush()  # gives the pages the ids that the edits name
     lines = {line.position: _statement(line, pages) for line in example.lines}
@@ -123,11 +122,12 @@ def add_example(session: Session, surgery_id: str, address: str) -> GuideVersion
         ReviewDecision(**decision.model_dump(), decided_at=example.signed_at)
         for decision in example.decisions
     ]
-    publish_example(session, version, patient_slug=address, signed_at=example.signed_at)
+    publish_example(session, version, signed_at=example.signed_at)
     return version
 
 
-def _copy_pages(surgery_id: str, pages: list[ExamplePage]) -> Pages:
+def copy_pages(surgery_id: str, pages: list[ExamplePage]) -> Pages:
+    """Not yet saved."""
     in_packet = {source.id: source for source in packet_for(surgery_id).sources}
     copies = {page.id: to_row(in_packet[page.id]) for page in pages}
     for page in pages:
