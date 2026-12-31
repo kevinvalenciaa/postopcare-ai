@@ -77,6 +77,23 @@ DONTS_UNDER_A_HEADING = [
     "Week 1: DRIVING: Do not drive.",
 ]
 
+DONTS_WITH_WHAT_WE_DO = [
+    "Don't remove the bandage. We will change it.",
+    "We will change the bandage. Do not remove it.",
+    "Do not remove your stitches. We’ll take them out in 10 days.",
+    "Do not drive. Your doctor will tell you when you can start driving again.",
+    "Don’t drive for 6 weeks. We’ll talk about it at your checkup.",
+]
+
+KEEPING_AWAY = [
+    "Keep your incisions out of the sun for 1 year.",
+    "For 1 year, keep your incisions out of direct sunlight.",
+    "Stay out of the tub, the pool and the lake until your cut has closed and we’ve checked it.",
+    "Stay away from people who are sick.",
+    "Do not smoke, and stay away from people who do.",
+    "Do not swim. Keep your incisions out of the sun.",
+]
+
 OTHER_LINES = [
     "Eat small meals at first.",
     "Take your pain medicine as prescribed. Don't drive while taking opioids.",
@@ -183,11 +200,48 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
     "☒ Walk every day",
 ]
 
+WHAT_WE_DO_AND_A_STEP = [
+    "Do not drive. Take your pain medicine.",
+    "We will change it.",
+    "Don't remove the bandage. We will change it. Keep it dry.",
+    "Don't remove the bandage. We will change it and you can shower then.",
+    "Don't remove the bandage. We will change it, so come in tomorrow.",
+    "Do not drive. We will see you in 2 weeks.",
+    "Do not eat. We will tell you to drink.",
+]
+
+KEEPING_AWAY_AND_A_STEP = [
+    "Keep your incisions out of the sun. Use sunscreen.",
+    "Keep your incisions out of the sun and wear a hat.",
+    "Keep your incisions out of the sun, or cover them.",
+    "Keep your incisions out of the sun for 1 year and cover them.",
+    "Keep your incisions out of the sun with clothing.",
+    "Wash your hands often and stay away from people who are sick.",
+    "Stay away from people who are sick, and wash your hands.",
+    "Stay away from smoke Take your pills.",
+    "Do not smoke, and stay in bed.",
+]
+
+NOT_AWAY_FROM_ANYTHING_BAD = [
+    "Stay out of bed as much as you can.",
+    "Keep your arm out of the sling when you shower.",
+    "Keep your medicine out of reach of children.",
+    "Stay off your feet.",
+]
+
+KEEPING_AWAY_NEAR_A_SIGN = [
+    "Stay out of the pool.\n✗",
+    "Drive ✗\nStay out of the pool.",
+    "✓ Stay out of the pool.",
+]
+
 
 @pytest.mark.parametrize(
     "text",
     [
         *AVOID_LINES,
+        *DONTS_WITH_WHAT_WE_DO,
+        *KEEPING_AWAY,
         *DONTS_AFTER_AN_INTRODUCTION,
         *DONTS_WITHOUT_A_COMMAND,
         *DONTS_AFTER_A_TIME,
@@ -205,6 +259,10 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *OTHERS_AFTER_AN_INTRODUCTION,
         *WHAT_THE_PATIENT_CANT_DO_YET,
         *LINES_THAT_ALSO_SAY_WHAT_TO_DO,
+        *WHAT_WE_DO_AND_A_STEP,
+        *KEEPING_AWAY_AND_A_STEP,
+        *NOT_AWAY_FROM_ANYTHING_BAD,
+        *KEEPING_AWAY_NEAR_A_SIGN,
     ],
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):

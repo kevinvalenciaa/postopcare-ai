@@ -362,7 +362,15 @@ def test_dont_with_its_end_does_not_stop_in_the_middle(text: str):
     assert not any("stops in the middle" in message for message in messages)
 
 
-@pytest.mark.parametrize("text", ["Walk ✗ Smoke", "Smoke ✗ Kneel ✗", "✗ Smoke. Kneel."])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Walk ✗ Smoke",
+        "Smoke ✗ Kneel ✗",
+        "✗ Smoke. Kneel.",
+        "✗ Smoke. Stay out of the pool.",
+    ],
+)
 def test_cross_that_may_belong_to_other_words_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
     assert problem.message.startswith("It isn’t clear what the ✗ in this line crosses out")
