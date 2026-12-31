@@ -59,6 +59,7 @@ _KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?
 _DIVIDER = re.compile(r"\s*(?P<sign>[*•·∙-])(?: ?(?P=sign)){2,}\s*")  # "* * *" between two lists
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _MAX_WORDS_OF_AN_ITEM = 6
+_ENOUGH_OF_A_PARAGRAPH = 600  # characters, more than cut_donts reads of a sentence
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
 
 
@@ -69,7 +70,7 @@ def read_blocks(text: str) -> list[Block]:
     for index, row in enumerate(rows):
         if blocks and _continues(blocks, rows[index:], full_length):
             blocks[-1] = _joined(blocks[-1], row)
-        elif blocks and Seam(blocks[-1], rows[index:], full_length).may_join_a_dont():
+        elif blocks and Seam(_end_of(blocks[-1]), rows[index:], full_length).may_join_a_dont():
             blocks[-1] = _kept_together(blocks[-1], row)
         else:
             blocks.append(row)
@@ -101,14 +102,16 @@ def _is_opened_by(sentence: Block, first: Block) -> bool:
 
 def _with_bare_items_marked(rows: list[Block]) -> list[Block]:
     """ "Drive" and "swim" below "Too soon for" are no rest of a sentence that was wrapped."""
-    marked = list(rows)
+    items: set[int] = set()
     for index, row in enumerate(rows):
         if row.table or row.is_item or not may_head_donts(row.text):
             continue
-        for item in _bare_items(rows[index + 1 :]):
-            index += 1
-            marked[index] = replace(item, starts_an_item=True)
-    return marked
+        first = index + 1
+        items.update(range(first, first + len(_bare_items(rows[first:]))))
+    return [
+        replace(row, starts_an_item=True) if index in items else row
+        for index, row in enumerate(rows)
+    ]
 
 
 def _bare_items(below: list[Block]) -> list[Block]:
@@ -224,7 +227,7 @@ def read_row(line: str, follows_gap: bool = False) -> Block:
 
 def _continues(blocks: list[Block], below: list[Block], full_length: float) -> bool:
     """Whether the first row below carries on the block above it."""
-    above, row = blocks[-1], below[0]
+    above, row = _end_of(blocks[-1]), below[0]
     if row.table or above.table:
         return False
     is_full = above.last_row_length >= full_length
@@ -245,6 +248,12 @@ def _continues(blocks: list[Block], below: list[Block], full_length: float) -> b
         return True
     goes_on = starts_mid_sentence(row.text)
     return goes_on and (is_full or not _is_in_a_list_without_marks(blocks))
+
+
+def _end_of(block: Block) -> Block:
+    """What decides about the next row. Each row would otherwise be compared with all above it."""
+    is_long = len(block.text) > _ENOUGH_OF_A_PARAGRAPH and not (block.is_cut or block.table)
+    return replace(block, text=block.text[-_ENOUGH_OF_A_PARAGRAPH:]) if is_long else block
 
 
 def _kept_together(above: Block, row: Block) -> Block:

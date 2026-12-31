@@ -7,6 +7,7 @@ other colon is left alone: in "Avoid ibuprofen: take acetaminophen", each half s
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.answers import read_answer
 from core.heading_words import AFTER_A_BAN, ASKS_FOR_HELP, BANS_ITEMS, TIME_TAIL
@@ -80,8 +81,10 @@ _ANY_MARK = rf"[{TICKS}{CROSSES}]\ufe0f?"
 # "Drive. ✗" is one sentence: the mark says something about the words before it.
 NOT_A_LAST_MARK = rf"(?!{_ANY_MARK}\s*$)"
 _CROSS_BEHIND = re.compile(
-    rf"^(?P<before>(?:.*:\s+)?(?:(?:[-*•]|\d{{1,2}}[.)])\s+)?)"
-    rf"(?P<item>[^{TICKS}{CROSSES}]*\w[^{TICKS}{CROSSES}]*?)\s*(?P<cross>[{CROSSES}])\ufe0f?\W*$"
+    rf"^(?=[^{CROSSES}]*[{CROSSES}])"  # most sentences have none, so don't look any further
+    r"(?P<before>(?:.*:\s+)?(?:(?:[-*•]|\d{1,2}[.)])\s+)?)"
+    rf"(?P<item>(?=[^{TICKS}{CROSSES}]*\w)[^{TICKS}{CROSSES}]*?)"
+    rf"\s*(?P<cross>[{CROSSES}])\ufe0f?\W*$"
 )
 _CROSS = rf"(?:^|(?<=:\s))[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (
@@ -109,6 +112,7 @@ _SIGNS = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def read_through_introduction(sentence: str) -> str:
     """ "Do not: drive", "✗ Drive" and "Drive ✗" as "do not drive"."""
     sentence = _CROSS_BEHIND.sub(r"\g<before>\g<cross> \g<item>", sentence)

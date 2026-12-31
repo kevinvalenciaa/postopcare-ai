@@ -8,6 +8,7 @@ none of them limits anything. Any other one may be a limit, as "Open repair" is.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.cases import is_surely_advice_for_a_case
 from core.commands import starts_with_a_command
@@ -172,6 +173,7 @@ def _is_an_item(text: str) -> bool:
     return could_be_an_item(text) and not is_about_a_case
 
 
+@lru_cache(maxsize=4096)
 def names_a_limit(heading: str) -> bool:
     """ "Goals for your third month", "With a drain" and "Questions to ask at your visit"."""
     if _has_a_rule_of_its_own(heading):

@@ -7,7 +7,7 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/health` | Shows that the API is running. |
 | `GET` | `/api/guides/options` | Whether a model can be asked, so that drafting and pasting are on, and the longest sheet. |
 | `POST` | `/api/guides/sample` | Save the sample sheet as a draft guide. Uses no model. |
-| `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details, and 409 with `isNoRecoverySheet` if it is surely no recovery sheet. |
+| `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details, 409 with `isNoRecoverySheet` if it is surely no recovery sheet, and 422 if it has too many rows or goes on too long without a break. |
 | `POST` | `/api/guides/drafts` | Draft a guide from the published pages on a surgery, given its id and the clinic's phone numbers, and check it with AI. Answers 404 if the surgery isn't on the list, 409 if it has no sources or a phone number may be a patient detail, and 503 without a key, before any model is asked. |
 | `GET` | `/api/guides/{id}/review` | A draft with its open problems, suggested lines and changes, or the approved version. |
 | `GET` | `/api/guides/{id}/status` | Only whether a guide is a draft or approved. |
