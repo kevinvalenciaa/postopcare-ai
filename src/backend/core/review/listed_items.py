@@ -91,8 +91,9 @@ def _read_by_all_of(item: ListedItem, lines: Iterable[Statement]) -> list[Statem
 
 def _is_in_one(item: ListedItem, lines: Iterable[Statement]) -> bool:
     """Whether a line has all the words and amounts of the item."""
-    parts = [_without_answer(part) if _says_when(part) else part for part in item.text.split(": ")]
-    words = frozenset().union(*map(_telling_words, parts))
+    name, *details = item.text.split(": ")
+    details = [_without_answer(detail) if _says_when(detail) else detail for detail in details]
+    words = frozenset().union(*map(_telling_words, [name, *details]))
     amounts = _amounts_in(item.text)
     return any(
         words <= word_stems(line.text) and amounts <= _amounts_in(line.text) for line in lines
@@ -138,8 +139,7 @@ def _rows_of_cells(text: str) -> Iterator[list[str]]:
 
 
 def _split_into_cells(cell: str) -> list[str]:
-    is_one_cell = _is_a_heading(cell) or _says_when(cell)
-    return [cell] if is_one_cell else _NEXT_CELL.split(cell)
+    return [cell] if _is_a_heading(cell) else _NEXT_CELL.split(cell)
 
 
 def _rows_with_items(text: str) -> Sequence[str]:

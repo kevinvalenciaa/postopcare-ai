@@ -21,6 +21,7 @@ from db.models import ActionLevel, Option, Statement
         ("You may\tDo not\nWalk\tDrive\nShower\tSwim", ("Walk", "Drive", "Shower", "Swim")),
         ("DO DON'T\nRest often Lift a child", ("Rest often", "Lift a child")),
         ("DO\nDON'T\nRest\nLift a child", ("Rest", "Lift a child")),
+        ("DO DON'T\nAfter 2 weeks Drive", ("Drive",)),
         ("Driving No Yes\nSwimming Yes No", ("Driving", "Swimming")),
         ("✓ Walk ✗ Smoke", ("Walk", "Smoke")),
         ("Common mistakes\nDrive\nSwim", ("Drive", "Swim")),
@@ -115,6 +116,10 @@ def test_line_can_put_an_answer_with_a_time_in_other_words(answer: str):
     item = f"Driving: {answer} for 2 weeks"
     assert not lost(item, "Do not drive for 2 weeks.")
     assert lost(item, "Do not drive.")
+
+
+def test_answer_with_a_time_but_no_item_keeps_all_its_words():
+    assert lost("Wait 2 weeks", "You may shower after 2 weeks.")
 
 
 @pytest.mark.parametrize("item", ["Get up", "Go out", "Up and about", "All day", "Rest: All day"])
