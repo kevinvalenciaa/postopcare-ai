@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from itertools import count, cycle
+from itertools import count, cycle, islice
 from pathlib import Path
 from time import perf_counter
 
@@ -18,7 +18,10 @@ from core.sheets.pieces import split_into_pieces
 from tests.fake_openai import FakeModel
 
 MAX_SHEET_LENGTH = 12_000
-LONG_SHEET = Path(__file__).parent / "evals/sheets/texts/long.txt"
+# A CI machine takes more than twice as long as a laptop, which cuts each of these in about 1.
+MAX_SECONDS = 4
+MAX_SECONDS_FOR_AN_ORDINARY_SHEET = 2
+SHEETS = sorted((Path(__file__).parent / "evals/sheets/texts").glob("*.txt"))
 
 # The slowest ones found by trying thousands. "#" stands for a word that no other row has.
 SLOW_ROWS = {
@@ -29,12 +32,25 @@ SLOW_ROWS = {
     "alternating headings": ["Do:", "Do not:"],
     "headings of two kinds": ["swim #:", "Wound care #:", "Wound care #:"],
     "questions": ["  Try #?"],
+    "the same question": ["Rest?"],
+    "crosses": ["and # ✗"],
     "one long paragraph": ["drive and do not #,"],
     "one long heading": ["  For your family #,"],
     "lists in lists": ["1. drive # ✗", "• drink or.", "\tdrive and Diet #.", "Ø Wound care:"],
     "ticks below bans": ["✓ OK to!", "Do not take Tylenol with #,", "✓ Never #,"],
 }
-SLOW_WITHOUT_A_BREAK = {"dates": "1/2/", "spaces": " ", "empty rows": "\n", "words": "call "}
+SLOW_WITHOUT_A_BREAK = {
+    "dates": "1/2/",
+    "spaces": " ",
+    "empty rows": "\n",
+    "words": "call ",
+    "times": "after 2 ",
+}
+SLOW_SENTENCES = {
+    "times under a ban": f"Do not: {'after 2 ' * 200}.\n",
+    "headings with dashes": f"For 2 weeks: {'- days ' * 22}.\n",
+    "amounts": f"✗ {'if you for week 1 ' * 95}. ",
+}
 
 
 def sheet_of(rows: list[str], row_count: int = MAX_ROWS) -> str:
@@ -47,32 +63,68 @@ def _word(number: int) -> str:
     return "".join(chr(ord("a") + digit) for digit in divmod(number, 26))
 
 
-@pytest.mark.parametrize("rows", SLOW_ROWS.values(), ids=SLOW_ROWS)
-def test_slowest_sheets_are_cut_in_under_a_second(rows: list[str]):
-    sheet = sheet_of(rows)
-    assert why_it_is_not_read(sheet) is None
+def ordinary_sheet(row_count: int) -> str:
+    """Rows of real sheets, each cut short so that this many fit."""
+    longest_row = MAX_SHEET_LENGTH // row_count - 1
+    rows = [row.strip()[:longest_row].strip() for sheet in SHEETS for row in _rows_of(sheet)]
+    return "\n".join(islice(cycle(rows), row_count))
 
+
+def _rows_of(sheet: Path) -> list[str]:
+    return [row.strip() for row in sheet.read_text(encoding="utf-8").splitlines() if row.strip()]
+
+
+def seconds_to_cut(sheet: str) -> float:
     start = perf_counter()
     split_into_pieces(sheet)
+    return perf_counter() - start
 
-    assert perf_counter() - start < 1
+
+@pytest.mark.parametrize("rows", SLOW_ROWS.values(), ids=SLOW_ROWS)
+def test_slowest_sheets_are_cut_in_seconds(rows: list[str]):
+    sheet = sheet_of(rows)
+
+    assert why_it_is_not_read(sheet) is None
+    assert seconds_to_cut(sheet) < MAX_SECONDS
 
 
 @pytest.mark.parametrize("unit", SLOW_WITHOUT_A_BREAK.values(), ids=SLOW_WITHOUT_A_BREAK)
-def test_long_rows_are_cut_in_under_a_second(unit: str):
+def test_long_rows_are_cut_in_seconds(unit: str):
     longest = MAX_WORDS_AND_SIGNS_WITHOUT_A_BREAK
     stretch = f"a{unit * longest}"[: longest - 3] + "a.\n"
     sheet = (stretch * MAX_SHEET_LENGTH)[:MAX_SHEET_LENGTH]
+
     assert why_it_is_not_read(sheet) is None
-
-    start = perf_counter()
-    split_into_pieces(sheet)
-
-    assert perf_counter() - start < 1
+    assert seconds_to_cut(sheet) < MAX_SECONDS
 
 
-def test_a_sheet_of_four_full_pages_is_read():
-    assert why_it_is_not_read(LONG_SHEET.read_text(encoding="utf-8")) is None
+@pytest.mark.parametrize("sentence", SLOW_SENTENCES.values(), ids=SLOW_SENTENCES)
+def test_slowest_sentences_are_cut_in_seconds(sentence: str):
+    sheet = (sentence * MAX_SHEET_LENGTH)[:MAX_SHEET_LENGTH]
+
+    assert why_it_is_not_read(sheet) is None
+    assert seconds_to_cut(sheet) < MAX_SECONDS
+
+
+@pytest.mark.parametrize("row_count", [300, 400, 500, 600])
+def test_an_ordinary_sheet_of_short_rows_is_read(row_count: int):
+    sheet = ordinary_sheet(row_count)
+
+    assert why_it_is_not_read(sheet) is None
+    assert seconds_to_cut(sheet) < MAX_SECONDS_FOR_AN_ORDINARY_SHEET
+
+
+@pytest.mark.parametrize("between_rows", [". ", "."], ids=["with spaces", "without spaces"])
+@pytest.mark.parametrize("sheet", SHEETS, ids=lambda sheet: sheet.stem)
+def test_a_sheet_that_lost_its_line_breaks_is_read(sheet: Path, between_rows: str):
+    text = between_rows.join(row.rstrip(".") for row in _rows_of(sheet))
+
+    assert why_it_is_not_read(text) is None
+
+
+@pytest.mark.parametrize("sheet", SHEETS, ids=lambda sheet: sheet.stem)
+def test_a_real_sheet_is_read(sheet: Path):
+    assert why_it_is_not_read(sheet.read_text(encoding="utf-8")) is None
 
 
 def test_a_long_word_is_read():
@@ -96,5 +148,5 @@ def test_a_sheet_with_too_many_rows_never_reaches_the_model(
     answer = client.post("/api/guides", json=pasted)
 
     assert answer.status_code == 422
-    assert answer.json()["detail"] == "This text has 301 rows, and a sheet can have up to 300."
+    assert answer.json()["detail"] == "This text has 801 rows, and a sheet can have up to 800."
     assert fake_model.requests == []
