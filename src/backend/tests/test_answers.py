@@ -31,6 +31,7 @@ def is_a_problem(text: str) -> bool:
         "Driving (no)",
         "Driving? No",
         "Driving: No, not until your visit.",
+        "Driving: No until your visit",
         "Can I drive? No.",
         "Can I drive? Not until you stop taking opioid pills.",
     ],

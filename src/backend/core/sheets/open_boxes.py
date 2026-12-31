@@ -21,10 +21,8 @@ def with_open_boxes_whole(blocks: list[Block]) -> list[Block]:
     whole: list[Block] = []
     for is_a_list, group in groupby(blocks, key=_is_an_item_with_a_box):
         rows = list(group)
-        has_its_question_above = (
-            whole and not whole[-1].table and is_an_answer_with_a_box(rows[0].text)
-        )
-        if is_a_list and has_its_question_above:
+        needs_its_question = is_a_list and is_an_answer_with_a_box(rows[0].text)
+        if needs_its_question and whole and not whole[-1].table:
             rows.insert(0, whole.pop())
         if is_a_list and ticks_only_some(_text_of(rows)):
             whole.append(_in_one_line(rows))
