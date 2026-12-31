@@ -79,6 +79,15 @@ def test_a_time_without_a_subject_belongs_to_the_sentence_before_it():
             "Driving while taking opioids is NOT recommended.",
             "Do not drive if you take pain pills.",
         ),
+        ("Do not drink alcohol for 48 hours.", "Do not drink alcohol or drive for 48 hours."),
+        (
+            "Do not drink alcohol for 48 hours.",
+            "Do not drink alcohol and drive. No alcohol for 48 hours.",
+        ),
+        ("Do not drink alcohol and drive.", "Do not drink alcohol and drive."),
+        ("Do not use bath salts.", "Do not use bath salts."),
+        ("Take only sponge baths for 5 days.", "Do not shower or take a bath for 5 days."),
+        ("Do not shower for 5 days.", "Take only sponge baths for 5 days."),
     ],
 )
 def test_line_says_it(passage: str, line: str):
@@ -131,6 +140,11 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
         ),
         ("Do not fly for 48 hours.", "Do not fly. You can fly again after 1 day."),
         ("Do NOT go into a pool until your doctor says it's OK.", "Don’t take a bath for 2 weeks."),
+        # Each of the two is fine on its own.
+        ("Do not drink alcohol for 48 hours.", "Do not drink alcohol and drive."),
+        ("Do not drink alcohol for 48 hours.", "Do not mix alcohol with your pills."),
+        ("Do not drink alcohol.", "Do not drink alcohol with your pain medicine."),
+        ("Do not take a bath for 2 weeks.", "Do not use bath salts."),
     ],
 )
 def test_line_says_something_else(passage: str, line: str):

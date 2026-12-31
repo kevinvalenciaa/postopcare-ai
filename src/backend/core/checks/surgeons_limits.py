@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Sequence
 
 from core.blanks import blanks
-from core.checks.subjects import Subject, mentions, places_of
+from core.checks.subjects import ONLY_SPONGE_BATHS, Subject, mentions, places_of
 from core.quantities import quantities
 from core.wording import instructions, sentences, straight_quotes
 
@@ -49,20 +49,39 @@ _SOMETHING_ELSE = {
 PAIN_PILLS = (
     r"\b(?:opioids?|narcotics?|pain (?:medicines?|medications?|pills?|killers?)|painkillers?)\b"
 )
+_DROWSY_MEDICINE = (
+    r"\b(?:sleeping pills?|sleep(?:ing)? (?:aids?|medicines?|medications?)|sedatives?"
+    r"|muscle relax\w+|allergy (?:pills?|medicines?|medications?))\b"
+)
+_DROWSY = r"\b(?:sleepy|drowsy|groggy|dizzy|light-?headed)\b"
+_DRINKING = r"\b(?:alcohol|drink(?:ing)?|drank|beer|wine)\b"
 _IMPACT_SPORTS = r"impact (?:sports?|exercises?|activit\w+)\b"
 _HIGH_IMPACT = _any(rf"\bhigh-{_IMPACT_SPORTS}")
 _LOW_IMPACT = _any(rf"\blow-{_IMPACT_SPORTS}")
 _ASKS_WHEN = _any(r"\bwhen you (?:can|may)\b")
 RUNNING = r"\b(?:run|jog)(?:n?ing|ging)?\b"
 SWIMMING = r"\bsw(?:im|ims|imming|am)\b|\bpools?\b|\blakes?\b|\boceans?\b"
+_SAYS_WHEN = (
+    r"until|when|once|after|before|if|unless|from|start\w*|any ?time|now|soon|later|right away"
+    r"|tonight|tomorrow|\w*days?|hours?|weeks?|months?|mornings?|evenings?|nights?|daily|every|each"
+)
+_SAYS_IT_IS_FINE = r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good"
+
+
+def _while_on(cause: str) -> str:
+    return (
+        r"(?:\bfor (?:(?!or\b)\w+ ){1,4})?\b(?:while|if|when|as long as|after|on|with|under)\b"
+        rf"(?:(?!\b(?:or|if|while|when|off|not?|stop\w*|finish\w*)\b)[^,.;])*?{cause}"
+    )
+
+
 # One part of the subject. A rule on it leaves the rest open.
 _ONE_CASE = {
     Subject.driving: (
-        _any(
-            r"(?:\bfor (?:(?!or\b)\w+ ){1,4})?\b(?:while|if|when|as long as|after|on|with|under)\b"
-            r"(?:(?!\b(?:or|if|while|when|off|not?|stop\w*|finish\w*)\b)[^,.;])*?"
-            rf"{PAIN_PILLS}"
-        ),
+        _any(_while_on(PAIN_PILLS)),
+        _any(_while_on(_DROWSY_MEDICINE)),
+        _any(_while_on(_DROWSY)),
+        _any(_while_on(_DRINKING), rf"{_DRINKING}[^,.;]{{0,20}}\band (?:then )?driv(?:e|ing)\b"),
     ),
     Subject.strenuous: (
         _any(RUNNING),
@@ -75,6 +94,35 @@ _ONE_CASE = {
     # "Keep the wound dry for 48 hours" says when a shower is fine, and "Keep it dry" doesn't.
     Subject.getting_wet: (_any(r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*"),),
 }
+# Things that only have the subject in their name: "Do not use bath salts for 2 weeks".
+_ITS_THINGS = {
+    Subject.getting_wet: _any(
+        r"\bshower (?:chair|seat|bench|stool|mat|gel|cap|shoe|curtain|head|bar)s?\b"
+    ),
+    Subject.bathing: _any(
+        r"(?:\bbubble bath or )?\bbath (?:salt|oil|bomb|bead|sponge|brush|bar|mat|towel|chair|seat|bench)"
+        r"(?:e?s)?\b(?: or bubble bath\b)?"
+    ),
+}
+_LENGTH_OR_HEAT = r"(?:short|quick|brief|long|cool|cold|lukewarm|warm|hot)"
+_VISIT_NAMED = rf"(?:(?:your|the|our|this|each|every|any|all|next|first|follow-?up) )+{_VISIT}"
+# How it is done, or what to bring. A time makes it a rule on when: "Take short showers after 2 days".
+_HOW = {
+    Subject.getting_wet: _any(
+        rf"\b{_LENGTH_OR_HEAT}(?:,? (?:or |and )?{_LENGTH_OR_HEAT})* (?:showers?|ones)\b",
+        rf"\bshowers? (?:that are |are |should be )?{_LENGTH_OR_HEAT}\b",
+        r"(?<!get )(?<!go )(?<!step )(?<!getting )\bin the shower\b",
+        r"\b(?:shower|wash)\b[^.;]*? with\b",
+        ONLY_SPONGE_BATHS,
+    ),
+    Subject.bathing: _any(ONLY_SPONGE_BATHS),
+    Subject.visit: _any(
+        r"\b(?:bring|take|write|ask(?! for\b)|have|wear|tell|show|drive)\b[^.;]*?"
+        rf" (?:to|for|at) {_VISIT_NAMED}\b"
+    ),
+}
+_GIVES_A_START = _any(rf"\d|\b(?:{_SAYS_WHEN}|{_SAYS_IT_IS_FINE})\b")
+_GIVES_NONE = _any(r"\b(?:until|before) then\b", rf"\b(?:every|each) (?:\w+ )?{_VISIT}\b")
 # "When you shower, use mild soap" and "after showering", but not "Ask when you can shower".
 _ONLY_IN_PASSING = re.compile(
     r"\b(?:when|whenever|while|before|after|if|once|each time|every time) (?:you )?"
@@ -163,7 +211,17 @@ def _is_its_matter(subject: Subject, instruction: str) -> bool:
 
 
 def _cases_in(subject: Subject, rule: str) -> list[re.Pattern[str]]:
-    return [case for case in _ONE_CASE.get(subject, ()) if case.search(rule)]
+    cases = [case for case in _ONE_CASE.get(subject, ()) if case.search(rule)]
+    things, how = _ITS_THINGS.get(subject), _HOW.get(subject)
+    if things and things.search(rule):
+        cases.append(things)
+    if how and how.search(rule) and not _gives_a_start(rule):
+        cases.append(how)
+    return cases
+
+
+def _gives_a_start(rule: str) -> bool:
+    return bool(blanks(rule) or _GIVES_A_START.search(_GIVES_NONE.sub("", rule)))
 
 
 def _is_on_the_whole(subject: Subject, rule: str) -> bool:
