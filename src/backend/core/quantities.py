@@ -135,6 +135,8 @@ _NOT_AMOUNTS = re.compile(
     re.IGNORECASE,
 )
 
+# "No more than" and "per day" are beside their amount. A whole page for each amount takes seconds.
+_NEARBY_CHARACTERS = 200
 _AT_LEAST = r"at least|no less than|not less than|minimum of|more than|over|above|longer than"
 _AT_MOST = (
     r"at most|up to|no more than|not more than|never more than|maximum of|less than|under|below"
@@ -299,7 +301,8 @@ def _quantity(
     text: str, span: tuple[int, int], measure: Measure, low: float, high: float
 ) -> Quantity:
     start, end = span
-    before, after = text[:start], text[end:]
+    before = text[max(0, start - _NEARBY_CHARACTERS) : start]
+    after = text[end : end + _NEARBY_CHARACTERS]
     return Quantity(
         measure=measure,
         low=round(low, 3),

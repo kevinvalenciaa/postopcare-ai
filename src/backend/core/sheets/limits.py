@@ -1,8 +1,9 @@
 """Refuse a text that would keep the server busy for seconds, before any rule reads it.
 
 The rules compare the rows of a sheet with each other, and look back over the words of a row, so
-twice as many take four times as long. No sheet in our tests reaches these limits: the longest
-has 236 rows, and with 11,600 characters it is almost as long as a sheet can be.
+twice as many take four times as long. Ordinary sheets stay far below these limits: one of 12,000
+characters has about 400 rows if each is a bullet of 30 characters. One that lost its line breaks
+has up to 420 words and signs between two breaks, if no full stop has a space after it either.
 """
 
 from __future__ import annotations
@@ -10,8 +11,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-MAX_ROWS = 300
-MAX_WORDS_AND_SIGNS_WITHOUT_A_BREAK = 500  # an empty space is a sign too
+MAX_ROWS = 800
+MAX_WORDS_AND_SIGNS_WITHOUT_A_BREAK = 1_000  # an empty space is a sign too
 
 _BREAK = re.compile(r"(?<=[.!?:;•])\s|\n(?=[^\S\n]*\S)")
 _WORD_OR_SIGN = re.compile(r"[a-z]+|[^\W\d_a-z]+[a-z]*|[\W\d_]")  # "aAaA" counts as three words
