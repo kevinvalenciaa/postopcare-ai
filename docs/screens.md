@@ -14,6 +14,6 @@
 - **A draft from those sources,** for a clinic without a sheet. See [How a guide is drafted from its sources](drafting.md).
 - **Patient page** at `/h/{slug}`: advice for the day, what still has to wait, whom to call, the full guide, and a printout with a QR code. In Chrome, Edge and other browsers built on Chromium, a printed group or list can go on on the next page, where its heading, such as "Avoid" or "Do not:", stands above it again. Safari can't repeat a heading, so there, and in any browser that wasn't checked, a list stays on one page if it fits. No line is cut in two. It opens approved guides only.
 
-In a [public demo](running.md#run-it-in-public), pasting and drafting have a daily limit, and visitors' guides end after a day. The pages say so.
+In a [public demo](running.md#run-it-in-public), pasting and drafting have a daily limit, and visitors' guides end after a day. The start page and the page for a new guide say so in advance, and the page for handing over names the time when the QR code and the link stop working.
 
 Every guide approved here is a demo. It is signed "Demo reviewer", and the patient page says that no clinician reviewed it.

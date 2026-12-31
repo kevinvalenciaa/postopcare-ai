@@ -20,9 +20,12 @@ from tests.patient_links import GALLBLADDER_GUIDE, approved_guide
 from tests.test_reviews_api import (  # noqa: F401  fixtures
     ReviewScreen,
     approved,
+    as_shown,
+    named,
     patient_guide,
     sample,
     settled,
+    undoing,
 )
 
 GUIDE_PATH = "/api/guides/{public_id}"
@@ -254,9 +257,9 @@ def test_a_line_of_another_guide_can_not_be_changed_from_ones_own(
 ):
     others = ReviewScreen(client, client.post("/api/guides/sample").json()["id"])
     line = others.shown["lines"][0]
-    changed = {"lines": [{"id": line["id"], "text": "Drive home.", "topic": "driving"}]}
-    body = changed if method == "PUT" else None
-    assert sample.send(method, path.format(id=line["id"]), body).status_code == 404
+    changed = {"lines": [named(line) | {"text": "Drive home.", "topic": "driving"}]}
+    body = changed if method == "PUT" else {"was": as_shown(line)}
+    assert sample.send(method, path.format(id=line["id"]), body).status_code == 412
     with get_session() as session:
         assert session.get(Statement, line["id"]).text == line["text"]
 
@@ -268,6 +271,6 @@ def test_an_edit_of_another_guide_can_not_be_undone_from_ones_own(
     others = ReviewScreen(client, client.post("/api/guides/sample").json()["id"])
     others.write("Rest for 2 days.")
     [edit] = others.shown["edits"]
-    assert sample.send("DELETE", f"/edits/{edit['id']}").status_code == 404
+    assert sample.send("DELETE", *undoing(edit)).status_code == 412
     others.reload()
     assert "Rest for 2 days." in others.texts
