@@ -12,7 +12,7 @@ import re
 _DEGREES = re.compile(
     r"(?<=\d)(?:°| °(?=\s?(?:[fc]|fahrenheit|celsius|or|and)\b|\W*$))", re.IGNORECASE
 )
-_BETWEEN_NUMBERS = re.compile(r"(?<=\d)(?:\s?[-–]\s?|/)(?=\d)")
+_BETWEEN_NUMBERS = re.compile(r"(?<=\d)(?:\s?[-–—]\s?|/)(?=\d)")
 # "►", "|" and any other sign may be the bullet of a next row. So may "2)" and the "o" that a round
 # bullet turns into.
 _MAY_START_A_ROW = re.compile(
@@ -29,7 +29,7 @@ _CAPITAL = re.compile(rf"\b([\w'-]+)\s+(?!Dr\b)[A-Z][a-z][\w-]*(?i:(?P<ends>{END
 _BEFORE_A_NAME = re.compile(
     r"(?:tak|us|stopp|skipp|miss|start|restart|resum|mix)(?:e|ing)?|stop|skip|and|or|with|without|on"
     r"|of|to|by|as|than|until|before|after|unless|your|the|an?|more|any|no|from|for|in|at|if|both"
-    r"|because|since|while|when|is|are|like",
+    r"|because|since|while|when|is|are|like|not",
     re.IGNORECASE,
 )
 # "Do Not Drive or Lift" is written like a heading.
