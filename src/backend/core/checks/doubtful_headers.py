@@ -5,14 +5,29 @@
 
 from __future__ import annotations
 
+import re
 from typing import Iterator
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.licences import Licence
+from core.list_headings import hints_at_a_limit
+from core.page_details import is_a_name
 from core.quantities import quantities
+from core.surgeries.search import surely_named
 from core.wording import content_words
 from db.models import ActionLevel, Topic
+
+_BOOKLET = re.compile(  # "booklet HB-12"
+    r"\b(?:booklet|leaflet|handout|brochure|form)\b(?: (?:no\. ?|# ?)?(?:[a-z]{1,4}-)?\d[\d-]*(?!\S*\w))?",
+    re.IGNORECASE,
+)
+_BETWEEN_NAMES = re.compile(r"[,;:|•·]|\s[-–—]\s")
+_IS_A_CLINIC = re.compile(  # unlike "Sore Joint" and "Weight Bearing Group"
+    r"\w.*\b(?:institute|center|centre|clinic|hospital|ortho|orthopa?edics|surgeons|physicians"
+    r"|(?:medical|surgical|orthopa?edic) (?:group|associates|partners|specialists))",
+    re.IGNORECASE,
+)
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
@@ -22,11 +37,24 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     for source in guide.sources:
         if source.licence != Licence.clinic:
             continue
+        for_the_page = [row for row in doubtful_heads(source.text) if not _only_names_the_page(row)]
         taken_for = {row: "a heading" for row in symptoms_taken_for_headings(source.text)}
-        taken_for |= {row: "a page header or footer" for row in doubtful_heads(source.text)}
+        taken_for |= {row: "a page header or footer" for row in for_the_page}
         for row, what in taken_for.items():
             if not _is_in_a_line(row, guide):
                 yield _problem(row, what)
+
+
+def _only_names_the_page(row: str) -> bool:
+    """ "Lakeshore Orthopedics, knee replacement", unlike "Lakeshore Orthopedics, fall risk"."""
+    names = filter(None, map(str.strip, _BETWEEN_NAMES.split(_BOOKLET.sub(",", row))))
+    return not hints_at_a_limit(row) and all(
+        _names_a_clinic(name) or surely_named(name) is not None for name in names
+    )
+
+
+def _names_a_clinic(name: str) -> bool:
+    return is_a_name(name) and _IS_A_CLINIC.fullmatch(name) is not None
 
 
 def _is_in_a_line(row: str, guide: CheckedGuide) -> bool:

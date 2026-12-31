@@ -1,0 +1,141 @@
+"""Finding lines that only name items of the table that they were written in place of."""
+
+from __future__ import annotations
+
+import pytest
+
+from core.avoid_rule import is_avoid_line
+from core.review.bare_items import bare_items_in
+from core.review.list_readings import readings_of_bare_items
+from core.review.written_out import lines_written
+from core.sides import Side
+from tests.test_listed_items import UNKNOWN
+
+TABLE = """Activity\tYes\tNo
+Chew gum\t\t✓
+Fish oil\t✓\t
+Mop floors\t\t✓
+Walk\t✓\t
+Go to work\t\t✓
+Rest often\t✓\t
+Lifting more than 10 lb\t\t✓"""
+MEDICINES = """Medicine\tHow to take it
+Ibuprofen\t600 mg every 6 hours
+Tylenol\tMorning and night
+Oxycodone\tAsk your surgeon"""
+
+
+def bare_items(line: str, table: str = TABLE) -> tuple[str, ...]:
+    return bare_items_in(line, [table])
+
+
+@pytest.mark.parametrize(
+    ("line", "items"),
+    [
+        ("Chew gum", ("Chew gum",)),
+        ("Chewing gum.", ("Chewing gum",)),
+        ("Going to work", ("Going to work",)),
+        ("Chew gum, fish oil, mop floors", ("Chew gum", "fish oil", "mop floors")),
+        ("Chew gum and mop the floors", ("Chew gum", "mop the floors")),
+        ("• Chew gum\n• Fish oil", ("Chew gum", "Fish oil")),
+        ("1. Chew gum\n2. Fish oil", ("Chew gum", "Fish oil")),
+        ("Chew gum Fish oil", ("Chew gum", "Fish oil")),
+        ("Rest often, chew gum", ("Rest often", "chew gum")),
+        ("Lifting more than 10 lb", ("Lifting more than 10 lb",)),
+    ],
+)
+def test_line_made_only_of_items_says_nothing_about_them(line: str, items: tuple[str, ...]):
+    assert bare_items(line) == items
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "You may chew gum.",
+        "Do not chew gum.",
+        "Chewing gum is OK.",
+        "Chew gum: OK after 2 weeks",
+        "No gum",
+        "Do not:\nChew gum\nMop floors",
+        "Chew gum later",
+        "✓ Chew gum",
+        "Chew gum\t\t✓",
+        "Rest often.",
+        "Cook",
+    ],
+)
+def test_line_that_says_more_than_the_items_is_no_bare_line(line: str):
+    assert bare_items(line) == ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Ibuprofen 600 mg every 6 hours",
+        "Tylenol: morning and night",
+        "Tylenol Morning and night",
+        "Oxycodone: ask your surgeon",
+        "Oxycodone, ask your surgeon",
+    ],
+)
+def test_medicine_with_how_to_take_it_is_no_bare_line(line: str):
+    assert bare_items(line, MEDICINES) == ()
+
+
+def test_item_of_an_unclear_list_counts_too():
+    assert bare_items("Swimming", "Common mistakes:\nSwimming") == ("Swimming",)
+
+
+@pytest.mark.parametrize("names", UNKNOWN, ids=" and ".join)
+def test_items_that_no_rule_knows_are_found_in_a_row_and_alone(names: tuple[str, str]):
+    table = "Activity\tYes\tNo\n" + "".join(f"{name}\t\t✓\n" for name in names)
+    assert bare_items(", ".join(names), table)
+    assert all(bare_items(name, table) for name in names)
+
+
+def readings(line: str) -> dict[Side, str]:
+    return dict(readings_of_bare_items(line, bare_items(line)))
+
+
+def test_items_can_be_ok_or_what_not_to_do():
+    assert readings("Chew gum, fish oil, mop floors") == {
+        Side.do: "These are OK:\nChew gum, fish oil, mop floors",
+        Side.dont: "Avoid these:\nChew gum, fish oil, mop floors",
+    }
+
+
+def test_marks_of_a_copied_list_go():
+    donts = readings("1. Chew gum.\n2. Mop floors.")[Side.dont]
+    assert donts == "Avoid these:\nChew gum\nMop floors"
+
+
+@pytest.mark.parametrize("line", ["Chew gum", "Going to work", "Chew gum\nFish oil"])
+def test_only_the_donts_go_under_avoid(line: str):
+    assert {side for side, text in readings(line).items() if is_avoid_line(text)} == {Side.dont}
+
+
+@pytest.mark.parametrize("side", list(Side))
+def test_line_says_whether_the_items_are_ok_once_a_button_is_used(side: Side):
+    assert bare_items(readings("Chew gum, fish oil")[side]) == ()
+
+
+def test_limit_on_a_dont_cannot_be_ok():
+    assert set(readings("Lifting more than 10 lb, chew gum")) == {Side.dont}
+
+
+@pytest.mark.parametrize("item", ["Reduce salt", "Stairs with help", "Sore gums", "Stop aspirin"])
+def test_item_that_could_be_turned_around_leaves_no_button(item: str):
+    assert readings_of_bare_items(item, [item]) == ()
+
+
+def test_rows_that_each_say_ok_are_lines():
+    rows = ["Walking: OK", "Driving: OK after 2 weeks", "Swimming: allowed after 6 weeks"]
+    assert lines_written("\n".join(rows)) == rows
+
+
+@pytest.mark.parametrize(
+    "rows",
+    ["Walking: OK\nDriving: No", "Walking: OK\nDriving: 2 weeks", "At home: OK\nDriving\nSwimming"],
+)
+def test_rows_stay_together_if_one_does_not_say_ok(rows: str):
+    assert lines_written(rows) == [rows]
