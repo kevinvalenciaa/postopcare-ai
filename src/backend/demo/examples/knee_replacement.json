@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-31T01:29:25.124330",
+  "signed_at": "2026-12-31T02:12:39.213660",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -91,13 +91,14 @@
       "d374d99df54f",
       "300e8c7b77e8",
       "3d939326a3dd",
-      "dfadb57274eb",
       "267aae476922",
       "c403ade80f98",
       "df6f3f582b60",
       "d8fda1cce54c",
       "3e8b3f5f3cf6",
-      "eb0239e74230"
+      "6276f840c459",
+      "0561f0dd3adf",
+      "606f5de59629"
     ],
     "findings": [
       {
@@ -117,47 +118,6 @@
           {
             "key": "300e8c7b77e8",
             "words": "sit for short periods of time and walk for short periods of time"
-          }
-        ],
-        "basis_words": null,
-        "belongs_under": null
-      },
-      {
-        "kind": "contradiction",
-        "lines": [
-          {
-            "key": "dfadb57274eb",
-            "words": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently)"
-          },
-          {
-            "key": "eb0239e74230",
-            "words": "Talk with your surgeon about when it may be OK for you to start jogging again"
-          }
-        ],
-        "basis_words": null,
-        "belongs_under": null
-      },
-      {
-        "kind": "contradiction",
-        "lines": [
-          {
-            "key": "eb0239e74230",
-            "words": "Talk with your surgeon about when it may be OK for you to start jogging again"
-          },
-          {
-            "key": "dfadb57274eb",
-            "words": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently)"
-          }
-        ],
-        "basis_words": null,
-        "belongs_under": null
-      },
-      {
-        "kind": "vague",
-        "lines": [
-          {
-            "key": "3663b24e1c9e",
-            "words": "Do not stand for long periods of time"
           }
         ],
         "basis_words": null,
@@ -1059,18 +1019,6 @@
       "option": null
     },
     {
-      "position": 53,
-      "topic": "activity",
-      "text": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
-      "action_level": "none",
-      "first_day": null,
-      "last_day": null,
-      "origin": "source",
-      "page": "ahrq-knee",
-      "quote": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
-      "option": null
-    },
-    {
       "position": 54,
       "topic": "driving",
       "text": "Do not drive to the emergency room.",
@@ -1133,13 +1081,37 @@
     {
       "position": 59,
       "topic": "activity",
-      "text": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+      "text": "Don’t do any high-impact sports or activities where you could fall or get hit. They are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
-      "origin": "source",
-      "page": "ahrq-knee",
-      "quote": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
+      "option": null
+    },
+    {
+      "position": 60,
+      "topic": "activity",
+      "text": "Don’t run or jog until we say it’s OK.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
+      "option": null
+    },
+    {
+      "position": 61,
+      "topic": "activity",
+      "text": "Ask us when you can do low-impact activities, like swimming, biking or golfing.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
       "option": null
     }
   ],
@@ -1497,22 +1469,6 @@
       }
     },
     {
-      "line": 53,
-      "before": null,
-      "added_as": {
-        "position": 53,
-        "topic": "activity",
-        "text": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
-        "action_level": "none",
-        "first_day": null,
-        "last_day": null,
-        "origin": "source",
-        "page": "ahrq-knee",
-        "quote": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
-        "option": null
-      }
-    },
-    {
       "line": 54,
       "before": null,
       "added_as": {
@@ -1598,13 +1554,45 @@
       "added_as": {
         "position": 59,
         "topic": "activity",
-        "text": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+        "text": "Don’t do any high-impact sports or activities where you could fall or get hit. They are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
         "action_level": "none",
         "first_day": null,
         "last_day": null,
-        "origin": "source",
-        "page": "ahrq-knee",
-        "quote": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
+    },
+    {
+      "line": 60,
+      "before": null,
+      "added_as": {
+        "position": 60,
+        "topic": "activity",
+        "text": "Don’t run or jog until we say it’s OK.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
+    },
+    {
+      "line": 61,
+      "before": null,
+      "added_as": {
+        "position": 61,
+        "topic": "activity",
+        "text": "Ask us when you can do low-impact activities, like swimming, biking or golfing.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
         "option": null
       }
     }
@@ -1751,15 +1739,9 @@
       "confirmed_lines": null
     },
     {
-      "key": "vague:ai:2d04e03958a5",
+      "key": "vague:ai:bc1e86a18fe1",
       "choice": "as_it_is",
-      "about": "“Do not stand for long periods of time” may not tell patients clearly how much, how long or until when.",
-      "confirmed_lines": null
-    },
-    {
-      "key": "contradiction:ai:f4b827b1c183",
-      "choice": "both_right",
-      "about": "“Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently)” and “Talk with your surgeon about when it may be OK for you to start jogging again” may contradict each other.",
+      "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     }
   ]
