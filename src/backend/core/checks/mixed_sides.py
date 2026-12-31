@@ -6,7 +6,7 @@ The patient page would file the whole line under one of the two.
 from __future__ import annotations
 
 import re
-from typing import Iterator, Optional
+from typing import Optional
 
 from core.answers import (
     has_a_yes_and_a_no_in_front,
@@ -14,9 +14,7 @@ from core.answers import (
     points_back,
     rules_something_out,
 )
-from core.avoid_rule import is_avoid_line
-from core.checks.findings import Kind, Need, Problem, key_for, words_key
-from core.checks.guide import CheckedGuide
+from core.avoid_rule import is_avoid_line, may_add_a_step
 from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
@@ -83,22 +81,12 @@ _UNREAD_MARK = (
     "Word draws a letter in this line as a ✓ or a ✗, and it isn’t clear what it marks. Write out "
     "what is OK and what isn’t in lines of their own."
 )
+_MAY_ADD_A_STEP = (
+    "It isn’t clear whether all of this line says what not to do. If it does, write “or” between "
+    "its parts. If not, write out what to do in a line of its own."
+)
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
-
-
-def check(guide: CheckedGuide) -> Iterator[Problem]:
-    for line in guide.lines:
-        message = what_is_mixed(line.text, line.level)
-        if message:
-            yield Problem(
-                key=key_for(Kind.mixed_sides, words_key(line.text)),
-                kind=Kind.mixed_sides,
-                message=message,
-                needs=(Need.one_side,),
-                lines=(line.statement,),
-                passages=guide.passages_about(line.text),
-            )
 
 
 def message_with_a_choice(unclear_list: str) -> str:
@@ -144,7 +132,7 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
     if is_cut_in_two(text):
         return _CUT_IN_TWO
     if is_avoid_line(text):
-        return None
+        return _MAY_ADD_A_STEP if may_add_a_step(text) else None
     if any(map(_is_a_sign, text.split("\n")[1:])):
         return _LONE_SIGN
     if read_dont_list(text):

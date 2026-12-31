@@ -311,6 +311,17 @@ def test_line_with_a_tick_and_a_cross_is_a_problem(text: str):
     assert problem.message.startswith("This line has both a ✓ and a ✗")
 
 
+@pytest.mark.parametrize("text", ["Avoid lifting, walking 3 times a day.", "Do not smoke, nap."])
+def test_dont_that_may_add_a_step_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("It isn’t clear whether all of this line says what not to do")
+
+
+@pytest.mark.parametrize("text", ["Avoid gum, fish oil.", "Do not smoke or nap."])
+def test_dont_that_adds_no_step_is_not_unclear(text: str):
+    assert Kind.mixed_sides not in [each.kind for each in problems(line(text))]
+
+
 @pytest.mark.parametrize(
     "text",
     [

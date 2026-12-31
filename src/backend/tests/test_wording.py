@@ -168,6 +168,24 @@ def test_ticks_and_crosses_open_a_sentence():
     assert sentences("✓ Walk ✗ Drive") == ["✓ Walk", "✗ Drive"]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not take St. John's wort.",
+        "Lift no more than approx. 10 lb.",
+        "Take a pain pill, e.g. Tylenol.",
+        "Know a cold vs. COVID-19.",
+    ],
+)
+def test_short_form_does_not_end_a_sentence(text: str):
+    assert sentences(text) == [text]
+
+
+@pytest.mark.parametrize("first", ["Go to 5 Main St.", "Do not eat after 10 p.m."])
+def test_sentence_can_end_with_a_short_form(first: str):
+    assert sentences(f"{first} Bring your medicines.") == [first, "Bring your medicines."]
+
+
 def test_doctors_title_does_not_end_a_sentence():
     text = "See Dr. Lee in 2 weeks. Bring your medicines."
     assert sentences(text) == ["See Dr. Lee in 2 weeks.", "Bring your medicines."]

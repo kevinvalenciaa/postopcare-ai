@@ -1,6 +1,6 @@
 import pytest
 
-from core.avoid_rule import is_avoid_line
+from core.avoid_rule import is_avoid_line, may_add_a_step
 
 AVOID_LINES = [
     "Don't lift more than 10 lb for 2 weeks.",
@@ -153,6 +153,57 @@ DONTS_IN_A_LIST = [
     "No golf, tennis and rough sports.",
 ]
 
+# Nothing in them can be a step, whatever joins them.
+DONTS_JOINED_BY_COMMAS = [
+    "Avoid chewing gum, fish oil.",
+    "Avoid gum, fish oil.",
+    "Do not chew gum, fish oil.",
+    "Avoid: gum, fish oil, popcorn.",
+    "Avoid popcorn, jerky, pretzels.",
+    "Avoid coffee, energy drinks & soda.",
+    "Avoid hot tubs, lakes plus pools.",
+    "Avoid golf/tennis/yard work.",
+    "Avoid Popcorn, Fish Oil, Green Tea.",
+    "Avoid caffeine (coffee, green tea).",
+    "Do not take fish oil, vitamin E, melatonin.",
+    "Do not go to concerts, bars.",
+    "Stay away from smokers, pets, toddlers.",
+    "Do not drive, push, pull.",
+    "Do not smoke, chew gum, mow the lawn.",
+    "Do not drive, lift your bag, climb ladders.",
+    "Do not scratch the cut, use a straw or turn your toes in.",
+    "Do not lift >10 lb or 10+ lb bags.",
+]
+
+DONTS_WITH_A_SHORT_FORM = [
+    "Never have St. John's wort.",
+    "Do not take St. John’s wort or ginkgo.",
+    "Do not drive before you see Dr. Miller.",
+    "Do not lift more than approx. 10 lb.",
+    "Do not eat after 12 a.m. on the day of surgery.",
+    "Do not eat or drink after 10 p.m. the night before.",
+    "Avoid blood thinners, e.g. aspirin.",
+    "Avoid blood thinners, i.e. aspirin.",
+    "Do not compare ibuprofen vs. aspirin.",
+]
+
+# "Do not bend, raise your arm" can mean both. Under "Avoid" it is still a don't.
+DONTS_THAT_MAY_ADD_A_STEP = [
+    "Do not drive, raise your leg, and stay away from stairs.",
+    "Do not lie flat, propping yourself up on pillows.",
+    "Do not drive, massage the scar.",
+    "Avoid stress, support groups.",
+    "Avoid salt and more fiber.",
+    "Avoid salty cheese, soft cheese.",
+    "No driving, stairs and short walks.",
+    "Avoid lifting, walking 3 times a day.",
+    "Avoid running, swim.",
+    "Do not smoke, prepare meals.",
+    "Do not smoke, disinfect the counter.",
+    "Do not drive & wear glasses.",
+    "Avoid alcohol, nap.",
+]
+
 OFF_LIMITS = [
     "Contact sports are off limits.",
     "High-impact sports are off limits.",
@@ -274,6 +325,8 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
 WHAT_WE_DO_AND_A_STEP = [
     "Do not drive. We will tell you when you can and bring your sling.",
     "Do not drive. Take your pain medicine.",
+    "Do not eat after 10 p.m. take your pills with water.",
+    "Do not park at 5 Main St. Take the elevator.",
     "We will change it.",
     "Don't remove the bandage. We will change it. Keep it dry.",
     "Don't remove the bandage. We will change it and you can shower then.",
@@ -298,7 +351,6 @@ KEEPING_AWAY_AND_A_STEP = [
 
 STEP_IN_THE_MIDDLE = [
     "Do not smoke, drink 8 glasses of water a day, and stay away from alcohol.",
-    "Do not drive, raise your leg, and stay away from stairs.",
     "Do not lift, do your leg exercises 3 times a day, and stay away from stairs.",
     "Do not lie flat, prop yourself up on pillows, and stay away from spicy food.",
     "Do not take baths, clean the cut with soap each day, and keep it out of the sun.",
@@ -340,7 +392,6 @@ STEP_BEHIND_A_DONT = [
     "Do not smoke, sip water or juice.",
     "Do not smoke, drink 8 glasses of water or juice a day.",
     "Do not lie flat and prop yourself up on pillows.",
-    "Do not lie flat, propping yourself up on pillows.",
     "Do not drive for 2 weeks, after that drive slowly.",
     "Do not take baths (sponge yourself instead).",
     "Do not take baths (sponge yourself).",
@@ -360,10 +411,8 @@ STEP_IN_A_LIST = [
     "Do not take aspirin, Tylenol or Advil is fine.",
     "Avoid salt and hydrate.",
     "Avoid salt and drink more water.",
-    "Avoid salt and more fiber.",
     "Avoid stairs, elevators and ramps are fine.",
     "Avoid sugar and salt, squeeze a ball.",
-    "No driving, stairs and short walks.",
     "Avoid stairs and use the handrail every time.",
 ]
 
@@ -374,7 +423,8 @@ ALLOWED_BESIDE_WHAT_TO_AVOID = [
     "Avoid lifting, walking OK",
     "Avoid lifting, showering can start tomorrow.",
     "Avoid lifting, walking won't hurt.",
-    "Avoid lifting, walking 3 times a day.",
+    "Avoid lifting, walk 3 times a day.",
+    "Do not run, swim instead.",
 ]
 
 CAPITAL_THAT_IS_NO_NAME = [
@@ -536,6 +586,9 @@ DONT_BEHIND_WHAT_MAY_BE_A_STEP = [
         *DONTS_WITH_A_REASON,
         *DONTS_ABOUT_SEVERAL_THINGS,
         *DONTS_IN_A_LIST,
+        *DONTS_JOINED_BY_COMMAS,
+        *DONTS_WITH_A_SHORT_FORM,
+        *DONTS_THAT_MAY_ADD_A_STEP,
         *DONTS_ABOUT_MEDICINES,
         *OFF_LIMITS,
         *KEEPING_AWAY,
@@ -589,5 +642,26 @@ def test_any_other_line_is_not_an_avoid_line(text: str):
     assert not is_avoid_line(text)
 
 
+@pytest.mark.parametrize("text", DONTS_THAT_MAY_ADD_A_STEP)
+def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
+    assert may_add_a_step(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *AVOID_LINES,
+        *DONTS_ABOUT_SEVERAL_THINGS,
+        *DONTS_IN_A_LIST,
+        *DONTS_JOINED_BY_COMMAS,
+        *DONTS_WITH_A_SHORT_FORM,
+        *DONTS_WITH_A_REASON,
+        *DONTS_AFTER_AN_INTRODUCTION,
+    ],
+)
+def test_plain_dont_is_no_unsure_one(text: str):
+    assert not may_add_a_step(text)
+
+
 def test_reads_a_very_long_list_in_no_time():
-    assert not is_avoid_line("Do not drive" + ", lift your bag" * 100)
+    assert is_avoid_line("Do not drive" + ", lift your bag" * 100)
