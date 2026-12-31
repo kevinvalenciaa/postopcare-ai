@@ -50,10 +50,10 @@ interface SingleLineProps {
 }
 
 function SingleLine({ line, days }: SingleLineProps) {
-  return line.opening === null ? (
-    <WholeLine line={line} days={days} />
-  ) : (
+  return line.opening ? (
     <LineWithList line={line} opening={line.opening} days={days} />
+  ) : (
+    <WholeLine line={line} days={days} />
   );
 }
 
