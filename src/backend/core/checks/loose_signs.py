@@ -14,9 +14,10 @@ from core.checks.guide import CheckedGuide
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines
 from core.checks.sheet_rows import MAX_ROWS_BELOW, cells_of, starts_something_new
-from core.checks.sure_advice import is_surely_advice, names_a_symptom
+from core.checks.sure_advice import is_surely_advice
 from core.checks.warning_signs import URGENCY
 from core.limiting_headings import names_a_clinic
+from core.symptoms import names_a_symptom
 from core.wording import sentences
 from db.models import ActionLevel, Statement, Topic
 

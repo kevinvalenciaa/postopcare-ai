@@ -10,25 +10,12 @@ import re
 
 from core.cases import is_a_command, tells_about_a_case
 from core.checks.medicines import names_a_medicine
-from core.checks.warning_signs import names_a_sign
 from core.headings import is_heading
 from core.list_headings import names_an_activity
 from core.often_banned import is_often_banned
-from core.one_rule import SYMPTOM
+from core.symptoms import names_a_symptom
 from core.wording import straight_quotes
 
-# What a patient may notice.
-_NOTICES = re.compile(
-    rf"\b(?:{SYMPTOM}|faint\w*|dizz\w+|numb|confus\w+|seizures?|hives|stroke|jaundice"
-    r"|(?:foul|bad)[- ]smell\w*|smells?|vomits?|throws? up|pass(?:es|ed)? out|short of breath"
-    r"|(?:less|more|worse|faster|slower|harder) than (?:usual|normal|before)|too (?:much|little)"
-    r"|(?:hard|unable|not able|difficult\w*) (?:to|\w+ing)|worse\w*|sudden\w*"
-    r"|(?:turn\w*|look\w*|gets?|getting|is|are) (?:very )?(?:blue|pale|red|white|gray|purple|black"
-    r"|yellow|cold|hot|warm|hard|swollen|loose|wet|soaked|infected|stuck)"
-    r"|(?:opens?|falls?|comes?|coming|falling|breaks?) (?:up|out|apart|off|open|loose))\b",
-    re.IGNORECASE,
-)
-_PAIN_PILLS = re.compile(r"\bpain ?(?:pills?|killers?|relievers?|medic\w+|meds)\b", re.IGNORECASE)
 _WHAT_THE_BODY_DOES = re.compile(
     r"(?:be able|breathe|feel|get (?:better|enough|warm)|hear|heal|improve|keep (?:\w+ )?down"
     r"|know|move your|pass|pee|poop|recogni[sz]e|remember|see|sense|sleep|stay awake|stop"
@@ -91,12 +78,6 @@ _NAMES_A_CHANGE = re.compile(
     re.IGNORECASE,
 )
 _LABEL = re.compile(r"(?P<label>[^:.]{1,40}):\s+")
-
-
-def names_a_symptom(text: str) -> bool:
-    """ "Vomiting" and "Your leg turns blue", as far as the list goes."""
-    plain = _PAIN_PILLS.sub("pills", straight_quotes(text))
-    return names_a_sign(plain) or _NOTICES.search(plain) is not None
 
 
 def is_surely_advice(text: str) -> bool:
