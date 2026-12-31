@@ -3,19 +3,19 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
-import { ActionLevel, Audience, LineGroup, Topic, WrittenLine } from '@/types/clinicGuide';
+import { ActionLevel, Audience, LineGroup, WrittenLine } from '@/types/clinicGuide';
 import { audienceLabel, AUDIENCES } from '../audiences';
 import { primaryButtonClass } from '../buttonStyles';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
 import { ApprovalStopped } from './ApprovalStopped';
 import { FocusAfter, useDraft } from './ReviewContext';
+import { TopicField } from './TopicField';
+import { WriteOutForm } from './WriteOutForm';
 import { NumberedLine } from './anchors';
-import { GROUP_LABELS, TOPIC_LABELS } from './labels';
+import { GROUP_LABELS } from './labels';
 import { useLineGroup } from './useLineGroup';
 import { useSave } from './useSave';
-import { TypedLine } from './useTypedText';
-
-const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
+import { MAX_LINE_LENGTH, TypedLine } from './useTypedText';
 
 interface LineFormProps {
   form: TypedLine;
@@ -69,20 +69,7 @@ function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: Li
       <p id={hintId} className={hintClass}>
         To show it on some days only, say so in the line, such as “for 2 weeks”.
       </p>
-      <label className={`${labelClass} mt-4`}>
-        Topic
-        <select
-          className={inputClass}
-          value={topic}
-          onChange={(event) => change({ topic: event.target.value as Topic })}
-        >
-          {Object.entries(TOPIC_LABELS).map(([value, name]) => (
-            <option key={value} value={value}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <TopicField value={topic} onChange={(chosen) => change({ topic: chosen })} />
       <GroupField
         value={chosen ?? lineGroup.group}
         choices={lineGroup.choices}
@@ -114,7 +101,9 @@ interface EditLineFormProps extends Pick<LineFormProps, 'form' | 'focusAfter'> {
   line: NumberedLine;
 }
 
+/** Rewords a line, or writes it out if it is a table. */
 export function EditLineForm({ line, ...props }: EditLineFormProps) {
+  if (props.form.isWrittenOut) return <WriteOutForm line={line} {...props} />;
   return (
     <LineForm
       label={`Edit line ${line.number}`}

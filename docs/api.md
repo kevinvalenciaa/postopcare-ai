@@ -14,6 +14,7 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/lines` | Add a line. Without an `audience`, its first words decide whom it is for. |
 | `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. |
 | `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. |
+| `POST` | `/api/guides/{id}/lines/{line}/write-out` | Put several lines in the place of a table. This, changing a line and deleting one answer 409 with `itemsInNoLine` if a part of an unclear table or list would be in no line. `leftOut` names the items to leave out. |
 | `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
 | `POST` | `/api/guides/{id}/suggestions/add` | Add a suggested line. |
 | `POST` | `/api/guides/{id}/suggestions/skip` | Skip a suggested line. |

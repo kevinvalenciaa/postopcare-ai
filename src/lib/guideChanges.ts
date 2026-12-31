@@ -16,6 +16,8 @@ const AI_CHECK_TIMEOUT_MS = 60_000;
 
 export const addLine = (line: WrittenLine) => post('/lines', line);
 export const changeLines = (lines: (WrittenLine & { id: number })[]) => put('/lines', { lines });
+export const writeOutLine = (id: number, written: Pick<WrittenLine, 'text' | 'topic'>) =>
+  post(`/lines/${id}/write-out`, written);
 export const deleteLine = (id: number) => remove(`/lines/${id}`);
 export const changePhones = (phones: Phones) => put('/phones', phones);
 export const keepProblem = (key: string) => post('/problems/keep', { key });
@@ -38,6 +40,12 @@ export function approveGuide(closeOlderLinks: boolean): GuideChange {
 export function withConfirmed(change: GuideChange, confirmed: PatientDetail[]): GuideChange {
   if (confirmed.length === 0) return change;
   return { ...change, body: { ...change.body, confirmedDetails: confirmed } };
+}
+
+/** The same change, with the items of a table that the clinician said to leave out. */
+export function withLeftOut(change: GuideChange, items: string[]): GuideChange {
+  if (items.length === 0) return change;
+  return { ...change, body: { ...change.body, leftOut: items } };
 }
 
 function post(path: string, body?: object): GuideChange {

@@ -8,6 +8,7 @@ import { FillInForm } from './FillInForm';
 import { KeepButton } from './KeepButton';
 import { LineToSettle } from './LineToSettle';
 import { MissingLine } from './MissingLine';
+import { ReadingButtons } from './ReadingButtons';
 
 /** Every way to settle one problem, the most direct one first. */
 export function SettleProblem({ problem }: { problem: Problem }) {
@@ -20,7 +21,10 @@ export function SettleProblem({ problem }: { problem: Problem }) {
 
 function LinesToSettle({ problem }: { problem: Problem }) {
   const { review } = useDraft();
-  const isSelfExplanatory = problem.fillIn !== null || problem.kind === 'no_source';
+  const lines = linesOf(problem, review);
+  const hasReadings = problem.readings.length > 0;
+  const isSelfExplanatory =
+    problem.fillIn !== null || hasReadings || problem.kind === 'no_source';
 
   return (
     <div className="space-y-4">
@@ -30,7 +34,8 @@ function LinesToSettle({ problem }: { problem: Problem }) {
           What it needs: {problem.needs.map((need) => need.text).join(', and ')}.
         </p>
       )}
-      {linesOf(problem, review).map((line) => (
+      {hasReadings && <ReadingButtons line={lines[0]} readings={problem.readings} />}
+      {lines.map((line) => (
         <LineToSettle key={line.id} line={line} problemKey={problem.key} />
       ))}
       {problem.kind === 'other_number' && <ClinicNumbers />}

@@ -25,6 +25,7 @@ from core.checks import (
     SourcePassage,
 )
 from core.checks.guide import source_passage
+from core.checks.mixed_sides import is_a_table
 from core.checks.subjects import subjects_of_topic
 from core.drafting.faults import Fault
 from core.drafting.pieces import cut
@@ -33,7 +34,9 @@ from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue
 from core.llm_client import has_api_key
 from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, suggestion_key
+from core.review.list_readings import readings_of
 from core.review.state import Review, Suggestion, review_of
+from core.sides import Side
 from core.wording import quoted_parts
 from db.example_addresses import is_example
 from db.guides import newest_open_version, open_links_have_other_phones, wording_is_allowed
@@ -111,6 +114,13 @@ class AiFindingOut(CamelModel):
     is_from_the_sheet: bool  # and not from a published page
 
 
+class ReadingOut(CamelModel):
+    """One of the two things that an unclear list can mean. A click makes it so."""
+
+    side: Side
+    text: str  # what patients will read
+
+
 class ProblemOut(CamelModel):
     key: str
     kind: Kind
@@ -123,6 +133,8 @@ class ProblemOut(CamelModel):
     sheet_rows: Optional[str]  # of the clinic's own sheet, if a rule compared them
     suggestion_keys: list[str]
     fill_in: Optional[FillInOut]
+    readings: list[ReadingOut]
+    is_table: bool  # of plain advice, to be written out as a line for each row
     disagreement: Optional[str]
     ai_finding: Optional[AiFindingOut]  # empty: a rule found it
     keep_as: Optional[Choice]  # empty: only a change settles it
@@ -392,10 +404,26 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         sheet_rows=problem.sheet_rows,
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
+        readings=_readings(problem),
+        is_table=_is_table(problem),
         disagreement=problem.disagreement,
         ai_finding=_ai_finding(problem),
         keep_as=kept_as(problem),
     )
+
+
+def _readings(problem: Problem) -> list[ReadingOut]:
+    if problem.kind is not Kind.mixed_sides:
+        return []
+    [line] = problem.lines
+    return [ReadingOut(side=side, text=text) for side, text in readings_of(line)]
+
+
+def _is_table(problem: Problem) -> bool:
+    if problem.kind is not Kind.mixed_sides:
+        return False
+    [line] = problem.lines
+    return line.action_level is ActionLevel.none and is_a_table(line.text)
 
 
 def _ai_finding(problem: Problem) -> Optional[AiFindingOut]:

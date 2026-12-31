@@ -183,6 +183,12 @@ export interface MarkedLine {
   words: string;
 }
 
+export interface Reading {
+  side: 'do' | 'dont';
+  /** What patients will read. */
+  text: string;
+}
+
 export interface Problem {
   /** The same after any edit that leaves the problem as it was. */
   key: string;
@@ -200,6 +206,10 @@ export interface Problem {
   /** The suggested lines that would settle it. */
   suggestionKeys: string[];
   fillIn: FillIn | null;
+  /** The two things that an unclear list can mean, or one of them. Empty when neither is safe. */
+  readings: Reading[];
+  /** The line is a table of plain advice, which needs a line for each of its rows. */
+  isTable: boolean;
   /** The question that published sources answer differently. */
   disagreement: string | null;
   /** Null when a rule found it. */

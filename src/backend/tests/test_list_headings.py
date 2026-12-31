@@ -284,3 +284,43 @@ def test_an_activity_is_no_call_for_help(sheet: str, item: str):
 def test_the_title_of_a_sheet_is_no_unclear_heading(title: str):
     lines = lines_of(f"{title}\nDriving\nNo driving for 2 weeks.")
     assert not any(map(is_a_problem, lines))
+
+
+SYMPTOMS = [
+    ("Some pain is expected. These are normal:", "Bruising"),
+    ("These are normal", "A sore throat"),
+    ("These are common after surgery:", "Feeling tired"),
+    ("Stop and rest if you:", "Feel dizzy"),
+    ("Sit down when you feel:", "Weak"),
+    ("Take a break if you have any of these:", "Dizziness"),
+]
+
+
+@pytest.mark.parametrize(("heading", "item"), SYMPTOMS)
+@in_every_list_style
+def test_symptoms_below_a_heading_that_explains_them_are_no_problem(
+    heading: str, item: str, mark: str
+):
+    assert not any(map(is_a_problem, lines_of(f"{heading}\n{mark}{item}\n{mark}Swelling")))
+
+
+@pytest.mark.parametrize("heading", [heading for heading, _ in SYMPTOMS])
+@pytest.mark.parametrize("item", ["Drive", "Heavy lifting", "Have chest pain"])
+def test_anything_more_than_a_symptom_is_still_a_problem(heading: str, item: str):
+    assert is_a_problem(f"{heading.rstrip(':')}:\nFeel dizzy\n{item}")
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "These are not normal:",
+        "These are common mistakes:",
+        "These are normal, but avoid:",
+        "These are normal once your surgeon agrees:",
+        "Stop if you:",
+        "Do not rest if you:",
+        "Stop driving and rest if you:",
+    ],
+)
+def test_heading_that_only_starts_like_one_about_symptoms_is_unclear(heading: str):
+    assert is_a_problem(f"{heading}\nDrive\nSquat")

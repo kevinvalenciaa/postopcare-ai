@@ -31,6 +31,16 @@ export class NoRecoverySheet extends Error {}
 /** Patients see another version of the guide than the one that the choices were made for. */
 export class OtherVersionOpen extends Error {}
 
+/** A change would leave these items of an unclear table or list in no line. Nothing was saved. */
+export class ItemsInNoLine extends Error {
+  constructor(
+    reason: string,
+    readonly items: string[]
+  ) {
+    super(reason);
+  }
+}
+
 class NotFound extends Error {}
 
 /** The API didn't make a change, because the guide isn't what the page showed. */
@@ -172,6 +182,7 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 async function errorFrom(response: Response): Promise<Error> {
   const body = await response.json().catch(() => null);
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
+  if (body?.itemsInNoLine) return new ItemsInNoLine(body.detail, body.itemsInNoLine);
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
