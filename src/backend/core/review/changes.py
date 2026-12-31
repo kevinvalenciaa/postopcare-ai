@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from core.checks.findings import LeftOut
 from core.guide_days import days_in
-from core.licences import is_unchanged, may_reword
+from core.licences import may_reword
 from core.review.audiences import Audience, option_after_edit, option_for
 from core.review.line_groups import (
     GroupNotChosen,
@@ -89,7 +89,7 @@ def add_left_out(session: Session, draft: GuideVersion, left_out: LeftOut) -> St
 
 
 def change_line(session: Session, line: Statement, written: WrittenLine) -> None:
-    """New words are the reviewer's own. The first words bring back the source."""
+    """New words are the reviewer's own. The first words bring back the passage."""
     before, record = _fields(line), _record_of(line)
     first = (record.before or record.added_as) if record else before
     same = next((each for each in (first, before) if same_words(each["text"], written.text)), None)
@@ -104,9 +104,8 @@ def change_line(session: Session, line: Statement, written: WrittenLine) -> None
 
 
 def _in_new_words(line: Statement) -> Fields:
-    """The line loses its source, unless it was a quote: reworded, that still needs a credit."""
-    was_reworded_before = line.origin is Origin.clinician
-    source = line.source if was_reworded_before or _is_quote_to_reword(line) else None
+    """No passage vouches for the reviewer's words, but the page still gets its credit."""
+    source = _source_to_credit(line)
     return {
         "origin": Origin.clinician,
         "source_id": source.id if source else None,
@@ -114,19 +113,19 @@ def _in_new_words(line: Statement) -> Fields:
     }
 
 
-def _is_quote_to_reword(line: Statement) -> bool:
-    return (
-        line.source is not None
-        and may_reword(line.source.licence)
-        and is_unchanged(line.source, line.text, line.quote)
-    )
+def _source_to_credit(line: Statement) -> Optional[Source]:
+    """None if its terms allow exact quotes only: they have no credit for other words."""
+    source = line.source
+    return source if source and may_reword(source.licence) else None
 
 
 def write_out(session: Session, line: Statement, texts: Sequence[str], topic: Topic) -> None:
     """Put several lines in the place of one, for the same patients."""
     first, *others = (WrittenLine(text, topic, action_level=None) for text in texts)
     for written in others:
-        added = Statement(origin=Origin.clinician, position=line.position)
+        added = Statement(
+            origin=Origin.clinician, position=line.position, source=_source_to_credit(line)
+        )
         added.action_level = _group_after(line, written)
         added.option = _option_after(line, written)
         _write(added, written)
