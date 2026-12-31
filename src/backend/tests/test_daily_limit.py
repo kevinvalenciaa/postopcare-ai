@@ -20,6 +20,7 @@ from core.llm_client import (
     generate_json,
 )
 from core.public_demo import PUBLIC_DEMO, demo_rules
+from db.live_guides import Limit, count_live_guide, let_visitor_go_on, limit_reached
 from db.models import DemoDay, LiveGuide, get_engine, get_session
 from tests.evals.prices import dollars_for
 from tests.fake_openai import REFUSAL, SOUP_RECIPE, FakeModel, Reply
@@ -186,6 +187,17 @@ def test_a_new_day_deletes_who_came_before(demo: TestClient, monkeypatch: pytest
     with get_session() as session:
         assert session.scalars(select(LiveGuide.visitor)).one() != before
         assert session.scalars(select(DemoDay.day)).all() == [NEXT_DAY.date()]
+
+
+def test_an_answer_after_midnight_gives_nobody_else_another_guide(demo: TestClient):
+    with get_session() as session:
+        before_midnight = count_live_guide(session, PUBLIC_DEMO, address(1), NOON.date())
+        after_midnight = count_live_guide(session, PUBLIC_DEMO, address(2), NEXT_DAY.date())
+        assert before_midnight.id == after_midnight.id
+
+        let_visitor_go_on(session, before_midnight)
+
+        assert limit_reached(session, PUBLIC_DEMO, address(2), NEXT_DAY.date()) is Limit.visitor
 
 
 def test_the_address_is_stored_nowhere(demo: TestClient):

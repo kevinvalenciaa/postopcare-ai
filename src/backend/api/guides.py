@@ -152,9 +152,9 @@ def create_guide(
     refuse_patient_details(typed, pasted.confirmed_details)
     if not has_api_key():
         raise HTTPException(status_code=503, detail="Pasting is off: the app has no OpenAI key.")
-    live_guide = live_ai.count_one()
+    counted = live_ai.count_one()
     if not pasted.is_confirmed_sheet and is_surely_something_else(pasted.sheet):
-        live_ai.let_visitor_go_on(live_guide)
+        live_ai.let_visitor_go_on(counted)
         raise NoRecoverySheet
 
     guide = add_pasted_sheet(
