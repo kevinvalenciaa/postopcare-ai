@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { APIRequestContext, expect, Page } from '@playwright/test';
 import { expectNoViolations } from './accessibility';
 
 export const GUIDES_API = '**/api/guides';
@@ -20,6 +20,20 @@ export async function fillIn(
 ) {
   await page.goto(`/guides/new?surgery=${surgery}`);
   await sheetField(page).fill(text);
+}
+
+/** Keeps every open problem of a draft as it is, so that it can be approved. */
+export async function keepEveryProblem(request: APIRequestContext, guideUrl: string) {
+  let review = await (await request.get(`${guideUrl}/review`)).json();
+  while (review.problems.length > 0) {
+    const kept = await request.post(`${guideUrl}/problems/keep`, {
+      headers: { 'If-Match': review.revision },
+      data: { key: review.problems[0].key },
+    });
+    expect(kept.ok(), await kept.text()).toBe(true);
+    review = await kept.json();
+  }
+  return review;
 }
 
 /** Types a name on the start page, or in the same box on the source page. */

@@ -331,8 +331,30 @@ def test_a_line_on_half_of_the_sports_leaves_the_rest_open(line: str):
     assert is_silent_on_sports(line)
 
 
-def test_low_impact_sports_need_a_when():
-    assert is_silent_on_sports(OFF_LIMITS, "You can try low-impact activities, such as walking.")
+@pytest.mark.parametrize(
+    "line",
+    [
+        "You can try low-impact activities, such as walking.",
+        "Do low-impact exercise, such as walking, until you feel tired.",
+        "Do low-impact exercise, such as walking, unless it hurts.",
+        "Do low-impact exercise, such as walking, when you can.",
+    ],
+)
+def test_low_impact_sports_need_a_when(line: str):
+    assert is_silent_on_sports("Avoid high-impact sports.", line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "You can do low-impact sports after 6 weeks.",
+        "Don’t do low-impact sports until you can walk without a limp.",
+        "Do only low-impact exercise until your surgeon says other sports are OK.",
+        "We’ll tell you when you may do low-impact sports.",
+    ],
+)
+def test_time_or_go_ahead_for_low_impact_sports_is_a_when(line: str):
+    assert not is_silent_on_sports("Avoid high-impact sports.", line)
 
 
 # Answering
