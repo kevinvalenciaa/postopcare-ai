@@ -10,13 +10,17 @@ from __future__ import annotations
 
 import re
 
-from core.headings import ACTIVITIES
+from core.headings import ACTIVITIES, ACTIVITY_VERBS
 from core.wording import word_stems
 
 _CAN_BE_LIGHT = (
     r"(?:(?:desk|office|house(?:hold)?|kitchen|yard|hand|daily|physical)\s+)?"
     rf"(?:{ACTIVITIES}|duty|duties|tasks?|cleaning|cooking|gardening|cycling|biking|yoga|weights?"
     r"|objects?|things?|items?|loads?|bags?|groceries)"
+)
+_AID = (
+    r"(?:help|walker|crutch(?:es)?|cane|brace|boot|sling|chair|stool|bench|(?:hand)?rail(?:ing)?"
+    r"|someone|friend|adult)"
 )
 # What can limit one permission and not the next: "short distances", "part-time", "with a walker".
 _LIMITS = {
@@ -42,8 +46,7 @@ _LIMITS = {
     ),
     "aid": re.compile(
         r"\b(?:sitting|seated|(?:with|on)\s+(?:(?:an?|the|your|some)\s+)?(?:(?!no\b)\w+\s+)?"
-        r"(?:help|walker|crutch(?:es)?|cane|brace|boot|sling|chair|stool|bench|(?:hand)?rail(?:ing)?"
-        r"|someone|friend|adult))\b(?!\s+off\b)",
+        rf"{_AID})\b(?!\s+off\b)",
         re.IGNORECASE,
     ),
 }
@@ -63,11 +66,24 @@ _ALLOWS_THE_REST = re.compile(
 _SAYS_THAT_IT_BEGINS = word_stems(
     """
     you your you'll can may could be will is are it its it's ok okay fine safe allowed able free
-    to do go get take use start begin resume return continue back again also now then normal
-    normally usual usually regular full fully a an the and of in on at for as any all anything
-    everything weight weights up no more than most much about maximum
+    to do doing go going get take use using start begin resume return continue stop wear remove off
+    back again also now then normal normally usual usually regular full fully completely freely
+    anywhere alone standing a an the and of in on at for as any all anything everything thing job
+    heavy heavier weight up most much about maximum
     """
 )
+# Some of these words can take something back in other places: "no highways" and "before noon".
+_TAKES_NOTHING_BACK = re.compile(
+    r"\bno\s+more\s+than\b|\bfor\s+good\b|\ball\s+day\b|\bany\s+distance\b"
+    r"|\b(?:as|like)\s+before\b|\b(?:a|the|your)\s+car\b|\bwithout\s+(?:(?:an?|any|the|your)\s+)?"
+    rf"(?:limits?|limitations?|restrictions?|{_AID})\b",
+    re.IGNORECASE,
+)
+_TAKES_SOMETHING_BACK = re.compile(
+    rf"(?:(?:just|only)\s+)?(?:not|never|only)\b|(?:no|avoid)\s+{_ALLOWS_THE_REST.pattern}",
+    re.IGNORECASE,
+)
+_ANOTHER_ACTIVITY = re.compile(rf"\b(?:{ACTIVITIES}|{ACTIVITY_VERBS})\b", re.IGNORECASE)
 
 
 def allows_more_than(earlier: str, later: str) -> bool:
@@ -78,8 +94,16 @@ def allows_more_than(earlier: str, later: str) -> bool:
 
 def says_nothing_new(earlier: str, later: str) -> bool:
     """Whether a later permission has no word that could allow less, as in "only at night"."""
-    known = word_stems(earlier) | _SAYS_THAT_IT_BEGINS
-    return word_stems(_ALLOWS_THE_REST.sub("", later)) <= known
+    words = _TAKES_NOTHING_BACK.sub("", later)
+    if _allows_the_rest(later):
+        words = _ALLOWS_THE_REST.sub("", words)
+    return word_stems(words) <= word_stems(earlier) | _SAYS_THAT_IT_BEGINS
+
+
+def only_takes_back_a_part(text: str) -> bool:
+    """ "Not on highways", behind "You may drive, but". "No baths" is about something else."""
+    takes_it_back = _TAKES_SOMETHING_BACK.match(text) is not None
+    return takes_it_back and _ANOTHER_ACTIVITY.search(text) is None
 
 
 def _limits_in(permission: str) -> set[str]:

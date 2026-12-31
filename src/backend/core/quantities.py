@@ -85,12 +85,17 @@ _ORDINALS = {
 WORD_NUMBER = "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
 ORDINAL_WORD = "|".join(_ORDINALS)
 NUMBER = rf"(?:\d[\d,]*(?:\.\d+)?|\b(?:{WORD_NUMBER})\b)"
-_RANGE = rf"(?P<low>{NUMBER})(?:\s*(?:-|–|—|to|or|and)\s*(?P<high>{NUMBER}))?"
+# Word and PDFs have more of them than a keyboard, and some people type two hyphens.
+LONG_DASH = r"(?:--|[‒–—―])"
+DASH = rf"(?:{LONG_DASH}|[-‐‑−])"
+_RANGE = rf"(?P<low>{NUMBER})(?:\s*(?:{DASH}|to|or|and)\s*(?P<high>{NUMBER}))?"
 _TIME_UNIT = r"(?:minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|wks?|months?|years?)"
+_POUNDS = r"(?:pounds?|lbs?)"
+_KILOS = r"(?:kilograms?|kilos?|kgs?)"
 _UNITS = rf"""
     (?P<time>{_TIME_UNIT})\b
-    |(?P<pounds>pounds?|lbs?)\b
-    |(?P<kilos>kilograms?|kilos?|kgs?)\b
+    |(?P<pounds>{_POUNDS})\b
+    |(?P<kilos>{_KILOS})\b
     |(?P<celsius>(?:degrees?\s*|°\s*)(?:celsius|c)\b|c\b)
     |(?P<fahrenheit>(?:degrees?|°)(?:\s*(?:fahrenheit|f)\b)?|f\b)
     |(?P<dose>mg|milligrams?|mcg|micrograms?|grams?|ml|milliliters?
@@ -112,7 +117,9 @@ _ONE_UNIT_AFTER = re.compile(
     rf"\b(?P<amount>an?\s+(?P<unit>{_TIME_UNIT}))\s+(?:after|following)\b", re.IGNORECASE
 )
 _DAY_NUMBER = re.compile(
-    rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b(?!\s*(?:{_TIME_UNIT}|times))", re.IGNORECASE
+    rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b"
+    rf"(?!\s*(?:{_TIME_UNIT}|times|(?:{_POUNDS}|{_KILOS})\b))",
+    re.IGNORECASE,
 )
 _ORDINAL_DAY = re.compile(
     rf"\b(?P<ordinal>{ORDINAL_WORD}|\d+(?:st|nd|rd|th))\s+(?P<unit>day|week|month)\b",

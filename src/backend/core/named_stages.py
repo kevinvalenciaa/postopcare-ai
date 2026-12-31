@@ -6,7 +6,17 @@ import math
 import re
 from typing import Iterable, NamedTuple, Optional
 
-from core.quantities import DAYS_IN_MONTH, HOURS_IN_DAY, HOURS_IN_WEEK, NUMBER, Quantity, quantities
+from core.headings import TIME_WORDS
+from core.quantities import (
+    DASH,
+    DAYS_IN_MONTH,
+    HOURS_IN_DAY,
+    HOURS_IN_WEEK,
+    LONG_DASH,
+    NUMBER,
+    Quantity,
+    quantities,
+)
 
 _LEADS_IN = re.compile(
     r"\W*(?:(?:for|in|during|on|(?P<after>after))\s+)?(?:the\s+)?(?P<first>first\s+)?",
@@ -20,11 +30,15 @@ _HOURS_IN = {
     "week": (HOURS_IN_WEEK, HOURS_IN_WEEK),
     "month": tuple(days * HOURS_IN_DAY for days in DAYS_IN_MONTH),
 }
+_ONLY_A_TIME = re.compile(rf"\W*(?:(?:for|in|during|by)\s+)?{TIME_WORDS}\W*", re.IGNORECASE)
 _AFTER_SURGERY = r"(?:\s*after\s+(?:your\s+|the\s+)?(?:surgery|operation|procedure))?\s*"
+# "Week 1 – No driving", "Week 1—no driving" and "Week 1-No driving".
+_DASH_BEHIND = rf"\s?{DASH}\s|\s?{LONG_DASH}(?=[^\W\d])|\s?{DASH}(?-i:(?=[A-Z]))"
 # "Week 1:" and "In week 1, ...", unlike "Week 1 and later:" and "Weeks 1, 2 and 3:".
 _ENDS_THE_LABEL = re.compile(
     rf"{_AFTER_SURGERY}"
-    rf"(?P<joint>:|\s?[-–—]\s|,(?!\s*(?:(?:and|or|then|to|day|week|month)s?\b|{NUMBER}\s*(?:[,:&–-]|and|to)))"
+    rf"(?P<joint>:|{_DASH_BEHIND}"
+    rf"|,(?!\s*(?:(?:and|or|then|to|day|week|month)s?\b|{NUMBER}\s*(?:[,:&]|{DASH}|and|to)))"
     r"|(?=\byou\s+(?:may|can|should|must)\b))",
     re.IGNORECASE,
 )
@@ -87,10 +101,10 @@ def stage_in_front(sentence: str) -> Optional[Stage]:
     return Stage(unit, first, last, rule, label_ends["joint"], is_numbered(time))
 
 
-def is_only_a_stage(label: str) -> bool:
-    """ "Weeks 1 to 5 –", without the rule behind it."""
-    stage = stage_in_front(label)
-    return stage is not None and not stage.rule
+def is_only_a_time(text: str) -> bool:
+    """ "Weeks 1 to 5", "for 48 hours" and "2 weeks after surgery", without a rule."""
+    names_a_time = any(amount.is_time_limit for amount in quantities(text))
+    return names_a_time and _ONLY_A_TIME.fullmatch(text) is not None
 
 
 def stage_from_surgery(sentence: str) -> Optional[Stage]:

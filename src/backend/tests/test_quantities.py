@@ -30,6 +30,20 @@ def test_range_has_a_low_and_a_high():
     assert (weeks.low, weeks.high) == (168, 336)
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["weeks 1-2", "weeks 1 – 2", "weeks 1‑2", "weeks 1--2", "1−2 weeks"],
+)
+def test_range_can_have_any_dash(text: str):
+    (weeks,) = quantities(text)
+    assert (weeks.low, weeks.high) == (168, 336)
+
+
+def test_dash_between_a_week_and_a_weight_makes_no_range_of_weeks():
+    (week,) = quantities("Week 2 – 10 pounds")
+    assert week.words == "Week 2"
+
+
 @pytest.mark.parametrize("text", ["fever over 101", "101°F", "101 degrees"])
 def test_temperature_is_read(text: str):
     assert quantities(text)[0].measure is Measure.temperature

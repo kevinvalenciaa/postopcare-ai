@@ -86,7 +86,8 @@ class StageRule:
         if self._gives_way_to(later):
             return False
         if self._limits_lifting_unlike(later):
-            return not self._can_be_the_stricter_part_of(later)
+            stricter, looser = sorted((self, later), key=lambda rule: rule._most_to_lift)
+            return not stricter._can_be_a_part_of(looser)
         return self._bans_what_is_allowed_in(later) or later._bans_what_is_allowed_in(self)
 
     def leads_to(self, later: StageRule) -> bool:
@@ -102,12 +103,11 @@ class StageRule:
         allows_more = later.weight is not None or self._bans_more_lifting_than(later)
         return self.weight is None and allows_more
 
-    def _can_be_the_stricter_part_of(self, other: StageRule) -> bool:
-        """ "No lifting for 2 weeks" and "nothing over 10 pounds for 6 weeks"."""
-        begin_at_once = max(self.stage.first, 1) == max(other.stage.first, 1)
-        one_allows_it = self._is_a_permission or other._is_a_permission
-        is_all_of_it = self.stage.last == other.stage.last and one_allows_it
-        return begin_at_once and not is_all_of_it
+    def _can_be_a_part_of(self, looser: StageRule) -> bool:
+        """ "No lifting for 2 weeks" and "You may lift up to 10 pounds for 6 weeks"."""
+        begin_at_once = max(self.stage.first, 1) == max(looser.stage.first, 1)
+        leaves_some_of_it = self.stage.last < looser.stage.last or not looser._is_a_permission
+        return begin_at_once and leaves_some_of_it
 
     def _gives_way_to(self, later: StageRule) -> bool:
         """ "Up to 10 pounds after 2 weeks" is over when "up to 20 after 6 weeks" begins."""
@@ -169,7 +169,8 @@ class StageRule:
 
     def _things_banned(self) -> list[frozenset[str]]:
         """Two in "Do not shower or bathe", one in "Do not drive or ride at night"."""
-        parts = [content_words(part) - _SAYS_NOT for part in _OR.split(self.stage.rule)]
+        said = donts(self.stage.rule) or [self.stage.rule]  # "Keep the cuts dry" says no "don't"
+        parts = [content_words(part) - _SAYS_NOT for each in said for part in _OR.split(each)]
         if all(len(words) == 1 for words in parts):
             return parts
         whole = frozenset().union(*parts)
@@ -181,6 +182,12 @@ class StageRule:
     @cached_property
     def _is_a_permission(self) -> bool:
         return not self._is_a_ban and _begins_something(self.stage.rule)
+
+    @cached_property
+    def _most_to_lift(self) -> float:
+        if self.weight:
+            return self.weight.high
+        return 0 if self._bans_all_lifting else math.inf  # nobody knows what a coffee cup weighs
 
     @cached_property
     def _bans_all_lifting(self) -> bool:
