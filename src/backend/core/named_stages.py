@@ -30,6 +30,7 @@ _ENDS_THE_LABEL = re.compile(
 )
 _ENDS_THE_SENTENCE = re.compile(rf"{_AFTER_SURGERY}\W*", re.IGNORECASE)
 _LASTS = re.compile(r"\s+for\s+(?:the\s+)?(?:first\s+)?$", re.IGNORECASE)
+_BEGINS_AFTER = re.compile(r"\s+after\s+(?:the\s+)?(?:first\s+)?$", re.IGNORECASE)
 _MAY_START_LATER = re.compile(
     r"\b(?:after|before|once|when|while|if|until|from|since|start\w*|then)\b", re.IGNORECASE
 )
@@ -43,6 +44,7 @@ class Stage(NamedTuple):
     last: float
     rule: str = ""  # what the sentence says about the stage
     is_a_heading: bool = False  # it ends in a colon, so all of the rule is under it
+    is_numbered: bool = False  # "weeks 1 to 2", unlike "for 2 weeks"
 
     def ends_before(self, other: Stage) -> bool:
         return self.unit == other.unit and self.last < other.first
@@ -72,7 +74,14 @@ def stage_in_front(sentence: str) -> Optional[Stage]:
     elif leads_in["first"]:
         first = 0
     rule = sentence[time.end + label_ends.end() :].strip()
-    return Stage(unit, first, last, rule, is_a_heading=":" in label_ends[0])
+    return Stage(
+        unit,
+        first,
+        last,
+        rule,
+        is_a_heading=":" in label_ends[0],
+        is_numbered=is_numbered(time),
+    )
 
 
 def stage_from_surgery(sentence: str) -> Optional[Stage]:
@@ -86,6 +95,34 @@ def stage_from_surgery(sentence: str) -> Optional[Stage]:
         return None
     unit, _, last = _in_units(time)
     return Stage(unit, 0, last, rule.strip())
+
+
+def stage_after(sentence: str) -> Optional[Stage]:
+    """ "You may drive after 2 weeks" and "You may drive 2 weeks after surgery"."""
+    time = _only_time_in(sentence)
+    if time is None:
+        return None
+    before, behind = sentence[: time.start], sentence[time.end :]
+    rule = _BEGINS_AFTER.sub("", before)
+    says_after = rule != before or "after" in behind.lower()
+    if not (says_after and _ENDS_THE_SENTENCE.fullmatch(behind)):
+        return None
+    unit, _, last = _in_units(time)
+    return Stage(unit, math.nextafter(last, math.inf), math.inf, rule.strip())
+
+
+def share_a_time(earlier: Stage, later: Stage, stages: Iterable[Stage]) -> bool:
+    """Whether a week or a day is in both. "Weeks 1 to 2" and "weeks 2 to 6" share week 2."""
+    if earlier.unit != later.unit or earlier.last < later.first:
+        return False
+    only_touch = earlier.first < later.first == earlier.last
+    return not (only_touch and _ends_where_the_next_begins(earlier, stages))
+
+
+def _ends_where_the_next_begins(stage: Stage, stages: Iterable[Stage]) -> bool:
+    """After "for 3 days" comes day 3, and after "weeks 0 to 2" come "weeks 2 to 6"."""
+    is_a_length_in_days = stage.unit == "day" and not stage.is_numbered
+    return is_a_length_in_days or any(each.is_numbered and each.first == 0 for each in stages)
 
 
 def join_up(earlier: Stage, later: Stage, stages: Iterable[Stage]) -> bool:

@@ -5,7 +5,7 @@ import pytest
 from core.checks import Kind
 from core.guide_days import EVERY_DAY, days_in
 from db.models import Topic
-from tests.test_check_rules import kinds, line
+from tests.test_check_rules import kinds, line, problems
 
 
 def contradict(*texts: str) -> bool:
@@ -136,6 +136,106 @@ def test_stages_that_do_not_fit_together_are_a_contradiction(one: str, other: st
 )
 def test_lifting_limits_that_do_not_fit_together_are_a_contradiction(one: str, other: str):
     assert contradict(one, other)
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Weeks 1 to 5: Do not drive.", "You may drive after 2 weeks."),
+        ("Weeks 1 to 5: Do not drive.", "You may drive 2 weeks after surgery."),
+        ("Do not drive for 6 weeks.", "Week 6: You may drive."),
+        ("Week 6: Do not drive.", "Week 6: You may drive."),
+        ("Weeks 1 to 4: No driving.", "Week 3: Start driving."),
+        ("Weeks 1 to 4: Do not shower or bathe.", "Week 3: You may shower."),
+        ("Days 1 to 5: Do not shower.", "Day 5: You may shower."),
+    ],
+    ids=[
+        "after 2 weeks",
+        "2 weeks after surgery",
+        "the last week of a length",
+        "the same week",
+        "start",
+        "two things banned",
+        "the last day",
+    ],
+)
+def test_week_that_is_both_forbidden_and_allowed_is_a_contradiction(one: str, other: str):
+    assert contradict(one, other)
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Weeks 1 to 2: No lifting.", "Weeks 2 to 6: Do not lift more than 10 pounds."),
+        (
+            "Weeks 1 to 2: Do not lift more than 5 pounds.",
+            "Weeks 2 to 6: Do not lift more than 20 pounds.",
+        ),
+        (
+            "Weeks 1 to 2: No lifting.",
+            "Weeks 2 to 6: Do not lift anything heavier than a coffee cup.",
+        ),
+    ],
+    ids=["none and a weight", "two weights", "none and a thing"],
+)
+def test_two_lifting_limits_for_one_week_are_a_contradiction(one: str, other: str):
+    assert contradict(one, other)
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Weeks 1 to 2: Do not drive.", "You may drive after 2 weeks."),
+        ("For the first 2 weeks, do not drive.", "You may drive 2 weeks after surgery."),
+        ("Do not shower for 3 days.", "Day 3: You may shower."),
+        ("Weeks 0 to 2: Do not drive.", "Week 2: You may drive."),
+        ("Weeks 0 to 2: No lifting.", "Weeks 2 to 6: Do not lift more than 10 pounds."),
+    ],
+    ids=["after", "after surgery", "days from surgery", "weeks from 0", "lifting from 0"],
+)
+def test_stages_that_only_touch_can_both_be_right(one: str, other: str):
+    assert not contradict(one, other)
+
+
+def test_weeks_counted_from_0_also_only_touch_later_on():
+    assert not contradict(
+        "Weeks 0 to 2: No lifting.",
+        "Weeks 2 to 6: Do not lift more than 10 pounds.",
+        "Weeks 6 to 12: Do not lift more than 20 pounds.",
+    )
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Weeks 1 to 5: Do not drive at night.", "Week 3: You may drive."),
+        ("Weeks 1 to 5: Do not drive or ride at night.", "Week 3: You may drive."),
+        ("Weeks 1 to 5: Do not drive.", "Week 3: Ask us when you can drive."),
+        ("Weeks 1 to 4: Do not lift children.", "Weeks 2 to 6: Do not lift more than 10 pounds."),
+        ("Weeks 1 to 4: No heavy lifting.", "Weeks 2 to 6: Do not lift more than 10 pounds."),
+        ("For 2 weeks, no lifting.", "Do not lift more than 10 pounds for 6 weeks."),
+        ("No lifting for 2 weeks.", "Weeks 1 to 6: Do not lift more than 10 pounds."),
+    ],
+    ids=[
+        "only at night",
+        "both only at night",
+        "no permission",
+        "only children",
+        "only heavy things",
+        "stricter at first",
+        "stricter in the first of the weeks",
+    ],
+)
+def test_rules_for_one_week_that_both_hold_are_no_contradiction(one: str, other: str):
+    assert not contradict(one, other)
+
+
+def test_question_about_one_week_names_both_times():
+    texts = ["Weeks 1 to 5: Do not drive.", "You may drive after 2 weeks."]
+    (problem,) = problems(*map(line, texts))
+    assert problem.message == (
+        "2 lines give different rules for driving at the same time: “Weeks 1 to 5” and “2 weeks”."
+    )
 
 
 @pytest.mark.parametrize(

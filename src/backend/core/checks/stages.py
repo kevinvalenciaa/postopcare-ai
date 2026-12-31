@@ -12,7 +12,15 @@ from functools import cached_property
 from typing import Iterable, Optional
 
 from core.checks.subjects import Subject, mentions
-from core.named_stages import Stage, join_up, stage_from_surgery, stage_in_front
+from core.named_stages import (
+    Stage,
+    join_up,
+    share_a_time,
+    stage_after,
+    stage_from_surgery,
+    stage_in_front,
+)
+from core.permissions import allows_an_activity, is_surely_for_later
 from core.quantities import Quantity
 from core.wording import content_words, donts, straight_quotes
 
@@ -27,6 +35,8 @@ _HEAVIER_THAN_A_THING = re.compile(
 )
 _KEEPS_IT_DRY = re.compile(r"\b(?:keep|stay|leave)\b.*\bdry\b", re.IGNORECASE)
 _WEARS_IT = re.compile(r"(?:please\s+)?(?:wear|use|keep)\b", re.IGNORECASE)
+_SAYS_NOT = content_words("never avoid")
+_OR = re.compile(r"\bor\b|,", re.IGNORECASE)
 _WORN = (Subject.sling, Subject.stockings, Subject.walking_aid)
 
 
@@ -50,6 +60,13 @@ class StageRule:
             return not self.weight.overlaps(other.weight)
         only_one_has_a_weight = (self.weight is None) != (other.weight is None)
         return only_one_has_a_weight or self._is_a_ban != other._is_a_ban
+
+    def rules_out(self, later: StageRule) -> bool:
+        """Whether surely nobody can follow both in a week that they share."""
+        if self._limits_lifting_unlike(later):
+            begin_at_once = max(self.stage.first, 1) == max(later.stage.first, 1)
+            return not begin_at_once  # "no lifting for 2 weeks" can be the stricter part of 6
+        return self._bans_what_is_allowed_in(later) or later._bans_what_is_allowed_in(self)
 
     def leads_to(self, later: StageRule) -> bool:
         """Whether a later stage allows more. "You may drive" in both gives two answers."""
@@ -75,9 +92,41 @@ class StageRule:
             return self.weight.same_amount(other.weight)
         return self.weight is other.weight
 
+    def _limits_lifting_unlike(self, other: StageRule) -> bool:
+        if self.weight and other.weight:
+            return not self.weight.overlaps(other.weight)
+        if self.weight or other.weight:
+            without_weight = other if self.weight else self
+            return without_weight._bans_all_lifting
+        return self._bans_more_lifting_than(other) or other._bans_more_lifting_than(self)
+
+    def _bans_what_is_allowed_in(self, other: StageRule) -> bool:
+        """Not if only a part is banned: "Do not drive at night"."""
+        if self.weight or other.weight or not (self._is_a_ban and other.is_a_permission):
+            return False
+        allowed = content_words(other.stage.rule)
+        return any(words <= allowed for words in self._things_banned())
+
+    def _things_banned(self) -> list[frozenset[str]]:
+        """Two in "Do not shower or bathe", one in "Do not drive or ride at night"."""
+        parts = [content_words(part) - _SAYS_NOT for part in _OR.split(self.stage.rule)]
+        if all(len(words) == 1 for words in parts):
+            return parts
+        whole = frozenset().union(*parts)
+        return [whole] if whole else []
+
     def _bans_more_lifting_than(self, other: StageRule) -> bool:
-        bans_all = _BANS_ALL_LIFTING.search(straight_quotes(self.stage.rule)) is not None
-        return bans_all and _HEAVIER_THAN_A_THING.search(other.stage.rule) is not None
+        return self._bans_all_lifting and bool(_HEAVIER_THAN_A_THING.search(other.stage.rule))
+
+    @cached_property
+    def is_a_permission(self) -> bool:
+        if self._is_a_ban:
+            return False
+        return allows_an_activity(self.stage.rule) or is_surely_for_later(self.stage.rule)
+
+    @cached_property
+    def _bans_all_lifting(self) -> bool:
+        return _BANS_ALL_LIFTING.search(straight_quotes(self.stage.rule)) is not None
 
     @cached_property
     def _is_a_ban(self) -> bool:
@@ -92,7 +141,12 @@ class StageRule:
 
 def read_stage_rule(clause: str, weight: Optional[Quantity]) -> Optional[StageRule]:
     stage = stage_in_front(clause) or stage_from_surgery(clause)
-    return stage and StageRule(stage, weight)
+    if stage:
+        return StageRule(stage, weight)
+    # "Rest 2 days after surgery" means "for 2 days", so only a permission begins then.
+    later = stage_after(clause)
+    rule = later and StageRule(later, weight)
+    return rule if rule and rule.is_a_permission else None
 
 
 def follow_each_other(one: StageRule, other: StageRule, stages: Iterable[Stage]) -> bool:
@@ -103,3 +157,9 @@ def follow_each_other(one: StageRule, other: StageRule, stages: Iterable[Stage])
         and join_up(earlier.stage, later.stage, stages)
         and earlier.leads_to(later)
     )
+
+
+def rule_each_other_out(one: StageRule, other: StageRule, stages: Iterable[Stage]) -> bool:
+    """ "Do not drive for 6 weeks." and "Week 6: You may drive."."""
+    earlier, later = sorted((one, other), key=lambda rule: rule.stage.first)
+    return share_a_time(earlier.stage, later.stage, stages) and earlier.rules_out(later)
