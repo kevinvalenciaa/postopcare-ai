@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import combinations
 from typing import Iterator, Optional
 
@@ -11,6 +12,7 @@ from core.checks.findings import Amount, FillIn, Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
 from core.checks.labels import without_labels
 from core.checks.number_boxes import Place, boxes_for_one_answer
+from core.checks.stages import StageRule, follow_each_other, read_stage_rule
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
 from core.quantities import Measure, Quantity, quantities
 from core.wording import donts
@@ -69,6 +71,13 @@ _AFTER_SOMETHING_ELSE = re.compile(
     r"(?:stitches|staples|drain|bandage|dressing|splint|cast|sling)\b",
     re.IGNORECASE,
 )
+# "Until 1 week after your follow-up visit" doesn't say when the visit is.
+_COUNTS_FROM_THE_VISIT = re.compile(
+    r"^ (?:after|before|from) (?:the|your) "
+    r"(?:(?!(?:surgery|operation|procedure|for|at)\b)[\w-]+ ){0,3}"
+    r"(?:visit|appointment|check-?up|follow-?up)\b",
+    re.IGNORECASE,
+)
 # "Don't drive for 2 weeks or until you see your surgeon". "Or" and "for" start another part.
 _UP_TO_SOMETHING = re.compile(
     r"\b(?:until|till|unless|before|after|once)\b(?:(?!\b(?:or|and|for)\b)[^,.;:])*", re.IGNORECASE
@@ -97,10 +106,17 @@ class _Limit:
         is_a_ban = self.weight is not None or bool(donts(self.sentence))
         if not is_a_ban or _NAMES_THE_SAME_WEIGHT.search(self.sentence):
             return False
-        if self.time is None or other.time is None or other.weight is None:
+        if self.time is None or other.time is None or self.time.high >= other.time.high:
             return False
+        if other.weight is None:
+            both_name_a_stage = self.stage_rule is not None and other.stage_rule is not None
+            return both_name_a_stage and self.stage_rule.begins_stricter_than(other.stage_rule)
         weight = self.weight.high if self.weight else 0
-        return self.time.high < other.time.high and weight < other.weight.low
+        return weight < other.weight.low
+
+    @cached_property
+    def stage_rule(self) -> Optional[StageRule]:
+        return read_stage_rule(self.clause, self.weight)
 
     def _differs_in(self, measure: Measure, other: _Limit) -> bool:
         own, its = self.amount(measure), other.amount(measure)
@@ -146,6 +162,8 @@ def _conflict(
 
 
 def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if _are_for_different_stages(one, other, limits):
+        return False
     if one.sentence is other.sentence and one.line is other.line:
         return _clauses_clash(one, other)
     if one.is_a_stage_before(other) or other.is_a_stage_before(one):
@@ -153,6 +171,13 @@ def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
     of_one = [limit for limit in limits if limit.sentence is one.sentence]
     of_other = [limit for limit in limits if limit.sentence is other.sentence]
     return all(a.differs_from(b) for a in of_one for b in of_other)
+
+
+def _are_for_different_stages(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.stage_rule is None or other.stage_rule is None:
+        return False
+    stages = [limit.stage_rule.stage for limit in limits if limit.stage_rule]
+    return follow_each_other(one.stage_rule, other.stage_rule, stages)
 
 
 def _gives_choices(limits: list[_Limit]) -> bool:
@@ -191,7 +216,7 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
             if not _is_about(subject, part if _is_about_several(clause) else clause):
                 continue
             amounts = quantities(part)
-            times = [q for q in amounts if _counts_from_surgery(q, part)]
+            times = [q for q in amounts if _counts_from_surgery(q, part, subject)]
             time = times[0] if times else _no_wait(part)
             weight = next((q for q in amounts if q.measure is Measure.weight), None)
             if time or weight:
@@ -207,9 +232,10 @@ def _without_an_undated_visit(part: re.Match[str]) -> str:
     """Blank out "until you see your surgeon", but not "until your 6-week visit".
 
     The first one only says how long another limit lasts. The length stays the same, so that
-    positions hold.
+    positions hold. In "3 weeks after your visit", the visit says what the time counts from.
     """
-    has_a_time = any(amount.is_time_limit for amount in quantities(part[0]))
+    times = [amount for amount in quantities(part.string) if amount.is_time_limit]
+    has_a_time = any(part.start() <= time.end + 1 and time.start < part.end() for time in times)
     is_undated_visit = mentions(Subject.visit, part[0]) and not has_a_time
     return " " * len(part[0]) if is_undated_visit else part[0]
 
@@ -225,8 +251,11 @@ def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
     )
 
 
-def _counts_from_surgery(amount: Quantity, text: str) -> bool:
-    return amount.is_time_limit and not _AFTER_SOMETHING_ELSE.search(text[amount.end :])
+def _counts_from_surgery(amount: Quantity, text: str, subject: Subject) -> bool:
+    after = text[amount.end :]
+    if subject is Subject.visit and _COUNTS_FROM_THE_VISIT.match(after):
+        return False
+    return amount.is_time_limit and not _AFTER_SOMETHING_ELSE.search(after)
 
 
 def _is_about_several(clause: str) -> bool:

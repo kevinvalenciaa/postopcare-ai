@@ -14,6 +14,7 @@ from typing import NamedTuple, Optional
 from core.action_words import asks_for_help
 from core.checks.subjects import Subject, mentions
 from core.known_activities import is_about_a_known_activity, starts_again_with_a_new_one
+from core.named_stages import Stage, stage_in_front
 from core.one_rule import (
     is_a_ban,
     is_one_rule,
@@ -43,6 +44,7 @@ class Days(NamedTuple):
 
 EVERY_DAY = Days(None, None)
 
+_DAYS_IN_WEEK = 7
 _HOURS = re.compile(r"\b(?:hours?|hrs?)\b", re.IGNORECASE)
 _DAYS_OR_WEEKS = re.compile(r"\b(?:days?|weeks?|wks?)\b", re.IGNORECASE)
 _NUMBERED_DAY = re.compile(rf"days?\s+{NUMBER}", re.IGNORECASE)
@@ -110,7 +112,44 @@ def _days_in_sentence(sentence: str) -> Days:
     if len(times) != 1 or not _is_counted_in_days(times[0]):
         return EVERY_DAY
     is_vague = vague_lengths(sentence) or _comes_on_top(times[0], sentence)
-    return EVERY_DAY if is_vague else _days_of(times[0], sentence)
+    if is_vague:
+        return EVERY_DAY
+    days = _days_of(times[0], sentence)
+    stage = stage_in_front(sentence)
+    return _days_of_stage(stage) if stage and days == EVERY_DAY else days
+
+
+def _days_of_stage(stage: Stage) -> Days:
+    """ "DAYS 2 TO 10: No lifting." has both ends. "Week 6: You may drive." only begins then."""
+    rule = _Rule(stage.rule.rstrip(" .!"), is_under_its_time=stage.is_a_heading)
+    has_both_ends = 1 <= stage.first <= stage.last < math.inf
+    has_a_medicine = mentions_a_medicine(without_other_takes(rule.words))
+    if not has_both_ends or has_a_medicine or not _is_clear(rule):
+        return EVERY_DAY
+    first = _first_day_of(stage)
+    if _begins_then(rule.words):
+        return Days(first or None, None)
+    is_one_day = stage.unit == "day" and stage.first == stage.last  # "Day 2: No driving" may go on
+    if is_one_day or not _ends_for_good(rule.words):
+        return EVERY_DAY
+    return Days(first, _last_day_in(stage))
+
+
+def _begins_then(rule: str) -> bool:
+    """ "You may drive" and "Drive", unlike "Walk 10 minutes"."""
+    is_bare = not quantities(rule) and is_surely_for_later(f"you may {rule}")
+    return is_bare or is_surely_for_later(rule)
+
+
+def _first_day_of(stage: Stage) -> int:
+    """Week 1 is day 0 to 6. "Day 1" can be the day of surgery, or the day after it."""
+    if stage.first == 1:
+        return 0
+    return int(stage.first) if stage.unit == "day" else int(stage.first - 1) * _DAYS_IN_WEEK
+
+
+def _last_day_in(stage: Stage) -> int:
+    return int(stage.last) if stage.unit == "day" else int(stage.last) * _DAYS_IN_WEEK - 1
 
 
 def _is_counted_in_days(time: Quantity) -> bool:

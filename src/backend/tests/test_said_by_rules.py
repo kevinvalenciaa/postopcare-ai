@@ -88,7 +88,10 @@ def test_other_difference_beside_a_changed_number_is_kept():
 def test_lost_number_is_left_out():
     lost = quoting(SHOWER_AFTER_48_HOURS, "You can shower after surgery.")
     assert is_left_out(
-        FindingKind.left_out, "shower after surgery", of=[lost], basis_words="48 hours after surgery"
+        FindingKind.left_out,
+        "shower after surgery",
+        of=[lost],
+        basis_words="48 hours after surgery",
     )
 
 
@@ -152,6 +155,27 @@ def test_same_contradiction_is_left_out():
         "shower after 48 hours",
         of=[line("Keep the cuts dry for 7 days."), line("You may shower after 48 hours.")],
     )
+
+
+def test_other_contradiction_around_the_times_is_kept():
+    """The rule only says that the times differ, not whether the patient may stand."""
+    sitting = "Shower sitting down after 7 days"
+    standing = "Shower standing up after 48 hours"
+    lines = [line(f"{sitting}."), line(f"{standing}.")]
+    assert not is_left_out(FindingKind.contradiction, sitting, standing, of=lines)
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Do not drive for 2 weeks", "You may drive after 6 weeks"),
+        ("Do not lift anything for 2 weeks", "No lifting for 6 weeks"),
+    ],
+    ids=["a ban and a permission", "more words on one side"],
+)
+def test_contradiction_in_the_times_alone_is_left_out(one: str, other: str):
+    lines = [line(f"{one}."), line(f"{other}.")]
+    assert is_left_out(FindingKind.contradiction, one, other, of=lines)
 
 
 def test_other_contradiction_between_the_lines_is_kept():
