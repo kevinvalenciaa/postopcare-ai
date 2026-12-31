@@ -185,6 +185,14 @@ def test_endings_do_not_change_the_subject():
     assert content_words("Don't drive") == content_words("driving")
 
 
-@pytest.mark.parametrize("word", ["cross", "press", "dress", "pass"])
-def test_word_that_ends_with_ss_is_the_same_with_an_ending(word: str):
-    assert word_stems(word) == word_stems(f"{word}es {word}ed {word}ing")
+@pytest.mark.parametrize(
+    "words",
+    ["cross crosses crossed crossing", "press pressing", "pass passing", "loss lose losing"],
+)
+def test_word_that_ends_with_ss_is_the_same_with_an_ending(words: str):
+    assert len(word_stems(words)) == 1
+
+
+@pytest.mark.parametrize("words", ["dress dressing", "glass glasses"])
+def test_other_thing_with_the_same_beginning_is_another_word(words: str):
+    assert len(word_stems(words)) == 2

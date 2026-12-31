@@ -429,7 +429,7 @@ def test_please_in_front_of_the_line_settles_it(client: TestClient):
     screen = open_draft(client, {"topic": "activity", "text": "Item\tYes\tNo\nTake a bath\t✓\t"})
     screen.write_out("Item\tYes\tNo\nTake a bath\t✓\t", "Take a bath.")
     [problem] = problems_about_sides(screen)
-    assert "start the line with “Please”" in problem["message"]
+    assert "start each part with “Please”" in problem["message"]
     screen.reword("Take a bath.", "Please take a bath.")
     assert Kind.mixed_sides not in screen.kinds()
 
@@ -439,6 +439,15 @@ def test_dont_below_a_row_that_says_ok_is_for_avoid(client: TestClient):
     screen = open_draft(client, {"topic": "activity", "text": table})
     screen.write_out(table, "Walk: OK\nDo not drive.")
     assert screen.texts == ["Walk: OK", "Do not drive."]
+
+
+@pytest.mark.parametrize("rows", ["Cook: Yes\nWalk: OK\nDrive", "Walk: OK\nCook\nDo not drive."])
+def test_item_beside_rows_that_say_ok_is_asked_about(client: TestClient, rows: str):
+    table = "Activity\tYes\tNo\nCook\t✓\t\nWalk\t✓\t\nDrive\t\t✓"
+    screen = open_draft(client, {"topic": "activity", "text": table})
+    screen.write_out(table, rows)
+    [problem] = problems_about_sides(screen)
+    assert problem["lineIds"] == [line["id"] for line in screen.shown["lines"]]
 
 
 def test_line_with_the_items_of_a_table_cannot_lose_one(client: TestClient):

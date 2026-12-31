@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from core.avoid_rule import is_avoid_line
-from core.review.bare_items import bare_items_in
+from core.review.bare_items import bare_items_in, leaves_a_row_open
 from core.review.list_readings import readings_of_bare_items
 from core.review.written_out import lines_written
 from core.sides import Side
@@ -199,8 +199,8 @@ def test_rows_that_each_say_ok_are_lines():
         ("Walking: OK", "Do not:\nDrive\nSwim"),
         ("Walking: OK", "Call us if you have a fever."),
         ("Walking: Yes", "Driving: allowed after 6 weeks", "Do not swim."),
-        ("Kneel", "Walking: OK", "Do not swim."),
-        ("Walking: OK", "Kneel", "Do not swim."),
+        ("Cook: Yes", "Showering: OK\n- after 2 days", "Do not swim."),
+        ("Walking: OK", "Driving: OK once you feel well"),
     ],
 )
 def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: tuple[str, ...]):
@@ -209,7 +209,70 @@ def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: t
 
 @pytest.mark.parametrize(
     "rows",
-    ["Walking: OK\nDriving: No", "Walking: OK\nDriving: 2 weeks", "At home: OK\nDriving\nSwimming"],
+    [
+        "Walking: OK\nDriving: No",
+        "Walking: OK\nDriving: 2 weeks",
+        "At home: OK\nDriving\nSwimming",
+        "Cook: Yes\nWalk: OK\nDrive",
+        "Cook: Yes\n\nWalk: OK\nDrive",
+        "Please cook.\nWalk: OK\nDrive",
+        "Kneel\nWalking: OK\nDo not swim.",
+        "Walking: OK\nKneel\nDo not swim.",
+        "Walking: OK\nKneel: OK?",
+        "Walking: OK\nKneel: OK not",
+        "Walking: OK\nKneel: fine later",
+    ],
 )
 def test_rows_stay_together_if_one_does_not_say_ok(rows: str):
     assert lines_written(rows) == [rows]
+
+
+LIMITED = [
+    "Showering: OK\n- after 2 days\n- no soap on the cut",
+    "Showering: OK\n- No soap on the cut\n- After 2 days",
+    "- Showering: OK\n- after 2 days",
+    "Eating: fine\nsoft foods only\nno nuts",
+    "Driving: OK\n- not before day 14\n- do not drive on opioids",
+]
+
+
+@pytest.mark.parametrize("rows", [*LIMITED, "At home: OK\n- Driving\n- no swimming"])
+def test_row_that_says_ok_keeps_the_rows_that_limit_it(rows: str):
+    assert lines_written(rows) == [rows]
+
+
+def test_empty_row_does_not_cut_off_a_limit():
+    assert lines_written("Showering: OK\n\n- after 2 days") == ["Showering: OK\n- after 2 days"]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        "Walk: OK\nDrive",
+        "Walk: OK\n- Drive",
+        "Walk: OK\ndrive",
+        "Walk: OK\n- Do not drive.",
+        "Walk: OK\nDo not drive.",
+        "Fish oil: OK\nCook",
+        "Drive\nWalk: OK",
+        "Walk: OK\nFish oil: OK?",
+        "At home: OK\nDrive\nDo not swim.",
+    ],
+)
+def test_ok_for_one_item_leaves_the_others_open(rows: str):
+    assert leaves_a_row_open(rows, [TABLE])
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        *LIMITED,
+        "Walk: OK",
+        "Walk: OK\nFish oil: OK after 2 weeks\nYou may cook.",
+        "At home: OK\nDrive\nWalk",
+        "At home: OK\n- Drive\n- no swimming",
+        "Do not:\nDrive\nSwim",
+    ],
+)
+def test_line_that_reads_in_one_way_leaves_no_row_open(rows: str):
+    assert not leaves_a_row_open(rows, [TABLE])
