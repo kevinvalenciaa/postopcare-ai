@@ -315,6 +315,9 @@ def test_draft_without_a_limit_of_the_surgeon_says_so(
         ("Never shower in hot water.", False),
         ("You may shower with warm water.", True),
         ("Shower with warm water after 2 days.", True),
+        ("Shower with warm water after two days.", True),
+        ("Shower with warm water once your bandage is off.", True),
+        ("Showers with warm water are fine.", True),
         ("Shower every day with warm water.", True),
     ],
 )

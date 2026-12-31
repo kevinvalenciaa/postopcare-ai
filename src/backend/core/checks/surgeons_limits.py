@@ -55,6 +55,11 @@ _LOW_IMPACT = _any(rf"\blow-{_IMPACT_SPORTS}")
 _ASKS_WHEN = _any(r"\bwhen you (?:can|may)\b")
 RUNNING = r"\b(?:run|jog)(?:n?ing|ging)?\b"
 SWIMMING = r"\bsw(?:im|ims|imming|am)\b|\bpools?\b|\blakes?\b|\boceans?\b"
+_SAYS_WHEN = (
+    r"until|when|once|after|before|if|unless|from|start\w*|any ?time|now|soon|later|right away"
+    r"|tonight|tomorrow|\w*days?|hours?|weeks?|months?|mornings?|evenings?|nights?|daily|every|each"
+)
+_SAYS_IT_IS_FINE = r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good"
 # One part of the subject. A rule on it leaves the rest open.
 _ONE_CASE = {
     Subject.driving: (
@@ -77,8 +82,7 @@ _ONE_CASE = {
     Subject.getting_wet: (
         _any(
             r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*",
-            r"^(?!.*(?:\d|\b(?:until|when|you (?:can|may)|ok(?:ay)?|daily|every|each)\b))"
-            r".*\b(?:warm|cool|hot) water\b.*",
+            rf"^(?!.*(?:\d|\b(?:{_SAYS_WHEN}|{_SAYS_IT_IS_FINE})\b)).*\b(?:warm|cool|hot) water\b.*",
         ),
     ),
 }
