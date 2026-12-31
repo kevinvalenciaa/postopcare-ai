@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
-import { ActionLevel, Audience, LineGroup, Topic, WrittenLine } from '@/types/clinicGuide';
+import { ActionLevel, Audience, Topic, WrittenLine } from '@/types/clinicGuide';
 import { audienceLabel, AUDIENCES } from '../audiences';
 import { primaryButtonClass } from '../buttonStyles';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
@@ -11,7 +11,7 @@ import { ApprovalStopped } from './ApprovalStopped';
 import { FocusAfter, useDraft } from './ReviewContext';
 import { NumberedLine } from './anchors';
 import { GROUP_LABELS, TOPIC_LABELS } from './labels';
-import { stillChosen, useLineGroup } from './useLineGroup';
+import { LinePlace, stillChosen, useLineGroup } from './useLineGroup';
 import { useSave } from './useSave';
 import { TypedLine } from './useTypedText';
 
@@ -128,7 +128,7 @@ export function NewLineForm(props: Omit<LineFormProps, 'changeFor'>) {
 }
 
 interface GroupFieldProps {
-  lineGroup: LineGroup;
+  lineGroup: LinePlace;
   /** Null while the clinician leaves it alone. */
   chosen: ActionLevel | null;
   onChange: (actionLevel: ActionLevel) => void;
@@ -164,7 +164,7 @@ export function GroupField({ lineGroup, chosen, onChange }: GroupFieldProps) {
         aria-live="polite"
         className={`empty:hidden ${mustChoose ? 'mt-2 font-medium text-amber-900' : hintClass}`}
       >
-        {mustChoose ? whyChoose(group) : whyNotLower(choices)}
+        {mustChoose ? whyChoose(lineGroup) : whyNotLower(choices)}
       </p>
     </fieldset>
   );
@@ -203,8 +203,11 @@ function AudienceField({ value, onChange }: AudienceFieldProps) {
   );
 }
 
-function whyChoose(group: ActionLevel): string {
-  return `These words don’t send patients for help. The line was under “${GROUP_LABELS[group]}”. Choose where it goes now.`;
+function whyChoose({ group, isRead }: LinePlace): string {
+  const reason = isRead
+    ? 'These words don’t send patients for help.'
+    : 'We couldn’t check which group these words fit.';
+  return `${reason} The line was under “${GROUP_LABELS[group]}”. Choose where it goes now.`;
 }
 
 function whyNotLower(choices: ActionLevel[]): string | null {

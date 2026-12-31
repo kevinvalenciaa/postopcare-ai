@@ -23,6 +23,7 @@ const DATED_LINE = 'Come back on March 3, 2027.';
 const PASS_OUT_LINE = 'Call 911 if you pass out or can’t wake up fully.';
 
 const LINE_TEXT = 'What patients will read';
+const LINE_GROUP_API = '**/api/guides/line-group';
 
 /** The problem that is open. */
 const openProblem = (page: Page) => page.getByRole('article');
@@ -93,6 +94,14 @@ async function editLine(page: Page, number: number, text: string) {
 }
 
 /** Every line of the sheet gets its own line in the guide, under "Other". */
+async function rewordFeverLimit(page: Page, text: string) {
+  await openPasted(page, 'Call us if you have a fever.');
+  await openProblemAbout(page, /not what temperature counts as one/);
+  await openProblem(page).getByLabel('Temperature').fill('101');
+  await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+  await openProblem(page).getByLabel('Patients will read').fill(text);
+}
+
 async function openPasted(page: Page, text: string) {
   await fillIn(page, { surgery: 'tonsil-removal', text });
   await check(page);
@@ -636,8 +645,8 @@ test.describe('The sheet', () => {
     });
   });
 
-  test('is not saved under its old group if the page couldn’t ask', async ({ page }) => {
-    await page.route('**/api/guides/line-group', (route) => route.abort());
+  test('is not saved under its old group before the page could ask', async ({ page }) => {
+    await page.route(LINE_GROUP_API, () => {}); // never answers
     await openPasted(page, 'Call 911 if you have chest pain.');
     await editLine(page, 1, 'Walk every day.');
     const form = page.getByRole('form', { name: 'Edit line 1' });
@@ -649,13 +658,48 @@ test.describe('The sheet', () => {
     await expect(sheetLines(page).first()).toContainText('Walk every day.');
   });
 
+  test.describe('when the group of new words can’t be checked', () => {
+    const CANNOT_CHECK = 'We couldn’t check which group these words fit. The line was under';
+
+    test.beforeEach(({ page }) => page.route(LINE_GROUP_API, (route) => route.abort()));
+
+    test('asks for the group of an urgent line', async ({ page }) => {
+      await openPasted(page, 'Call 911 if you have chest pain.');
+      await editLine(page, 1, 'Walk every day.');
+      const form = page.getByRole('form', { name: 'Edit line 1' });
+      await expect(form).toContainText(`${CANNOT_CHECK} “Call 911”`);
+      await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
+      await form.getByRole('radio', { name: 'Plain advice' }).check();
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toHaveCount(0);
+      await expect(sheetLines(page).first()).not.toContainText('Call 911');
+    });
+
+    test('asks for the group of a reworded limit', async ({ page }) => {
+      await rewordFeverLimit(page, 'Walk every day.');
+      await expect(openProblem(page)).toContainText(`${CANNOT_CHECK} “Call us”`);
+      await openProblem(page).getByRole('radio', { name: 'Plain advice' }).check();
+      await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+      await expect(sheetLines(page).first()).toContainText('Walk every day.');
+      await expect(sheetLines(page).first()).not.toContainText('Call us');
+    });
+
+    test('keeps a line urgent if its words send for help, whatever was chosen', async ({ page }) => {
+      await openPasted(page, 'Call 911 if you have chest pain.');
+      await editLine(page, 1, PASS_OUT_LINE);
+      const form = page.getByRole('form', { name: 'Edit line 1' });
+      await expect(form).toContainText(CANNOT_CHECK);
+      await form.getByRole('radio', { name: 'Plain advice' }).check();
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText('Other · Call 911');
+    });
+  });
+
   test('asks for the group of a limit whose new wording sends nobody for help', async ({
     page,
   }) => {
-    await openPasted(page, 'Call us if you have a fever.');
-    await openProblemAbout(page, /not what temperature counts as one/);
-    await openProblem(page).getByLabel('Temperature').fill('101');
-    await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+    await rewordFeverLimit(page, 'Call us if your fever is 101°F or higher.');
     await expect(openProblem(page).getByRole('radio')).toHaveCount(0);
     await openProblem(page).getByLabel('Patients will read').fill('Walk every day.');
     await expect(openProblem(page)).toContainText('The line was under “Call us”');
