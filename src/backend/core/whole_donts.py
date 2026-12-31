@@ -114,8 +114,10 @@ class _Dont(NamedTuple):
 
 def is_only_a_dont(instruction: str) -> bool:
     """Whether an instruction is a "don't" that gives no order of its own beside it."""
-    dont = _dont_in(instruction)
-    return dont is not None and Part.step not in _parts_behind(dont)
+    if dont := _dont_in(instruction):
+        return Part.step not in _parts_behind(dont)
+    dont = _dont_in_other_words(instruction)
+    return dont is not None and _parts_behind(dont) <= {Part.dont}
 
 
 def only_keeps_away(instruction: str) -> bool:
@@ -132,8 +134,13 @@ def may_add_a_step(instruction: str) -> bool:
 
 
 def _dont_in(instruction: str) -> Optional[_Dont]:
-    parts = split_dont(in_plain_words(instruction))
+    parts = split_dont(instruction)
     return _Dont(*parts) if parts else None
+
+
+def _dont_in_other_words(instruction: str) -> Optional[_Dont]:
+    dont = _dont_in(in_plain_words(instruction))
+    return _with_or_as_a_comma(dont) if dont else None
 
 
 def _donts_that_keep_away(instruction: str) -> list[_Dont]:
@@ -148,8 +155,12 @@ def _keep_away_in(instruction: str) -> Optional[_Dont]:
     opening = _KEEPS_AWAY.match(instruction)
     if opening is None:
         return None
-    # "Stay out of the pool or ice the knee" has no "do not" that the "or" could go on with.
-    return _Dont(opening[0], _OR.sub(", ", instruction[opening.end() :]))
+    return _with_or_as_a_comma(_Dont(opening[0], instruction[opening.end() :]))
+
+
+def _with_or_as_a_comma(dont: _Dont) -> _Dont:
+    """ "Stay out of the pool or ice the knee" has no "do not" that the "or" could go on with."""
+    return dont._replace(rest=_OR.sub(", ", dont.rest))
 
 
 def _parts_behind(dont: _Dont) -> set[Part]:
@@ -171,14 +182,14 @@ def _parts_behind(dont: _Dont) -> set[Part]:
 
 def _read(part: str, opening: str, rest: str) -> Part:
     says_nothing = _SAYS_SOMETHING.search(part) is None
-    if says_nothing or _dont_in(part):
+    if says_nothing or split_dont(in_plain_words(part)):
         return Part.dont
     return read_part(part.rstrip(" .,!"), opening, rest)
 
 
 def _read_row(row: str) -> Part:
     """For a row that lost its line break: it may have nothing to do with the don't above it."""
-    if _SAYS_SOMETHING.search(row) is None or _dont_in(row):
+    if _SAYS_SOMETHING.search(row) is None or split_dont(in_plain_words(row)):
         return Part.dont
     return Part.step if gives_an_order(row) else Part.unclear
 
