@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { loadLineGroup } from '@/lib/clinicApi';
 import { LineGroup, SheetLine } from '@/types/clinicGuide';
+import { audienceOf } from '../audiences';
 
 const TYPING_PAUSE_MS = 250;
 const HAS_WORDS = /[A-Za-z]/; // as the API asks of a line
 
-/** Where a line will go if it is saved as it is typed now. `before` is the line it changes. */
+/** What a line will be if it is saved as it is typed now. `before` is the line it changes. */
 export function useLineGroup(text: string, before: SheetLine | null): LineGroup {
   const unread: LineGroup = {
     group: before?.actionLevel ?? 'none',
     choices: ['call_911', 'call_clinic', 'normal', 'none'],
+    audience: audienceOf(before?.option ?? null),
   };
   const [read, setRead] = useState(unread);
 

@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
 import { Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
+import { audienceOf, forWhom } from '../../audiences';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
 import { GROUP_LABELS } from '../labels';
 import { useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
-import { editOf } from '../useTypedText';
+import { editOf, LEFT_ALONE } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { amountsIn, Answers, finishedLine } from './finishedLine';
 
@@ -30,7 +31,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
   const { submit, isSaving, problem } = useSave({
     change: changeLines(
-      finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, actionLevel: null }))
+      finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, ...LEFT_ALONE }))
     ),
     focusAfter: focusOnNextProblem,
     onRefused: keepFinishedLines,
@@ -102,7 +103,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
           </>
         )}
         {isAnswered &&
-          finished.map(({ id, text, line }) => <NewGroup key={id} text={text} line={line} />)}
+          finished.map(({ id, text, line }) => <NewPlace key={id} text={text} line={line} />)}
       </div>
       {problem}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -124,13 +125,17 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   );
 }
 
-/** Says so if the finished line leaves the group it is in. */
-function NewGroup({ text, line }: { text: string; line: SheetLine }) {
-  const { group } = useLineGroup(text, line);
-  if (group === line.actionLevel) return null;
+/** Says so if the finished line leaves the group it is in, or is for other patients. */
+function NewPlace({ text, line }: { text: string; line: SheetLine }) {
+  const { group, audience } = useLineGroup(text, line);
+  const news = [
+    group !== line.actionLevel && `It will go under “${GROUP_LABELS[group]}”.`,
+    audience !== audienceOf(line.option) && `It will be ${forWhom(audience)}.`,
+  ].filter(Boolean);
+  if (news.length === 0) return null;
   return (
     <p aria-live="polite" className="mt-2 text-sm font-medium">
-      It will go under “{GROUP_LABELS[group]}”.
+      {news.join(' ')}
     </p>
   );
 }

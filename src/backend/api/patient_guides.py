@@ -19,6 +19,7 @@ from pydantic import Field
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.licences import credit_for_line
+from core.own_conditions import says_whom_it_is_for
 from core.patient_copies import (
     NO_CHOICES,
     Applies,
@@ -80,7 +81,8 @@ CONDITION_OF_OPTION = {
 
 class LineOut(DatedLine):
     introduction: Optional[str]  # the start of the text, if it introduces one item of a list
-    # Set when the line is for some patients only, and nobody said whether this is one of them.
+    # Set when the line is for some patients only, unless its own words say so, or staff said that
+    # this is one of them.
     condition: Optional[str]
     group: LineGroup
     section: GuideSection
@@ -165,7 +167,7 @@ def line_out(statement: Statement, choices: Choices) -> LineOut:
     return LineOut(
         text=statement.text,
         introduction=introduction_of(statement.text),
-        condition=_condition(statement.option, choices),
+        condition=_condition(statement, choices),
         group=group_of(statement),
         section=_section(statement),
         first_day=statement.first_day,
@@ -173,8 +175,11 @@ def line_out(statement: Statement, choices: Choices) -> LineOut:
     )
 
 
-def _condition(option: Optional[Option], choices: Choices) -> Optional[str]:
+def _condition(statement: Statement, choices: Choices) -> Optional[str]:
+    option = statement.option
     if option is None or choices.applies(option) is Applies.yes:
+        return None
+    if says_whom_it_is_for(statement.text, option):
         return None
     return CONDITION_OF_OPTION[option]
 

@@ -76,19 +76,26 @@ export type ActionLevel = 'call_911' | 'call_clinic' | 'normal' | 'none';
 
 export type Option = 'drain' | 'stitches' | 'blood_thinner' | 'opioid' | 'acetaminophen';
 
+/** Whom a line is for. An option stands for the patients who have it, and nobody else. */
+export type Audience = Option | 'everyone';
+
 /** What the clinician writes. The days come from the text. */
 export interface WrittenLine {
   text: string;
   topic: Topic;
   /** Null when the clinician left the group alone. The words then decide. */
   actionLevel: ActionLevel | null;
+  /** Null when the clinician left it alone. The words then decide, if they are clear. */
+  audience: Audience | null;
 }
 
-/** Where a line goes. Its words can rule out the less urgent groups. */
+/** Where a line goes and whom it is for. Its words can rule out the less urgent groups. */
 export interface LineGroup {
   /** The one it gets if the clinician leaves it alone. */
   group: ActionLevel;
   choices: ActionLevel[];
+  /** Also if the clinician leaves it alone. */
+  audience: Audience;
 }
 
 interface GuideLine {

@@ -53,7 +53,8 @@ def _print(result: SortResult, seconds: float) -> None:
             if (first, last) == (None, None)
             else f", days {first} to {'the end' if last is None else last}"
         )
-        print(f"[{line.topic}, {line.action_level}{days}]\n{line.text}\n")
+        readers = f", only for: {line.option}" if line.option else ""
+        print(f"[{line.topic}, {line.action_level}{days}{readers}]\n{line.text}\n")
     print("Left out:")
     for text in result.sheet.left_out:
         print(f"  {text}")
