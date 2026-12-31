@@ -14,7 +14,7 @@ from core.often_banned import ACTIVITY
 from core.wording import SURELY_AN_ACTIVITY
 
 ASKS_TO = (
-    r"(?:(?:you\s+(?:should|must|need\s+to|have\s+to)|be\s+sure\s+to|remember\s+to|try\s+to)\s+)*"
+    r"(?:(?:you\s+(?:should|must|need\s+to|have\s+to)|be\s+sure\s+to|remember\s+to|try\s+to)\s+)*+"
 )
 _START = rf"^(?P<lead_in>{LEAD_IN}){ASKS_TO}"
 _KEEPS_FROM_ANYTHING = re.compile(
@@ -22,8 +22,7 @@ _KEEPS_FROM_ANYTHING = re.compile(
     re.IGNORECASE,
 )
 _OFTEN_BANNED = (
-    r"(?:(?:the|any|all|hot|long|contact|taking|using|drinking|playing|riding|having|wearing"
-    r"|going|to)\s+)*"
+    r"(?:(?:the|any|all|long|taking|using|drinking|playing|riding|having|wearing|going|to)\s+)*+"
     rf"(?:(?:{ACTIVITY}\s+)*{ACTIVITY}|(?:{QUALITY}\s+)+{THING}|stairs|caffeine|chips|nuts|popcorn"
     r"|straws?|aspirin|ibuprofen|naproxen|advil|motrin|aleve|nsaids?)"
     r"(?=\W*$|\s*[,&]|\s+(?:and|or|for|until|unless|while|during|because|since|please)\b)"

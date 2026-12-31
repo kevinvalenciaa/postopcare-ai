@@ -25,11 +25,11 @@ POLITE = r"(?:please|kindly)"
 # What can come before a "don't" and leave it one: "For 2 weeks, don't lift". Without a comma,
 # only a time or a medicine can. "If your cuts do not hurt" bans nothing.
 LEAD_IN = (
-    rf"(?:(?:{POLITE}|and|also|so|then)\b,?\s+)*"
+    rf"(?:(?:{POLITE}|and|also|so|then)\b,?\s+)*+"
     rf"(?:(?:for|until|unless|while|when|if|after|before|during)\b(?:(?!{STEP})[^,]){{0,200}},\s*"
     rf"|(?:for|until|after|before|during)\s+{TIME_WORDS}"
     rf"|(?:while|when|if)\s+(?:you\s+are\s+|you're\s+)?(?:taking|on|using)\s+{_DRUGS_TAKEN})?"
-    rf"(?:(?:{POLITE}|also|just|absolutely|strictly|(?:note|remember)\s+that)\b,?\s+)*"
+    rf"(?:(?:{POLITE}|also|just|absolutely|strictly|(?:note|remember)\s+that)\b,?\s+)*+"
 )
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"

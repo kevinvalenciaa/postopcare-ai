@@ -18,7 +18,7 @@ _IS_RULED_OUT = (
 _OPENS_A_STEP = (
     rf"(?:^|(?<=:\s))(?:(?:for|until|after|before|during)\s+{TIME_WORDS})?"
     r"(?:(?:please|just|always|also|then|you\s+(?:can|may|should|must|need\s+to|have\s+to)"
-    r"|try\s+to)\s+)*"
+    r"|try\s+to)\s+)*+"
 )
 _DOES_SOMETHING = (
     rf"(?:{ACTIVITY_VERBS}|(?:ask|bring|call|change|choose|clean|continue|cover|do|elevate|get|give"
