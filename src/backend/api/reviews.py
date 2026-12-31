@@ -46,7 +46,7 @@ from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
 from core.review.audiences import Audience
-from core.review.listed_items import ItemsInNoLine, in_no_line, items_of
+from core.review.listed_items import ItemsInNoLine, ListedItem, in_no_line, items_of
 from core.review.state import Review, Suggestion, review_of
 from core.review.written_out import lines_written
 from db.guides import (
@@ -378,7 +378,7 @@ def _refuse_new_patient_details(
     refuse_patient_details(typed, [*confirmed, *known])
 
 
-def _items_to_keep(review: Review, rows: list[Statement]) -> list[str]:
+def _items_to_keep(review: Review, rows: list[Statement]) -> list[ListedItem]:
     """What the unclear tables and lists in these lines name."""
     unclear = [
         line
@@ -386,11 +386,18 @@ def _items_to_keep(review: Review, rows: list[Statement]) -> list[str]:
         if problem.kind is Kind.mixed_sides
         for line in problem.lines
     ]
-    return [item for row in rows if row in unclear for item in items_of(row.text)]
+    return [
+        ListedItem(item, row.option)
+        for row in rows
+        if row in unclear
+        for item in items_of(row.text)
+    ]
 
 
-def _refuse_to_lose(items: Iterable[str], draft: GuideVersion, left_out: Iterable[str]) -> None:
-    lost = in_no_line(items, [line.text for line in draft.statements])
+def _refuse_to_lose(
+    items: Iterable[ListedItem], draft: GuideVersion, left_out: Iterable[str]
+) -> None:
+    lost = in_no_line(items, draft.statements)
     unanswered = tuple(item for item in lost if item not in left_out)
     if unanswered:
         raise ItemsInNoLine(unanswered)

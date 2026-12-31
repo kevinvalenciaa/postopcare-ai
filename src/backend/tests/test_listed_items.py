@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 import pytest
 
-from core.review.listed_items import in_no_line, items_of
+from core.review.listed_items import ListedItem, in_no_line, items_of
 from core.review.written_out import lines_written
+from db.models import Option, Statement
 
 
 @pytest.mark.parametrize(
@@ -21,6 +24,10 @@ from core.review.written_out import lines_written
         ("Common mistakes\nDrive\nSwim", ("Drive", "Swim")),
         ("Do not:\nSmoke\nTake your pills with food", ("Smoke", "Take your pills with food")),
         ("Do not: smoke. Kneel.", ("smoke", "Kneel")),
+        ("Common mistakes: driving; swimming", ("driving", "swimming")),
+        ("Common mistakes: driving, swimming, and lifting", ("driving", "swimming", "lifting")),
+        ("Common mistakes: driving and swimming", ("driving", "swimming")),
+        ("Common mistakes:\nDriving and swimming", ("Driving", "swimming")),
     ],
 )
 def test_items_are_named_without_headings_and_answers(text: str, items: tuple[str, ...]):
@@ -36,25 +43,46 @@ def test_table_with_one_activity_has_an_item():
     assert items_of("Activity\tYes\tNo\nDriving\t\t✓") == ("Driving",)
 
 
-@pytest.mark.parametrize("text", ["Driving: 2 weeks", "Pets in bed: No", "Do not kneel or"])
+@pytest.mark.parametrize("text", ["Driving: 2 weeks", "Pets in bed: No", "Do not kneel or", "Common mistakes: driving"])
 def test_sentence_about_one_thing_has_no_items(text: str):
     assert items_of(text) == ()
 
 
-def test_item_can_have_another_ending():
-    assert in_no_line(["Driving", "Walk"], ["Do not drive.", "Walking is OK."]) == ()
+def lost(
+    item: str, *lines: str, item_for: Optional[Option] = None, lines_for: Optional[Option] = None
+) -> bool:
+    statements = [Statement(text=line, option=lines_for) for line in lines]
+    return in_no_line([ListedItem(item, item_for)], statements) == (item,)
+
+
+@pytest.mark.parametrize(("item", "line"), [("Driving", "Do not drive."), ("Walk", "Walking is OK.")])
+def test_item_can_have_another_ending(item: str, line: str):
+    assert not lost(item, line)
 
 
 def test_item_of_which_a_line_has_only_a_part_is_in_no_line():
-    assert in_no_line(["Lift a child"], ["Do not lift.", "Hold your child."]) == ("Lift a child",)
+    assert lost("Lift a child", "Do not lift.", "Hold your child.")
 
 
 def test_time_can_be_written_in_another_unit():
-    assert in_no_line(["Driving: 2 weeks"], ["Do not drive for 14 days."]) == ()
+    assert not lost("Driving: 2 weeks", "Do not drive for 14 days.")
 
 
 def test_item_without_its_time_is_in_no_line():
-    assert in_no_line(["Driving: 2 weeks"], ["Do not drive."]) == ("Driving: 2 weeks",)
+    assert lost("Driving: 2 weeks", "Do not drive.")
+
+
+def test_line_for_some_patients_does_not_have_the_item_for_everyone():
+    assert lost("Driving", "Do not drive.", lines_for=Option.drain)
+
+
+@pytest.mark.parametrize("lines_for", [None, Option.drain])
+def test_line_that_all_its_patients_read_has_the_item(lines_for: Optional[Option]):
+    assert not lost("Driving", "Do not drive.", item_for=Option.drain, lines_for=lines_for)
+
+
+def test_line_for_other_patients_does_not_have_the_item():
+    assert lost("Driving", "Do not drive.", item_for=Option.drain, lines_for=Option.blood_thinner)
 
 
 def test_each_row_is_a_line():

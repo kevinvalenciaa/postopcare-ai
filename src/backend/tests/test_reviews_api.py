@@ -362,6 +362,19 @@ def test_item_in_another_line_is_not_asked_about(client: TestClient):
     assert screen.write_out(ACTIVITIES["text"], text).status_code == 200
 
 
+def test_item_in_a_line_for_some_patients_is_asked_about(client: TestClient):
+    for_some = {"topic": "activity", "text": "Do not drive or swim.", "option": "drain"}
+    screen = open_draft(client, ACTIVITIES, for_some)
+    response = screen.write_out(ACTIVITIES["text"], "You may walk and use stairs.")
+    assert response.json()["itemsInNoLine"] == ["Driving", "Swimming"]
+
+
+def test_items_of_an_unclear_list_in_a_row_are_asked_about(client: TestClient):
+    text = "Common mistakes: driving; swimming"
+    screen = open_draft(client, {"topic": "activity", "text": text})
+    assert screen.reword(text, "You may walk.").json()["itemsInNoLine"] == ["driving", "swimming"]
+
+
 def test_clear_line_is_reworded_without_a_question(client: TestClient):
     text = "Do not:\nDrive\nSwim"
     screen = open_draft(client, {"topic": "activity", "text": text})

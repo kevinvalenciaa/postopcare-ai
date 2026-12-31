@@ -13,7 +13,8 @@ export function LeftOutQuestion({ items, onLeaveOut }: LeftOutQuestionProps) {
     <FocusedWarning title="We found no line about this" about={items}>
       <p className="mt-1">
         Nothing was changed. Write a line for each item, or leave them out. If a line already says
-        it in other words, choose “Leave them out”, too.
+        it in other words, choose “Leave them out”, too. A line that fewer patients would get doesn’t
+        count.
       </p>
       <ul className="mt-3 list-disc pl-5 text-gray-900">
         {items.map((item) => (

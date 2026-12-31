@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, NamedTuple, Sequence
+from typing import Iterable, NamedTuple, Optional, Sequence
 
 from core.answers import has_an_answer
 from core.checks.mixed_sides import is_a_table
@@ -18,6 +18,7 @@ from core.list_headings import side_of_items_below, unclear_heading_of
 from core.quantities import quantities
 from core.sides import both_headings_in, is_a_lone_sign, is_below_both_headings, side_of_heading
 from core.wording import content_words, straight_quotes
+from db.models import Option, Statement
 
 _MARKS = re.compile(rf"[{TICKS}{CROSSES}]\ufe0f?")
 # "Rest often Lift a child", where a table without its columns had two cells
@@ -34,6 +35,7 @@ _SAYS_WHEN = re.compile(
 )
 _ANSWERS_BEHIND_IT = re.compile(r"(?:\s+(?:yes|no|ok))+\W*$", re.IGNORECASE)  # "Driving No Yes"
 _ANSWERS = content_words("yes okay allowed permitted")
+_NEXT_IN_A_ROW = re.compile(r"[;,]\s+(?:(?:and|or)\s+)?|\s+(?:and|or)\s+", re.IGNORECASE)
 
 
 class ItemsInNoLine(Exception):
@@ -42,6 +44,11 @@ class ItemsInNoLine(Exception):
     def __init__(self, items: tuple[str, ...]) -> None:
         super().__init__("Some items are in no line")
         self.items = items
+
+
+class ListedItem(NamedTuple):
+    text: str
+    option: Optional[Option]  # the patients who read it. Empty: everyone
 
 
 class _Said(NamedTuple):
@@ -65,14 +72,22 @@ def items_of(text: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(items)) if len(items) > 1 or is_a_table(text) else ()
 
 
-def in_no_line(items: Iterable[str], lines: Sequence[str]) -> tuple[str, ...]:
-    """The items that no single line has all the words and amounts of."""
-    said = [_said_in(line) for line in lines]
-    return tuple(item for item in items if not _is_in_one(_said_in(item), said))
+def in_no_line(items: Iterable[ListedItem], lines: Sequence[Statement]) -> tuple[str, ...]:
+    """The items that some of their patients would find in no single line."""
+    lost = [item.text for item in items if not _is_in_one(item, _read_by_all_of(item, lines))]
+    return tuple(dict.fromkeys(lost))
 
 
-def _is_in_one(item: _Said, lines: Iterable[_Said]) -> bool:
-    return any(item.words <= line.words and item.amounts <= line.amounts for line in lines)
+def _read_by_all_of(item: ListedItem, lines: Iterable[Statement]) -> list[Statement]:
+    """The lines that nobody misses who read the item."""
+    return [line for line in lines if line.option in (None, item.option)]
+
+
+def _is_in_one(item: ListedItem, lines: Iterable[Statement]) -> bool:
+    """Whether a line has all the words and amounts of the item."""
+    wanted = _said_in(item.text)
+    said = (_said_in(line.text) for line in lines)
+    return any(wanted.words <= each.words and wanted.amounts <= each.amounts for each in said)
 
 
 def _said_in(text: str) -> _Said:
@@ -92,8 +107,12 @@ def _rows_with_items(text: str) -> Sequence[str]:
     heading, *rows = text.split("\n")
     if is_a_table(text) or _MARKS.search(text):
         return [heading, *rows]
+    unclear = unclear_heading_of(text)
+    if unclear is not None:
+        items = rows or [text.partition(f"{unclear}: ")[2]]
+        return items if len(items) > 1 else _NEXT_IN_A_ROW.split(items[0])
     if rows:
-        return rows if unclear_heading_of(text) is not None else [heading, *rows]
+        return [heading, *rows]
     in_a_row = read_dont_list(text)
     return in_a_row.items if in_a_row else [heading]
 
