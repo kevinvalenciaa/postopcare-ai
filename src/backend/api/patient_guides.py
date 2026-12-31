@@ -19,6 +19,7 @@ from pydantic import Field
 
 from api.shared import CamelModel, DatabaseSession, DatedLine
 from core.licences import credit_for_line
+from core.list_openings import opening_of
 from core.own_conditions import says_whom_it_is_for
 from core.patient_copies import (
     NO_CHOICES,
@@ -81,6 +82,7 @@ CONDITION_OF_OPTION = {
 
 class LineOut(DatedLine):
     introduction: Optional[str]  # the start of the text, if it introduces one item of a list
+    opening: Optional[str]  # the first row of the text, if it opens a list in the rows below it
     # Set when the line is for some patients only, unless its own words say so, or staff said that
     # this is one of them.
     condition: Optional[str]
@@ -167,6 +169,7 @@ def line_out(statement: Statement, choices: Choices) -> LineOut:
     return LineOut(
         text=statement.text,
         introduction=introduction_of(statement.text),
+        opening=opening_of(statement.text),
         condition=_condition(statement, choices),
         group=group_of(statement),
         section=_section(statement),

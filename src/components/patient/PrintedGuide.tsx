@@ -4,6 +4,7 @@ import { titleLead } from '@/lib/guideTitle';
 import { howToOpen } from '@/lib/howToOpen';
 import { GuideLine, LineGroup, OpenGuide } from '@/types/patientGuide';
 import { DemoBanner } from './DemoBanner';
+import { GoesOnBelowHeading } from './GoesOnBelowHeading';
 import { LineList } from './LineList';
 import { WhoMadeThis } from './WhoMadeThis';
 import { ADVICE_GROUPS, GROUPS, linesInGroup } from './groups';
@@ -69,11 +70,11 @@ function Blank({ label }: { label: string }) {
 
 function PrintedHelp({ guide }: { guide: OpenGuide }) {
   return (
-    <div className="space-y-2 rounded-lg border-2 border-gray-900 px-4 py-3">
+    <div className="rounded-lg border-2 border-gray-900 px-4 py-3">
       <h2 className="text-[14pt] font-bold">Get help</h2>
       <PrintedGroup group="call_911" lines={guide.lines} />
       <PrintedGroup group="call_clinic" lines={guide.lines} />
-      <p className="flex flex-wrap gap-x-8 text-[13pt] font-bold">
+      <p className="mt-2 flex break-inside-avoid flex-wrap gap-x-8 text-[13pt] font-bold">
         <span>Daytime: {guide.daytimePhone}</span>
         <span>After hours: {guide.afterHoursPhone}</span>
         <span>Emergency: 911</span>
@@ -88,12 +89,11 @@ function PrintedAdvice({ title, lines }: { title: string; lines: GuideLine[] }) 
   const hasAdvice = lines.some(({ group }) => ADVICE_GROUPS.includes(group));
   if (!hasAdvice) return null;
   return (
-    <div className="space-y-2">
-      <h2 className="break-after-avoid text-[14pt] font-bold">{title}</h2>
+    <GoesOnBelowHeading heading={<h2 className="text-[14pt] font-bold">{title}</h2>}>
       {ADVICE_GROUPS.map((group) => (
         <PrintedGroup key={group} group={group} lines={lines} />
       ))}
-    </div>
+    </GoesOnBelowHeading>
   );
 }
 
@@ -101,14 +101,16 @@ function PrintedGroup({ group, lines }: { group: LineGroup; lines: GuideLine[] }
   const { title, icon: Icon } = GROUPS[group];
   const printedLines = linesInGroup(group, lines);
   if (printedLines.length === 0) return null;
+  const heading = (
+    <h3 className="flex items-center gap-1.5 pt-2 font-bold">
+      <Icon className="h-4 w-4" aria-hidden />
+      {title}
+    </h3>
+  );
   return (
-    <div>
-      <h3 className="flex break-after-avoid items-center gap-1.5 font-bold">
-        <Icon className="h-4 w-4" aria-hidden />
-        {title}
-      </h3>
+    <GoesOnBelowHeading heading={heading}>
       <LineList lines={printedLines} />
-    </div>
+    </GoesOnBelowHeading>
   );
 }
 
