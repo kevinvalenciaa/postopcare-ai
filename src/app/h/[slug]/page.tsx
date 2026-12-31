@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { EndedNotice } from '@/components/patient/EndedNotice';
 import { GuideNotLoaded } from '@/components/patient/GuideNotLoaded';
 import { PatientGuideView } from '@/components/patient/PatientGuideView';
@@ -6,6 +7,7 @@ import { WithdrawnNotice } from '@/components/patient/WithdrawnNotice';
 import { codeIn, CopyParams } from '@/lib/copyAddress';
 import { titleInOneRow } from '@/lib/guideTitle';
 import { loadPatientGuide } from '@/lib/loadPatientGuide';
+import { repeatsPrintedHeadings } from '@/lib/repeatedHeadings';
 
 interface PatientPageProps {
   params: Promise<{ slug: string }>;
@@ -29,7 +31,8 @@ export default async function PatientPage(props: PatientPageProps) {
   if (guide === null) return <GuideNotLoaded />;
   if (guide.status === 'ended') return <EndedNotice />;
   if (guide.status === 'withdrawn') return <WithdrawnNotice guide={guide} />;
-  return <PatientGuideView slug={slug} guide={guide} />;
+  const headingsRepeat = repeatsPrintedHeadings((await headers()).get('sec-ch-ua'));
+  return <PatientGuideView slug={slug} guide={guide} headingsRepeat={headingsRepeat} />;
 }
 
 async function loadFrom({ params, searchParams }: PatientPageProps) {

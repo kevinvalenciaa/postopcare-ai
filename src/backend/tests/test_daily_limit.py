@@ -12,6 +12,7 @@ from httpx import Response
 from sqlalchemy import delete, select, text
 
 from api import live_ai
+from api.allowed_pages import pages_that_may_call
 from core.llm_client import (
     MAX_COMPLETION_TOKENS,
     ModelReply,
@@ -305,8 +306,6 @@ def test_a_day_costs_less_than_two_dollars(demo: TestClient, fake_model: FakeMod
 
 
 def test_public_pages_may_call_the_api_in_the_demo_only(monkeypatch: pytest.MonkeyPatch):
-    from api.main import pages_that_may_call  # the app reads its settings when it is imported
-
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://demo.example/")
     monkeypatch.setenv("PUBLIC_DEMO", "")
     assert "https://demo.example" not in pages_that_may_call()
