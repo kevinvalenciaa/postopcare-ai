@@ -93,6 +93,11 @@ def test_sign_that_a_line_leaves_out_is_found(passage: str, line: str, left_out:
         ("a high temperature, or feel hot, cold or shivery", "Call us for a fever or chills."),
         ("your wound is oozing pus", "Call us if pus comes out of your cut."),
         ("bleeding that soaks your bandage", "Call us if you are bleeding a lot."),
+        ("a bruise keeps getting bigger", "Call us if a cut opens, or if a bruise gets bigger."),
+        (
+            "a cut or something like a nosebleed that doesn’t stop bleeding",
+            "Call us if a cut or nosebleed doesn’t stop bleeding.",
+        ),
     ],
 )
 def test_other_or_broader_words_say_the_sign(passage: str, line: str):
@@ -103,6 +108,7 @@ def test_other_or_broader_words_say_the_sign(passage: str, line: str):
     ("passage", "line"),
     [
         ("pain that does not go away", "Call us if your pain is severe."),
+        ("pain that does not go away", "Call us if severe pain does not go away."),
         ("pain in your belly", "Call us if you have pain in your leg."),
         ("bleeding", "Call us if your nose bleeds and doesn’t stop."),
     ],

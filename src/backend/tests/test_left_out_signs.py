@@ -128,6 +128,14 @@ def test_signs_of_a_list_whose_call_is_in_another_sentence_are_warning_signs():
     assert problem.passages[0].text.endswith("- a hernia bulge that is suddenly larger than before")
 
 
+def test_line_with_all_the_missing_words_settles_the_problem():
+    version = with_every_line(KNEE)
+    assert "nosebleed" in left_out(version, KNEE)[0].message
+    line = version.statements[0]
+    line.text = "Call us if a cut or nosebleed doesn’t stop bleeding, or if a bruise gets bigger."
+    assert not any("nosebleed" in each.message for each in left_out(version, KNEE))
+
+
 # "Not used in the draft"
 
 

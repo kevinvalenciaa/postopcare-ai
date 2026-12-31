@@ -265,7 +265,7 @@ test.describe('What is not in the draft', () => {
   }) => {
     await openDraft(page, request, KNEE);
     const bleeding = topic(page, 'Bleeding');
-    const leftOut = /^2 warning signs from .* are in no line: “something like a nosebleed” and /;
+    const leftOut = /^2 warning signs from .* are in no line: “something like a nosebleed/;
     await bleeding.getByRole('button', { name: leftOut }).click();
     await expect(openProblem(page)).toContainText('- Call if a bruise keeps getting bigger.');
 

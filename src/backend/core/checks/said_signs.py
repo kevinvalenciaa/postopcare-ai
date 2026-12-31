@@ -55,6 +55,7 @@ _SYMPTOMS = _patterns(r"""
 # "A fever or pain in your leg" is no fever in the leg.
 _IN_NO_PLACE = frozenset({"fever", "chills", "nausea", "vomiting", "bloating", "diarrhea"}) | {
     "breathing",
+    "bruise",
     "cough",
     "coughing up blood",
     "heartbeat",
@@ -148,17 +149,29 @@ class Sign:
     kinds: frozenset[str]  # "severe" or "lasting". Empty: any
 
     def covers(self, other: Sign) -> bool:
+        """A line that asks for more than the other sign has, such as "severe", is narrower."""
         return (
             _is_the_same_symptom(self.symptoms, other.symptoms)
             and (not self.places or bool(self.places & other.places))
-            and (not self.kinds or bool(self._kinds_alike & other._kinds_alike))
+            and self._kinds_asked_for <= other._kinds_it_has
         )
 
     @property
-    def _kinds_alike(self) -> frozenset[str]:
+    def _kinds_asked_for(self) -> frozenset[str]:
+        is_despite_medicine = "despite medicine" in self.kinds
+        return self._kinds_of_a_loss - ({"lasting"} if is_despite_medicine else set())
+
+    @property
+    def _kinds_it_has(self) -> frozenset[str]:
+        """Pain that medicine doesn't help is pain that lasts."""
+        is_despite_medicine = "despite medicine" in self.kinds
+        return self._kinds_of_a_loss | ({"lasting"} if is_despite_medicine else set())
+
+    @property
+    def _kinds_of_a_loss(self) -> frozenset[str]:
         """ "You keep throwing up" and "severe vomiting" are one sign. Lasting pain can be mild."""
         is_a_loss = self.symptoms <= _LOSSES and bool(self.kinds & _TOO_MUCH)
-        return self.kinds | _TOO_MUCH if is_a_loss else self.kinds
+        return self.kinds - _TOO_MUCH | {"too much"} if is_a_loss else self.kinds
 
 
 class _Part(NamedTuple):
@@ -220,11 +233,12 @@ def _signs_in_a_sentence(sentence: str) -> list[Sign]:
         elif not signs or _comes_before_its_symptom(words, sentence):
             waiting.append(words)
         elif part.adds:
-            changed = _last_without_a_kind(signs) or latest
+            changed = _last_without_a_kind(signs, latest) or latest
             latest = [_and(sign, words, sentence) for sign in changed]
             signs = [sign for sign in signs if sign not in changed] + latest
         else:
-            signs += [replace(_instead(sign, words, ""), text=words.text) for sign in latest]
+            latest = [replace(_instead(sign, words, ""), text=words.text) for sign in latest]
+            signs = signs + latest
     return _while_doing_it(sentence, _with_places(signs))
 
 
@@ -279,11 +293,11 @@ def _taken_out(patterns: dict[str, re.Pattern[str]], text: str) -> tuple[str, fr
     return text, frozenset(found)
 
 
-def _last_without_a_kind(signs: list[Sign]) -> list[Sign]:
+def _last_without_a_kind(signs: list[Sign], latest: list[Sign]) -> list[Sign]:
     """What "that gets worse" is about in "swelling in your belly, or pain in your leg that"."""
     found: list[Sign] = []
     for sign in reversed(signs):
-        is_elsewhere = sign.places and sign.places != signs[-1].places
+        is_elsewhere = sign not in latest and sign.places and sign.places != signs[-1].places
         if sign.kinds or is_elsewhere:
             break
         found.append(sign)
@@ -302,11 +316,12 @@ def _and(sign: Sign, more: Sign, sentence: str) -> Sign:
 
 def _instead(sign: Sign, other: Sign, sentence: str) -> Sign:
     """ "Severe pain" for "severe" in "severe or lasting pain"."""
+    has_its_own_kinds = other.kinds or _IS_NEW.search(other.text)
     return replace(
         sign,
         text=_from_to(other.text, sign.text, sentence) or sign.text,
         places=other.places or sign.places,
-        kinds=other.kinds,
+        kinds=other.kinds if has_its_own_kinds else sign.kinds,
     )
 
 
