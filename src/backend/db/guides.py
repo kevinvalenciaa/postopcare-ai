@@ -75,7 +75,7 @@ def _stored_state(version: GuideVersion) -> list[tuple[Any, ...]]:
 
 
 def _values(row: Any) -> tuple[Any, ...]:
-    return tuple(getattr(row, name) for name in _columns(row))
+    return tuple(getattr(row, name) for name in columns_of(row))
 
 
 def start_draft(
@@ -314,9 +314,9 @@ def _phones(version: GuideVersion) -> tuple[Optional[str], Optional[str]]:
 
 def _copy(row: Any, **links: Any) -> Any:
     not_copied = {"id", "version_id", "source_id"}
-    values = {name: getattr(row, name) for name in _columns(row) if name not in not_copied}
+    values = {name: getattr(row, name) for name in columns_of(row) if name not in not_copied}
     return type(row)(**values, **links)
 
 
-def _columns(row: Any) -> list[str]:
+def columns_of(row: Any) -> list[str]:
     return inspect(type(row)).column_attrs.keys()
