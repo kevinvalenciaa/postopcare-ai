@@ -194,6 +194,8 @@ def test_what_begins_in_a_stage_does_not_end_with_it(text: str, first: int):
         "From week 2: No lifting.",
         "Weeks 1, 2 and 3: No lifting.",
         "Weeks 0 to 2: No lifting.",
+        "Weeks 2 to 2.5: Do not drive.",
+        "Week 2.5: You may drive.",
         "Days 10 to 2: No lifting.",
         "Month 2: No lifting.",
         "DAYS 2 TO 10: No lifting for 3 weeks.",

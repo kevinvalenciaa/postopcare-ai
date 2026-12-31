@@ -122,7 +122,7 @@ def _days_in_sentence(sentence: str) -> Days:
 def _days_of_stage(stage: Stage) -> Days:
     """ "DAYS 2 TO 10: No lifting." has both ends. "Week 6: You may drive." only begins then."""
     rule = _Rule(stage.rule.rstrip(" .!"), is_under_its_time=stage.is_a_heading)
-    has_both_ends = 1 <= stage.first <= stage.last < math.inf
+    has_both_ends = 1 <= stage.first <= stage.last and _is_whole(stage)
     has_a_medicine = mentions_a_medicine(without_other_takes(rule.words))
     if not has_both_ends or has_a_medicine or not _is_clear(rule):
         return EVERY_DAY
@@ -133,6 +133,11 @@ def _days_of_stage(stage: Stage) -> Days:
     if is_one_day or not _ends_for_good(rule.words):
         return EVERY_DAY
     return Days(first, _last_day_in(stage))
+
+
+def _is_whole(stage: Stage) -> bool:
+    """ "Week 2.5" starts and ends within a week, and "after 2 weeks" has no end."""
+    return float(stage.first).is_integer() and float(stage.last).is_integer()
 
 
 def _begins_then(rule: str) -> bool:
