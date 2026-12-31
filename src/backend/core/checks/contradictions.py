@@ -197,6 +197,8 @@ def _opposite_stages(
 
 
 def _rule_each_other_out(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.holds_only_sometimes or other.holds_only_sometimes:
+        return False
     if one.stage_rule is None or other.stage_rule is None:
         return False
     options = {one.line.statement.option, other.line.statement.option} - {None}

@@ -125,6 +125,16 @@ def test_two_starts_for_one_permission_are_a_contradiction(texts: tuple[str, ...
         (
             "Do not drive for 2 weeks.",
             "Weeks 3 to 6: You may drive.",
+            "You may start driving after 5 weeks.",
+        ),
+        (
+            "Wear the sling for 2 weeks.",
+            "Weeks 3 to 6: You may take off the sling.",
+            "Remove the sling 5 weeks after surgery.",
+        ),
+        (
+            "Do not drive for 2 weeks.",
+            "Weeks 3 to 6: You may drive.",
             "Week 6: You may drive short distances.",
         ),
         (
@@ -145,6 +155,8 @@ def test_two_starts_for_one_permission_are_a_contradiction(texts: tuple[str, ...
         "a condition first",
         "a condition next",
         "your car",
+        "after 5 weeks",
+        "5 weeks after surgery",
         "less later",
         "no stage",
         "two weights",
@@ -410,6 +422,7 @@ def test_weeks_counted_from_0_also_only_touch_later_on():
         ("Weeks 1 to 5: Do not drive at night.", "Week 3: You may drive."),
         ("Weeks 1 to 5: Do not drive or ride at night.", "Week 3: You may drive."),
         ("Weeks 1 to 5: Do not drive.", "Week 3: Ask us when you can drive."),
+        ("Weeks 1 to 5: Do not drive.", "Week 3: You may drive if you feel well."),
         ("Weeks 1 to 4: Do not lift children.", "Weeks 2 to 6: Do not lift more than 10 pounds."),
         ("Weeks 1 to 4: No heavy lifting.", "Weeks 2 to 6: Do not lift more than 10 pounds."),
         ("For 2 weeks, no lifting.", "Do not lift more than 10 pounds for 6 weeks."),
@@ -419,6 +432,7 @@ def test_weeks_counted_from_0_also_only_touch_later_on():
         "only at night",
         "both only at night",
         "no permission",
+        "only sometimes",
         "only children",
         "only heavy things",
         "stricter at first",
