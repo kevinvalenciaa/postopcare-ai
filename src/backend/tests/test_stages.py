@@ -185,6 +185,24 @@ def test_later_permission_can_allow_more(first: str, next_one: str):
 
 
 @pytest.mark.parametrize(
+    ("ban", "first", "next_one"),
+    [
+        ("Do not drive", "You may drive", "You may drive, except at night"),
+        ("Do not drive", "You may drive", "You may drive, except on highways"),
+        ("Do not drive", "You may drive", "You may drive when you can walk without help"),
+        ("Wear the sling", "You may take off the sling", "You may take off the sling at night"),
+        ("Do not shower", "You may put on a light bandage and shower", "You may shower"),
+        ("Do not shower", "You may shower with the brace off", "You may shower"),
+    ],
+    ids=["at night", "highways", "a condition", "only at night", "a light bandage", "no brace"],
+)
+def test_later_permission_that_allows_no_more_is_a_contradiction(
+    ban: str, first: str, next_one: str
+):
+    assert contradict(f"{ban} for 2 weeks.", f"Weeks 3 to 6: {first}.", f"Week 6: {next_one}.")
+
+
+@pytest.mark.parametrize(
     "goes_on",
     ["Do not take off the sling", "Keep the sling on", "The sling stays on", "Leave the sling on"],
 )
