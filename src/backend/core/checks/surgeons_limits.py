@@ -49,6 +49,15 @@ _SOMETHING_ELSE = {
 PAIN_PILLS = (
     r"\b(?:opioids?|narcotics?|pain (?:medicines?|medications?|pills?|killers?)|painkillers?)\b"
 )
+
+
+def _while_on(cause: str) -> str:
+    return (
+        r"(?:\bfor (?:(?!or\b)\w+ ){1,4})?\b(?:while|if|when|as long as|after|on|with|under)\b"
+        rf"(?:(?!\b(?:or|if|while|when|off|not?|stop\w*|finish\w*)\b)[^,.;])*?{cause}"
+    )
+
+
 _DROWSY_MEDICINE = (
     r"\b(?:sleeping pills?|sleep(?:ing)? (?:aids?|medicines?|medications?)|sedatives?"
     r"|muscle relax\w+|allergy (?:pills?|medicines?|medications?))\b"
@@ -65,16 +74,10 @@ _SAYS_WHEN = (
     r"until|when|once|after|before|if|unless|from|start\w*|any ?time|now|soon|later|right away"
     r"|tonight|tomorrow|\w*days?|hours?|weeks?|months?|mornings?|evenings?|nights?|daily|every|each"
 )
-_SAYS_IT_IS_FINE = r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good"
-
-
-def _while_on(cause: str) -> str:
-    return (
-        r"(?:\bfor (?:(?!or\b)\w+ ){1,4})?\b(?:while|if|when|as long as|after|on|with|under)\b"
-        rf"(?:(?!\b(?:or|if|while|when|off|not?|stop\w*|finish\w*)\b)[^,.;])*?{cause}"
-    )
-
-
+_SAYS_IT_IS_FINE = (
+    r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good|able to|feel free|go ahead"
+    r"|as usual"
+)
 # One part of the subject. A rule on it leaves the rest open.
 _ONE_CASE = {
     Subject.driving: (
