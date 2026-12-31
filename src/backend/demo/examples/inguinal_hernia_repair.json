@@ -1,6 +1,6 @@
 {
   "operation_name": "Inguinal hernia repair",
-  "signed_at": "2026-12-31T01:20:40.579616",
+  "signed_at": "2026-12-31T01:29:24.063645",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -76,7 +76,6 @@
       "acdc0a4c3691",
       "6031257f8722",
       "46b366c999b4",
-      "762e8b3f1370",
       "dc3ce8a40649",
       "61b04ab7eed3",
       "696a82751cb1",
@@ -85,7 +84,8 @@
       "dccf5a2876b1",
       "4cdc004ffb7c",
       "d374d99df54f",
-      "267aae476922"
+      "267aae476922",
+      "5921eba66b55"
     ],
     "findings": [
       {
@@ -769,18 +769,6 @@
       "option": null
     },
     {
-      "position": 36,
-      "topic": "other",
-      "text": "Call us right away if you have symptoms of a stuck or strangulated hernia, such as a hernia bulge that is suddenly larger than before or no longer goes back inside your belly.",
-      "action_level": "call_clinic",
-      "first_day": null,
-      "last_day": null,
-      "origin": "clinician",
-      "page": null,
-      "quote": null,
-      "option": null
-    },
-    {
       "position": 37,
       "topic": "medicines",
       "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
@@ -886,6 +874,18 @@
       "origin": "source",
       "page": "nhs-hernia-repair",
       "quote": "Do not drive to A&E.",
+      "option": null
+    },
+    {
+      "position": 46,
+      "topic": "other",
+      "text": "Call us right away if you have symptoms of a stuck or strangulated hernia:\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside your belly but no longer does\n- fever\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of a blocked bowel, such as belly pain, bloating, feeling sick to your stomach and throwing up",
+      "action_level": "call_clinic",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
       "option": null
     }
   ],
@@ -1099,22 +1099,6 @@
       }
     },
     {
-      "line": 36,
-      "before": null,
-      "added_as": {
-        "position": 36,
-        "topic": "other",
-        "text": "Call us right away if you have symptoms of a stuck or strangulated hernia, such as a hernia bulge that is suddenly larger than before or no longer goes back inside your belly.",
-        "action_level": "call_clinic",
-        "first_day": null,
-        "last_day": null,
-        "origin": "clinician",
-        "page": null,
-        "quote": null,
-        "option": null
-      }
-    },
-    {
       "line": 37,
       "before": null,
       "added_as": {
@@ -1257,6 +1241,22 @@
         "quote": "Do not drive to A&E.",
         "option": null
       }
+    },
+    {
+      "line": 46,
+      "before": null,
+      "added_as": {
+        "position": 46,
+        "topic": "other",
+        "text": "Call us right away if you have symptoms of a stuck or strangulated hernia:\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside your belly but no longer does\n- fever\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of a blocked bowel, such as belly pain, bloating, feeling sick to your stomach and throwing up",
+        "action_level": "call_clinic",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
     }
   ],
   "decisions": [
@@ -1264,12 +1264,6 @@
       "key": "suggestion:52b73a55a05f",
       "choice": "skipped",
       "about": "After surgery, it’s normal to have some bleeding from the wound for the first couple of days, pain around it for the first few days, and bruising or swelling around the wound or genitals for the first couple of weeks.",
-      "confirmed_lines": null
-    },
-    {
-      "key": "suggestion:c30bc23aa431",
-      "choice": "skipped",
-      "about": "Call us right away if you have chills, or if you have drainage or redness in the area where you had surgery.",
       "confirmed_lines": null
     },
     {

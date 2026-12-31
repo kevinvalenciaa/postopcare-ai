@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-31T01:20:40.639715",
+  "signed_at": "2026-12-31T01:29:25.124330",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -76,7 +76,6 @@
       "5251730fd24b",
       "2138af40ae38",
       "da9ce65bee32",
-      "0561f0dd3adf",
       "edfa45f07121",
       "03a5cd543056",
       "5089b0dc4a45",
@@ -97,7 +96,8 @@
       "c403ade80f98",
       "df6f3f582b60",
       "d8fda1cce54c",
-      "3e8b3f5f3cf6"
+      "3e8b3f5f3cf6",
+      "eb0239e74230"
     ],
     "findings": [
       {
@@ -117,6 +117,47 @@
           {
             "key": "300e8c7b77e8",
             "words": "sit for short periods of time and walk for short periods of time"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "contradiction",
+        "lines": [
+          {
+            "key": "dfadb57274eb",
+            "words": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently)"
+          },
+          {
+            "key": "eb0239e74230",
+            "words": "Talk with your surgeon about when it may be OK for you to start jogging again"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "contradiction",
+        "lines": [
+          {
+            "key": "eb0239e74230",
+            "words": "Talk with your surgeon about when it may be OK for you to start jogging again"
+          },
+          {
+            "key": "dfadb57274eb",
+            "words": "Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently)"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "3663b24e1c9e",
+            "words": "Do not stand for long periods of time"
           }
         ],
         "basis_words": null,
@@ -838,18 +879,6 @@
       "option": null
     },
     {
-      "position": 37,
-      "topic": "activity",
-      "text": "Don’t run or jog until we say it’s OK.",
-      "action_level": "none",
-      "first_day": null,
-      "last_day": null,
-      "origin": "clinician",
-      "page": null,
-      "quote": null,
-      "option": null
-    },
-    {
       "position": 38,
       "topic": "lifting",
       "text": "Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.",
@@ -1100,6 +1129,18 @@
       "page": "ahrq-knee",
       "quote": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
       "option": null
+    },
+    {
+      "position": 59,
+      "topic": "activity",
+      "text": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+      "option": null
     }
   ],
   "edits": [
@@ -1214,22 +1255,6 @@
         "option": null
       },
       "added_as": null
-    },
-    {
-      "line": 37,
-      "before": null,
-      "added_as": {
-        "position": 37,
-        "topic": "activity",
-        "text": "Don’t run or jog until we say it’s OK.",
-        "action_level": "none",
-        "first_day": null,
-        "last_day": null,
-        "origin": "clinician",
-        "page": null,
-        "quote": null,
-        "option": null
-      }
     },
     {
       "line": 38,
@@ -1566,6 +1591,22 @@
         "quote": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
         "option": null
       }
+    },
+    {
+      "line": 59,
+      "before": null,
+      "added_as": {
+        "position": 59,
+        "topic": "activity",
+        "text": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "Walking is usually good along with any physical therapy exercises.\n- Do NOT run or jog in the weeks after surgery. Talk with your surgeon about when it may be OK for you to start jogging again.\n- Find out when you can do other low-impact activities (like swimming, biking, or golfing) in the months after surgery.",
+        "option": null
+      }
     }
   ],
   "decisions": [
@@ -1573,12 +1614,6 @@
       "key": "suggestion:657c0215ec0b",
       "choice": "skipped",
       "about": "A nurse will take out your stitches or staples about 10 days after surgery.",
-      "confirmed_lines": null
-    },
-    {
-      "key": "vague:ai:bc1e86a18fe1",
-      "choice": "as_it_is",
-      "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     },
     {
@@ -1716,9 +1751,15 @@
       "confirmed_lines": null
     },
     {
-      "key": "missing:activity:strenuous",
-      "choice": "not_needed",
-      "about": "No line says when patients may play sports or do hard exercise.",
+      "key": "vague:ai:2d04e03958a5",
+      "choice": "as_it_is",
+      "about": "“Do not stand for long periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "contradiction:ai:f4b827b1c183",
+      "choice": "both_right",
+      "about": "“Any high-impact sports or activities where you could fall or get hit are off limits for good (permanently)” and “Talk with your surgeon about when it may be OK for you to start jogging again” may contradict each other.",
       "confirmed_lines": null
     }
   ]

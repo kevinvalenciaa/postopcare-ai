@@ -1,6 +1,6 @@
 {
   "operation_name": "Laparoscopic gallbladder removal",
-  "signed_at": "2026-12-31T01:20:40.546862",
+  "signed_at": "2026-12-31T01:29:23.457663",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -130,6 +130,17 @@
         ],
         "basis_words": null,
         "belongs_under": null
+      },
+      {
+        "kind": "wrong_heading",
+        "lines": [
+          {
+            "key": "267aae476922",
+            "words": "Do not drive to the emergency room"
+          }
+        ],
+        "basis_words": "Do not drive to A&E",
+        "belongs_under": "Avoid"
       }
     ]
   },
@@ -1692,6 +1703,12 @@
       "key": "vague:ai:bc948bd51022",
       "choice": "as_it_is",
       "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "wrong_heading:ai:077e06c6081c",
+      "choice": "as_it_is",
+      "about": "“Do not drive to the emergency room” may belong under “Avoid”, not “Call 911”.",
       "confirmed_lines": null
     }
   ]

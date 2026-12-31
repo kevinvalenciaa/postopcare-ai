@@ -23,24 +23,27 @@ The addresses are in `db/example_addresses.py`, so a link or a printed QR code s
 
 A "do not" or a time on the pages that no line has is asked about before approval ([docs/review.md](../../../../docs/review.md)). The answers in the examples follow these rules:
 
-- **Added:** what a patient can act on, in the page's own words. For the knee that is short sitting and walking, chairs with arms, no high-impact sports for good, caffeine, sex, and manicures. For the gallbladder it is no long sitting and no soda. For both of them it is no driving while taking opioids. In all three it is "do only as much as you feel able to" and "do not drive to the emergency room".
+- **Added:** what a patient can act on, in the page's own words. For the knee that is short sitting and walking, chairs with arms, no high-impact sports for good, asking when to jog or do low-impact sports again, caffeine, sex, and manicures. For the gallbladder it is no long sitting and no soda. For both of them it is no driving while taking opioids. In all three it is "do only as much as you feel able to" and "do not drive to the emergency room".
 - **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
-- **Not needed:** a line on when patients may play sports or do hard exercise after a knee replacement. The guide says which sports are off limits for good, and that running waits until we say it's OK.
+
+The hernia guide also has every sign of a stuck hernia that its page lists, in one line of the reviewer's own.
 
 ## What the AI check found
 
-It has read every line of all three guides as they are now. It found seven things and no line had to change. Each was kept as it is:
+It has read every line of all three guides as they are now. It found nine things and no line had to change. Each was kept as it is:
 
 | Guide | The line | What it asks | Why it stays |
 | --- | --- | --- | --- |
 | Gallbladder | "Your stitches need to come out at a follow-up visit." | The page says "You'll be told if you need" one. | The line is marked for patients with stitches to take out. |
 | Gallbladder | "make sure the water is not too hot" | How hot? | The pages don't say. |
 | Gallbladder | "Do NOT sit for long periods of time." | How long? | The page doesn't say. |
+| Gallbladder | "Do not drive to the emergency room." | Does it belong under "Avoid"? | It is about an emergency, so it stands with the reasons to call 911. |
 | Hernia | "Try to eat a healthy diet, and quit smoking if you smoke." | Does "try to" go with quitting too? | The words are the page's own, with one comma more. |
 | Knee | "Do not stand for long periods of time" | How long? | The page doesn't say. |
 | Knee | "sit for short periods of time and walk for short periods of time" | How long? | The page doesn't say. |
 | Knee | "Only drink a little coffee, tea or soda during the day." | How much? | The page doesn't say. |
+| Knee | High-impact sports "where you could fall or get hit are off limits for good", and "Talk with your surgeon about when it may be OK for you to start jogging again." | Do they contradict each other? | The page has both, one below the other. It leaves jogging to the surgeon. |
 
 A number that no page gives is for the surgeon to add. The examples don't make one up.
 
