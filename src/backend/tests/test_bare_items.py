@@ -200,6 +200,7 @@ def test_rows_that_each_say_ok_are_lines():
         ("Walking: OK", "Call us if you have a fever."),
         ("Walking: Yes", "Driving: allowed after 6 weeks", "Do not swim."),
         ("Kneel", "Walking: OK", "Do not swim."),
+        ("Walking: OK", "Kneel", "Do not swim."),
     ],
 )
 def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: tuple[str, ...]):

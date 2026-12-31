@@ -135,15 +135,15 @@ def _heading_in(block: Sequence[str]) -> int:
 
 def _with_headings(rows: Sequence[str]) -> Iterator[tuple[str, bool]]:
     """Each row, and whether it heads what is below it."""
-    for row, below in zip(rows, [*rows[1:], ""]):
-        yield row, _heads_a_list(row) and not _says_ok_of_itself(row, below)
+    for index, row in enumerate(rows, start=1):
+        yield row, _heads_a_list(row) and not _says_ok_of_itself(row, rows[index:])
 
 
-def _says_ok_of_itself(row: str, below: str) -> bool:
-    """ "Walking: OK" above "Do not swim.", unlike "At home: OK" above "Driving"."""
-    next_row = below.partition("\n")[0]
-    speaks_for_itself = says_whether_it_is_ok(next_row) or _heads_a_list(next_row)
-    return _SAYS_OK.fullmatch(row) is not None and (speaks_for_itself or not next_row)
+def _says_ok_of_itself(row: str, below: Sequence[str]) -> bool:
+    """ "Walking: OK" above "Do not swim.", unlike "At home: OK" above only "Driving"."""
+    next_rows = [each.partition("\n")[0] for each in below]
+    needs_no_heading = any(says_whether_it_is_ok(each) or _heads_a_list(each) for each in next_rows)
+    return _SAYS_OK.fullmatch(row) is not None and (needs_no_heading or not below)
 
 
 def _says_something(row: str) -> bool:
