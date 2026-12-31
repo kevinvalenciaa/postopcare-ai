@@ -15,14 +15,6 @@
       "right_findings_by_ai": [
         {
           "found_by": "AI",
-          "says": "“take 2 tablets every 6 hours, day and night” and “Do not take more than 3,000 mg of acetaminophen in 24 hours” may contradict each other.",
-          "lines": [
-            "Acetaminophen (Tylenol) 500 mg: take 2 tablets every 6 hours, day and night, for the first 3 days.",
-            "Do not take more than 3,000 mg of acetaminophen in 24 hours. Many cold and flu medicines have it too, so read the label."
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“take 1 tablet every 6 hours” may be only a part of what your sheet says.",
           "lines": [
             "Oxycodone 5 mg: take 1 tablet every 6 hours"
@@ -59,13 +51,6 @@
         },
         {
           "found_by": "AI",
-          "says": "“1 week” may not mean what your sheet says.",
-          "lines": [
-            "WHEN CAN I GO BACK TO... Work with lifting, pushing or pulling 1 week"
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“Yellow skin or eyes, dark urine or pale stools” may belong under “Call us”, not “Usually normal”.",
           "lines": [
             "Yellow skin or eyes, dark urine or pale stools"
@@ -76,6 +61,28 @@
           "says": "“Belly pain that is worse than it should be” may not tell patients clearly when to call.",
           "lines": [
             "CALL OUR OFFICE AT 555-0142 IF YOU HAVE: Belly pain that is worse than it should be"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not take more than 3,000 mg of acetaminophen in 24 hours” and “Acetaminophen (Tylenol) 500 mg: take 2 tablets every 6 hours, day and night, for the first 3 days” may contradict each other.",
+          "lines": [
+            "Do not take more than 3,000 mg of acetaminophen in 24 hours. Many cold and flu medicines have it too, so read the label.",
+            "Acetaminophen (Tylenol) 500 mg: take 2 tablets every 6 hours, day and night, for the first 3 days."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Have light meals such as soup, toast and rice for the first 2 days. Leave them out for the first 2 weeks” may not mean what your sheet says.",
+          "lines": [
+            "Have light meals such as soup, toast and rice for the first 2 days. Leave them out for the first 2 weeks. Then add them back a little at a time."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Work with lifting, pushing or pulling 1 week” may not mean what your sheet says.",
+          "lines": [
+            "WHEN CAN I GO BACK TO... Work with lifting, pushing or pulling 1 week"
           ]
         }
       ],
@@ -151,18 +158,10 @@
         },
         {
           "found_by": "AI",
-          "says": "“Wear the white stockings day and night for 2 weeks” and “leave them off at night” may contradict each other.",
+          "says": "“For aches at night in the first week - 1 Aleve with a snack” and “As long as you are on Eliquis, do not take any anti-inflammatory pain relievers” may contradict each other.",
           "lines": [
-            "Wear the white stockings day and night for 2 weeks. Take them off only to wash your legs.",
-            "Put your stockings on when you get up in the morning and leave them off at night."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“do not take any anti-inflammatory pain relievers” and “For aches at night in the first week - 1 Aleve with a snack” may contradict each other.",
-          "lines": [
-            "As long as you are on Eliquis, do not take any anti-inflammatory pain relievers.",
-            "For aches at night in the first week - 1 Aleve with a snack."
+            "For aches at night in the first week - 1 Aleve with a snack.",
+            "As long as you are on Eliquis, do not take any anti-inflammatory pain relievers."
           ]
         },
         {
@@ -184,6 +183,14 @@
           "says": "“Do not have any dental work, not even a cleaning” may be only a part of what your sheet says.",
           "lines": [
             "Tell your dentist that you have a new knee. Do not have any dental work, not even a cleaning,"
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Put your stockings on when you get up in the morning and leave them off at night” and “Wear the white stockings day and night for 2 weeks. Take them off only to wash your legs” may contradict each other.",
+          "lines": [
+            "Put your stockings on when you get up in the morning and leave them off at night.",
+            "Wear the white stockings day and night for 2 weeks. Take them off only to wash your legs."
           ]
         }
       ],
@@ -358,13 +365,6 @@
         },
         {
           "found_by": "AI",
-          "says": "“Bleeding like a heavy period” may not mean what its source says.",
-          "lines": [
-            "Bleeding like a heavy period is normal for up to 6 weeks."
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“Call 911 if your vaginal discharge starts to smell bad” may belong under “Call us”, not “Call 911”.",
           "lines": [
             "Call 911 if your vaginal discharge starts to smell bad."
@@ -405,6 +405,13 @@
           "says": "“Give yourself the blood-thinner shot” may be only a part of what its source says.",
           "lines": [
             "Give yourself the blood-thinner shot once a day until you are walking around as usual, then stop."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Bleeding like a heavy period is normal” may not mean what its source says.",
+          "lines": [
+            "Bleeding like a heavy period is normal for up to 6 weeks."
           ]
         }
       ],
@@ -566,7 +573,7 @@
         },
         {
           "found_by": "AI",
-          "says": "“Do not lift more than 10 pounds for 2 weeks” and “go back to your usual workouts, weight training included, about 1 week after surgery” may contradict each other.",
+          "says": "“Do not lift more than 10 pounds for 2 weeks” and “You can go back to your usual workouts, weight training included, about 1 week after surgery” may contradict each other.",
           "lines": [
             "Do not lift more than 10 pounds for 2 weeks. The strain could make your neck bleed.",
             "You can go back to your usual workouts, weight training included, about 1 week after surgery."
@@ -652,13 +659,6 @@
         },
         {
           "found_by": "AI",
-          "says": "“Do not smoke” may be only a part of what its source says.",
-          "lines": [
-            "Do not smoke for at least 6 weeks. If you need nicotine, use gum or a patch instead."
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“use gum or a patch instead” may not mean what its source says.",
           "lines": [
             "Do not smoke for at least 6 weeks. If you need nicotine, use gum or a patch instead."
@@ -713,6 +713,13 @@
           "says": "“your legs do not feel right” may not tell patients clearly when to call.",
           "lines": [
             "Call us if your legs do not feel right."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“Do not smoke for at least 6 weeks” may be only a part of what its source says.",
+          "lines": [
+            "Do not smoke for at least 6 weeks. If you need nicotine, use gum or a patch instead."
           ]
         }
       ],
@@ -775,16 +782,16 @@
         },
         {
           "found_by": "AI",
-          "says": "“go numb between your legs” may be only a part of what its source says.",
+          "says": "“your staples” may be only a part of what its source says.",
           "lines": [
-            "Call 911 if you lose control of your bladder or bowels, go numb between your legs, or suddenly cannot move a leg."
+            "Your first checkup is about 2 weeks after surgery. We take out your staples then."
           ]
         },
         {
           "found_by": "AI",
-          "says": "“your staples” may be only a part of what its source says.",
+          "says": "“go numb between your legs” may be only a part of what its source says.",
           "lines": [
-            "Your first checkup is about 2 weeks after surgery. We take out your staples then."
+            "Call 911 if you lose control of your bladder or bowels, go numb between your legs, or suddenly cannot move a leg."
           ]
         }
       ],

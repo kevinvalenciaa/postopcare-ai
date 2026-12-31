@@ -10,6 +10,7 @@ import re
 from typing import Iterable, Iterator, NamedTuple, Sequence
 
 from core.checks.sentence_ends import ENDS_A_SENTENCE
+from core.checks.sheet_rows import Row
 from core.wording import content_words, straight_quotes
 from db.models import Statement
 
@@ -92,15 +93,17 @@ class LaidLines:
         """Whether an empty line comes before a row."""
         return row in self._below_a_gap
 
-    def words_in_row(self, row: int, column: int = 0) -> list[int]:
-        """The words of a row, or of one column if tabs divide it."""
-        cells = self.rows[row].split("\t")
-        if column >= len(cells):
-            return []
-        start = sum(len(cell) + 1 for cell in cells[:column])
-        end = start + len(cells[column])
-        words = self._words_of_row.get(row, ())
-        return [index for index in words if start <= self.words[index].start < end]
+    def words_in_row(self, row: int) -> list[int]:
+        return self._words_of_row.get(row, [])
+
+    def words_in_cell(self, cell: Row) -> list[int]:
+        """The words of a row, or of one column of it, with those of its mark."""
+        words = self.words_in_row(cell.index)
+        return [index for index in words if cell.start <= self.words[index].start < cell.end]
+
+    def words_behind_mark(self, cell: Row) -> list[int]:
+        """The words of a row, or of one column of it, without the "1" of "1. Second week"."""
+        return self.words_in_cell(cell)[len(list(words_in(cell.mark))) :]
 
     def seam_between(self, above: int, below: int) -> tuple[int, int] | None:
         """The last word of one row and the first word of another, if both have words."""
@@ -113,6 +116,17 @@ class LaidLines:
         if first.row == second.row:
             return self.rows[first.row][first.end : second.start]
         return f"{self.rows[first.row][first.end :]} {self.rows[second.row][: second.start]}"
+
+    def text_from(self, first: int, last: int) -> str:
+        """From one word to another as the sheet has it, with the marks that follow the last."""
+        start, end = self.words[first], self.words[last]
+        is_at_the_end = last + 1 == len(self.words) or self.words[last + 1].row != end.row
+        stop = len(self.rows[end.row]) if is_at_the_end else self.words[last + 1].start
+        if start.row == end.row:
+            return self.rows[start.row][start.start : stop].strip()
+        between = self.rows[start.row + 1 : end.row]
+        rows = [self.rows[start.row][start.start :], *between, self.rows[end.row][:stop]]
+        return "\n".join(rows).strip()
 
     def rows_shown(self, first: int, last: int) -> str:
         return "\n".join(row.strip() for row in self.rows[first : last + 1])

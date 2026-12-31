@@ -35,7 +35,7 @@
       "right_findings_by_ai": [
         {
           "found_by": "AI",
-          "says": "“not take a bath before your visit” may be only a part of what your sheet says.",
+          "says": "“Thank you for choosing Lakeside not take a bath before your visit” may be only a part of what your sheet says.",
           "lines": [
             "Thank you for choosing Lakeside not take a bath before your visit."
           ]
@@ -179,7 +179,7 @@
         },
         {
           "found_by": "AI",
-          "says": "“before week\n2” may not mean what your sheet says.",
+          "says": "“Do not lift your children before week\n2” may not mean what your sheet says.",
           "lines": [
             "Do not lift your children before week 2"
           ]

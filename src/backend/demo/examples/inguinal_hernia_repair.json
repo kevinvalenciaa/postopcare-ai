@@ -1,6 +1,6 @@
 {
   "operation_name": "Inguinal hernia repair",
-  "signed_at": "2026-12-30T20:19:03.322951",
+  "signed_at": "2026-12-31T01:29:24.063645",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -43,56 +43,56 @@
     "model_version": "gpt-6.1-terra",
     "prompt_version": "check_guide@e8ae11c9e05e",
     "line_keys": [
-      "3b9edb69aaf6:Call 911",
-      "ecf9c29462f0:Call 911",
-      "87947e728c6e:Call 911",
-      "f423ad1d5e61:Call 911",
-      "0ca682d0e9ba:Call 911",
-      "c935d0260c73:Call us",
-      "97eb48641748:Call us",
-      "c95a9532fe00:Call us",
-      "f81403d61be0:Call us",
-      "e4cefab69b36:Call us",
-      "c0ca85568924:Call us",
-      "aff4d3dcbc92:Call us",
-      "11a967285831:Call us",
-      "7de631627dca:Call us",
-      "9a3227835805:Call us",
-      "6db1a19eabcc:Call us",
-      "ac591ac2db2a:Call us",
-      "770246969fb1:Call us",
-      "37d7869e1ab0:Call us",
-      "c53ea6cc2af1:Call us",
-      "84be74364aeb:Call us",
-      "6ed550c90a25:Call us",
-      "7cbd23096648:Call us",
-      "6fda5ce7591e:Usually normal",
-      "8a4f7f097edb:Usually normal",
-      "ec58e44ef1be:Medicines",
-      "cf89655dacbf:Avoid",
-      "4214b2a9a099:Do",
-      "37556285f5a1:Do",
-      "c92499277de0:Avoid",
-      "8188b994ba4a:Do",
-      "3e579ac884bd:Do",
-      "333f2a3966b3:Avoid",
-      "e69b697a4389:Call us",
-      "fca640e78d2b:Call 911",
-      "4336ff2e0580:Call us",
-      "d01a0abe310c:Do",
-      "f03928a7bb71:Avoid",
-      "2f464f7cb24b:Do",
-      "f01444d6f49e:Medicines",
-      "74aa773cc329:Medicines",
-      "98cd23ffc3d8:Do",
-      "639521fc26cd:Call 911"
+      "021daf2cfe82",
+      "baecd88548e9",
+      "9ab195fa92d9",
+      "82bfa50d4991",
+      "69b8f592a46a",
+      "6511364cb683",
+      "095863f70ccb",
+      "cb0372739875",
+      "7e1a07fbad40",
+      "ef757359cb34",
+      "d01287b8d148",
+      "c1b443c28eb0",
+      "8af1b69f1da1",
+      "df9aad2fcd35",
+      "a4059759072b",
+      "5679639bb314",
+      "34b5b39afa41",
+      "20a885253f92",
+      "0ec871e06184",
+      "5acd85cf11ba",
+      "7e34e41e4f11",
+      "3a30bd89a6e4",
+      "d3e84f162ebf",
+      "7aefd026e654",
+      "a33aebe17c5d",
+      "40db14e7eab3",
+      "15da2b7f7dc2",
+      "d460ff48fc67",
+      "9a2ad9dc8a8b",
+      "4a4da5472e21",
+      "acdc0a4c3691",
+      "6031257f8722",
+      "46b366c999b4",
+      "dc3ce8a40649",
+      "61b04ab7eed3",
+      "696a82751cb1",
+      "4c0c44ae4bae",
+      "7ec4f0092567",
+      "dccf5a2876b1",
+      "4cdc004ffb7c",
+      "d374d99df54f",
+      "267aae476922",
+      "5921eba66b55"
     ],
     "findings": [
       {
         "kind": "other_meaning",
         "lines": [
           {
-            "key": "2f464f7cb24b:Do",
+            "key": "7ec4f0092567",
             "words": "quit smoking if you smoke"
           }
         ],
@@ -769,18 +769,6 @@
       "option": null
     },
     {
-      "position": 36,
-      "topic": "other",
-      "text": "Call us right away if you have symptoms of a stuck or strangulated hernia, such as a hernia bulge that is suddenly larger than before or no longer goes back inside your belly.",
-      "action_level": "call_clinic",
-      "first_day": null,
-      "last_day": null,
-      "origin": "clinician",
-      "page": null,
-      "quote": null,
-      "option": null
-    },
-    {
       "position": 37,
       "topic": "medicines",
       "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
@@ -886,6 +874,18 @@
       "origin": "source",
       "page": "nhs-hernia-repair",
       "quote": "Do not drive to A&E.",
+      "option": null
+    },
+    {
+      "position": 46,
+      "topic": "other",
+      "text": "Call us right away if you have symptoms of a stuck or strangulated hernia:\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside your belly but no longer does\n- fever\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of a blocked bowel, such as belly pain, bloating, feeling sick to your stomach and throwing up",
+      "action_level": "call_clinic",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
       "option": null
     }
   ],
@@ -1099,22 +1099,6 @@
       }
     },
     {
-      "line": 36,
-      "before": null,
-      "added_as": {
-        "position": 36,
-        "topic": "other",
-        "text": "Call us right away if you have symptoms of a stuck or strangulated hernia, such as a hernia bulge that is suddenly larger than before or no longer goes back inside your belly.",
-        "action_level": "call_clinic",
-        "first_day": null,
-        "last_day": null,
-        "origin": "clinician",
-        "page": null,
-        "quote": null,
-        "option": null
-      }
-    },
-    {
       "line": 37,
       "before": null,
       "added_as": {
@@ -1257,6 +1241,22 @@
         "quote": "Do not drive to A&E.",
         "option": null
       }
+    },
+    {
+      "line": 46,
+      "before": null,
+      "added_as": {
+        "position": 46,
+        "topic": "other",
+        "text": "Call us right away if you have symptoms of a stuck or strangulated hernia:\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside your belly but no longer does\n- fever\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of a blocked bowel, such as belly pain, bloating, feeling sick to your stomach and throwing up",
+        "action_level": "call_clinic",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
     }
   ],
   "decisions": [
@@ -1264,12 +1264,6 @@
       "key": "suggestion:52b73a55a05f",
       "choice": "skipped",
       "about": "After surgery, it’s normal to have some bleeding from the wound for the first couple of days, pain around it for the first few days, and bruising or swelling around the wound or genitals for the first couple of weeks.",
-      "confirmed_lines": null
-    },
-    {
-      "key": "suggestion:c30bc23aa431",
-      "choice": "skipped",
-      "about": "Call us right away if you have chills, or if you have drainage or redness in the area where you had surgery.",
       "confirmed_lines": null
     },
     {
@@ -1291,7 +1285,7 @@
       "confirmed_lines": null
     },
     {
-      "key": "other_meaning:ai:2f464f7cb24b:Do",
+      "key": "other_meaning:ai:b30ffbf2adeb",
       "choice": "as_it_is",
       "about": "“quit smoking if you smoke” may not mean what its source says.",
       "confirmed_lines": null

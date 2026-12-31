@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from core.cases import is_surely_advice_for_a_case
 from core.commands import starts_with_a_command
 from core.harmless_words import AN_OPERATION
 from core.heading_words import ASKS_FOR_HELP
@@ -77,6 +78,7 @@ _A_VISIT = (
     rf"|(?!first\b)(?:{ORDINAL_WORD}|\d+(?:nd|rd|th))\s+)(?:visits?|appointments?|check-?ups?)"
     r"|questions?\s+(?:to|for))"
 )
+_NAMES_ONLY_SOME = re.compile(rf"\W*{_WHAT_SOME_HAVE}\W*", re.IGNORECASE)
 _NAMES_A_LIMIT = re.compile(
     rf"\b(?:{_A_TIME}|{_A_CONDITION}|{_WHAT_SOME_HAVE}|{_PEOPLE}|{_SOMEBODY_ELSE}|{_A_VISIT})\b",
     re.IGNORECASE,
@@ -88,6 +90,17 @@ _STARTS_WITH_A_LIMIT = re.compile(
     r"|for(?!\s+(?:your|the)\b))\b(?!\s+(?:general|short|summary|brief)\b)"
     r"|(?:taking|using|wearing|having)\s+(?!(?:your|the|care|medicines?|medications?|pills)\b)\w+"
     rf"|(?:for|to)\s+(?:(?:your|the|our|an?|any|all)\s+)*{_PEOPLE}|{_SOMEBODY_ELSE}|{_PEOPLE})\b",
+    re.IGNORECASE,
+)
+_AROUND_A_TIME = (
+    rf"(?:an?|the|your|our|in|on|at|by|for|from|to|of|and|or|through|about|least|{ORDINAL_WORD}|\d+"
+    rf"|{AN_OPERATION}|visits?|appointments?|check-?ups?|discharge|meals?|breakfast|lunch|dinner|bed)"
+)
+_ONLY_A_TIME = re.compile(rf"(?:\W*(?:{_A_TIME}|{_AROUND_A_TIME})\b)*\W*", re.IGNORECASE)
+_ONLY_A_CASE = re.compile(  # "Until your stitches are out", unlike "If needed take a pill"
+    r"\W*(?:only\s+)?(?:after|before|during|until|till|while|when(?:ever)?|once|if|unless|in\s+case"
+    r"|as\s+(?:soon|long)\s+as)\s+"
+    r"(?:(?:an?|the|you|your|it|they|our|someone|there)\b[^,:;]*|[\w'’-]+)",
     re.IGNORECASE,
 )
 NAMES_BOTH_SIDES = re.compile(  # "Dos and don'ts", "What you can and can't do"
@@ -127,7 +140,7 @@ def may_limit_its_rows(heading: str) -> bool:
     if names_a_limit(heading):
         return True
     has_unknown_words = is_unclear(without_topics(heading))
-    is_harmless = NAMES_BOTH_SIDES.search(heading) or _names_a_clinic(heading)
+    is_harmless = NAMES_BOTH_SIDES.search(heading) or names_a_clinic(heading)
     return has_unknown_words and is_unclear(heading) and not is_harmless
 
 
@@ -139,6 +152,8 @@ def reads_as_a_heading(text: str) -> bool:
 
 
 def _is_advice(text: str) -> bool:
+    if is_surely_advice_for_a_case(text):
+        return True
     if text.endswith(":") or points_below(text) or _is_only_a_case(text):
         return False
     tells_something = _TELLS_SOMETHING.search(text) is not None or bool(donts(text))
@@ -175,6 +190,24 @@ def starts_with_a_limit(heading: str) -> bool:
     return starts or names_a_time(heading)
 
 
+def says_only_when(heading: str) -> bool:
+    """ "Second week" and "If you live alone", unlike "If it hurts, rest" and "10 days of ice"."""
+    return _ONLY_A_CASE.fullmatch(heading) is not None or _is_only_a_time(heading)
+
+
+def _is_only_a_time(heading: str) -> bool:
+    times = [amount for amount in quantities(heading) if amount.measure is Measure.time]
+    around = heading
+    for time in reversed(times):
+        around = around[: time.start] + around[time.end :]
+    return starts_with_a_limit(heading) and _ONLY_A_TIME.fullmatch(around) is not None
+
+
+def names_only_some(heading: str) -> bool:
+    """ "Constipation" and "Open repair"."""
+    return _NAMES_ONLY_SOME.fullmatch(heading) is not None
+
+
 def names_a_time(heading: str) -> bool:
     times = (amount for amount in quantities(heading) if amount.measure is Measure.time)
     return any(not time.is_rate for time in times) or bool(vague_lengths(heading))
@@ -206,7 +239,7 @@ def _without_harmless_parts(heading: str) -> str:
     return _LIMITS_NOTHING.sub("", " ".join(straight_quotes(heading).split())).strip()
 
 
-def _names_a_clinic(heading: str) -> bool:
+def names_a_clinic(heading: str) -> bool:
     """ "Harbor Joint Institute" and "Dr. Osei and team", unlike "Open surgical repair"."""
     is_a_clinic = is_a_name(heading) and _A_CLINIC.search(heading) is not None
     return is_a_clinic or _A_DOCTOR.match(heading) is not None

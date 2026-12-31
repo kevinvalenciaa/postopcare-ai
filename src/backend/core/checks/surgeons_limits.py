@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
+from typing import Sequence
 
 from core.blanks import blanks
 from core.checks.subjects import Subject, mentions, places_of
@@ -48,6 +49,10 @@ _SOMETHING_ELSE = {
 PAIN_PILLS = (
     r"\b(?:opioids?|narcotics?|pain (?:medicines?|medications?|pills?|killers?)|painkillers?)\b"
 )
+_IMPACT_SPORTS = r"impact (?:sports?|exercises?|activit\w+)\b"
+_HIGH_IMPACT = _any(rf"\bhigh-{_IMPACT_SPORTS}")
+_LOW_IMPACT = _any(rf"\blow-{_IMPACT_SPORTS}")
+_ASKS_WHEN = _any(r"\bwhen you (?:can|may)\b")
 RUNNING = r"\b(?:run|jog)(?:n?ing|ging)?\b"
 SWIMMING = r"\bsw(?:im|ims|imming|am)\b|\bpools?\b|\blakes?\b|\boceans?\b"
 # One part of the subject. A rule on it leaves the rest open.
@@ -102,6 +107,21 @@ def is_about(subject: Subject, text: str) -> bool:
 def has_a_rule_on(subject: Subject, text: str) -> bool:
     """Whether a text says something on a subject itself, or on one case of it."""
     return bool(_rules_on(subject, text))
+
+
+def is_limited_by(subject: Subject, texts: Sequence[str]) -> bool:
+    """Whether texts have a rule on the whole subject, in one of them or in several together."""
+    in_one = any(sets_the_limit(subject, text) for text in texts)
+    return in_one or (subject is Subject.strenuous and _are_on_every_impact(texts))
+
+
+def _are_on_every_impact(texts: Sequence[str]) -> bool:
+    """High-impact sports can be off limits for good. Low-impact ones are allowed at some time."""
+    rules = [rule for text in texts for rule in said_apart(text)]
+    return any(_HIGH_IMPACT.search(rule) for rule in rules) and any(
+        _LOW_IMPACT.search(rule) and (_ASKS_WHEN.search(rule) or _has_an_end(rule))
+        for rule in rules
+    )
 
 
 def sets_the_limit(subject: Subject, text: str) -> bool:

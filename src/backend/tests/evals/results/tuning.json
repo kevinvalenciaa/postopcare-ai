@@ -51,7 +51,7 @@
         },
         {
           "found_by": "AI",
-          "says": "“Take one aspirin every morning for 3 weeks” may be only a part of what your sheet says.",
+          "says": "“Take one aspirin every morning for 3 weeks to prevent clots” may be only a part of what your sheet says.",
           "lines": [
             "Take one aspirin every morning for 3 weeks to prevent clots"
           ]
@@ -66,6 +66,13 @@
         }
       ],
       "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "“Desk work: OK after 1 week.” is below “Call 911 for chest pain or trouble breathing.” in your sheet. Does it belong to that rule?",
+          "lines": [
+            "Desk work: OK after 1 week."
+          ]
+        },
         {
           "found_by": "rule",
           "says": "This line has a “don’t” that stops in the middle, as at the end of a page. Write out what not to do, and take out what doesn’t belong to it.",
@@ -183,16 +190,16 @@
         },
         {
           "found_by": "AI",
-          "says": "“Wear your compression stockings day and night” may be only a part of what its source says.",
+          "says": "“Your whole leg will be swollen for months” may not mean what its source says.",
           "lines": [
-            "Wear your compression stockings day and night."
+            "Your whole leg will be swollen for months."
           ]
         },
         {
           "found_by": "AI",
-          "says": "“after 10 days if it is dry” may not mean what its source says.",
+          "says": "“Wear your compression stockings day and night” may be only a part of what its source says.",
           "lines": [
-            "You can leave the wound uncovered after 10 days if it is dry."
+            "Wear your compression stockings day and night."
           ]
         },
         {
@@ -207,6 +214,13 @@
           "says": "“Don’t overstretch your hip” may not tell patients clearly how much, how long or until when.",
           "lines": [
             "Don’t overstretch your hip."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“after 10 days if it is dry” may not mean what its source says.",
+          "lines": [
+            "You can leave the wound uncovered after 10 days if it is dry."
           ]
         }
       ],
@@ -248,6 +262,13 @@
         },
         {
           "found_by": "AI",
+          "says": "“fades within a few weeks” may not mean what its source says.",
+          "lines": [
+            "Bruising down your thigh is common and fades within a few weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
           "says": "“Eat fruit, vegetables and whole grains” may be only a part of what its source says.",
           "lines": [
             "Eat fruit, vegetables and whole grains so you don’t get constipated."
@@ -281,13 +302,6 @@
         },
         {
           "found_by": "AI",
-          "says": "“fever or chills” may not mean what its source says.",
-          "lines": [
-            "Call us if you have a fever or chills."
-          ]
-        },
-        {
-          "found_by": "AI",
           "says": "“Call us” may be only a part of what its source says.",
           "lines": [
             "Call us if you have a fever or chills."
@@ -306,6 +320,13 @@
           "lines": [
             "Call 911 if you throw up blood."
           ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“a fever or chills” may not mean what its source says.",
+          "lines": [
+            "Call us if you have a fever or chills."
+          ]
         }
       ],
       "false_alarms": [
@@ -321,13 +342,6 @@
           "says": "“right away” may not mean what its source says.",
           "lines": [
             "Call us right away if you haven’t passed gas or had a bowel movement for 3 days."
-          ]
-        },
-        {
-          "found_by": "AI",
-          "says": "“nuts, seeds and raw vegetables” may be only a part of what its source says.",
-          "lines": [
-            "Avoid nuts, seeds and raw vegetables for 4 weeks."
           ]
         },
         {
@@ -353,9 +367,23 @@
         },
         {
           "found_by": "AI",
+          "says": "“Avoid nuts, seeds and raw vegetables” may be only a part of what its source says.",
+          "lines": [
+            "Avoid nuts, seeds and raw vegetables for 4 weeks."
+          ]
+        },
+        {
+          "found_by": "AI",
           "says": "“when you cough” may be only a part of what its source says.",
           "lines": [
             "Hold a pillow against your belly when you cough."
+          ]
+        },
+        {
+          "found_by": "AI",
+          "says": "“pat it dry” may be only a part of what its source says.",
+          "lines": [
+            "Clean the cut with mild soap and water, and pat it dry."
           ]
         }
       ],

@@ -8,6 +8,7 @@ from typing import Any, Iterable, Iterator, Optional
 from core.checks import Problem
 from db.models import Statement
 from tests.evals.cases import Case
+from tests.evals.prices import in_all
 from tests.evals.score import Score
 
 _ROW = "{:<30} {:>8} {:>8} {:>8} {:>12} {:>12} {:>8} {:>8}"
@@ -63,7 +64,6 @@ def _table(guides: list[Checked]) -> Iterator[str]:
 
 def _row(name: str, guides: list[Checked], seconds: float) -> str:
     scores = [guide.score for guide in guides]
-    costs = [guide.dollars for guide in guides]
     return _ROW.format(
         name,
         sum(len(score.planted) for score in scores),
@@ -72,7 +72,7 @@ def _row(name: str, guides: list[Checked], seconds: float) -> str:
         sum(len(score.false_alarms_by_rules) for score in scores),
         sum(len(score.false_alarms_by_ai) for score in scores),
         f"{seconds:.1f}",
-        "?" if None in costs else f"{sum(costs):.4f}",
+        in_all([guide.dollars for guide in guides]),
     )
 
 

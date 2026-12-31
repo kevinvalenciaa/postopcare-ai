@@ -13,7 +13,7 @@ from core.checks import Kind, Problem
 from core.checks.findings import LeftOut, words_key
 from core.checks.missing_topics import PHONE_NUMBERS
 from db.guides import wording_is_allowed
-from db.models import Choice, GuideVersion, ReviewDecision
+from db.models import Choice, GuideVersion, ReviewDecision, utc_now
 from ingestion.source_importer import SuggestedLine
 
 _SETTLED_BY_A_CHANGE_ONLY = {Kind.blank, Kind.mixed_sides, Kind.quote, Kind.source_rights}
@@ -77,5 +77,10 @@ def decision_on(draft: GuideVersion, key: str) -> Optional[ReviewDecision]:
 
 
 def _decide(draft: GuideVersion, key: str, choice: Choice, about: str) -> None:
-    if decision_on(draft, key) is None:
-        draft.decisions.append(ReviewDecision(key=key, choice=choice, about=about))
+    """The last choice counts. Each key has one row, for the same problem can ask for another."""
+    decision = decision_on(draft, key)
+    if decision is None:
+        decision = ReviewDecision(key=key)
+        draft.decisions.append(decision)
+    decision.choice, decision.about = choice, about
+    decision.decided_at = utc_now()
