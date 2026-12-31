@@ -1,6 +1,7 @@
 import { Amount, FillIn, LineToFill, NumberBox } from '@/types/clinicGuide';
 
-export type Answers = Partial<Record<Amount, string>>;
+/** Null for a box that is empty again. */
+export type Answers = Partial<Record<Amount, string | null>>;
 
 const NOT_FILLED_IN = '___';
 
