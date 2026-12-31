@@ -7,6 +7,7 @@ from core.wording import (
     mentions_any,
     same_words,
     sentences,
+    word_stems,
 )
 
 PAGE = "After surgery:\n- wait 10 days\n- do not lift more than 4,000 grams"
@@ -30,6 +31,10 @@ def test_passage_that_differs_is_not_found(passage: str):
 
 def test_line_breaks_do_not_change_the_words():
     assert same_words("Keep the cuts dry.", "Keep the\n cuts dry.")
+
+
+def test_word_stems_keep_the_common_words():
+    assert word_stems("Get up and walking") == {"get", "up", "and", "walk"}
 
 
 def test_punctuation_changes_the_words():

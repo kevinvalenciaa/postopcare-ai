@@ -66,6 +66,26 @@ def test_an_answer_that_forbids_nothing_is_no_problem(row: str):
     assert not is_a_problem(row)
 
 
+@pytest.mark.parametrize(
+    "sentence", ["Swimming is not OK.", "Driving is not allowed.", "Hot tubs are not safe."]
+)
+def test_a_no_to_an_activity_in_a_sentence_is_a_dont(sentence: str):
+    assert is_avoid_line(sentence)
+    assert not is_a_problem(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Driving is allowed and swimming is not OK.",
+        "Pain with walking is not OK.",
+        "Not walking is not OK.",
+    ],
+)
+def test_a_no_behind_more_than_an_activity_is_still_a_problem(sentence: str):
+    assert is_a_problem(sentence)
+
+
 def test_two_answers_in_one_row_are_a_table_that_lost_its_columns():
     assert is_a_problem("Driving No Yes")
 

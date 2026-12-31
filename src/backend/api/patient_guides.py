@@ -31,7 +31,12 @@ from core.patient_copies import (
 )
 from core.patient_groups import LineGroup, group_of
 from core.sheets.wording import introduction_of
-from db.guides import WithdrawnGuide, open_patient_link
+from db.guides import (
+    WithdrawnGuide,
+    open_patient_link,
+    patient_address,
+    versions_at_the_address_of,
+)
 from db.models import ActionLevel, GuideVersion, Option, Statement, Topic, VersionState
 
 logger = logging.getLogger(__name__)
@@ -125,7 +130,16 @@ def get_patient_guide(
         raise HTTPException(status_code=404, detail="No guide has this link")
     if isinstance(opened, WithdrawnGuide):
         return _withdrawn_guide(opened)
-    return open_guide(opened, choices_behind(slug, code) or NO_CHOICES)
+    return open_guide(*_copy_behind(opened, code))
+
+
+def _copy_behind(newest: GuideVersion, code: str) -> tuple[GuideVersion, Choices]:
+    """A copy fitted before an example was updated stays the one that the patient was given."""
+    for version in versions_at_the_address_of(newest):
+        choices = choices_behind(version.patient_slug, code)
+        if choices:
+            return version, choices
+    return newest, NO_CHOICES
 
 
 def _withdrawn_guide(withdrawn: WithdrawnGuide) -> WithdrawnGuideOut:
@@ -160,7 +174,7 @@ def open_guide(version: GuideVersion, choices: Choices) -> OpenGuideOut:
 def patient_path(version: GuideVersion, choices: Choices) -> str:
     """The page that reads the code is src/app/h/[slug]/page.tsx."""
     code = code_for(version.patient_slug, choices)
-    return f"/h/{version.patient_slug}" + (f"?c={code}" if code else "")
+    return f"/h/{patient_address(version)}" + (f"?c={code}" if code else "")
 
 
 def line_out(statement: Statement, choices: Choices) -> LineOut:
