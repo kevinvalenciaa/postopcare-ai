@@ -294,7 +294,7 @@ def test_finding_is_gone_when_its_line_moves_to_another_heading(vague: ReviewScr
 
 def test_finding_is_back_when_the_change_is_undone(vague: ReviewScreen):
     vague.reword(VAGUE, "Rest for 2 days.")
-    vague.settle("DELETE", f"/edits/{vague.shown['edits'][0]['id']}")
+    vague.undo()
     assert len(found_by_ai(vague)) == 1
 
 

@@ -313,14 +313,18 @@ def _shared_fields(version: GuideVersion, decisions: Iterable[ReviewDecision]) -
     return {
         "operation_name": version.guide.operation_name,
         "version_number": version.number,
-        "edits": [_edit(edit) for edit in version.edits],
+        "edits": [edit_shown(edit) for edit in version.edits],
         "decisions": [
             DecisionOut.model_validate(decision, from_attributes=True) for decision in decisions
         ],
     }
 
 
-def _edit(edit: StatementEdit) -> EditOut:
+def line_shown(line: Statement) -> LineShown:
+    return LineShown.model_validate(line, from_attributes=True)
+
+
+def edit_shown(edit: StatementEdit) -> EditOut:
     return EditOut(
         id=edit.id,
         before=edit.before and LineShown.model_validate(edit.before),

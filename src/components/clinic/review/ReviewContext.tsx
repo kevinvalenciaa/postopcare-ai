@@ -64,6 +64,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   const typedText = useTypedText();
   const latest = useRef(initial);
   const lastSave = useRef(Promise.resolve());
+  const lastRefusal = useRef<GuideHasChanged | null>(null);
 
   useEffect(() => {
     if (focus) moveFocusTo(focus.id);
@@ -73,6 +74,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     const raised = raisedBetween(latest.current, review);
     latest.current = review;
     setShown({ review, raised, wasUndone: isUndo });
+    typedText.closeOutdated(review);
     router.refresh(); // so that the browser's Back button returns to the guide as it is now
   }
 
@@ -90,6 +92,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     } catch (error) {
       if (error instanceof GroupMissing) onGroupMissing?.();
       if (error instanceof GuideHasChanged) {
+        lastRefusal.current = error;
         keepOpen(latest.current, error.review);
         show(error.review, {});
         setRefusal(error.message);
@@ -101,13 +104,20 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   /** Nobody asked for the guide to change, so what they were working on stays where it was. */
   function keepOpen(before: GuideReview, now: GuideReview) {
     setChosenKey((chosen) => openProblemOf(before, chosen)?.key ?? null);
-    typedText.closeUnchanged();
     finishedLinesToOffer(typedText.filledIn, before, now).forEach(typedText.openLine);
+    typedText.closeUnchanged();
   }
 
-  /** One at a time, since each change is made on what the one before it returned. */
+  /**
+   * One at a time, since each change is made on what the one before it returned. If that one was
+   * refused, the others were made for a guide that is no longer there, and nobody has seen this one.
+   */
   function save(change: GuideChange, options: SaveOptions) {
-    const saved = lastSave.current.then(() => send(change, options));
+    const refusalSeen = lastRefusal.current;
+    const saved = lastSave.current.then(() => {
+      if (lastRefusal.current && lastRefusal.current !== refusalSeen) throw lastRefusal.current;
+      return send(change, options);
+    });
     lastSave.current = saved.catch(() => {});
     return saved;
   }

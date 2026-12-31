@@ -4,6 +4,7 @@ import { expectNoViolations } from './accessibility';
 export const GUIDES_API = '**/api/guides';
 export const REVIEW_PAGE = /\/guides\/\w{12}\/review$/;
 export const SHORT_SHEET = 'Do not:\n• lift more than 10 lb\n• drive for 2 weeks';
+export const LINE_TEXT = 'What patients will read';
 const OPTIONS_API = '**/api/guides/options';
 const BANNER = 'Demo clinic. Not for real patients.';
 
@@ -63,6 +64,29 @@ export function alert(page: Page, title: string) {
 
 export function sheetLines(page: Page) {
   return page.getByRole('region', { name: 'Your sheet, line by line' }).getByRole('listitem');
+}
+
+export async function editLine(page: Page, number: number, text: string) {
+  await page.getByRole('button', { name: `Edit line ${number}` }).click();
+  await page.getByRole('form', { name: `Edit line ${number}` }).getByLabel(LINE_TEXT).fill(text);
+}
+
+export async function writeLine(page: Page, text: string) {
+  await page.getByRole('button', { name: 'Add a line' }).click();
+  await page.getByRole('form', { name: 'Add a line' }).getByLabel(LINE_TEXT).fill(text);
+}
+
+/** Opens the same page again, and closes it once `act` is done. */
+export async function inAnotherTab(page: Page, act: (otherTab: Page) => Promise<void>) {
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  await act(otherTab);
+  await otherTab.close();
+}
+
+/** What takes the place of a form once its line says something else. */
+export function choiceAbout(page: Page, number: number) {
+  return page.getByRole('region', { name: `Line ${number} isn’t what it was when you started` });
 }
 
 export async function expectGoodPage(page: Page) {

@@ -40,7 +40,9 @@ function ReadingButton({ line, reading }: { line: NumberedLine; reading: Reading
       <ChangeButton
         className="sm:w-40"
         aria-describedby={previewId}
-        change={changeLines([{ id: line.id, topic: line.topic, ...LEFT_ALONE, text: reading.text }])}
+        change={changeLines([
+          { line, written: { text: reading.text, topic: line.topic, ...LEFT_ALONE } },
+        ])}
         focusAfter={focusOnNextProblem}
       >
         {label}
