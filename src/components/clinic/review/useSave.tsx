@@ -1,8 +1,10 @@
-import { GuideHasChanged } from '@/lib/clinicApi';
-import { GuideChange } from '@/lib/guideChanges';
+import { useState } from 'react';
+import { GuideHasChanged, ItemsInNoLine } from '@/lib/clinicApi';
+import { GuideChange, withLeftOut } from '@/lib/guideChanges';
 import { FailureNotice } from '../FailureNotice';
 import { PatientDetailsWarning } from '../PatientDetailsWarning';
 import { useConfirmedSend } from '../useConfirmedSend';
+import { LeftOutQuestion } from './LeftOutQuestion';
 import { SaveOptions, useReview } from './ReviewContext';
 
 interface UseSaveOptions extends Omit<SaveOptions, 'confirmed'> {
@@ -22,19 +24,31 @@ export function useSave({
   const { outcome, submit, confirm } = useConfirmedSend<GuideChange>((sent, confirmed) =>
     save(sent, { ...options, confirmed })
   );
+  const [leftOut, setLeftOut] = useState<string[]>([]);
+  const answered = withLeftOut(change, leftOut);
+
+  function leaveOut(items: string[]) {
+    const all = [...leftOut, ...items];
+    setLeftOut(all);
+    submit(withLeftOut(change, all));
+  }
+
   return {
     isSaving: outcome.status === 'sending',
-    submit: () => submit(change),
+    submit: () => submit(answered),
     problem: (
       <>
         {outcome.status === 'details-found' && (
           <PatientDetailsWarning
             details={outcome.details}
-            onConfirm={() => confirm(change, outcome.details)}
+            onConfirm={() => confirm(answered, outcome.details)}
           />
         )}
-        {outcome.status === 'failed' && !isShownByThePage(outcome.error) && (
-          <FailureNotice title={failureTitle} onRetry={() => submit(change)}>
+        {outcome.status === 'failed' && outcome.error instanceof ItemsInNoLine && (
+          <LeftOutQuestion items={outcome.error.items} onLeaveOut={leaveOut} />
+        )}
+        {outcome.status === 'failed' && !hasItsOwnNotice(outcome.error) && (
+          <FailureNotice title={failureTitle} onRetry={() => submit(answered)}>
             {outcome.error.message} Nothing was changed.
           </FailureNotice>
         )}
@@ -43,7 +57,7 @@ export function useSave({
   };
 }
 
-/** This form may be gone from the page once the guide has changed. */
-function isShownByThePage(error: Error): boolean {
-  return error instanceof GuideHasChanged;
+/** The page says that the guide has changed, for this form may be gone from it by then. */
+function hasItsOwnNotice(error: Error): boolean {
+  return error instanceof GuideHasChanged || error instanceof ItemsInNoLine;
 }

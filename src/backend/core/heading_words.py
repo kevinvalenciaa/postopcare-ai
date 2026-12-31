@@ -80,6 +80,7 @@ OPENS_WHAT_IS_FINE = (
     r"you\s+(?:may|can|should|must)(?:\s+(?:now|still|already|also|safely|be\s+able\s+to|do))*"
     rf"|(?:.*\b(?:it\s+is|it's|you\s+are|you're|will\s+be)\s+)?(?<!not\s){FINE}\s+to(?:\s+do)?"
     rf"|(?:please\s+)?(?:do|try)\s+(?:this|these|the\s+following)(?:\s+{LISTED})?"
+    r"|(?:all\s+of\s+)?these\s+are\s+(?:ok|okay|fine|safe|allowed)"
     r"|feel\s+free\s+to"
     r"|we\s+(?:recommend|encourage|suggest)(?:\s+(?:that\s+)?you)?)"
 )
