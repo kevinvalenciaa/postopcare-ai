@@ -21,14 +21,15 @@ STEP = (
     r"|drink\s+(?:plenty|lots|water|fluids)|you\s+(?:may|should|must))\b(?!\s+not\b)"
 )
 _DRUGS_TAKEN = r"(?:(?!(?:that|which|who|and|or|but|you)\b)[\w-]+\s+){1,4}?"
+POLITE = r"(?:please|kindly)"
 # What can come before a "don't" and leave it one: "For 2 weeks, don't lift". Without a comma,
 # only a time or a medicine can. "If your cuts do not hurt" bans nothing.
 LEAD_IN = (
-    r"(?:(?:and|also),?\s+)?"
+    rf"(?:(?:{POLITE}|and|also|so|then)\b,?\s+)*"
     rf"(?:(?:for|until|unless|while|when|if|after|before|during)\b(?:(?!{STEP})[^,]){{0,200}},\s*"
     rf"|(?:for|until|after|before|during)\s+{TIME_WORDS}"
     rf"|(?:while|when|if)\s+(?:you\s+are\s+|you're\s+)?(?:taking|on|using)\s+{_DRUGS_TAKEN})?"
-    r"(?:(?:please|absolutely|strictly)\s+)?"
+    rf"(?:(?:{POLITE}|also|just|absolutely|strictly|(?:note|remember)\s+that)\b,?\s+)*"
 )
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
@@ -85,7 +86,8 @@ _CROSS_BEHIND = re.compile(
 )
 _CROSS = rf"(?:^|(?<=:\s))[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (
-    r"(?:(?:please\s+)?(?:do\s+not|don't|dont|never|no|not|none|nothing|avoid|stop|quit|cannot|can't)"
+    rf"(?:(?:{POLITE},?\s+)?(?:do\s+not|don't|dont|never|no|not|none|nothing|avoid|stop|quit"
+    r"|cannot|can't)"
     rf"|you|if|when|{ASKS_FOR_HELP}|warning|caution)\b"
 )
 _RULE_OF_ITS_OWN = re.compile(_SPEAKS_FOR_ITSELF, re.IGNORECASE)

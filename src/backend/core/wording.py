@@ -14,6 +14,7 @@ from core.introductions import (
     CROSSES,
     LEAD_IN,
     NOT_A_LAST_MARK,
+    POLITE,
     STEP,
     TICKS,
     read_through_introduction,
@@ -132,7 +133,7 @@ _HOW_IT_FEELS = (
 )
 _YOU_SHOULD = r"you\s+(?:should|must)\s+"
 # "It is not OK to swim", unlike "to have a high fever", "to run a fever" and "to cough up blood".
-_SURELY_AN_ACTIVITY = (
+SURELY_AN_ACTIVITY = (
     rf"(?:(?!(?:have|get|go)\b|run\s+an?\b)(?:{ACTIVITY_VERBS}|walk|wear|do|ride|chew|skip|leave)\b"
     r"|(?:have|get|go)\s+(?:(?:a|an|the|your|any|back|in|into|on|to|hot|heavy|contact)\s+)*"
     rf"{ACTIVITIES}\b"
@@ -141,13 +142,13 @@ _SURELY_AN_ACTIVITY = (
 # The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
 _ADVICE = (
     rf"(?:\b{_YOU_SHOULD}|(?<!\bto\s)\b)avoid(?:ing)?\s+"
-    rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
+    rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure|remember)\s+to\s+avoid\s+"
     r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
-    r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
+    r"\b(?:try|best|important|sure|careful|care|remember)\s+not\s+to\s+"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
     r"|\b(?:it\s+is|it's)\s+(?:still\s+)?not\s+(?:ok|okay)\s+(?:(?:yet|for\s+you)\s+)*to\s+"
-    rf"(?={_SURELY_AN_ACTIVITY})"
+    rf"(?={SURELY_AN_ACTIVITY})"
 )
 # "Pain with walking is not OK yet" bans nothing.
 _NOT_OK_YET = (
@@ -167,7 +168,7 @@ _LESS_CLEAR = (
 )
 # What can come before a command, as in "For 2 days, don't drive" and "Rest and don't drive".
 _COMMAND_START = (
-    rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
+    rf"(?:^{LEAD_IN}|[,(/]\s*(?:{POLITE}\s+)?|\b(?:{POLITE}|then|just|also|you|and|or|so|sure)\s+)"
 )
 _DONT = re.compile(
     rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE

@@ -24,8 +24,8 @@ ACTIVITY_VERBS = (
 _OTHER_TOPICS = (
     r"(?:diet|medicines?|medications?|meds|pills?|narcotics|opioids?|pain|wounds?|incisions?|cuts?"
     r"|dressings?|bandages?|stitches|staples|splint|cast|sling|brace|drain|skin|hygiene|care"
-    r"|control|relief|safety|sleep(?:ing)?|positions?|ice|important|note|warning|caution"
-    r"|remember|reminder)"
+    r"|control|relief|safety|sleep(?:ing)?|positions?|ice|important|warning|caution"
+    r"|(?:please\s+)?(?:note|remember)|reminder)"
 )
 _QUALIFIERS = r"(?:heavy|hard|strenuous|sexual|physical|home|your|the|to|of|returning|return)"
 _BETWEEN_NAMES = r"(?:\s*[/&,+]\s*|\s+)(?:(?:and|or)\s+)?"

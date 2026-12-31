@@ -65,6 +65,7 @@ _GOES_ON = re.compile(
     rf"|{_TIME_IN_WORDS}|{SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE})|or\s+(?!{SOMEONE_MUST})",
     re.IGNORECASE,
 )
+_UNTIL_THEN = re.compile(r"\s+until\b.*", re.IGNORECASE)
 # "Until you can turn your head and are off pain medicine"
 _WAITS = re.compile(r"\b(?:until|unless|if|when|while|before)\b", re.IGNORECASE)
 _ALSO_WAITS_FOR = re.compile(
@@ -271,4 +272,5 @@ def _first_item_of(part: str) -> str:
 
 
 def _is_known(part: str) -> bool:
-    return is_often_banned(part) or only_names_something(part)
+    """ "Yard work", and "yard work until your back is strong enough"."""
+    return is_often_banned(_UNTIL_THEN.sub("", part)) or only_names_something(part)

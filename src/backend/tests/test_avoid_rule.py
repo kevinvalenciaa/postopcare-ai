@@ -578,6 +578,110 @@ DONT_BEHIND_WHAT_MAY_BE_A_STEP = [
 ]
 
 
+# The review page asks staff to start a line with "Please" if patients should do all of it.
+DONTS_SAID_POLITELY = [
+    "Please, no driving.",
+    "Please, do not drive.",
+    "Please avoid alcohol.",
+    "Please, for 2 weeks, do not drive.",
+    "For 2 weeks, please, no driving.",
+    "Please also do not smoke.",
+    "Also, please don't smoke.",
+    "So please never smoke.",
+    "Please, please do not drive.",
+    "Please just don't lift anything.",
+    "Kindly do not drive.",
+    "Kindly avoid alcohol.",
+    "Please remember not to drive.",
+    "Please note: no driving for 2 weeks.",
+    "Please note that you must not drive.",
+    "Please be sure to stay away from alcohol.",
+    "Do not drive, please.",
+    "Please stay away from alcohol.",
+    "Please, stay out of the pool.",
+    "Kindly keep the cut out of water.",
+    "Stay out of the pool, please.",
+]
+
+DONTS_IN_OTHER_WORDS = [
+    "Skip hot tubs.",
+    "Skip the gym and contact sports for 2 weeks.",
+    "Skip alcohol until your visit.",
+    "Stop aspirin.",
+    "Stop taking ibuprofen for 7 days.",
+    "Stop smoking.",
+    "Quit smoking.",
+    "Give up alcohol for 2 weeks.",
+    "Stay off the stairs.",
+    "Put off flying for 6 weeks.",
+    "Refrain from smoking.",
+    "Refrain from driving because it is not safe.",
+    "Abstain from sex for 6 weeks.",
+    "Steer clear of alcohol.",
+    "Hold off on driving.",
+    "Hold off on running and the gym for a while.",
+    "Hold off on vacuuming, mopping and yard work until your back is strong enough.",
+    "Stay off the stairs because they are not safe.",
+    "Hold off on your exercises until your visit.",
+    "Wait to drive.",
+    "Wait to drive or lift until your visit.",
+    "Do not drive, and skip hot tubs.",
+    "Please skip hot tubs.",
+    "Please stop aspirin.",
+    "Please refrain from smoking.",
+    "Please, hold off on driving.",
+    "Kindly wait to drive.",
+    "Skip hot tubs, please.",
+]
+
+# Under "Avoid", "Skip your exercises" could be read as "do your exercises".
+ORDERS_TO_LEAVE_SOMETHING_GOOD = [
+    "Skip your exercises if you have pain.",
+    "Skip your water pill for 2 days.",
+    "Skip breakfast on the day of your visit.",
+    "Please skip a dose if you feel sick.",
+    "Stop your blood thinner.",
+    "Please stop the antibiotic.",
+    "Stay off your left leg.",
+    "Stay off work for 2 weeks.",
+    "Put off your visit.",
+]
+
+ORDERS_ABOUT_WHEN_TO_STOP = [
+    "Stop aspirin on day 10.",
+    "Stop ibuprofen 7 days before surgery.",
+    "Stop taking aspirin after 7 days.",
+    "Stop driving if you feel dizzy.",
+    "Quit smoking before your wound heals.",
+    "Stop and rest if you feel dizzy.",
+    "Stop if it hurts.",
+]
+
+WAITING_FOR_SOMETHING = [
+    "Wait 2 weeks.",
+    "Wait 2 weeks to drive.",
+    "If you have a drain, wait 5 days to shower, and patients with none can shower now.",
+    "Please wait for us to call.",
+    "Wait for someone to drive you home.",
+    "Wait to hear from us.",
+    "Wait to put in the next drop.",
+    "Hold off until we call.",
+]
+
+STEP_BESIDE_A_DONT_IN_OTHER_WORDS = [
+    "Skip hot tubs and drink plenty of water.",
+    "Refrain from smoking, and walk every day.",
+    "Wait to drive, and take a taxi.",
+    "Stop aspirin, take acetaminophen.",
+    "Please do not drive, and please walk every day.",
+    "Please rest, and do not drive.",
+    "Please walk every day.",
+    "Please note: walk every day.",
+    "Please shower: no baths.",
+    "Kindly rest.",
+]
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -601,6 +705,8 @@ DONT_BEHIND_WHAT_MAY_BE_A_STEP = [
         *DONTS_THAT_SAY_NOT_OK,
         *DONTS_BEHIND_A_DASH,
         *DONTS_WITH_A_CONDITION_OR_REASON,
+        *DONTS_SAID_POLITELY,
+        *DONTS_IN_OTHER_WORDS,
     ],
 )
 def test_line_of_only_donts_is_an_avoid_line(text: str):
@@ -636,6 +742,10 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *STEP_IF_SOMETHING_IS_RULED_OUT,
         *NOT_OK_BUT_NOTHING_TO_AVOID,
         *DONT_BEHIND_WHAT_MAY_BE_A_STEP,
+        *ORDERS_TO_LEAVE_SOMETHING_GOOD,
+        *ORDERS_ABOUT_WHEN_TO_STOP,
+        *WAITING_FOR_SOMETHING,
+        *STEP_BESIDE_A_DONT_IN_OTHER_WORDS,
     ],
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):
@@ -657,6 +767,8 @@ def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
         *DONTS_WITH_A_SHORT_FORM,
         *DONTS_WITH_A_REASON,
         *DONTS_AFTER_AN_INTRODUCTION,
+        *DONTS_SAID_POLITELY,
+        *DONTS_IN_OTHER_WORDS,
     ],
 )
 def test_plain_dont_is_no_unsure_one(text: str):

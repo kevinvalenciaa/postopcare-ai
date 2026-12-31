@@ -22,8 +22,9 @@ from core.dont_words import (
     THINGS,
 )
 from core.headings import ACTIVITY_VERBS
-from core.introductions import CROSSES, LEAD_IN, STEP
+from core.introductions import CROSSES, LEAD_IN, POLITE, STEP
 from core.next_rows import rows_in
+from core.plain_donts import ASKS_TO, in_plain_words
 from core.wording import split_dont
 
 # A capital can also begin a step that lost its full stop: "Do not smoke, Hydrate". So a name
@@ -84,7 +85,7 @@ _JOINT = re.compile(
 _ASIDE = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
 _AND_OR = re.compile(r"\band/or\b", re.IGNORECASE)
 _CROSS_BEHIND = re.compile(rf"\s*[{CROSSES}]\ufe0f?\W*$")
-_A_WORD = re.compile(r"\w")
+_SAYS_SOMETHING = re.compile(rf"\b(?!{POLITE}\b)\w", re.IGNORECASE)
 _WITH = re.compile(r"\bw/\s*", re.IGNORECASE)
 _X_TIMES = re.compile(r"\sx\s(?=\d)", re.IGNORECASE)  # "None x 2 weeks"
 
@@ -94,12 +95,12 @@ _BAD_FOR_A_WOUND = (
     r"|showers?|spray|pools?|lakes?|rivers?|ocean|sea|saunas?)\b"
 )
 _KEEP_AWAY = (
-    r"(?:(?:you\s+(?:should|must|need\s+to|have\s+to)|try\s+to)\s+)?"
+    rf"{ASKS_TO}"
     r"(?:stay\s+away\s+from\s+(?=\w)"
     r"|(?:stay|keep(?:\s+(?:it|them|(?:your|the)(?:\s+(?!(?:and|or)\b)\w+){1,5}))?)"
     rf"\s+(?:out\s+of|away\s+from)\s+{_BAD_FOR_A_WOUND}"
     rf"(?:(?:,\s*|\s+)(?:(?:and|or)\s+)?{_BAD_FOR_A_WOUND})*"
-    r"(?=\W*$|\s+(?:for|until|while|when|if|unless|during|after|as)\b))"
+    rf"(?=(?:,?\s+{POLITE})?\W*$|\s+(?:for|until|while|when|if|unless|during|after|as)\b))"
 )
 _KEEPS_AWAY = re.compile(rf"{LEAD_IN}{_KEEP_AWAY}", re.IGNORECASE)
 _OR = re.compile(r",?\s+or\s+", re.IGNORECASE)
@@ -131,7 +132,7 @@ def may_add_a_step(instruction: str) -> bool:
 
 
 def _dont_in(instruction: str) -> Optional[_Dont]:
-    parts = split_dont(instruction)
+    parts = split_dont(in_plain_words(instruction))
     return _Dont(*parts) if parts else None
 
 
@@ -169,15 +170,15 @@ def _parts_behind(dont: _Dont) -> set[Part]:
 
 
 def _read(part: str, opening: str, rest: str) -> Part:
-    says_nothing = _A_WORD.search(part) is None
-    if says_nothing or split_dont(part):
+    says_nothing = _SAYS_SOMETHING.search(part) is None
+    if says_nothing or _dont_in(part):
         return Part.dont
     return read_part(part.rstrip(" .,!"), opening, rest)
 
 
 def _read_row(row: str) -> Part:
     """For a row that lost its line break: it may have nothing to do with the don't above it."""
-    if _A_WORD.search(row) is None or split_dont(row):
+    if _SAYS_SOMETHING.search(row) is None or _dont_in(row):
         return Part.dont
     return Part.step if gives_an_order(row) else Part.unclear
 
