@@ -24,7 +24,7 @@ export function WriteOutForm({ form, line, focusAfter }: WriteOutFormProps) {
   const { typedText } = useDraft();
   const { text, topic } = form.typed;
   const { submit, isSaving, problem } = useSave({
-    change: writeOutLine(line.id, { text, topic }),
+    change: writeOutLine(line, { text, topic }),
     focusAfter,
     onSaved: () => typedText.closeLine(form.id),
   });
