@@ -97,13 +97,16 @@ _CALLS_THE_PATIENT = (
     r"|\b(?:get|expect|have) a (?:phone )?call from"
     rf" (?:(?:the|our|your|a) )?(?:\w+'s )?{CARE_TEAM}\b"
 )
-# "Don't wait until the pain is bad to take your pills"
-_IN_GOOD_TIME = (
-    r"\b(?:not|don't|never) wait (?:to (?:take|start|get up|walk)"
-    r"|(?:for|until) (?:(?:the |your )?pain|you(?: are|'re| have) (?:in )?pain|it hurts))\b"
+# "Take your pills. Don't wait until the pain is bad", unlike the second sentence alone
+_BEFORE_THE_PAIN = (
+    r"\b(?:not|don't|never) wait (?:for|until)"
+    r" (?:(?:the |your )?pain|you(?: are|'re| have) (?:in )?pain|it hurts)\b"
 )
-_PAIN_MEDICINE = re.compile(r"\bpain (?:medic\w+|pills?|relievers?|killers?)\b", re.IGNORECASE)
-_NEEDS_NO_CALL = re.compile(rf"{_CALLS_THE_PATIENT}|{_IN_GOOD_TIME}", re.IGNORECASE)
+_MEDICINE = r"(?:medic\w+|pills?|tablets?|relievers?|killers?)"
+_NAMES_MEDICINE = re.compile(rf"\b{_MEDICINE}\b", re.IGNORECASE)
+_PAIN_MEDICINE = re.compile(rf"\bpain {_MEDICINE}\b", re.IGNORECASE)
+_NEEDS_NO_CALL = re.compile(_CALLS_THE_PATIENT, re.IGNORECASE)
+_NEEDS_ONLY_MEDICINE = re.compile(rf"{_CALLS_THE_PATIENT}|{_BEFORE_THE_PAIN}", re.IGNORECASE)
 # A helper that the patient doesn't have to ask.
 _DOES_IT_ANYWAY = (  # "The nurse will check your cut", "the pills your surgeon gave you"
     rf"\b(?:we|{CARE_TEAM})(?:'ve|'ll)? (?:(?:has|have|had|already|also|only) )*"
@@ -136,12 +139,13 @@ def needs_no_call(text: str) -> bool:
     """Only if nothing beside it may be a reason: "Pus? The nurse will call you"."""
     if says_only_opening_hours(text):
         return True
+    harmless = _NEEDS_ONLY_MEDICINE if _NAMES_MEDICINE.search(text) else _NEEDS_NO_CALL
     parts = sentences(_PAIN_MEDICINE.sub("_", straight_quotes(text)))
-    found = [_NEEDS_NO_CALL.search(part) for part in parts]
+    found = [harmless.search(part) for part in parts]
     if not any(found):
         return False
     before = [part[: match.start()] if match else part for part, match in zip(parts, found)]
-    rest = [_NEEDS_NO_CALL.sub("_", part) for part in parts]
+    rest = [harmless.sub("_", part) for part in parts]
     return not (
         any(map(_names_a_symptom, before))
         or any(map(has_a_reason, rest))
