@@ -75,7 +75,7 @@
       "e3f6f6758386",
       "5251730fd24b",
       "2138af40ae38",
-      "da9ce65bee32",
+      "f5869124bdeb",
       "edfa45f07121",
       "03a5cd543056",
       "5089b0dc4a45",
@@ -95,7 +95,7 @@
       "c403ade80f98",
       "df6f3f582b60",
       "d8fda1cce54c",
-      "3e8b3f5f3cf6",
+      "85cbc1800d50",
       "6276f840c459",
       "0561f0dd3adf",
       "606f5de59629"
@@ -133,6 +133,17 @@
         ],
         "basis_words": null,
         "belongs_under": null
+      },
+      {
+        "kind": "wrong_heading",
+        "lines": [
+          {
+            "key": "267aae476922",
+            "words": "Do not drive to the emergency room"
+          }
+        ],
+        "basis_words": "Do not drive to A&E",
+        "belongs_under": "Avoid"
       }
     ]
   },
@@ -1742,6 +1753,12 @@
       "key": "vague:ai:bc1e86a18fe1",
       "choice": "as_it_is",
       "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "wrong_heading:ai:077e06c6081c",
+      "choice": "as_it_is",
+      "about": "“Do not drive to the emergency room” may belong under “Avoid”, not “Call 911”.",
       "confirmed_lines": null
     }
   ]

@@ -41,7 +41,7 @@ Two questions about [warning signs that no line says](../../../../docs/review.md
 
 ## What the AI check found
 
-It has read every line of all three guides as they are now. It found eight things and no line had to change. Each was kept as it is:
+It has read every line of all three guides as they are now. It found nine things and no line had to change. Each was kept as it is:
 
 | Guide | The line | What it asks | Why it stays |
 | --- | --- | --- | --- |
@@ -53,6 +53,7 @@ It has read every line of all three guides as they are now. It found eight thing
 | Knee | "Do not stand for long periods of time" | How long? | The page doesn't say. |
 | Knee | "sit for short periods of time and walk for short periods of time" | How long? | The page doesn't say. |
 | Knee | "Only drink a little coffee, tea or soda during the day." | How much? | The page doesn't say. |
+| Knee | "Do not drive to the emergency room." | Does it belong under "Avoid"? | As in the gallbladder guide, it stands with the reasons to call 911. |
 
 A number that no page gives is for the surgeon to add. The examples don't make one up.
 
