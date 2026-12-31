@@ -89,6 +89,8 @@ export interface LineGroup {
   /** The one it gets if the clinician leaves it alone. */
   group: ActionLevel;
   choices: ActionLevel[];
+  /** Whether the clinician can't leave it alone: the words no longer fit an urgent group. */
+  mustChoose: boolean;
 }
 
 interface GuideLine {
@@ -315,3 +317,6 @@ export interface PublishedReview extends GuideVersion {
 }
 
 export type GuideReview = DraftReview | PublishedReview;
+
+/** Gone: the API knows no guide with this id. */
+export type GuideStatus = GuideReview['status'] | 'gone';

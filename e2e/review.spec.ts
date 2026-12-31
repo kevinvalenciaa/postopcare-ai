@@ -596,6 +596,74 @@ test.describe('The sheet', () => {
     await expect(sheetLines(page).nth(5)).toContainText('Food and drink · Call 911');
   });
 
+  test.describe('whose new words send nobody for help', () => {
+    const NEW_WORDS = 'Walk every day.';
+    const form = (page: Page) => page.getByRole('form', { name: 'Edit line 1' });
+    const chosenGroup = (page: Page) => form(page).getByRole('radio', { checked: true });
+
+    test.beforeEach(async ({ page }) => {
+      await openPasted(page, 'Call 911 if you have chest pain.');
+      await editLine(page, 1, NEW_WORDS);
+    });
+
+    test('asks for its group before it is saved', async ({ page }) => {
+      await expect(form(page)).toContainText('The line was under “Call 911”. Choose where it goes');
+      await expect(chosenGroup(page)).toHaveCount(0);
+      await expectGoodPage(page);
+      await form(page).getByRole('button', { name: 'Save' }).click();
+      await expect(form(page).getByRole('radio', { name: 'Call 911' })).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(form(page).getByRole('radio', { name: 'Plain advice' })).toBeChecked();
+      await page.keyboard.press('Enter');
+      await expect(form(page)).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText(NEW_WORDS);
+      await expect(sheetLines(page).first()).not.toContainText('Call 911');
+    });
+
+    test('can stay in its group', async ({ page }) => {
+      await expect(chosenGroup(page)).toHaveCount(0);
+      await form(page).getByRole('radio', { name: 'Call 911' }).check();
+      await form(page).getByRole('button', { name: 'Save' }).click();
+      await expect(form(page)).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText('Other · Call 911');
+    });
+
+    test('has its group back when the words send for help again', async ({ page }) => {
+      await expect(chosenGroup(page)).toHaveCount(0);
+      await form(page).getByLabel(LINE_TEXT).fill('Call 911 if you have bad chest pain.');
+      await expect(form(page).getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    });
+  });
+
+  test('is not saved under its old group if the page couldn’t ask', async ({ page }) => {
+    await page.route('**/api/guides/line-group', (route) => route.abort());
+    await openPasted(page, 'Call 911 if you have chest pain.');
+    await editLine(page, 1, 'Walk every day.');
+    const form = page.getByRole('form', { name: 'Edit line 1' });
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(alert(page, 'We couldn’t save this')).toContainText('Choose a group for the line');
+    await form.getByRole('radio', { name: 'Plain advice' }).check();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+  });
+
+  test('asks for the group of a limit whose new wording sends nobody for help', async ({
+    page,
+  }) => {
+    await openPasted(page, 'Call us if you have a fever.');
+    await openProblemAbout(page, /not what temperature counts as one/);
+    await openProblem(page).getByLabel('Temperature').fill('101');
+    await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+    await expect(openProblem(page).getByRole('radio')).toHaveCount(0);
+    await openProblem(page).getByLabel('Patients will read').fill('Walk every day.');
+    await expect(openProblem(page)).toContainText('The line was under “Call us”');
+    await openProblem(page).getByRole('radio', { name: 'Plain advice' }).check();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+    await expect(sheetLines(page).first()).not.toContainText('Call us');
+  });
+
   test('lets a line that only offers help be plain advice', async ({ page }) => {
     await openSample(page);
     await writeLine(page, 'Call us with questions.');

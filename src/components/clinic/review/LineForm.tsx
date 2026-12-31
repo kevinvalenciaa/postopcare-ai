@@ -83,8 +83,8 @@ function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: Li
         </select>
       </label>
       <GroupField
-        value={chosen ?? lineGroup.group}
-        choices={lineGroup.choices}
+        lineGroup={lineGroup}
+        chosen={chosen}
         onChange={(level) => change({ actionLevel: level })}
       />
       {problem}
@@ -123,13 +123,17 @@ export function NewLineForm(props: Omit<LineFormProps, 'changeFor'>) {
   return <LineForm changeFor={addLine} {...props} />;
 }
 
-interface GroupFieldProps extends Pick<LineGroup, 'choices'> {
-  value: ActionLevel;
+interface GroupFieldProps {
+  lineGroup: LineGroup;
+  /** Null while the clinician leaves it alone. */
+  chosen: ActionLevel | null;
   onChange: (actionLevel: ActionLevel) => void;
 }
 
-function GroupField({ value, choices, onChange }: GroupFieldProps) {
+export function GroupField({ lineGroup, chosen, onChange }: GroupFieldProps) {
   const name = useId();
+  const { group, choices, mustChoose } = lineGroup;
+  const value = chosen ?? (mustChoose ? null : group);
   return (
     <fieldset className="mt-4">
       <legend className={labelClass}>Group</legend>
@@ -143,6 +147,7 @@ function GroupField({ value, choices, onChange }: GroupFieldProps) {
               type="radio"
               name={name}
               className="h-5 w-5 accent-blue-700"
+              required={mustChoose}
               checked={value === actionLevel}
               disabled={!choices.includes(actionLevel)}
               onChange={() => onChange(actionLevel)}
@@ -151,11 +156,18 @@ function GroupField({ value, choices, onChange }: GroupFieldProps) {
           </label>
         ))}
       </div>
-      <p aria-live="polite" className={`${hintClass} empty:hidden`}>
-        {whyNotLower(choices)}
+      <p
+        aria-live="polite"
+        className={`empty:hidden ${mustChoose ? 'mt-2 font-medium text-amber-900' : hintClass}`}
+      >
+        {mustChoose ? whyChoose(group) : whyNotLower(choices)}
       </p>
     </fieldset>
   );
+}
+
+function whyChoose(group: ActionLevel): string {
+  return `These words don’t send patients for help. The line was under “${GROUP_LABELS[group]}”. Choose where it goes now.`;
 }
 
 function whyNotLower(choices: ActionLevel[]): string | null {

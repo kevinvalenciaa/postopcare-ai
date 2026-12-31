@@ -3,14 +3,15 @@
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
-import { Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
+import { ActionLevel, Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
+import { GroupField } from '../LineForm';
 import { GROUP_LABELS } from '../labels';
 import { useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
-import { editOf } from '../useTypedText';
+import { editOf, urgentOnly } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { amountsIn, Answers, finishedLine } from './finishedLine';
 
@@ -20,6 +21,8 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   const [answers, setAnswers] = useState<Answers>({});
   /** The lines as the clinician reworded them, by line id. Null while the boxes decide. */
   const [wording, setWording] = useState<Record<number, string> | null>(null);
+  /** The groups that the clinician chose for reworded lines, by line id. */
+  const [groups, setGroups] = useState<Record<number, ActionLevel>>({});
   const amounts = amountsIn(fillIn);
   const isAnswered = amounts.every((amount) => answers[amount]);
   const finished = fillIn.lines.map((line) => ({
@@ -30,7 +33,12 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
   const { submit, isSaving, problem } = useSave({
     change: changeLines(
-      finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, actionLevel: null }))
+      finished.map(({ id, text, line }) => ({
+        id,
+        text,
+        topic: line.topic,
+        actionLevel: wording ? (groups[id] ?? null) : urgentOnly(line.actionLevel),
+      }))
     ),
     focusAfter: focusOnNextProblem,
     onRefused: keepFinishedLines,
@@ -79,17 +87,25 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
       )}
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
         {wording ? (
-          finished.map(({ id, text }) => (
-            <label key={id} className={`${labelClass} not-first:mt-3`}>
-              Patients will read
-              <textarea
-                required
-                rows={2}
-                className={inputClass}
-                value={text}
-                onChange={(event) => setWording({ ...wording, [id]: event.target.value })}
+          finished.map(({ id, text, line }) => (
+            <div key={id} className="not-first:mt-3">
+              <label className={labelClass}>
+                Patients will read
+                <textarea
+                  required
+                  rows={2}
+                  className={inputClass}
+                  value={text}
+                  onChange={(event) => setWording({ ...wording, [id]: event.target.value })}
+                />
+              </label>
+              <RewordedGroup
+                text={text}
+                line={line}
+                chosen={groups[id] ?? null}
+                onChange={(group) => setGroups({ ...groups, [id]: group })}
               />
-            </label>
+            </div>
           ))
         ) : (
           <>
@@ -102,6 +118,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
           </>
         )}
         {isAnswered &&
+          !wording &&
           finished.map(({ id, text, line }) => <NewGroup key={id} text={text} line={line} />)}
       </div>
       {problem}
@@ -127,12 +144,31 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 /** Says so if the finished line leaves the group it is in. */
 function NewGroup({ text, line }: { text: string; line: SheetLine }) {
   const { group } = useLineGroup(text, line);
-  if (group === line.actionLevel) return null;
+  return <GroupChange from={line.actionLevel} to={group} />;
+}
+
+function GroupChange({ from, to }: { from: ActionLevel; to: ActionLevel }) {
+  if (from === to) return null;
   return (
     <p aria-live="polite" className="mt-2 text-sm font-medium">
-      It will go under “{GROUP_LABELS[group]}”.
+      It will go under “{GROUP_LABELS[to]}”.
     </p>
   );
+}
+
+interface RewordedGroupProps {
+  text: string;
+  line: SheetLine;
+  chosen: ActionLevel | null;
+  onChange: (group: ActionLevel) => void;
+}
+
+/** Asks for the group if the reworded line no longer fits the one it is in. */
+function RewordedGroup({ text, line, chosen, onChange }: RewordedGroupProps) {
+  const lineGroup = useLineGroup(text, line);
+  const isAsked = lineGroup.mustChoose || chosen !== null;
+  if (!isAsked) return <GroupChange from={line.actionLevel} to={lineGroup.group} />;
+  return <GroupField lineGroup={lineGroup} chosen={chosen} onChange={onChange} />;
 }
 
 interface AmountChoiceProps {

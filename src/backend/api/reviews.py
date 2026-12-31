@@ -1,6 +1,7 @@
 """Settle a draft's problems, change its lines and approve it.
 
 GET    /api/guides/{id}/review             the draft and what is left to do, or the approved version
+GET    /api/guides/{id}/status             only whether it is a draft or approved
 PUT    /api/guides/{id}/phones             both phone numbers
 POST   /api/guides/{id}/lines              a new line
 PUT    /api/guides/{id}/lines              new wording, topic or group for one or more lines
@@ -22,7 +23,7 @@ is refused if the guide has changed since, so nobody changes or approves what th
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Annotated, Iterable, Optional
+from typing import Annotated, Iterable, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -40,6 +41,7 @@ from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
+from core.review.line_groups import GroupNotChosen
 from core.review.state import Review, Suggestion, review_of
 from db.guides import (
     DEMO_REVIEWER,
@@ -103,6 +105,10 @@ class ApprovalIn(_In):
     utc_offset_minutes: Annotated[int, Field(ge=-12 * 60, le=14 * 60)] = 0
 
 
+class StatusOut(CamelModel):
+    status: Literal["draft", "published"]  # as in ReviewOut
+
+
 class RefusalOut(CamelModel):
     detail: str
     review: ReviewOut
@@ -124,6 +130,11 @@ def report_refusal(_request: Request, error: ChangeRefused) -> JSONResponse:
 
 def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -> JSONResponse:
     detail = "This source’s terms don’t allow other words. Use its exact words, or write your own."
+    return JSONResponse(status_code=409, content={"detail": detail})
+
+
+def report_group_not_chosen(_request: Request, _error: GroupNotChosen) -> JSONResponse:
+    detail = "The new words don’t send patients for help. Choose a group for the line."
     return JSONResponse(status_code=409, content={"detail": detail})
 
 
@@ -162,6 +173,12 @@ ReviewOnScreen = Annotated[Review, Depends(_review_on_screen)]
 @router.get("/review", response_model=ReviewOut)
 def show_review(version: LatestVersion) -> VersionShown:
     return version_shown(version, date.today())
+
+
+@router.get("/status", response_model=StatusOut)
+def show_status(version: LatestVersion) -> StatusOut:
+    is_draft = version.state is VersionState.draft
+    return StatusOut(status="draft" if is_draft else "published")
 
 
 @router.put("/phones", response_model=ReviewOut)

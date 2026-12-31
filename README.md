@@ -23,7 +23,7 @@ To see the other two ways to start, add an OpenAI key. Type "lap chole" and clic
 - **Source page** at `/guides/new`: confirm the surgery, choose between your own sheet and published pages, and give both phone numbers. It lists every published page before anything is written, with its publisher, date, licence and link, and says if one is past its review date. Paste a standard sheet, not one filled in for a patient.
 - **Fit to the patient** at `/guides/{id}/fit`: tap what an approved guide should say for one patient, and see which lines that changes. See [How a guide is fitted and handed over](#how-a-guide-is-fitted-and-handed-over).
 - **Hand over** at `/guides/{id}/hand-over`: print the copy, let the patient scan its QR code or copy its link, and ask three questions that show whether the patient understood.
-- **Guides made on this computer:** the start page lists the last ten, with their day and "Draft" or "Approved" as this browser last saw it. The list is kept in the browser only, and a guide can be taken off it. There is no sign-in, so the API never lists guides.
+- **Guides made on this computer:** the start page lists the last ten, with their day and "Draft" or "Approved". The page asks the API each time it opens, and says so if a guide no longer exists. The list is kept in the browser only, and a guide can be taken off it. There is no sign-in, so the API never lists guides.
 - **Review page** at `/guides/{id}/review`: settle the problems, change any line, add suggested lines and approve the guide.
 - **One list of surgeries:** 65 operations that are common in the US, each with the plain name that US hospitals use, medical names and short forms. The app finds a surgery by any of them. See [How a surgery is found](#how-a-surgery-is-found).
 - **Published sources for three surgeries:** inguinal hernia repair, laparoscopic gallbladder removal and knee replacement. Any name that finds one of them finds its sources too, such as "TKR", "lap chole" or "Right total knee replacement (TKR)". The source page and the review page say which sources the sheet is compared with. A sheet for another surgery is still checked for what is missing, vague or contradictory, but there is no source to compare it with, and no suggested line.
@@ -183,7 +183,7 @@ We measured two things. On six made-up guides with ten mistakes each, whose auth
 ## How a guide is reviewed and approved
 
 1. **Settle the problems,** from the rules and from [the AI check](#how-ai-checks-a-guide). One is open at a time, the riskiest first, with what published sources say below it. A vague limit has empty number boxes: the app puts the number into the line's own words and shows the finished line before saving. It never proposes a number. The checks are wrong now and then, so most problems can also be kept as they are. A missing phone number, a blank, a table, a line that mixes what to do with what not to do or doesn't show which it is, and a line that its source's terms don't allow need a change.
-2. **Change the sheet.** Any line can be edited, deleted or added. A line with new words becomes the clinician's own and no longer credits its old source. The days a line shows on come from its words, such as "for 2 weeks". So does the least urgent group it can go in: a line that says to call 911 is always under "Call 911".
+2. **Change the sheet.** Any line can be edited, deleted or added. A line with new words becomes the clinician's own and no longer credits its old source. The days a line shows on come from its words, such as "for 2 weeks". So does the least urgent group it can go in: a line that says to call 911 is always under "Call 911". The app never moves a line to a less urgent group by itself. If the new words of a line under "Call 911" or "Call us" send nobody for help, the form asks for its group before it can be saved.
 3. **Answer the suggested lines.** These come from published sources, for what the sheet doesn't cover. Each needs its own yes. One that nobody answers stays out, and doesn't block approval.
 4. **Approve.** The button stays locked while a problem is open. The API runs the checks again and refuses if one is, or if the guide has changed since the page loaded, such as in another tab. The page also stops if a form still has text that isn't saved.
 
@@ -373,9 +373,10 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details, and 409 with `isNoRecoverySheet` if it is surely no recovery sheet. |
 | `POST` | `/api/guides/drafts` | Draft a guide from the published pages on a surgery, given its id and the clinic's phone numbers, and check it with AI. Answers 404 if the surgery isn't on the list, 409 if it has no sources or a phone number may be a patient detail, and 503 without a key, before any model is asked. |
 | `GET` | `/api/guides/{id}/review` | A draft with its open problems, suggested lines and changes, or the approved version. |
+| `GET` | `/api/guides/{id}/status` | Only whether a guide is a draft or approved. |
 | `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
 | `POST` | `/api/guides/{id}/lines` | Add a line. |
-| `PUT` | `/api/guides/{id}/lines` | Change the words, topic or group of one or more lines. |
+| `PUT` | `/api/guides/{id}/lines` | Change the words, topic or group of one or more lines. Without a group, answers 409 if an urgent line's new words send nobody for help. |
 | `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. |
 | `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
 | `POST` | `/api/guides/{id}/suggestions/add` | Add a suggested line. |
@@ -386,7 +387,7 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/ai-check` | Check the guide with AI again. If the model gives no answer, it changes nothing and answers 502, 503 or 504. |
 | `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |
-| `POST` | `/api/guides/line-group` | The group that a line's words put it in, before it is saved. Saves nothing. |
+| `POST` | `/api/guides/line-group` | The group that a line's words put it in, or that the clinician has to choose one, before it is saved. Saves nothing. |
 | `GET` | `/api/guides/{id}/copy` | The version that patients see, as the copy that `?code=` stands for, with the lines for some patients and what it answers to the three questions. Without a known code, it has every line. |
 | `POST` | `/api/guides/{id}/copy/code` | The code for what staff chose, and on which version. If patients see another version by now, it answers 409. Saves nothing. |
 | `GET` | `/api/patient-guides/{slug}` | What a patient link shows: a published guide, or whom to call if it was withdrawn. `?code=` gives the copy for one patient. |

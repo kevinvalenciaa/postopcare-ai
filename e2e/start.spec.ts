@@ -14,7 +14,7 @@ import {
   SHORT_SHEET,
   turnModelOff,
 } from './clinic';
-import { gallbladderGuide, publish } from './patient';
+import { gallbladderGuide, publish, publishGuide } from './patient';
 
 const SEARCH_API = '**/api/surgeries/search';
 const CARPAL_TUNNEL_SHEET = readFileSync(
@@ -30,6 +30,13 @@ const list = (page: Page) => page.getByRole('region', { name: 'Guides made on th
 
 async function publishApproved(request: APIRequestContext) {
   return publish(request, { ...gallbladderGuide, ...APPROVED }, { approved: true });
+}
+
+async function keepInBrowser(page: Page, guides: object[]) {
+  await page.evaluate(
+    (kept) => localStorage.setItem('guides-made-here', JSON.stringify(kept)),
+    guides
+  );
 }
 
 test.beforeEach(({ page }) => page.goto('/'));
@@ -253,19 +260,41 @@ test.describe('The guides made on this computer', () => {
       id: `guide${index}`,
       name: `Guide ${index}`,
       madeOn: '2026-12-01',
-      status: 'published',
     }));
-    await page.evaluate(
-      (guides) => localStorage.setItem('guides-made-here', JSON.stringify(guides)),
-      kept
-    );
+    await keepInBrowser(page, kept);
     await openSample(page);
     await page.goto('/');
     await expect(list(page).getByRole('listitem')).toHaveCount(10);
     await expect(list(page).getByRole('listitem').first()).toContainText('Laparoscopic gallbladder');
     await expect(list(page)).toContainText('Guide 0');
-    await expect(list(page)).toContainText('Approved');
     await expect(list(page)).not.toContainText('Guide 9');
+  });
+
+  test('say that a guide is approved, whoever approved it', async ({ page, request }) => {
+    const { guideId } = await publishGuide(request);
+    await keepInBrowser(page, [
+      { id: guideId, name: 'Our guide', madeOn: '2026-12-01', status: 'draft' },
+    ]);
+    await page.goto('/');
+    await expect(list(page).getByRole('listitem')).toContainText('Approved');
+  });
+
+  test('say so when a guide no longer exists', async ({ page }) => {
+    await keepInBrowser(page, [{ id: 'nothing-here', name: 'Our guide', madeOn: '2026-12-01' }]);
+    await page.goto('/');
+    await expect(list(page).getByRole('listitem')).toContainText('No longer exists');
+    await expect(list(page).getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Remove Our guide' })).toBeVisible();
+    await expectGoodPage(page);
+  });
+
+  test('claim nothing when the server can’t say', async ({ page }) => {
+    await openSample(page);
+    await page.route('**/api/guides/*/status', (route) => route.abort());
+    await page.goto('/');
+    await expect(list(page)).toContainText('We couldn’t check if it is approved');
+    await expect(list(page)).not.toContainText('Draft');
+    await expect(list(page).getByRole('link')).toBeVisible();
   });
 
   test('can be taken off the list, which keeps the focus', async ({ page }) => {

@@ -26,11 +26,17 @@ from api.line_groups import router as line_groups_router
 from api.patient_copies import OtherVersionOpen, report_other_version
 from api.patient_copies import router as patient_copies_router
 from api.patient_guides import router as patient_guides_router
-from api.reviews import ChangeRefused, report_refusal, report_wording_not_allowed
+from api.reviews import (
+    ChangeRefused,
+    report_group_not_chosen,
+    report_refusal,
+    report_wording_not_allowed,
+)
 from api.reviews import router as reviews_router
 from api.surgeries import router as surgeries_router
 from api.typed_text import PatientDetailsFound, report_patient_details
 from core.licences import RewordingNotAllowed
+from core.review.line_groups import GroupNotChosen
 from db.models import init_db
 
 logging.basicConfig(level=logging.INFO)
@@ -55,6 +61,7 @@ app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)
 app.add_exception_handler(NoRecoverySheet, report_no_recovery_sheet)
 app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
+app.add_exception_handler(GroupNotChosen, report_group_not_chosen)
 app.add_exception_handler(OtherVersionOpen, report_other_version)
 
 

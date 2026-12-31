@@ -10,6 +10,7 @@ export function useLineGroup(text: string, before: SheetLine | null): LineGroup 
   const unread: LineGroup = {
     group: before?.actionLevel ?? 'none',
     choices: ['call_911', 'call_clinic', 'normal', 'none'],
+    mustChoose: false,
   };
   const [read, setRead] = useState(unread);
 
