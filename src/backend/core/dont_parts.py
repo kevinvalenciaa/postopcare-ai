@@ -81,7 +81,7 @@ _AS_TOLERATED = re.compile(
 )
 _IS_ALLOWED = (
     r"(?:(?<!not\s)\b(?:ok|okay|fine|safe|allowed|permitted|encouraged|recommended)\b"
-    r"|\b(?:is|are)\s+(?:good|better|best)\b|\bhelps?\b|\bwon't\s+hurt\b"
+    r"|\b(?:is|are)\s+(?:a\s+)?(?:good|better|best)\b|\bhelps?\b|\bwon't\s+hurt\b"
     r"|\bcan\s+(?:start|begin|resume)\b"
     r"|\b(?:should|must|needs?\s+to|ha(?:s|ve)\s+to|you\s+(?:can|may))\b(?!\s+not\b))"
 )
@@ -115,7 +115,9 @@ _GOOD_ORDER = rf"(?:{_ALWAYS_GOOD}|{_GOOD_WITH_MORE_WORDS})\b"
 _ORDER = rf"(?!{_PLACE}){STEP}(?!-)"  # "sit-ups"
 # "Take a bath", "use a straw" and "sit in low chairs" sound like orders, but nobody gives them.
 _WITH_SOMETHING_BAD = re.compile(
-    rf"{STEP}\s+(?:(?:in|on|with|an?|any|some|the)\s+)*(?:(?:(?:{QUALITY}|low)\s+)+{THING}"
+    r"(?:eat|hold|lie|resume|sit|sleep|start|take|try|use|walk|wear)\s+"
+    r"(?:(?:in|on|with|an?|any|some|the)\s+)*(?!(?:cold|hot)\s+(?:drinks|foods?))"
+    rf"(?:(?:(?:{QUALITY}|low)\s+)+{THING}"
     r"|alcohol|candy|chips|gum|nuts|popcorn|seeds|straws?|tampons)\b"
     r"|hold\s+your\s+breath|(?:lie|sleep)\s+on\s+your\s+(?:belly|front|stomach)",
     re.IGNORECASE,
@@ -123,10 +125,11 @@ _WITH_SOMETHING_BAD = re.compile(
 # "Walk dogs" and "use bleach" name something that no rule knows, unlike "use pillows".
 _HELPFUL = _any_of(
     """
-    acetaminophen antibiotics bandages braces breaks care crutches dressings fiber fluids fruit
-    gauze gloves help home ice indoors it lotion masks meals medicines? moisturizer naps often
-    ointment one outside pillows pills protein shoes slippers snacks soap socks soup steps
-    stockings sunscreen support them these this turns tylenol vegetables water well yogurt
+    acetaminophen antibiotics bandages bland braces breaks care cool crutches dressings fiber
+    fluids fruit gauze gloves help home ice indoors it lotion masks meals medicines?
+    moisturizer naps often ointment one outside pads pillows pills protein shoes slippers small
+    snacks soap socks soft soup steps stockings sunscreen support them these this turns tylenol
+    vegetables water well yogurt
     """
 )
 _WITH_SOMETHING_UNKNOWN = re.compile(
@@ -273,4 +276,6 @@ def _first_item_of(part: str) -> str:
 
 def _is_known(part: str) -> bool:
     """ "Yard work", and "yard work until your back is strong enough"."""
-    return is_often_banned(_UNTIL_THEN.sub("", part)) or only_names_something(part)
+    if _IS_AN_ORDER.match(part):
+        return _WITH_SOMETHING_BAD.match(part) is not None or is_often_banned(part)
+    return only_names_something(part) or is_often_banned(_UNTIL_THEN.sub("", part))

@@ -202,6 +202,7 @@ DONTS_THAT_MAY_ADD_A_STEP = [
     "Do not smoke, disinfect the counter.",
     "Do not drive & wear glasses.",
     "Avoid alcohol, nap.",
+    "Do not lift, take ibuprofen.",
 ]
 
 OFF_LIMITS = [
@@ -309,6 +310,9 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
     "You can't drive, so have someone take you home.",
     "Avoid constipation by drinking plenty of water.",
     "No baths (showers are OK).",
+    "No baths (showers are fine, but no tubs).",
+    "Do not smoke (wash your hands often and stay away from people who are sick).",
+    "Do not strain (avoid constipation by drinking plenty of water).",
     "Do not take baths, you may shower.",
     "LIFTING: Nothing over 10 lb. Walk every day.",
     "Showers only: no baths.",
@@ -425,6 +429,7 @@ ALLOWED_BESIDE_WHAT_TO_AVOID = [
     "Avoid lifting, walking won't hurt.",
     "Avoid lifting, walk 3 times a day.",
     "Do not run, swim instead.",
+    "Do not drive, call us if you have chest pain or trouble breathing.",
 ]
 
 CAPITAL_THAT_IS_NO_NAME = [
@@ -465,6 +470,7 @@ STEP_IN_A_REASON = [
 
 # "Ice makes it feel better" and "your goal is 30 minutes" ask for something in other words.
 STEP_THAT_READS_LIKE_A_REASON = [
+    "Do not scratch. If your foot turns blue, we need to check it.",
     "Do not scratch. If you use lotion, the itching will go away.",
     "Do not pull off the tape. If you soak it in warm water, it will come off.",
     "Do not get the bandage wet. The bandage comes off after 2 days.",

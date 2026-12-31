@@ -50,6 +50,7 @@ _ONLY_NAMES = re.compile(
 # shows that they belong to a list.
 _ITEM = (
     rf"(?=\S)(?!{SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)"
+    r"(?!(?:please\s+)?(?:call|contact|page|phone)\s+(?:911|our|the|us|your)\b)"
     rf"(?:(?!{HOW_OFTEN}|\d(?!\d*\s*(?:degrees|pounds|lbs?)\b)|\bor\b)[^,])+?"
 )
 _NO_STEP = rf"(?!{STEP}|(?:sip|hydrate|gargle|prop|switch|choose|relax|breathe|do\s+your)\b)"
@@ -77,7 +78,7 @@ _ALSO = (
     r"(?:and|plus|also|(?<!\buntil\s)(?<!\bbefore\s)then"
     r"|(?<!\bsay\s)(?<!\bsays\s)(?<!\bdo\s)so(?!\s+(?:that\s+)?(?:it|you)\s+(?:don't|won't)\b))"
 )
-_SIGN = r"(?:,(?!\d{3}\b)|(?<!\w)&|&(?!\w)|(?<=[a-z])/(?=[a-z])|\.\.+|…)"
+_SIGN = r"(?:[()\[\]]|,(?!\d{3}\b)|(?<!\w)&|&(?!\w)|(?<=[a-z])/(?=[a-z])|\.\.+|…)"
 _JOINT = re.compile(
     rf"\s*{_SIGN}\s*(?:(?:{_ALSO}|please)\s+)*|\s+{_ALSO}\s+(?:(?:{_ALSO}|please)\s+)*",
     re.IGNORECASE,
@@ -164,9 +165,10 @@ def _with_or_as_a_comma(dont: _Dont) -> _Dont:
 
 
 def _parts_behind(dont: _Dont) -> set[Part]:
-    rest, asides = _without_asides(_without_shorthand(dont.rest))
+    rest = _without_shorthand(dont.rest)
     if _OR_SOMEONE_MUST.search(rest) or _BY_DOING.search(rest):
         return {Part.step}
+    rest, asides = _without_asides(rest)
     rest = _with_lists_joined(rest)
     first, *parts = _JOINT.split(rest)
     for aside in asides:
@@ -204,8 +206,14 @@ def _without_asides(text: str) -> tuple[str, list[str]]:
 
 
 def _with_lists_joined(text: str) -> str:
-    text = _NAMES_IN_A_LIST.sub("alcohol", text)
+    text = _NAMES_IN_A_LIST.sub(_as_one_name, text)
     return _with_or_lists_joined(_LIST_OF_RISKS.sub("falls", text))
+
+
+def _as_one_name(names: re.Match[str]) -> str:
+    before = names.string[: names.start()].split()
+    is_half_a_name = bool(before) and before[-1][0].isupper()  # "Areas" of "Rest Areas, Farms"
+    return names[0] if is_half_a_name else "alcohol"
 
 
 def _with_or_lists_joined(text: str) -> str:
