@@ -49,7 +49,7 @@ Open `http://localhost:3000`.
 
 The page **How we tested** at `http://localhost:3000/how-we-tested` has every result, and what was missed, word for word. In short, measured in December 2026:
 
-- **The check found 56 of 60 mistakes** that were planted in made-up guides. Our goal was 95%, so it misses that by one. The rules alone found 20.
+- **The check found 56 of 60 mistakes** that were planted in made-up guides. Our goal was 95%, so it misses that by one. The rules alone found 22.
 - **The AI raised 4 false alarms** on 35 guides like real ones, never more than one in a guide.
 - **Sorting kept all 285 reasons to get help,** counted over 19 made-up sheets that were pasted three times each.
 - **112 of 117 drafted lines** said what the passage beside them says. The check found the other 5.
