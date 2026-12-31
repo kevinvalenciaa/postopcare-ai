@@ -16,6 +16,8 @@ export interface FinishedGuide {
   patientSlug: string;
   /** True for one that ships with the app. */
   isExample: boolean;
+  /** Of the review page. Only an example's may be shown, because nobody can change it there. */
+  reviewId: string | null;
 }
 
 export interface FoundSurgery {
