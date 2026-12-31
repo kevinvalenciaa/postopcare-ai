@@ -360,6 +360,7 @@ STEP_IN_A_LIST = [
     "Do not take aspirin, Tylenol or Advil is fine.",
     "Avoid salt and hydrate.",
     "Avoid salt and drink more water.",
+    "Avoid salt and more fiber.",
     "Avoid stairs, elevators and ramps are fine.",
     "Avoid sugar and salt, squeeze a ball.",
     "No driving, stairs and short walks.",

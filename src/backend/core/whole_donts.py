@@ -61,7 +61,7 @@ _SAYS_MORE = (
 )
 _WITH_NO_MORE_SAID = rf"(?!(?:(?!{_NEXT_CLAUSE}).)*{_SAYS_MORE})"
 _ONE_OF_THEM = (
-    r"(?:an?|the|any|anything|other|your|some|these|those|similar|more|another)\b"
+    r"(?:an?|the|any|anything|other|your|some|these|those|similar|more\s+than|another)\b"
     rf"{_WITH_NO_MORE_SAID}"
 )
 _NEVER_ASKED = r"(?:drive|smoke|vape|drink\s+alcohol|use\s+e-cigarettes)(?=\W*$|\s+(?:while|or)\b)"
