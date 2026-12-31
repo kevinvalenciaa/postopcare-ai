@@ -29,12 +29,14 @@ from core.limiting_headings import (
     names_a_time,
     names_only_some,
     names_the_operation,
+    names_what_is_below,
     reads_as_a_heading,
     says_only_when,
     starts_with_a_limit,
 )
 from core.list_headings import could_be_a_heading, names_an_activity
 from core.page_details import is_a_name, waits_for_a_number
+from core.permissions import allows_an_activity
 
 _A_FEW_WORDS = re.compile(r"[\w'’-]+(?:\s+[\w'’-]+){0,2}")
 
@@ -122,7 +124,8 @@ def _is_only_a_limit(text: str) -> bool:
 def _could_be_a_limit(text: str) -> bool:
     """ "With a cast" and "Constipation", which could just as well be items of a list."""
     is_short = _A_FEW_WORDS.fullmatch(text) is not None
-    return names_only_some(text) or (is_short and starts_with_a_limit(text))
+    is_one = names_only_some(text) or names_what_is_below(text)
+    return is_one or (is_short and starts_with_a_limit(text))
 
 
 def _is_advice(text: str) -> bool:
@@ -159,6 +162,7 @@ def _column_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
 
 def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     first: Optional[Row] = None
+    above = heading
     for row in _all_below(heading, sheet):
         if _is_its_equal(row, heading, first) or is_the_next_section(row, first):
             return
@@ -168,10 +172,31 @@ def _rows_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
         elif first is None or row.mark:
             first = first or row
             yield row
-        elif sheet.follows_gap(row.index) and not sheet.follows_gap(first.index):
+        elif _ends_with_a_gap(first, above, row, sheet):
             return
         elif not first.mark:
             yield row
+        above = row
+
+
+def _ends_with_a_gap(first: Row, above: Row, row: Row, sheet: LaidLines) -> bool:
+    """Whether an empty line ends a list that had none, and is neither a page's nor in its middle."""
+    is_new = sheet.follows_gap(row.index) and not sheet.follows_gap(first.index)
+    return is_new and not (_ends_a_page(above, row, sheet) or _is_one_more(row, first))
+
+
+def _ends_a_page(above: Row, below: Row, sheet: LaidLines) -> bool:
+    return any(_is_at_a_page_break(index, sheet) for index in range(above.index + 1, below.index + 1))
+
+
+def _is_at_a_page_break(index: int, sheet: LaidLines) -> bool:
+    return sheet.starts_a_page(index) or is_of_a_page(sheet.rows, index)
+
+
+def _is_one_more(row: Row, first: Row) -> bool:
+    """ "Drive" after "Fly", unlike "Keep the bandage dry." and "Rivertown Ortho"."""
+    ends = {ENDS_A_SENTENCE.search(each.text) is not None for each in (row, first)}
+    return len(ends) == 1 and (_is_advice(row.text) or allows_an_activity(row.text))
 
 
 def _is_its_equal(row: Row, heading: Row, first: Optional[Row]) -> bool:
@@ -187,8 +212,27 @@ def _all_below(heading: Row, sheet: LaidLines) -> Iterator[Row]:
     last = min(heading.index + 1 + MAX_ROWS_BELOW, len(sheet.rows))
     for index in range(heading.index + 1, last):
         row = row_below(heading, sheet.rows, index)
-        if row.text and not stands_in_between(row) and not is_of_a_page(sheet.rows, index):
+        if row.text and not (stands_in_between(row) or _is_part_of_the_page(row, sheet)):
             yield row
+
+
+def _is_part_of_the_page(row: Row, sheet: LaidLines) -> bool:
+    """ "Page 1 of 2", and "Rivertown Ortho" beside it or with nothing around it."""
+    if is_of_a_page(sheet.rows, row.index):
+        return True
+    is_a_clinic = is_a_name(row.text) and not (
+        row.mark or names_an_activity(row.text) or starts_something_new(row)
+    )
+    return is_a_clinic and _stands_apart(row.index, sheet)
+
+
+def _stands_apart(index: int, sheet: LaidLines) -> bool:
+    """Whether an empty line or the page's own rows are on both sides of a row."""
+    is_apart_from_above = sheet.follows_gap(index) or _is_at_a_page_break(index, sheet)
+    is_the_last = index + 1 == len(sheet.rows)
+    return is_apart_from_above and (
+        is_the_last or sheet.follows_gap(index + 1) or _is_at_a_page_break(index + 1, sheet)
+    )
 
 
 def _opens_a_list(row: Row, sheet: LaidLines) -> bool:

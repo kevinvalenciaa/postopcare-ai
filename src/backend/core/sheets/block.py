@@ -38,6 +38,11 @@ class Block:
         has_other_bullets = not self.is_marked_like(first)
         return has_other_bullets or (self.is_marked_like(before) and self._counts_again(before))
 
+    def counts_from_one_again(self, before: Block) -> bool:
+        """ "1." after "3.", unlike a list that has "1." in front of every item."""
+        starts_again = self._place_in_its_list == 1 and (before._place_in_its_list or 1) > 1
+        return starts_again and self.is_marked_like(before)
+
     def _counts_again(self, before: Block) -> bool:
         """ "1." after "3.", or "a." after "c."."""
         place_before, place = before._place_in_its_list, self._place_in_its_list

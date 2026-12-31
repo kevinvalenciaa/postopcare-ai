@@ -21,6 +21,7 @@ from core.cut_donts import says_enough
 from core.headings import is_heading
 from core.list_headings import names_an_activity
 from core.page_details import is_a_name
+from core.permissions import allows_an_activity
 
 _MAX_ROWS_IN_BETWEEN = 8
 _MAX_WORDS_OF_A_REST = 6  # "Before bed."
@@ -31,6 +32,17 @@ _LEADS_ON = re.compile(
     r"|not(?!\s+(?:all|every(?:one|body)|sure)\b)"
     r"|once|only|or|provided|since|so|starting|than|that|through|till?|to|twice|unless|until|using"
     r"|when(?:ever)?|which|while|with(?:in|out)?)\b",
+    re.IGNORECASE,
+)
+_TAKES_BACK = re.compile(  # "Not before 6 weeks", unlike "Not all patients" and "Only walk"
+    r"(?:not\s+(?:(?:more|less|longer|later|sooner|earlier)\s+than|after|at|before|during|for|if|in"
+    r"|on|over|till|unless|until|when|while|with(?:out)?)"
+    r"|only\s+(?:after|as|at|by|during|for|if|in|on|once|until|when|while|with(?:out)?))\s",
+    re.IGNORECASE,
+)
+_GIVES_AN_AMOUNT = re.compile(
+    r"(?:no\s+(?:more|less|longer|later|sooner|earlier)\s+than|at\s+(?:least|most)"
+    r"|max(?:imum|\.)?|up\s+to)\s",
     re.IGNORECASE,
 )
 _HAS_A_MAIN_CLAUSE = re.compile(
@@ -50,6 +62,8 @@ def first_half_of(rows: list[str], below: int) -> Optional[int]:
             return waiting
     if _AMOUNT.match(rows[below].lstrip()):
         return _first_half_of_an_amount(rows, below)
+    if not (rest.mark or other_columns) and _is_only_a_limit(rest.first_sentence):
+        return _row_that_is_limited(rows, below)
     is_a_rest = rest.text[:1].islower() or _is_a_fragment(rest.first_sentence)
     if rest.mark or other_columns or not is_a_rest or is_of_a_page(rows, below):
         return None
@@ -65,8 +79,20 @@ def _first_half_of_an_amount(rows: list[str], below: int) -> Optional[int]:
 
 
 def leads_on(text: str) -> bool:
-    """ "with food." and "after 2 days.", unlike "see reverse"."""
-    return _LEADS_ON.match(text) is not None
+    """ "with food." and "(after 2 days)", unlike "see reverse"."""
+    return _LEADS_ON.match(text.lstrip("(")) is not None
+
+
+def _is_only_a_limit(text: str) -> bool:
+    """ "NOT before 6 weeks" and "Max 4 a day", which mean nothing without what they limit."""
+    is_one = _takes_back(text) or _GIVES_AN_AMOUNT.match(text) is not None
+    return is_one and not _has_a_main_clause(text)
+
+
+def _takes_back(text: str) -> bool:
+    """Whether it changes even a whole sentence: "Take Tylenol.", "(not more than 4 a day)"."""
+    is_in_brackets = text.startswith("(") and leads_on(text)
+    return is_in_brackets or _TAKES_BACK.match(text) is not None
 
 
 def _is_a_fragment(text: str) -> bool:
@@ -92,6 +118,25 @@ def _row_that_goes_on(rows: list[str], below: int) -> Optional[int]:
     unknown = next((row for row in above if not is_a_name(row.text)), None)
     first_half = unknown or (above[-1] if above else None)
     return first_half.index if first_half else None
+
+
+def _row_that_is_limited(rows: list[str], below: int) -> Optional[int]:
+    open_row = _row_that_goes_on(rows, below)
+    is_about_a_sentence = _takes_back(cells_of(rows, below)[0].text)
+    return _sentence_above(rows, below) if open_row is None and is_about_a_sentence else open_row
+
+
+def _sentence_above(rows: list[str], below: int) -> Optional[int]:
+    """The nearest row that is more than a page number or "Get well soon!"."""
+    nearest = range(below - 1, max(below - 1 - _MAX_ROWS_IN_BETWEEN, -1), -1)
+    return next((index for index in nearest if _can_be_limited(rows, index)), None)
+
+
+def _can_be_limited(rows: list[str], index: int) -> bool:
+    text = cells_of(rows, index)[-1].text
+    could_be_limited = allows_an_activity(text) or text.endswith("?")
+    is_a_slogan = could_stand_in_between(text) and not could_be_limited
+    return not (is_a_slogan or is_of_a_page(rows, index))
 
 
 def _open_rows_above(rows: list[str], below: int) -> Iterator[Row]:
