@@ -729,7 +729,12 @@ def test_missing_warning_sign_names_the_group_its_line_belongs_in(sample: Review
 def test_reworded_line_is_the_clinicians_own(settled: ReviewScreen):
     settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
     line = stored_line(settled, "Call us at once if your cuts bleed.")
-    assert (line.origin, line.source, line.quote) == (Origin.clinician, None, None)
+    assert (line.origin, line.quote) == (Origin.clinician, None)
+
+
+def test_reworded_line_no_longer_shows_a_passage(settled: ReviewScreen):
+    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
+    assert settled.line("Call us at once if your cuts bleed.")["passage"] is None
 
 
 def test_line_moved_to_another_topic_keeps_its_source(settled: ReviewScreen):
@@ -1584,14 +1589,6 @@ def test_added_line_is_credited_to_patients(approved: ReviewScreen, client: Test
     assert str(credit) in credits(client, approved)
 
 
-def test_edited_line_no_longer_credits_its_source(settled: ReviewScreen, client: TestClient):
-    line = stored_line(settled, BLEEDING_LINE)
-    credit = credit_for_line(line.source, line.text, line.quote)
-    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
-    settled.settle("POST", "/approval", {})
-    assert str(credit) not in credits(client, settled)
-
-
 NHS_WORDS = "You should only do as much as you feel able to in the days after your operation."
 QUOTED_LINE = {
     "topic": "activity",
@@ -1607,10 +1604,8 @@ REWORDED_NHS_CREDIT = (
 )
 
 
-@pytest.fixture
-def quoting(client: TestClient) -> ReviewScreen:
-    """A draft with one line, in the words of the NHS."""
-    page = {
+NHS_SOURCES = {
+    "page": {
         "publisher": "NHS website",
         "title": "Recovery",
         "url": NHS_ADDRESS,
@@ -1618,7 +1613,13 @@ def quoting(client: TestClient) -> ReviewScreen:
         "credit": "Stored",
         "text": NHS_WORDS,
     }
-    return open_draft(client, QUOTED_LINE, sources={"page": page})
+}
+
+
+@pytest.fixture
+def quoting(client: TestClient) -> ReviewScreen:
+    """A draft with one line, in the words of the NHS."""
+    return open_draft(client, QUOTED_LINE, sources=NHS_SOURCES)
 
 
 def as_patients_see_it(client: TestClient, screen: ReviewScreen) -> dict[str, Any]:
@@ -1644,6 +1645,37 @@ def test_quote_changed_twice_is_credited_as_reworded(quoting: ReviewScreen, clie
     quoting.reword(NHS_WORDS, "Do only what you feel able to.")
     quoting.reword("Do only what you feel able to.", "Do what you feel able to.")
     assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_line_that_was_already_reworded_keeps_its_credit(client: TestClient):
+    screen = open_draft(client, QUOTED_LINE | {"text": "Do what you can."}, sources=NHS_SOURCES)
+    screen.reword("Do what you can.", "Do only what you feel able to.")
+    assert as_patients_see_it(client, screen)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_changed_line_keeps_its_credit_in_the_next_version(
+    quoting: ReviewScreen, client: TestClient
+):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    as_patients_see_it(client, quoting)
+    quoting.settle("POST", "/draft")
+    quoting.reword("Do only what you feel able to.", "Do what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_every_line_that_one_is_written_out_as_keeps_its_credit(client: TestClient):
+    table = QUOTED_LINE | {"text": ACTIVITIES["text"]}
+    screen = open_draft(client, table, sources=NHS_SOURCES)
+    screen.write_out(ACTIVITIES["text"], WRITTEN_OUT)
+    lines = stored_version(screen).statements
+    assert [line.source and line.source.url for line in lines] == [NHS_ADDRESS] * len(lines)
+
+
+def test_deleted_line_takes_its_credit_along(quoting: ReviewScreen, client: TestClient):
+    quoting.write("Walk to the mailbox twice a day.")
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    quoting.delete("Do only what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == []
 
 
 def test_changed_quote_is_the_clinicians_own_line(quoting: ReviewScreen):
