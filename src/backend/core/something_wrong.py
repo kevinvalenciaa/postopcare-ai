@@ -43,7 +43,19 @@ _SOMETHING_WRONG = re.compile(
     rf"|thinners?|pressure|sugar|tests?|draw|work|control|scale|diary|log))|{_IS_BAD}\b|{_IS_NOT_TO_BE_MENDED}\b)",
     re.IGNORECASE,
 )
+# "The clinic is open until 8", unlike "the cut we made at the clinic is open".
+_PLACE = (
+    r"(?:office|clinic|practice|hospital|pharmacy|lab|front desk|(?:nurse|phone) lines?"
+    r"|urgent care|emergency (?:room|department)|ER)"
+)
+_WHO_IS_OPEN = (
+    r"(?<!\bat )(?<!\bby )(?<!\bfrom )(?<!\bin )\b"
+    rf"(?:we|urgent care|(?:the|our|your|[\w.]+'s) (?:(?!(?:at|by|from|in|of)\b)[\w'-]+ ){{0,2}}{_PLACE})"
+    rf"(?: and (?:(?:the|our) )?{_PLACE})?"
+)
+_OPENING_HOURS = re.compile(rf"{_WHO_IS_OPEN} (?:is|are|stays?) (?:\w+ )?open\b", re.IGNORECASE)
 
 
 def names_something_wrong(text: str) -> bool:
-    return _SOMETHING_WRONG.search(straight_quotes(text)) is not None
+    without_hours = _OPENING_HOURS.sub("_", straight_quotes(text))
+    return _SOMETHING_WRONG.search(without_hours) is not None

@@ -354,7 +354,11 @@
     "Severe headache when you sit up can be treated by the anesthesia team.",
     "The catheter bag should never fill with clots. If it does, get to the clinic.",
     "In an emergency contact your surgeon, such as for yellow eyes.",
-    "If your cast cracks and does not feel right, you need an X-ray."
+    "If your cast cracks and does not feel right, you need an X-ray.",
+    "If the cut we made at the clinic is open, come see us.",
+    "If your cut is open, our clinic is open on Saturdays.",
+    "For a wound that looks open, we are open until 5.",
+    "If the incision from the hospital is open, come see us."
   ],
   "unclear": [
     "Same-day visits are open for wounds that leak.",
@@ -711,6 +715,15 @@
     "You never need a blood test if your skin itches.",
     "If your splint slips a little, there is no need for an X-ray.",
     "If a staple falls out, it will not need to be replaced.",
-    "If your cast cracks, you no longer need a new cast."
+    "If your cast cracks, you no longer need a new cast.",
+    "Our office is open Monday to Friday, 8 am to 5 pm.",
+    "We are open Monday to Friday.",
+    "Our clinic is open on Saturdays.",
+    "The hospital is open 24 hours a day.",
+    "The clinic is only open in the morning.",
+    "The office stays open until 8 pm on Thursdays.",
+    "Our nurse line is open day and night.",
+    "Our office and pharmacy are open every day.",
+    "Urgent care is open on weekends."
   ]
 }
