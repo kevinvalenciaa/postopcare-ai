@@ -22,7 +22,7 @@ from core.checks.steps_up import only_takes_back_a_part
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
 from core.named_stages import is_only_a_time, stage_since_surgery
 from core.permissions import allows_an_activity
-from core.quantities import DASH, Measure, Quantity, quantities, sets_a_limit
+from core.quantities import DASH, Measure, Quantity, quantities, vague_lengths
 from core.wording import donts
 from db.models import ActionLevel
 
@@ -61,6 +61,8 @@ _CLAUSE_BREAK = re.compile(
     r"|,\s+and\s+(?=(?:don't|don’t|do not|no|never|you)\b)",
     re.IGNORECASE,
 )
+# "For 5 weeks, then ask us" and "for 5 weeks or until your visit"
+_GOES_ON = re.compile(r",|\b(?:or|if|unless|then)\b", re.IGNORECASE)
 # The amount holds for some patients or moments only, so it can differ from the rule for all.
 _ONLY_SOMETIMES = re.compile(
     r"^\s*(?:if|when)\b|\bif (?:you|your)\b"
@@ -381,14 +383,23 @@ def _is_in_an_amount(cut: re.Match[str]) -> bool:
 
 
 def _is_a_rule_and_its_time(before: str, after: str) -> bool:
-    """ "Weeks 1 to 5 – Do not drive" and "No driving – 5 weeks"."""
-    return is_only_a_time(before) or (is_only_a_time(after) and not sets_a_limit(before))
+    """ "Weeks 1 to 5 – Do not drive" and "No driving – 5 weeks, then ask us"."""
+    return is_only_a_time(before) or (_opens_with_a_time(after) and not _gives_a_time(before))
+
+
+def _gives_a_time(text: str) -> bool:
+    return any(amount.is_time_limit for amount in quantities(text)) or bool(vague_lengths(text))
+
+
+def _opens_with_a_time(text: str) -> bool:
+    first_part, *_ = _GOES_ON.split(text)
+    return is_only_a_time(first_part)
 
 
 def _is_a_time_behind_a_dash(rest: str) -> bool:
     """ " – for 6 weeks.", behind "Wear the sling – day and night"."""
     dash = _CLAUSE_BREAK.match(rest)
-    return dash is not None and dash["dash"] is not None and is_only_a_time(rest[dash.end() :])
+    return dash is not None and dash["dash"] is not None and _opens_with_a_time(rest[dash.end() :])
 
 
 def _begins_later_in_part(before: str, after: str) -> bool:

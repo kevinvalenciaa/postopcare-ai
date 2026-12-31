@@ -73,6 +73,21 @@ def test_time_behind_an_aside_between_two_dashes_is_compared(dash: str):
     assert contradict(ends, "You may take off the sling after 2 weeks.")
 
 
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- "])
+@pytest.mark.parametrize("rule", ["Wear the sling", "Wear the sling{dash}day and night"])
+@pytest.mark.parametrize("more", [", then ask us.", " or until your visit.", " unless we say so."])
+def test_time_behind_a_dash_is_compared_whatever_follows_it(rule: str, dash: str, more: str):
+    text = f"{rule.format(dash=dash)}{dash}for 6 weeks{more}"
+    assert contradict(text, "You may take off the sling after 2 weeks.")
+
+
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- "])
+def test_time_behind_a_dash_belongs_to_the_weight_before_it(dash: str):
+    limit = f"Do not lift more than 10 pounds{dash}for 2 weeks."
+    assert contradict(limit, "Do not lift anything for 6 weeks.")
+    assert not contradict(limit, "You may lift 20 pounds after 2 weeks.")
+
+
 @pytest.mark.parametrize("dash", DASHES)
 def test_rules_behind_a_dash_can_follow_each_other(dash: str):
     assert not contradict(f"Weeks 1 to 5{dash}Do not drive.", f"Week 6{dash}You may drive.")
