@@ -182,21 +182,24 @@ def _reading_order(line: DraftedLine) -> tuple[int, int]:
 
 
 def _unused(page: Page, lines: list[DraftedLine]) -> UnusedPieces:
-    said = [piece for piece in page.pieces if _is_quoted_and_said(piece, page, lines)]
+    said = _quoted_and_said(page, lines)
     used = {index for piece in said for index in (piece.index, *piece.context)}
     return UnusedPieces(
         page.source, tuple(piece.text for piece in page.pieces if piece.index not in used)
     )
 
 
-def _is_quoted_and_said(piece: Piece, page: Page, lines: list[DraftedLine]) -> bool:
+def _quoted_and_said(page: Page, lines: list[DraftedLine]) -> set[Piece]:
     """A model can quote two passages for a line and say only one of them."""
-    quoting = [
-        line.text
+    asking_for_help = [line.text for line in lines if URGENCY[line.action_level]]
+    return {
+        piece
         for line in lines
-        if line.source is page.source and piece in page.pieces_in(line.quote)
-    ]
-    if quoting and is_a_sign(piece, page):
-        asking_for_help = [line.text for line in lines if URGENCY[line.action_level]]
-        return not unsaid_of(piece, page, asking_for_help)
-    return any(share_of_words(piece.text, text) >= _SAYS_SOME_OF_IT for text in quoting)
+        if line.source is page.source
+        for piece in page.pieces_in(line.quote)
+        if (
+            not unsaid_of(piece, page, asking_for_help)
+            if is_a_sign(piece, page)
+            else share_of_words(piece.text, line.text) >= _SAYS_SOME_OF_IT
+        )
+    }

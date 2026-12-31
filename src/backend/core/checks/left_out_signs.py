@@ -54,10 +54,11 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 def _gaps(page: Page, guide: CheckedGuide) -> Iterator[_Gap]:
     for_others = page.pieces_of(guide.rows_for_others(page.source))
+    made_from = _lines_made_from(page, guide)
     for piece in page.pieces:
         if piece.index in for_others or not is_a_sign(piece, page):
             continue
-        quoting = [line for line in guide.lines if _is_made_from(piece, page, line)]
+        quoting = made_from.get(piece.index, [])
         lines = _as_urgent_as(_urgency_of(piece, page), guide) + quoting
         unsaid = unsaid_of(piece, page, [line.text for line in lines])
         if unsaid:
@@ -65,13 +66,15 @@ def _gaps(page: Page, guide: CheckedGuide) -> Iterator[_Gap]:
             yield _Gap(piece, unsaid, is_whole, quoting[0].statement if quoting else None)
 
 
-def _is_made_from(piece: Piece, page: Page, line: Line) -> bool:
-    return (
-        line.level is not ActionLevel.none
-        and line.has_quote
-        and line.statement.source is page.source
-        and piece in page.pieces_in(line.statement.quote)
-    )
+def _lines_made_from(page: Page, guide: CheckedGuide) -> dict[int, list[Line]]:
+    """The lines on getting help that quote each piece."""
+    made_from: dict[int, list[Line]] = {}
+    for line in guide.lines:
+        is_from_the_page = line.has_quote and line.statement.source is page.source
+        if is_from_the_page and line.level is not ActionLevel.none:
+            for piece in page.pieces_in(line.statement.quote):
+                made_from.setdefault(piece.index, []).append(line)
+    return made_from
 
 
 def _as_urgent_as(level: ActionLevel, guide: CheckedGuide) -> list[Line]:
