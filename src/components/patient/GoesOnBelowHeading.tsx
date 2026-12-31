@@ -6,9 +6,8 @@ interface GoesOnBelowHeadingProps {
 }
 
 /**
- * Where headings repeat, this can go on on the next page with its heading above it again: "drive"
- * must never stand there without its "Do not:". The heading is a table header there, because those
- * are what a browser repeats.
+ * Where headings repeat, this can go on on the next page with its heading above it again, such as
+ * "Avoid". The heading is a table header there, because those are what a browser repeats.
  */
 export function GoesOnBelowHeading({ heading, children }: GoesOnBelowHeadingProps) {
   return (

@@ -1,6 +1,6 @@
+import { ReactNode } from 'react';
 import { whenLabel } from '@/lib/guideDays';
 import { GuideLine } from '@/types/patientGuide';
-import { GoesOnBelowHeading } from './GoesOnBelowHeading';
 
 interface LineListProps {
   lines: GuideLine[];
@@ -86,13 +86,13 @@ function LineWithList({ line, opening, days }: SingleLineProps & { opening: stri
     </>
   );
   return (
-    <GoesOnBelowHeading heading={heading}>
+    <ListBelowHeading heading={heading}>
       {rows.map((row, index) => (
         <div key={index} className="break-inside-avoid wrap-anywhere">
           {`${row}\n`}
         </div>
       ))}
-    </GoesOnBelowHeading>
+    </ListBelowHeading>
   );
 }
 
@@ -102,7 +102,7 @@ function LineWithList({ line, opening, days }: SingleLineProps & { opening: stri
  */
 function IntroducedList({ lines, daysOf }: Required<LineListProps>) {
   return (
-    <GoesOnBelowHeading heading={<Introduction of={lines[0]} />}>
+    <ListBelowHeading heading={<Introduction of={lines[0]} />}>
       <ul className="mt-1 list-[circle] space-y-1 pl-5 print:mt-0 print:space-y-0">
         {lines.map((line, index) => (
           <li key={index} className="break-inside-avoid">
@@ -114,7 +114,22 @@ function IntroducedList({ lines, daysOf }: Required<LineListProps>) {
           </li>
         ))}
       </ul>
-    </GoesOnBelowHeading>
+    </ListBelowHeading>
+  );
+}
+
+/**
+ * On paper the heading is a table header in every browser, for a list can be longer than a page:
+ * "drive" must never stand on the next one without its "Do not:" if the browser can repeat it.
+ */
+function ListBelowHeading({ heading, children }: { heading: ReactNode; children: ReactNode }) {
+  return (
+    <div className="print:table print:w-full">
+      <div className="break-after-avoid print:table-header-group print:break-inside-avoid">
+        {heading}
+      </div>
+      {children}
+    </div>
   );
 }
 
