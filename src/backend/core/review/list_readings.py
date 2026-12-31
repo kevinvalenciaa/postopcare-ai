@@ -7,7 +7,7 @@ The clinician says which one is right. The heading and the items keep their word
 from __future__ import annotations
 
 import re
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
 
 from core.action_words import action_level_of
 from core.avoid_rule import is_avoid_line
@@ -21,6 +21,7 @@ from core.list_headings import (
     starts_at_once,
     unclear_heading_of,
 )
+from core.review.bare_items import rows_without_marks
 from core.review.plain_items import limits_a_dont, only_names_something
 from core.sides import Side
 from core.wording import straight_quotes
@@ -46,19 +47,32 @@ def readings_of(line: Statement) -> tuple[Reading, ...]:
     """What the list can mean. Empty if one of the two might turn something in it around."""
     if line.action_level is not ActionLevel.none or unclear_heading_of(line.text) is None:
         return ()
-    heading, items = heading_and_items(straight_quotes(line.text))
-    dos, donts = _read_as(Side.do, line.text), _read_as(Side.dont, line.text)
-    is_plain = _only_names_a_subject(heading) and all(map(only_names_something, items))
+    heading, rows = heading_and_items(line.text)
+    subject = straight_quotes(heading)
+    if not _only_names_a_subject(subject):
+        return ()
+    readings = _readings(f"{heading.rstrip(' :')}: ", rows, items=rows)
+    is_about_donts = leans_to_donts(subject)
+    return tuple(each for each in readings if each.side is Side.dont or not is_about_donts)
+
+
+def readings_of_bare_items(text: str, items: Sequence[str]) -> tuple[Reading, ...]:
+    """The same for a line without a heading, such as "Chew gum, fish oil"."""
+    return _readings("", rows_without_marks(text), items)
+
+
+def _readings(subject: str, rows: Sequence[str], items: Sequence[str]) -> tuple[Reading, ...]:
+    items = tuple(map(straight_quotes, items))
+    dos, donts = (
+        Reading(side, "\n".join([f"{subject}{opening}", *rows]))
+        for side, opening in _OPENINGS.items()
+    )
+    is_plain = all(map(only_names_something, items))
     if not (is_plain and _reads_right(dos) and _reads_right(donts)):
         return ()
-    can_be_ok = not (leans_to_donts(heading) or any(map(limits_a_dont, items)))
+    can_be_ok = not any(map(limits_a_dont, items))
     can_be_donts = not any(map(is_surely_good, items))
     return (dos,) * can_be_ok + (donts,) * can_be_donts
-
-
-def _read_as(side: Side, text: str) -> Reading:
-    heading, items = heading_and_items(text)
-    return Reading(side, "\n".join([f"{heading.rstrip(' :')}: {_OPENINGS[side]}", *items]))
 
 
 def _only_names_a_subject(heading: str) -> bool:
