@@ -73,6 +73,10 @@ def needs_911(text: str) -> bool:
     return any(mentions(sign.subject, text) for sign in SIGNS if sign.level is ActionLevel.call_911)
 
 
+def asks_about(line: Line, guide: CheckedGuide) -> bool:
+    return bool(_signs_with_the_wrong_action(line, guide))
+
+
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     too_weak = {
         line: signs for line in guide.lines if (signs := _signs_with_the_wrong_action(line, guide))
@@ -81,12 +85,12 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
         yield _wrong_action(line, signs, guide)
 
     reported = {sign for signs in too_weak.values() for sign in signs}
-    absent = [sign for sign in SIGNS if sign not in reported and not _is_covered(sign, guide)]
+    absent = [sign for sign in SIGNS if sign not in reported and not is_covered(sign, guide)]
     for topic in dict.fromkeys(sign.topic for sign in absent):
         yield _missing(topic, [sign for sign in absent if sign.topic == topic], guide)
 
 
-def _is_covered(sign: Sign, guide: CheckedGuide) -> bool:
+def is_covered(sign: Sign, guide: CheckedGuide) -> bool:
     return any(
         _gives_action_for(sign, line.text, line.level)
         for line in guide.lines
@@ -115,7 +119,7 @@ def _signs_with_the_wrong_action(line: Line, guide: CheckedGuide) -> list[Sign]:
         and (
             _calls_a_severe_sign_normal(sign, line)
             or _needs_a_call(line)
-            and (sign.level is ActionLevel.call_911 or not _is_covered(sign, guide))
+            and (sign.level is ActionLevel.call_911 or not is_covered(sign, guide))
         )
     ]
 

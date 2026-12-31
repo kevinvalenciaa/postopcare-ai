@@ -22,7 +22,10 @@ const OTHER_NUMBER =
 const DATED_LINE = 'Come back on March 3, 2027.';
 const PASS_OUT_LINE = 'Call 911 if you pass out or can’t wake up fully.';
 
+const UNCLEAR_FEVER = /not what temperature counts as one/;
+
 const LINE_TEXT = 'What patients will read';
+const LINE_GROUP_API = '**/api/guides/line-group';
 
 /** The problem that is open. */
 const openProblem = (page: Page) => page.getByRole('article');
@@ -41,6 +44,18 @@ async function openProblemAbout(page: Page, message: string | RegExp) {
     await problems(page).getByRole('button', { name: message }).click();
   }
   await expect(openProblem(page)).toBeFocused();
+}
+
+async function openAnotherProblem(page: Page) {
+  await problems(page).getByRole('button').first().click();
+  await expect(openProblem(page)).toBeFocused();
+}
+
+async function inAnotherTab(page: Page, act: (otherTab: Page) => Promise<void>) {
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  await act(otherTab);
+  await otherTab.close();
 }
 
 async function openProblemAboutStairs(page: Page) {
@@ -93,6 +108,14 @@ async function editLine(page: Page, number: number, text: string) {
 }
 
 /** Every line of the sheet gets its own line in the guide, under "Other". */
+async function rewordFeverLimit(page: Page, text: string, limit = 'Call us if you have a fever.') {
+  await openPasted(page, limit);
+  await openProblemAbout(page, UNCLEAR_FEVER);
+  await openProblem(page).getByLabel('Temperature').fill('101');
+  await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+  await openProblem(page).getByLabel('Patients will read').fill(text);
+}
+
 async function openPasted(page: Page, text: string) {
   await fillIn(page, { surgery: 'tonsil-removal', text });
   await check(page);
@@ -597,6 +620,187 @@ test.describe('The sheet', () => {
     await expect(sheetLines(page).nth(5)).toContainText('Food and drink · Call 911');
   });
 
+  test.describe('whose new words send nobody for help', () => {
+    const NEW_WORDS = 'Walk every day.';
+    const form = (page: Page) => page.getByRole('form', { name: 'Edit line 1' });
+    const chosenGroup = (page: Page) => form(page).getByRole('radio', { checked: true });
+
+    test.beforeEach(async ({ page }) => {
+      await openPasted(page, 'Call 911 if you have chest pain.');
+      await editLine(page, 1, NEW_WORDS);
+    });
+
+    test('asks for its group before it is saved', async ({ page }) => {
+      await expect(form(page)).toContainText(
+        'We can’t tell from these words whether patients should get help. The line was under “Call 911”.'
+      );
+      await expect(chosenGroup(page)).toHaveCount(0);
+      await expectGoodPage(page);
+      await form(page).getByRole('button', { name: 'Save' }).click();
+      await expect(form(page).getByRole('radio', { name: 'Call 911' })).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(form(page).getByRole('radio', { name: 'Plain advice' })).toBeChecked();
+      await page.keyboard.press('Enter');
+      await expect(form(page)).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText(NEW_WORDS);
+      await expect(sheetLines(page).first()).not.toContainText('Call 911');
+    });
+
+    test('can stay in its group', async ({ page }) => {
+      await expect(chosenGroup(page)).toHaveCount(0);
+      await form(page).getByRole('radio', { name: 'Call 911' }).check();
+      await form(page).getByRole('button', { name: 'Save' }).click();
+      await expect(form(page)).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText('Other · Call 911');
+    });
+
+    test('has its group back when an undo makes it urgent again', async ({ page }) => {
+      await form(page).getByRole('radio', { name: 'Plain advice' }).check();
+      await form(page).getByRole('button', { name: 'Save' }).click();
+      await editLine(page, 1, 'Walk twice a day.');
+      await expect(form(page).getByRole('radio', { name: 'Plain advice' })).toBeChecked();
+      await changes(page).getByRole('button', { name: /^Undo/ }).click();
+      await expect(form(page)).toContainText('The line was under “Call 911”. Choose where it goes');
+      await expect(chosenGroup(page)).toHaveCount(0);
+    });
+
+    test('has its group back when the words send for help again', async ({ page }) => {
+      await expect(chosenGroup(page)).toHaveCount(0);
+      await form(page).getByLabel(LINE_TEXT).fill('Call 911 if you have bad chest pain.');
+      await expect(form(page).getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    });
+  });
+
+  test('is not saved under its old group before the page could ask', async ({ page }) => {
+    await page.route(LINE_GROUP_API, () => {}); // never answers
+    await openPasted(page, 'Call 911 if you have chest pain.');
+    await editLine(page, 1, 'Walk every day.');
+    const form = page.getByRole('form', { name: 'Edit line 1' });
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(alert(page, 'We couldn’t save this')).toContainText('Choose a group for the line');
+    await form.getByRole('radio', { name: 'Plain advice' }).check();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+  });
+
+  test('can keep its old group after it was refused', async ({ page }) => {
+    await page.route(LINE_GROUP_API, () => {}); // never answers
+    await openPasted(page, 'Call 911 if you have chest pain.');
+    await editLine(page, 1, 'Walk every day.');
+    const form = page.getByRole('form', { name: 'Edit line 1' });
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(alert(page, 'We couldn’t save this')).toBeVisible();
+    await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
+    await form.getByRole('radio', { name: 'Call 911' }).click();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(sheetLines(page).first()).toContainText('Other · Call 911');
+  });
+
+  test('asks for the group of a reworded limit after it was refused', async ({ page }) => {
+    await page.route(LINE_GROUP_API, () => {}); // never answers
+    await rewordFeverLimit(page, 'Walk every day.');
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await openProblem(page).getByRole('radio', { name: 'Call us' }).click();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+    await expect(sheetLines(page).first()).toContainText('Call us');
+  });
+
+  test('keeps the group that a reworded limit shows, not one chosen for other words', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Walk every day.', 'Call 911 if you have a high fever.');
+    await openProblem(page).getByRole('radio', { name: 'Plain advice' }).check();
+    const newWords = 'Call us if your fever is 101°F or higher.';
+    await openProblem(page).getByLabel('Patients will read').fill(newWords);
+    await expect(openProblem(page).getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText(newWords);
+    await expect(sheetLines(page).first()).toContainText('Call 911');
+  });
+
+  test('keeps the group chosen for a reworded limit while another problem is open', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Walk every day.');
+    await openProblem(page).getByRole('radio', { name: 'Call 911' }).check();
+    await openAnotherProblem(page);
+    await openProblemAbout(page, UNCLEAR_FEVER);
+    await expect(openProblem(page).getByLabel('Patients will read')).toHaveValue('Walk every day.');
+    await expect(openProblem(page).getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+    await expect(sheetLines(page).first()).toContainText('Call 911');
+  });
+
+  test('keeps the group chosen for a reworded limit when another tab deletes the line', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Walk every day.');
+    await openProblem(page).getByRole('radio', { name: 'Call 911' }).check();
+    await inAnotherTab(page, async (otherTab) => {
+      await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
+      await expect(sheetLines(otherTab)).toHaveCount(0);
+    });
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    const form = page.getByRole('form', { name: 'Add what you typed' });
+    await expect(form.getByLabel(LINE_TEXT)).toHaveValue('Walk every day.');
+    await expect(form.getByRole('radio', { name: 'Call 911' })).toBeChecked();
+  });
+
+  test.describe('when the group of new words can’t be checked', () => {
+    const CANNOT_CHECK = 'We couldn’t check which group these words fit. The line was under';
+
+    test.beforeEach(({ page }) => page.route(LINE_GROUP_API, (route) => route.abort()));
+
+    test('asks for the group of an urgent line', async ({ page }) => {
+      await openPasted(page, 'Call 911 if you have chest pain.');
+      await editLine(page, 1, 'Walk every day.');
+      const form = page.getByRole('form', { name: 'Edit line 1' });
+      await expect(form).toContainText(`${CANNOT_CHECK} “Call 911”`);
+      await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
+      await form.getByRole('radio', { name: 'Plain advice' }).check();
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toHaveCount(0);
+      await expect(sheetLines(page).first()).not.toContainText('Call 911');
+    });
+
+    test('asks for the group of a reworded limit', async ({ page }) => {
+      await rewordFeverLimit(page, 'Walk every day.');
+      await expect(openProblem(page)).toContainText(`${CANNOT_CHECK} “Call us”`);
+      await openProblem(page).getByRole('radio', { name: 'Plain advice' }).check();
+      await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+      await expect(sheetLines(page).first()).toContainText('Walk every day.');
+      await expect(sheetLines(page).first()).not.toContainText('Call us');
+    });
+
+    test('keeps a line urgent if its words send for help, whatever was chosen', async ({ page }) => {
+      await openPasted(page, 'Call 911 if you have chest pain.');
+      await editLine(page, 1, PASS_OUT_LINE);
+      const form = page.getByRole('form', { name: 'Edit line 1' });
+      await expect(form).toContainText(CANNOT_CHECK);
+      await form.getByRole('radio', { name: 'Plain advice' }).check();
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText('Other · Call 911');
+    });
+  });
+
+  test('asks for the group of a limit whose new wording sends nobody for help', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Call us if your fever is 101°F or higher.');
+    await expect(openProblem(page).getByRole('radio')).toHaveCount(0);
+    await openProblem(page).getByLabel('Patients will read').fill('Walk every day.');
+    await expect(openProblem(page)).toContainText('The line was under “Call us”');
+    await openProblem(page).getByRole('radio', { name: 'Plain advice' }).check();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+    await expect(sheetLines(page).first()).not.toContainText('Call us');
+  });
+
   test('lets a line that only offers help be plain advice', async ({ page }) => {
     await openSample(page);
     await writeLine(page, 'Call us with questions.');
@@ -747,11 +951,10 @@ test.describe('What someone is still typing', () => {
   });
 
   async function deleteInAnotherTab(page: Page, number: number) {
-    const otherTab = await page.context().newPage();
-    await otherTab.goto(page.url());
-    await otherTab.getByRole('button', { name: `Delete line ${number}` }).first().click();
-    await expect(sheetLines(otherTab)).toHaveCount(9);
-    await otherTab.close();
+    await inAnotherTab(page, async (otherTab) => {
+      await otherTab.getByRole('button', { name: `Delete line ${number}` }).first().click();
+      await expect(sheetLines(otherTab)).toHaveCount(9);
+    });
   }
 
   async function addWhatWasTyped(page: Page, text: string) {

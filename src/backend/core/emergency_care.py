@@ -82,14 +82,31 @@ _REASON_AND_HOSPITAL = re.compile(
     re.IGNORECASE,
 )
 _SYMPTOM = re.compile(rf"\b{SYMPTOM}\b", re.IGNORECASE)
+# "Get medical help right away" doesn't say where. For an allergy with one of these signs, that is
+# 911: a throat can swell shut within minutes.
+_ALLERGY = re.compile(r"\ballerg\w+\b", re.IGNORECASE)
+_SIGN_OF_A_SEVERE_ALLERGY = re.compile(
+    r"\bshock\b|\bwheez\w+|\bfacial swelling\b"
+    r"|\bswell\w*\b[^.;:]{0,30}\b(?:face|lips?|tongue|throat)\b"
+    r"|\b(?:face|lips?|tongue|throat)\b[^.;:,]{0,20}\bswell\w*",
+    re.IGNORECASE,
+)
+_GETS_MEDICAL_HELP = re.compile(
+    r"\b(?:get|seek|need) (?:\w+ )?medical (?:help|care|attention)\b", re.IGNORECASE
+)
 
 
 def names_emergency_care(text: str) -> bool:
     """Whether a line has to be under "Call 911" until a reviewer moves it."""
-    return any(
+    return _gets_help_for_a_severe_allergy(text) or any(
         _NAMES_IT.search(sentence) or _answers_a_symptom_with_the_hospital(sentence)
         for sentence in _sentences_about_care(text)
     )
+
+
+def _gets_help_for_a_severe_allergy(text: str) -> bool:
+    needed = (_ALLERGY, _SIGN_OF_A_SEVERE_ALLERGY, _GETS_MEDICAL_HELP)
+    return all(words.search(text) for words in needed)
 
 
 def _answers_a_symptom_with_the_hospital(sentence: str) -> bool:

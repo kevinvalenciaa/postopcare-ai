@@ -163,7 +163,7 @@
       "id": "dev-hip",
       "surgery": "Hip replacement",
       "mistakes": 8,
-      "caught_by_rules": 3,
+      "caught_by_rules": 5,
       "caught": 8,
       "missed": [],
       "right_findings_by_ai": [
@@ -282,7 +282,7 @@
       "id": "dev-colon",
       "surgery": "Bowel resection",
       "mistakes": 4,
-      "caught_by_rules": 1,
+      "caught_by_rules": 2,
       "caught": 4,
       "missed": [],
       "right_findings_by_ai": [

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { updateStatus, useGuidesMadeHere } from '@/lib/guidesMadeHere';
+import { useGuidesMadeHere } from '@/lib/guidesMadeHere';
 import { GuideReview } from '@/types/clinicGuide';
 import { Button } from '@/components/ui/button';
 import { AskBeforeLeaving } from '../AskBeforeLeaving';
@@ -26,7 +26,6 @@ export function GuideReviewView({ id, initial }: { id: string; initial: GuideRev
 function Guide({ id }: { id: string }) {
   const { review, refusal, typedText, goTo } = useReview();
   const unsaved = findUnsaved(typedText, review);
-  useEffect(() => updateStatus(id, review.status), [id, review.status]);
 
   return (
     <>

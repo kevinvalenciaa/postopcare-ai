@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActionLevel,
-  Amount,
   GuideReview,
   Phones,
   Problem,
@@ -10,7 +9,6 @@ import {
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
 import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
-import { EMPTY_AMOUNT, TypedAmount } from './settle/amounts';
 import { FilledIn, finishedLine, isStarted, NOTHING_FILLED_IN } from './settle/finishedLine';
 
 /** What a form held when it opened, and what it holds now. */
@@ -74,23 +72,15 @@ export function useTypedText() {
     setStoppedAt(null);
   }
 
-  function fillIn(problemKey: string, changes: Partial<FilledIn>) {
-    setFilledIn((before) => ({
-      ...before,
-      [problemKey]: { ...NOTHING_FILLED_IN, ...before[problemKey], ...changes },
-    }));
-  }
-
-  function typeAmount(problemKey: string, asksFor: Amount, changes: Partial<TypedAmount>) {
-    setFilledIn((before) => {
-      const { amounts, wording } = before[problemKey] ?? NOTHING_FILLED_IN;
-      const typed = { ...EMPTY_AMOUNT, ...amounts[asksFor], ...changes };
-      return { ...before, [problemKey]: { wording, amounts: { ...amounts, [asksFor]: typed } } };
+  function fillIn(problemKey: string, change: (before: FilledIn) => Partial<FilledIn>) {
+    setFilledIn((all) => {
+      const before = all[problemKey] ?? NOTHING_FILLED_IN;
+      return { ...all, [problemKey]: { ...before, ...change(before) } };
     });
   }
 
   function clearFilledIn(problemKey: string) {
-    fillIn(problemKey, NOTHING_FILLED_IN);
+    fillIn(problemKey, () => NOTHING_FILLED_IN);
   }
 
   function closeUnchanged() {
@@ -109,7 +99,6 @@ export function useTypedText() {
     typePhones,
     closePhones,
     fillIn,
-    typeAmount,
     clearFilledIn,
     closeUnchanged,
     setStoppedAt,
@@ -140,7 +129,9 @@ export function editsOfGoneProblems(
     if (!problem.fillIn || !typed || !isStarted(typed)) return [];
     return problem.fillIn.lines.map((line) => {
       const form = editOf(before.lines.find(({ id }) => id === line.lineId)!, problem.key);
-      return { ...form, typed: { ...form.typed, text: finishedLine(line, typed) } };
+      const text = finishedLine(line, typed);
+      const actionLevel = typed.groups[line.lineId] ?? null;
+      return { ...form, typed: { ...form.typed, text, actionLevel } };
     });
   });
 }

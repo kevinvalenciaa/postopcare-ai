@@ -7,6 +7,7 @@ export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> =
   other_number: { label: 'Phone number', tone: 'red' },
   warning_level: { label: 'Warning sign', tone: 'red' },
   left_out_sign: { label: 'Warning sign left out', tone: 'red' },
+  left_out_limit: { label: '“Don’t” or time left out', tone: 'amber' },
   mixed_sides: { label: 'Do and don’t mixed', tone: 'red' },
   contradiction: { label: 'Contradiction', tone: 'red' },
   dropped_dont: { label: 'Lost “don’t”', tone: 'red' },
@@ -60,6 +61,7 @@ export const KEEP_LABELS: Record<Choice, string> = {
   own_rule: 'Keep as our own rule',
   as_it_is: 'Keep as it is',
   skipped: 'Skip',
+  left_out: 'Leave it out',
   confirmed: 'Confirm',
 };
 
@@ -69,6 +71,7 @@ export const DECISION_LABELS: Record<Choice, string> = {
   own_rule: 'Kept as our own rule',
   as_it_is: 'Kept as it is',
   skipped: 'Skipped',
+  left_out: 'Left out',
   confirmed: 'Confirmed',
 };
 

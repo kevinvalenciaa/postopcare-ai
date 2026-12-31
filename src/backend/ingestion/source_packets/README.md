@@ -12,9 +12,21 @@ Published patient advice the app may use, saved with its licence and dates. Ther
 | --- | --- |
 | `sources` | Whole pages, one string per paragraph or bullet. For a booklet, only the pages we quote |
 | `for_others`, on a source | Whole rows of its text that are only for patients who had another surgery, such as hip advice in a booklet on hips and knees. No line is drafted from them |
+| `not_asked`, on a source | Whole sentences of its text, or whole rows if it may only be quoted, that say "not" or give a time and are no rule for this patient at home. No reviewer is asked about them. See below |
 | `passages` | Exact text from one source. `topics` says where it belongs. `about` holds the words a US clinic would use for the same subject |
 | `disagreements` | A question that two or more passages answer differently |
 | `suggested_lines` | Lines the app can offer when a clinic's sheet lacks them |
+
+If a draft has no line for a "do not" or a time on a page, [its reviewer is asked about it](../../../../docs/review.md#what-a-draft-leaves-out). `not_asked` lists the exceptions by reason:
+
+| Reason | Such as |
+| --- | --- |
+| `other_surgery` | "return to normal physical activity after about a month", which is about open surgery |
+| `before_surgery` | "not eating or drinking" |
+| `in_hospital` | "Do NOT get up on your own the first time." |
+| `no_rule` | "pain around the wound for a few days", or a "not" that forbids nothing |
+
+If a reason isn't clear, leave the sentence out of the list. Then it is asked.
 
 A suggested line:
 
@@ -44,5 +56,6 @@ A suggested line:
 2. Copy the text of the page, and leave out menus, images, videos and logos. Write bullets as `- ` and reference marks as ` [4]`. On a drug label, start a new string before each `•`.
 3. Copy the dates from the page. If it gives only a month, use the first of that month. If it gives none, use `null`. For a drug label, `last_reviewed_on` is the label's own date.
 4. List the rows that are only for patients who had another surgery in `for_others`, exactly as in `text`, with the `- ` of a bullet.
-5. If the page is in more than one file, update them all.
-6. Run `pytest` in `src/backend`.
+5. Read every other sentence with a "not" or a time. If it is surely no rule for this patient at home, put it in `not_asked`, exactly as in `text`, without the `- ` of a bullet.
+6. If the page is in more than one file, update them all.
+7. Run `pytest` in `src/backend`.

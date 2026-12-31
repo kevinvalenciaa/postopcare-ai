@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { changeGuide, GuideHasChanged } from '@/lib/clinicApi';
+import { changeGuide, GroupMissing, GuideHasChanged } from '@/lib/clinicApi';
 import { GuideChange, withConfirmed } from '@/lib/guideChanges';
 import { DraftReview, GuideReview, PatientDetail, Problem, Topic } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
@@ -16,6 +16,8 @@ export interface SaveOptions {
   confirmed: PatientDetail[];
   focusAfter: FocusAfter;
   onSaved?: () => void;
+  /** The new words of an urgent line need a group, and none was sent. */
+  onGroupMissing?: () => void;
 }
 
 interface ReviewState {
@@ -76,7 +78,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
 
   async function send(
     change: GuideChange,
-    { confirmed, focusAfter, onSaved }: SaveOptions
+    { confirmed, focusAfter, onSaved, onGroupMissing }: SaveOptions
   ) {
     try {
       const sent = withConfirmed(change, confirmed);
@@ -86,6 +88,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
       setRefusal(null);
       moveFocus(focusAfter(review));
     } catch (error) {
+      if (error instanceof GroupMissing) onGroupMissing?.();
       if (error instanceof GuideHasChanged) {
         keepOpen(latest.current, error.review);
         show(error.review, {});

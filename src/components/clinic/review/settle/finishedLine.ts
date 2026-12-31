@@ -1,4 +1,4 @@
-import { Amount, FillIn, LineToFill, NumberBox } from '@/types/clinicGuide';
+import { ActionLevel, Amount, FillIn, LineToFill, NumberBox } from '@/types/clinicGuide';
 import { amountInWords, EMPTY_AMOUNT, hasAnswer, TypedAmount } from './amounts';
 
 /** What a clinician filled in to settle one problem. */
@@ -6,9 +6,18 @@ export interface FilledIn {
   amounts: Partial<Record<Amount, TypedAmount>>;
   /** The lines as they reworded them, by line id. Null while the boxes decide. */
   wording: Record<number, string> | null;
+  /** What they chose for reworded lines, by line id. Null once newer words rule it out. */
+  groups: Record<number, ActionLevel | null>;
+  /** The wording that wasn't saved because a line of it needs a group. */
+  refused: Record<number, string> | null;
 }
 
-export const NOTHING_FILLED_IN: FilledIn = { amounts: {}, wording: null };
+export const NOTHING_FILLED_IN: FilledIn = {
+  amounts: {},
+  wording: null,
+  groups: {},
+  refused: null,
+};
 
 const NOT_FILLED_IN = '___';
 

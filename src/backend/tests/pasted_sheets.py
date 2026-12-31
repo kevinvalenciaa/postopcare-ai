@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Callable, Iterator, Sequence
 
-from core.checks import Problem, check_guide
+from core.checks import Problem
+from core.checks.rules import check_guide
 from core.licences import Licence
 from core.sheets.assembly import SheetLine, assemble
 from core.sheets.pieces import Kind, Piece, split_into_pieces

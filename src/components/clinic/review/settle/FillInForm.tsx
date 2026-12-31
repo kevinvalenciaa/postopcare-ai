@@ -1,27 +1,28 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
-import { Amount, FillIn, SheetLine } from '@/types/clinicGuide';
+import { ActionLevel, Amount, FillIn, LineGroup, SheetLine } from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
 import { audienceOf, forWhom } from '../../audiences';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
+import { GroupField } from '../LineForm';
 import { FILL_IN_FORM } from '../anchors';
 import { GROUP_LABELS } from '../labels';
-import { useLineGroup } from '../useLineGroup';
+import { stillChosen, useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
-import { LEFT_ALONE } from '../useTypedText';
+import { LEFT_ALONE, urgentOnly } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { ANOTHER_AMOUNT, EMPTY_AMOUNT, TypedAmount } from './amounts';
-import { amountsIn, answerTo, finishedLine, NOTHING_FILLED_IN } from './finishedLine';
+import { amountsIn, answerTo, FilledIn, finishedLine, NOTHING_FILLED_IN } from './finishedLine';
 
 /** Asks for numbers, puts them into the lines' own words, and shows the lines before saving. */
 export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey: string }) {
   const { review, focusOnNextProblem, typedText } = useDraft();
   const filledIn = typedText.filledIn[problemKey] ?? NOTHING_FILLED_IN;
-  const { wording } = filledIn;
+  const { wording, groups, refused } = filledIn;
   const amounts = amountsIn(fillIn);
   const isAnswered = amounts.every((amount) => answerTo(amount, filledIn) !== null);
   const finished = fillIn.lines.map((line) => ({
@@ -32,14 +33,35 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
   const { submit, isSaving, problem } = useSave({
     change: changeLines(
-      finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, ...LEFT_ALONE }))
+      finished.map(({ id, text, line }) => ({
+        id,
+        text,
+        topic: line.topic,
+        ...LEFT_ALONE,
+        actionLevel: wording ? (groups[id] ?? null) : urgentOnly(line.actionLevel),
+      }))
     ),
     focusAfter: focusOnNextProblem,
     onSaved: () => typedText.clearFilledIn(problemKey),
+    onGroupMissing: () => change(() => ({ refused: wording })),
   });
 
-  function setWording(changed: Record<number, string>) {
-    typedText.fillIn(problemKey, { wording: changed });
+  function change(changes: (before: FilledIn) => Partial<FilledIn>) {
+    typedText.fillIn(problemKey, changes);
+  }
+
+  function typeAmount(asksFor: Amount, changes: Partial<TypedAmount>) {
+    change(({ amounts }) => ({
+      amounts: { ...amounts, [asksFor]: { ...EMPTY_AMOUNT, ...amounts[asksFor], ...changes } },
+    }));
+  }
+
+  function reword(changes: Record<number, string>) {
+    change((before) => ({ wording: { ...before.wording, ...changes } }));
+  }
+
+  function chooseGroup(lineId: number, group: ActionLevel | null) {
+    change(({ groups }) => ({ groups: { ...groups, [lineId]: group } }));
   }
 
   return (
@@ -59,8 +81,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
             const field = {
               asksFor: amount,
               typed: filledIn.amounts[amount] ?? EMPTY_AMOUNT,
-              onChange: (changes: Partial<TypedAmount>) =>
-                typedText.typeAmount(problemKey, amount, changes),
+              onChange: (changes: Partial<TypedAmount>) => typeAmount(amount, changes),
             };
             return fillIn.choices.length > 0 ? (
               <AmountChoice key={amount} choices={fillIn.choices} {...field} />
@@ -72,17 +93,26 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
       )}
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
         {wording ? (
-          finished.map(({ id, text }) => (
-            <label key={id} className={`${labelClass} not-first:mt-3`}>
-              Patients will read
-              <textarea
-                required
-                rows={2}
-                className={inputClass}
-                value={text}
-                onChange={(event) => setWording({ ...wording, [id]: event.target.value })}
+          finished.map(({ id, text, line }) => (
+            <div key={id} className="not-first:mt-3">
+              <label className={labelClass}>
+                Patients will read
+                <textarea
+                  required
+                  rows={2}
+                  className={inputClass}
+                  value={text}
+                  onChange={(event) => reword({ [id]: event.target.value })}
+                />
+              </label>
+              <RewordedPlace
+                text={text}
+                line={line}
+                refusedText={refused?.[id] ?? null}
+                chosen={groups[id]}
+                onChange={(group) => chooseGroup(id, group)}
               />
-            </label>
+            </div>
           ))
         ) : (
           <>
@@ -95,6 +125,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
           </>
         )}
         {isAnswered &&
+          !wording &&
           finished.map(({ id, text, line }) => <NewPlace key={id} text={text} line={line} />)}
       </div>
       {problem}
@@ -107,7 +138,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
             type="button"
             variant="outline"
             className="h-11"
-            onClick={() => setWording(Object.fromEntries(finished.map(({ id, text }) => [id, text])))}
+            onClick={() => reword(Object.fromEntries(finished.map(({ id, text }) => [id, text])))}
           >
             Change the wording
           </Button>
@@ -119,7 +150,11 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
 /** Says so if the finished line leaves the group it is in, or is for other patients. */
 function NewPlace({ text, line }: { text: string; line: SheetLine }) {
-  const { group, audience } = useLineGroup(text, line);
+  return <PlaceChange line={line} place={useLineGroup(text, line)} />;
+}
+
+function PlaceChange({ line, place }: { line: SheetLine; place: LineGroup }) {
+  const { group, audience } = place;
   const news = [
     group !== line.actionLevel && `It will go under “${GROUP_LABELS[group]}”.`,
     audience !== audienceOf(line.option) && `It will be ${forWhom(audience)}.`,
@@ -129,6 +164,33 @@ function NewPlace({ text, line }: { text: string; line: SheetLine }) {
     <p aria-live="polite" className="mt-2 text-sm font-medium">
       {news.join(' ')}
     </p>
+  );
+}
+
+interface RewordedPlaceProps {
+  text: string;
+  line: SheetLine;
+  refusedText: string | null;
+  /** Undefined as long as the clinician hasn't chosen a group. */
+  chosen: ActionLevel | null | undefined;
+  onChange: (group: ActionLevel | null) => void;
+}
+
+/** Asks for the group if the reworded line no longer fits the one it is in. */
+function RewordedPlace({ text, line, refusedText, chosen, onChange }: RewordedPlaceProps) {
+  const place = useLineGroup(text, line, refusedText);
+  const shown = stillChosen(chosen ?? null, place);
+  const isRuledOut = Boolean(chosen) && shown === null;
+  // The form has to save the group that is selected here.
+  useEffect(() => {
+    if (isRuledOut) onChange(null);
+  }, [isRuledOut, onChange]);
+  const isAsked = place.mustChoose || chosen !== undefined;
+  return (
+    <>
+      {isAsked && <GroupField lineGroup={place} chosen={shown} onChange={onChange} />}
+      <PlaceChange line={line} place={place} />
+    </>
   );
 }
 

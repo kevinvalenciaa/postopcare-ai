@@ -12,7 +12,7 @@ from core.checks.excerpts import excerpt
 from core.checks.findings import SourcePassage
 from core.checks.laid_lines import LaidLines
 from core.checks.subjects import TOPIC_OF, Subject, has_another_meaning, subjects_in
-from core.drafting.pieces import is_made_of_whole_pieces
+from core.drafting.pieces import is_a_whole_instruction, is_made_of_whole_pieces
 from core.introductions import words_it_is_about
 from core.licences import Licence
 from core.quantities import Quantity, quantities, sets_a_limit
@@ -151,9 +151,17 @@ class CheckedGuide:
     def rows_for_others(self, source: Source) -> tuple[str, ...]:
         return self.packet.rows_for_others(source.url) if self.packet else ()
 
+    def not_asked(self, source: Source) -> frozenset[str]:
+        """The parts of a page whose "do not" or time isn't for a patient at home."""
+        return self.packet.not_asked(source.url) if self.packet else frozenset()
+
     def is_a_passage(self, quote: str, source: Source) -> bool:
-        """A draft's own passages are whole pieces of a page. Any other is one of the packet's."""
-        if self.is_drafted and is_made_of_whole_pieces(quote, source):
+        """A draft's own passages are whole pieces of a page, or one instruction out of several.
+
+        Any other is one of the packet's.
+        """
+        is_whole = is_made_of_whole_pieces(quote, source) or is_a_whole_instruction(quote, source)
+        if self.is_drafted and is_whole:
             return True
         return any(
             passage.source.url == source.url and same_words(passage.text, quote)

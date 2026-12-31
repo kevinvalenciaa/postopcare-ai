@@ -12,7 +12,6 @@ import re
 from typing import NamedTuple, Optional
 
 from core.action_words import asks_for_help
-from core.checks.subjects import Subject, mentions
 from core.known_activities import is_about_a_known_activity, starts_again_with_a_new_one
 from core.one_rule import (
     is_a_ban,
@@ -31,6 +30,7 @@ from core.permissions import (
     without_alternatives,
 )
 from core.quantities import HOURS_IN_DAY, NUMBER, Bound, Quantity, quantities, vague_lengths
+from core.visits import is_about_a_visit
 from core.warning_headings import is_listed_as_a_warning
 from core.wording import sentences, straight_quotes
 from db.models import Topic
@@ -71,11 +71,13 @@ _AFTER_SURGERY = re.compile(
 )
 _PURPOSE = re.compile(r"to (?:help|prevent|avoid|allow|let|protect|reduce)\b", re.IGNORECASE)
 _LEADS_TO_THE_RULE = re.compile(r"\s*[:,]\s*|\s+")
+_OPENS_A_LIST = re.compile(r"(?::(?!\d)|…)\s*\S")  # not "7:30"
 
 
 class _Rule(NamedTuple):
     words: str  # without the time
     is_under_its_time: bool = False  # "First 24 hours: rest and drink fluids"
+    has_its_own_heading: bool = False  # "First 6 weeks: DO NOT: smoke"
 
 
 def days_in(text: str, topic: Topic) -> Days:
@@ -97,11 +99,7 @@ def is_timed_in_hours(text: str) -> bool:
 
 def _has_to_be_known_early(text: str) -> bool:
     """A warning or a visit that first shows on its own day comes too late."""
-    return (
-        asks_for_help(text)
-        or is_listed_as_a_warning(text)
-        or mentions(Subject.visit, text)
-    )
+    return asks_for_help(text) or is_listed_as_a_warning(text) or is_about_a_visit(text)
 
 
 def _days_in_sentence(sentence: str) -> Days:
@@ -144,7 +142,8 @@ def _days_of(time: Quantity, sentence: str) -> Days:
     ends = lasts or (_AFTER_SURGERY.match(after) and _UNTIL.search(before))
     rule = _rule_around(before[: ends.start()], after) if ends else None
     can_end = rule is not None and _is_clear(rule) and _ends_for_good(rule.words)
-    return Days(first=0, last=_last_day_of(time)) if can_end else EVERY_DAY
+    is_sure = can_end and not rule.has_its_own_heading
+    return Days(first=0, last=_last_day_of(time)) if is_sure else EVERY_DAY
 
 
 def _ends_for_good(rule: str) -> bool:
@@ -160,8 +159,18 @@ def _rule_around(before: str, after: str) -> Optional[_Rule]:
         return _Rule(before)
     leads = _LEADS_TO_THE_RULE.match(rest)
     if leads and not without_labels(before):
-        return _Rule(rest[leads.end() :].rstrip(" .!"), is_under_its_time=":" in leads[0])
+        words = rest[leads.end() :].rstrip(" .!")
+        return _Rule(words, ":" in leads[0], _has_its_own_heading(words, leads[0]))
     return None
+
+
+def _has_its_own_heading(words: str, joint: str) -> bool:
+    """The list under "DO NOT" may go on after the "First 6 weeks" that stand above it.
+
+    "For 6 weeks, do not: smoke" is one heading.
+    """
+    is_a_new_row = ":" in joint or (not joint.strip() and words[:1].isupper())
+    return is_a_new_row and _OPENS_A_LIST.search(words) is not None
 
 
 def _adds_nothing(rest: str) -> bool:
@@ -171,6 +180,8 @@ def _adds_nothing(rest: str) -> bool:
 
 def _can_wait(rule: _Rule, time: Quantity) -> bool:
     """Whether a rule says nothing about the days before its time. Patients see it as "Not yet"."""
+    if rule.has_its_own_heading and not is_surely_for_later(rule.words):
+        return False
     words = without_permission(rule.words)
     if is_a_ban(rule.words) or is_a_ban(words) or says_what_to_expect(rule.words):
         return False
