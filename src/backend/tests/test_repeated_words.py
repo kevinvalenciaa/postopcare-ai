@@ -38,6 +38,7 @@ PLACES = ["{}", "Chest {}", "{} ✗ x", "• {}x\n• Drive", "Activity:\nSwim\n
 TEXTS = [
     *(place.format(piece * 300) for place in PLACES for piece in PIECES),
     *(f"{pair * 40} ✗ x" for pair in PAIRS),
+    f"During, also, wait{' ' * 1000}x",
 ]
 
 
