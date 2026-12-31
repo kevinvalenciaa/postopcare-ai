@@ -41,6 +41,8 @@ from db.random_ids import random_id
 load_dotenv()
 
 DEFAULT_DATABASE_URL = "sqlite:///./postopcare.db"
+# For the write lock, which only one connection can hold. The review page gives up after 20 seconds.
+LOCK_TIMEOUT_SECONDS = 15
 ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 
 
@@ -293,7 +295,9 @@ class ReviewDecision(Base):
 
 def make_engine(database_url: str) -> Engine:
     # An error would otherwise quote the row it failed on, and put a pasted sheet in the log.
-    engine = create_engine(database_url, hide_parameters=True)
+    engine = create_engine(
+        database_url, hide_parameters=True, connect_args={"timeout": LOCK_TIMEOUT_SECONDS}
+    )
     event.listen(engine, "connect", _enforce_rules)
     return engine
 
@@ -313,9 +317,16 @@ def get_engine() -> Engine:
 
 def migrate(engine: Engine, to: str = "head") -> None:
     """Bring a database up to date: an empty one, or one made before migrations."""
+    _let_readers_in_while_someone_saves(engine)
     config = Config(ALEMBIC_INI)
     config.attributes["engine"] = engine
     command.upgrade(config, to)
+
+
+def _let_readers_in_while_someone_saves(engine: Engine) -> None:
+    """The file keeps this setting. The newest changes are then in a second file, "….db-wal"."""
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA journal_mode = WAL")
 
 
 def init_db() -> None:
