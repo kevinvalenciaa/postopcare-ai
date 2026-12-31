@@ -111,11 +111,32 @@ def test_a_no_behind_a_condition_never_stands_under_do_without_a_question(senten
 
 
 @pytest.mark.parametrize(
-    "sentence", ["Use a walker if walking isn't safe.", "Stay home because driving isn't allowed."]
+    "sentence",
+    [
+        "Use a walker if walking isn't safe.",
+        "Stay home because driving isn't allowed.",
+        "Rest whenever walking isn't safe.",
+        "Rest though walking isn't allowed.",
+        "Rest in case walking isn't safe.",
+        "Rest once walking isn't safe.",
+    ],
 )
 def test_an_instruction_with_a_no_in_its_reason_is_a_problem(sentence: str):
     assert not is_avoid_line(sentence)
     assert is_a_problem(sentence)
+
+
+@pytest.mark.parametrize("no", ["is not", "isn't"])
+@pytest.mark.parametrize("call", ["Call us if", "Tell your surgeon when", "Call 911 if"])
+def test_a_reason_to_get_help_rules_nothing_out(call: str, no: str):
+    assert not is_a_problem(f"{call} walking {no} safe.")
+
+
+@pytest.mark.parametrize(
+    "text", ["Emergency room: No", "Call us if you feel sick, pets in bed: No"]
+)
+def test_a_no_beside_a_request_for_help_is_still_a_problem(text: str):
+    assert is_a_problem(text)
 
 
 @pytest.mark.parametrize("no", ["is not", "isn't"])

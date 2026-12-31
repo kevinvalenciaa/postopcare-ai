@@ -38,7 +38,8 @@ _ISNT = re.compile(
 )
 # "Chew gum isn't safe", unlike "Use a walker if walking isn't safe"
 _ONE_THING_ISNT = re.compile(
-    r"(?:.*:\s)?(?:(?!(?:if|when|while|unless|until|because|since|as|so|that|where)\b)"
+    r"(?:.*:\s)?(?:(?!(?:if|when|while|unless|until|because|since|as|so|that|where|whenever"
+    r"|wherever|whether|whilst|though|although|once|provided|how|what|which|in\s+case)\b)"
     r"[\w'’/-]+\s+)+(?:is|are)n['’]t\b",
     re.IGNORECASE,
 )

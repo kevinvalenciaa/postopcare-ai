@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Iterator, Optional
 
+from core.action_words import asks_for_help
 from core.answers import (
     has_a_yes_and_a_no_in_front,
     has_two_answers,
@@ -85,6 +86,9 @@ _UNREAD_MARK = (
     "what is OK and what isn’t in lines of their own."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
+_REQUEST_WITH_A_CONDITION = re.compile(
+    r"(?P<asks>.*?)\b(?:if|when|whenever)\b[^:;,]*", re.IGNORECASE | re.DOTALL
+)
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
@@ -125,9 +129,16 @@ def _has_an_unclear_no(text: str) -> bool:
     in_order = sentences(text)
     return any(
         rules_something_out(sentence)
+        and not _says_when_to_get_help(sentence)
         and not (is_avoid_line(before) if points_back(sentence) else _names_its_dont(sentence))
         for before, sentence in zip(["", *in_order], in_order)
     )
+
+
+def _says_when_to_get_help(sentence: str) -> bool:
+    """ "Call us if walking is not safe", unlike "Call us if you feel sick, pets in bed: No"."""
+    request = _REQUEST_WITH_A_CONDITION.fullmatch(sentence)
+    return request is not None and asks_for_help(request["asks"])
 
 
 def _names_its_dont(sentence: str) -> bool:
