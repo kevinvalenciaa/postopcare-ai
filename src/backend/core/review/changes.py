@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 from core.checks.findings import LeftOut
 from core.guide_days import days_in
 from core.review.audiences import Audience, option_after_edit, option_for
-from core.review.line_groups import group_after_edit, group_for
+from core.review.line_groups import (
+    GroupNotChosen,
+    group_after_edit,
+    group_for,
+    groups_to_choose_from,
+    must_choose_group,
+)
 from core.wording import same_words
 from db.guides import require_allowed_wording
 from db.models import (
@@ -134,9 +140,12 @@ def _add(session: Session, draft: GuideVersion, line: Statement) -> Statement:
 
 
 def _group_after(line: Statement, written: WrittenLine) -> ActionLevel:
-    if written.action_level is None:
-        return group_after_edit(line.text, line.action_level, written.text)
-    return group_for(written.text, written.action_level)
+    """A group that the words rule out was chosen for other words, so it is no choice."""
+    if written.action_level in groups_to_choose_from(written.text):
+        return written.action_level
+    if must_choose_group(line.text, line.action_level, written.text):
+        raise GroupNotChosen
+    return group_after_edit(line.text, line.action_level, written.text)
 
 
 def _option_after(line: Statement, written: WrittenLine) -> Optional[Option]:
