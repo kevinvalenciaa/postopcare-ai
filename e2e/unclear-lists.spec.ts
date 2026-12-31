@@ -24,6 +24,10 @@ async function openPasted(page: Page, text: string, message: RegExp) {
   await fillIn(page, { surgery: 'tonsil-removal', text });
   await check(page);
   await expect(page).toHaveURL(REVIEW_PAGE);
+  await openProblemAbout(page, message);
+}
+
+async function openProblemAbout(page: Page, message: RegExp) {
   if (!(await openProblem(page).getByRole('heading', { name: message }).isVisible())) {
     await page.getByRole('button', { name: message }).click();
   }
@@ -77,6 +81,22 @@ test.describe('A list with an unclear heading', () => {
     );
     await expect(button(page, 'These are don’ts')).toHaveAccessibleDescription(
       'Patients read “At home: Avoid these:” above the list, under “Avoid”.'
+    );
+  });
+
+  test('stands under “Medicines” if that is its topic, whichever button is used', async ({
+    page,
+  }) => {
+    await button(page, 'Edit line 1').click();
+    await openProblem(page).getByLabel('Topic').selectOption('Medicines');
+    await button(page, 'Save').click();
+    await expect(changes(page)).toBeVisible();
+    await openProblemAbout(page, UNCLEAR);
+    await expect(button(page, 'These are OK')).toHaveAccessibleDescription(
+      'Patients read “At home: These are OK:” above the list, under “Medicines”.'
+    );
+    await expect(button(page, 'These are don’ts')).toHaveAccessibleDescription(
+      'Patients read “At home: Avoid these:” above the list, under “Medicines”.'
     );
   });
 
