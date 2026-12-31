@@ -14,7 +14,7 @@ import { LineText } from './LineText';
 import { FocusAfter, useDraft } from './ReviewContext';
 import { lineAnchor, NumberedLine } from './anchors';
 import { filedUnder, PROBLEM_KINDS } from './labels';
-import { editOf, isInSheet } from './useTypedText';
+import { formFor, isInSheet } from './useTypedText';
 
 interface LineItemProps {
   line: NumberedLine;
@@ -46,7 +46,7 @@ export function LineItem({ line, focusAfterDelete, children }: LineItemProps) {
         <LineToRead
           line={line}
           problems={problems}
-          onEdit={() => openLineForm(editOf(line, null))}
+          onEdit={() => openLineForm(formFor(line, null, review))}
           focusAfterDelete={focusAfterDelete}
         />
       )}

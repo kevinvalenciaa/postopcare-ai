@@ -183,6 +183,9 @@ DONTS_AFTER_AN_INTRODUCTION = [
     "NOT OK\nDrive\nSwim",
     "✗\nDrive\nSwim",
     "First 2 weeks: Things to avoid:\nDrive\nSwim",
+    "Common mistakes: Avoid these:\nDrive\nSwim",
+    "What could hurt your healing: Do not:\nDrive",
+    "To prevent constipation: Avoid these:\nCheese\nIron pills",
 ]
 
 OTHERS_AFTER_AN_INTRODUCTION = [
@@ -203,6 +206,8 @@ OTHERS_AFTER_AN_INTRODUCTION = [
     "Do not:\nDrive\nTake your pills with food",
     "Do not:\nDrive\nCall us with questions.",
     "NOT OK\nOK\nDrive\nWalk",
+    "Take your pills without food: Avoid these:\nDrive",
+    "Walk every day: Do not:\nDrive",
     "Do not:",
 ]
 

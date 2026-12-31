@@ -68,7 +68,7 @@ The page **How we tested** at `http://localhost:3000/how-we-tested` has every re
 | [The AI check](docs/ai-check.md) | What the AI looks for, and what it can't do |
 | [Review and approval](docs/review.md) | What a clinician can change, and what has to be settled |
 | [Handing over](docs/handing-over.md) | How a guide is fitted to one patient |
-| [Running the app](docs/running.md) | Settings, opening a guide on a phone, the command line and the tests |
+| [Running the app](docs/running.md) | Settings, backing up the guides, opening a guide on a phone, the command line and the tests |
 | [API](docs/api.md) | Every endpoint |
 | [Architecture](docs/architecture.md) | What it is built with, where things are, and why |
 

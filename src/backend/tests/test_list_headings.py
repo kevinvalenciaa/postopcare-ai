@@ -284,3 +284,94 @@ def test_an_activity_is_no_call_for_help(sheet: str, item: str):
 def test_the_title_of_a_sheet_is_no_unclear_heading(title: str):
     lines = lines_of(f"{title}\nDriving\nNo driving for 2 weeks.")
     assert not any(map(is_a_problem, lines))
+
+
+SYMPTOMS = [
+    ("Some pain is expected. These are normal:", "Bruising"),
+    ("These are normal", "A sore throat"),
+    ("These are common after surgery:", "Feeling tired"),
+    ("Stop and rest if you:", "Feel dizzy"),
+    ("Sit down when you feel:", "Weak"),
+    ("Take a break if you have any of these:", "Dizziness"),
+]
+
+
+@pytest.mark.parametrize(("heading", "item"), SYMPTOMS)
+@in_every_list_style
+def test_symptoms_below_a_heading_that_explains_them_are_no_problem(
+    heading: str, item: str, mark: str
+):
+    assert not any(map(is_a_problem, lines_of(f"{heading}\n{mark}{item}\n{mark}Swelling")))
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        "Mild swelling and bruising",
+        "Some pain.",
+        "A little soreness",
+        "You feel weak, dizzy, or tired",
+        "Light-headed",
+        "A hoarse voice",
+    ],
+)
+def test_harmless_symptoms_can_be_put_in_other_words(item: str):
+    assert not is_a_problem(f"These are normal:\n{item}\nSwelling")
+
+
+REASONS_TO_GET_HELP = """
+    Chest pain|Trouble breathing|Short of breath|Coughing up blood|Throwing up blood|Fainting
+    Passing out|Seizure|Severe headache|Your cut opens|Cut is open|Pus|Drainage that smells
+    Fever|Chills|Shaking chills|Fast heartbeat|Racing heart|Confusion|Slurred speech
+    Face drooping|Weakness on one side|Weak arm|Arm weakness|Numb leg|Numbness|Tingling
+    Blurry vision|Loss of vision|Calf pain|Swollen leg|One leg is swollen|Leg swelling
+    Throat swelling|Swollen throat|Swelling in your throat|Swelling of your tongue|Lip swelling
+    Swelling and trouble swallowing|Tight throat|Itchy throat|Hives|Rash all over|Yellow skin
+    Black stools|Blood in your urine|Can't pee|No bowel movement for 5 days|Bleeding
+    Bleeding that won't stop|Swelling that gets worse|Bruising that spreads|Very dizzy
+    Dizzy and can't stand|Severe pain|Pain|Pain that pills don't help|Belly pain
+    Throwing up|Extreme tiredness|Too tired to wake up|Sore calf|Redness around your cut
+    Not bruising|No swelling|Sudden swelling|Weak pulse
+"""
+ADVICE = """
+    Drive|Heavy lifting|Have chest pain|Stop your blood thinner|Do not eat solid food|Call 911
+    Call our office|Go to the emergency room|Skip your pills|Take two pills|Double your dose
+    Stop taking aspirin|Hold your insulin|Fast after midnight|Remove your bandage|Pull out the drain
+    Cut your stitches|Soak your cut|Swim|Take a bath|Drink alcohol|Smoke|Climb a ladder|Run|Squat
+    Put ice on bare skin|Put heat on swelling|Put cream on bruising|Rub the bruises
+    Sleep on your stomach|Stay in bed all day|Bend over|Return to work|Go back to the gym
+    Lift your child|Fly|Have sex|Wear contact lenses|Eat nothing|Blow your nose
+    Ignore dizziness|Dizzy after driving|Tired, but drive|Work when tired|Get up without help
+"""
+
+
+def named_in(rows: str) -> list[str]:
+    return [item for row in rows.split("\n") for item in row.strip().split("|") if item]
+
+
+@pytest.mark.parametrize("heading", ["These are normal:", "Stop and rest if you:"])
+@pytest.mark.parametrize("item", named_in(REASONS_TO_GET_HELP) + named_in(ADVICE))
+def test_anything_more_than_a_harmless_symptom_is_still_a_problem(heading: str, item: str):
+    assert is_a_problem(f"{heading}\nBruising\n{item}")
+
+
+@pytest.mark.parametrize("heading", [heading for heading, _ in SYMPTOMS])
+@pytest.mark.parametrize("item", ["Drive", "Coughing up blood"])
+def test_every_heading_about_symptoms_asks_about_the_rest(heading: str, item: str):
+    assert is_a_problem(f"{heading.rstrip(':')}:\nFeel dizzy\n{item}")
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "These are not normal:",
+        "These are common mistakes:",
+        "These are normal, but avoid:",
+        "These are normal once your surgeon agrees:",
+        "Stop if you:",
+        "Do not rest if you:",
+        "Stop driving and rest if you:",
+    ],
+)
+def test_heading_that_only_starts_like_one_about_symptoms_is_unclear(heading: str):
+    assert is_a_problem(f"{heading}\nDrive\nSquat")
