@@ -11,16 +11,9 @@ import {
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
 import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
-import {
-  FilledIn,
-  filledInFor,
-  finishedLine,
-  isStarted,
-  LineTexts,
-  textsOf,
-} from './settle/finishedLine';
+import { FilledIn, filledInFor, isStarted, LineTexts, textsOf } from './settle/finishedLine';
 
-type FilledInByProblem = Partial<Record<string, FilledIn>>;
+export type FilledInByProblem = Partial<Record<string, FilledIn>>;
 
 export const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
 
@@ -191,6 +184,11 @@ export function carriedOver(form: TypedLine, now: SheetLine): TypedLine {
   return { ...opened, typed: { ...opened.initial, ...changesIn(form) } };
 }
 
+export function isUpToDate(form: TypedLine, review: GuideReview): boolean {
+  const now = form.line && lineIn(review, form.line.id);
+  return Boolean(now) && !isOutdated(form, now!);
+}
+
 function isDoneWith(form: TypedLine, review: GuideReview): boolean {
   if (form.line === null) return false;
   const now = lineIn(review, form.line.id);
@@ -198,36 +196,9 @@ function isDoneWith(form: TypedLine, review: GuideReview): boolean {
   return isOutdated(form, now) && !hasChanged(carriedOver(form, now));
 }
 
-function lineIn(review: GuideReview, lineId: number): SheetLine | undefined {
+export function lineIn(review: GuideReview, lineId: number): SheetLine | undefined {
   if (review.status !== 'draft') return undefined;
   return review.lines.find(({ id }) => id === lineId);
-}
-
-/** What someone filled in, as text, once there are no boxes any more for those lines. */
-export function finishedLinesToOffer(
-  filledIn: FilledInByProblem,
-  before: GuideReview,
-  now: GuideReview
-): TypedLine[] {
-  if (before.status !== 'draft') return [];
-  return before.problems.flatMap(({ key, fillIn }) => {
-    if (!fillIn) return [];
-    const typed = filledInFor(textsOf(fillIn, before), filledIn[key]);
-    if (!isStarted(typed) || isInBoxes(typed, key, now)) return [];
-    return fillIn.lines.map((line) => {
-      const form = editOf(lineIn(before, line.lineId)!, null);
-      const text = finishedLine(line, typed);
-      const actionLevel = typed.groups[line.lineId] ?? null;
-      return { ...form, typed: { ...form.typed, text, actionLevel } };
-    });
-  });
-}
-
-/** Whether the problem is still there, about lines that say the same. */
-function isInBoxes(typed: FilledIn, problemKey: string, now: GuideReview): boolean {
-  if (now.status !== 'draft') return false;
-  const fillIn = now.problems.find(({ key }) => key === problemKey)?.fillIn;
-  return Boolean(fillIn) && filledInFor(textsOf(fillIn!, now), typed) === typed;
 }
 
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
@@ -236,8 +207,8 @@ export function newLine(initial: WrittenLine, problemKey: string | null): TypedL
 }
 
 /**
- * For a line that is gone, or that somebody else changed. Its group stays, unless it was plain advice, which nobody chose. It is
- * still for the same patients.
+ * For a line that is gone, or that stays as somebody else wrote it. Its group stays, unless it was
+ * plain advice, which nobody chose. It is still for the same patients.
  */
 export function asNewLine(form: TypedLine): TypedLine {
   const actionLevel = form.typed.actionLevel ?? urgentOnly(form.line?.actionLevel ?? 'none');
@@ -291,7 +262,7 @@ function nameOf({ line }: TypedLine, review: GuideReview): string {
   return edited ? `line ${edited.number}` : 'the line that was deleted';
 }
 
-function hasChanged<Fields extends object>(form: Typed<Fields>): boolean {
+export function hasChanged<Fields extends object>(form: Typed<Fields>): boolean {
   return Object.keys(changesIn(form)).length > 0;
 }
 

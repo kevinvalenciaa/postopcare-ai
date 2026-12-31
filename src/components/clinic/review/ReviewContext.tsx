@@ -6,8 +6,9 @@ import { changeGuide, GroupMissing, GuideHasChanged } from '@/lib/clinicApi';
 import { GuideChange, withConfirmed } from '@/lib/guideChanges';
 import { DraftReview, GuideReview, PatientDetail, Problem, Topic } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
+import { finishedLinesToOffer, finishedNeighborsToOffer } from './clearedBoxes';
 import { nextTask, topicOf } from './drafted/tasks';
-import { finishedLinesToOffer, TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
+import { TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
 
 /** Picks the id of the element that takes the focus once a change is on the screen. */
 export type FocusAfter = (review: GuideReview) => string;
@@ -86,6 +87,9 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
       const sent = withConfirmed(change, confirmed);
       const review = await changeGuide(id, revisionOf(latest.current), sent);
       onSaved?.();
+      finishedNeighborsToOffer(typedText.filledIn, latest.current, review).forEach(
+        typedText.openLine
+      );
       show(review, change);
       setRefusal(null);
       moveFocus(focusAfter(review));
