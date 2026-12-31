@@ -16,6 +16,7 @@ from core.checks.mixed_sides import what_is_mixed
 from core.columns import has_columns, with_empty_ends_named
 from core.heading_words import ASKS_FOR_HELP, FINE
 from core.list_headings import points_below, side_of_items_below
+from core.review.sure_dos import is_never_a_dont
 from core.sides import is_a_lone_sign
 from core.wording import straight_quotes
 from db.models import ActionLevel
@@ -83,7 +84,8 @@ def _with_empty_cells_named(rows: Iterable[str]) -> Iterator[str]:
 
 def _each_says_it_in_full(lines: Sequence[str]) -> bool:
     """Unlike "Walk: OK" above "Drive"."""
-    return all(map(says_whether_it_is_ok, lines)) and not any(map(_is_only_a_heading, lines))
+    leaves_none_open = all(says_whether_it_is_ok(line) or is_never_a_dont(line) for line in lines)
+    return leaves_none_open and not any(map(_is_only_a_heading, lines))
 
 
 def _need_each_other(lines: Sequence[str], in_one_line: str) -> bool:

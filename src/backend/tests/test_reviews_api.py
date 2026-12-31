@@ -455,6 +455,17 @@ def test_item_beside_rows_that_say_ok_is_asked_about(client: TestClient, rows: s
     assert problem["lineIds"] == [line["id"] for line in screen.shown["lines"]]
 
 
+def test_rows_beside_an_ok_are_settled_by_writing_them_out(client: TestClient):
+    table = "Activity\tYes\tNo\nWalk\t✓\t\nDrive\t\t✓"
+    screen = open_draft(client, {"topic": "activity", "text": table})
+    screen.write_out(table, "Walk: OK\nDrive")
+    [problem] = problems_about_sides(screen)
+    assert problem["isTable"]
+    screen.write_out("Walk: OK\nDrive", "Walk: OK\nDo not drive.")
+    assert screen.texts == ["Walk: OK", "Do not drive."]
+    assert Kind.mixed_sides not in screen.kinds()
+
+
 def test_line_with_the_items_of_a_table_cannot_lose_one(client: TestClient):
     screen = open_draft(client, THINGS)
     screen.write_out(THINGS["text"], BARE_ITEMS)

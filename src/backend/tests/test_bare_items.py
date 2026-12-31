@@ -196,6 +196,9 @@ def test_rows_that_each_say_ok_are_lines():
         ("Walking: OK", "Driving: OK after 2 weeks", "Do not swim."),
         ("Walking: OK", "You may cook."),
         ("Walking: OK", "Please take short walks."),
+        ("Walking: OK", "Keep your cut dry.", "Do not swim."),
+        ("• Walking: OK", "• Keep the bandage clean and dry"),
+        ("1. Wash your hands often.", "2. Walking: OK"),
         ("Walking: OK", "Do not:\nDrive\nSwim"),
         ("Walking: OK", "Call us if you have a fever."),
         ("Walking: Yes", "Driving: allowed after 6 weeks", "Do not swim."),
@@ -279,6 +282,7 @@ def test_ok_for_one_item_leaves_the_others_open(rows: str):
         "At home: OK\n- Drive\n- no swimming",
         "Do not:\nDrive\nSwim",
         "At home:\n- Walk: OK\n- Fish oil: OK after 2 weeks",
+        "Walking: OK\nKeep your cut dry.",
     ],
 )
 def test_line_that_reads_in_one_way_leaves_no_row_open(rows: str):
