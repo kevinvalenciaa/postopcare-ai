@@ -218,7 +218,7 @@ test.describe('In a browser that may not print a heading again', () => {
     }
   });
 
-  const LONG_LIST = `Do not:\n${rowsOf(80, (number) => `Try thing ${number}s`)}`;
+  const LONG_LIST = `Do not:\n${rowsOf(80, (number) => `- Try thing ${number}s`)}`;
   for (const [kind, lines] of [
     ['one line', [{ topic: 'activity', text: LONG_LIST }]],
     ['neighboring lines', numbered(80, (number) => `Do not: Try thing ${number}s.`, {})],
