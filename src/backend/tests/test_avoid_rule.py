@@ -86,6 +86,9 @@ DONTS_WITH_WHAT_WE_DO = [
 ]
 
 KEEPING_AWAY = [
+    "Stay out of the pool for 2–3 weeks.",
+    "► Stay out of the pool for 4 weeks",
+    "Stay out of the pool until Dr. Lee says it’s OK.",
     "Keep your incisions out of the sun for 1 year.",
     "For 1 year, keep your incisions out of direct sunlight.",
     "Stay out of the tub, the pool and the lake until your cut has closed and we’ve checked it.",
@@ -202,6 +205,7 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
 ]
 
 WHAT_WE_DO_AND_A_STEP = [
+    "Do not drive. We will tell you when you can and bring your sling.",
     "Do not drive. Take your pain medicine.",
     "We will change it.",
     "Don't remove the bandage. We will change it. Keep it dry.",
@@ -246,6 +250,21 @@ STEP_BEHIND_A_MARK = [
     "Stay out of the pool for 4 weeks plus raise your leg.",
 ]
 
+# "•" starts a line of its own. Any other sign can be the bullet of a next row too.
+STEP_IN_THE_NEXT_ROW = [
+    "► Stay out of the pool for 4 weeks ► Drink 8 glasses of water a day",
+    "Do not smoke. Stay away from alcohol ◦ Raise your leg when you sit",
+    "‣ Stay out of the pool for 4 weeks ‣ Drink 8 glasses of water a day",
+    "» Stay away from alcohol » Raise your leg when you sit",
+    "Stay out of the pool for 4 weeks ➔ Drink 8 glasses of water a day",
+    "Stay out of the pool for 4 weeks § Drink 8 glasses of water a day",
+    "o Stay out of the pool for 4 weeks o Drink 8 glasses of water a day",
+    "Do not remove the bandage ► Raise your leg. We will change it.",
+    "Do not remove the bandage. We will change it ► Raise your leg",
+    "Stay out of the pool for 4 weeks Drink 8 glasses of water a day",
+    "Do not remove the bandage  Raise your leg. We will change it.",
+]
+
 NOT_AWAY_FROM_ANYTHING_BAD = [
     "Stay out of bed as much as you can.",
     "Keep your arm out of the sling when you shower.",
@@ -288,6 +307,7 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *STEP_IN_THE_MIDDLE,
         *STEP_BESIDE_ANOTHER_SENTENCE,
         *STEP_BEHIND_A_MARK,
+        *STEP_IN_THE_NEXT_ROW,
         *NOT_AWAY_FROM_ANYTHING_BAD,
         *KEEPING_AWAY_NEAR_A_SIGN,
     ],

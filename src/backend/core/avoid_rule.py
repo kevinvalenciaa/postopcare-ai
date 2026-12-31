@@ -13,6 +13,7 @@ import re
 from core.dont_lists import read_dont_list
 from core.headings import is_heading
 from core.introductions import CROSSES, LEAD_IN, NOT_A_LAST_MARK, STEP, TICKS
+from core.next_rows import has_a_sign_of_a_next_row
 from core.sides import is_a_lone_sign
 from core.wording import instructions, is_only_a_dont
 
@@ -22,12 +23,11 @@ _SENTENCE_END = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _MARK = re.compile(rf"[{TICKS}{CROSSES}]")
+# "Stay out of the pool for 4 weeks Drink plenty of water", unlike "until Dr. Lee says it's OK"
+_CAPITAL_IN_THE_MIDDLE = re.compile(r"[a-z\d]\s+(?!Dr\b)[A-Z][a-z]")
 
 # What a step can come after, whatever its verb: "Do not smoke, drink 8 glasses of water a day".
-_JOINS = (
-    r"(?:[,;:()\[\]…+&/|·•*→—]|(?<!\d)–|–(?!\d)|\.\."
-    r"|\b(?:plus|also|then|so|while\s+you)\b)"
-)
+_JOINS = r"(?:[,:()&]|\.\.|\b(?:plus|also|then|so|while\s+you)\b)"
 _MAY_ADD_A_STEP = re.compile(rf"{_JOINS}|\band\b", re.IGNORECASE)
 # "Until it heals and we've checked it" goes on with no step.
 _STILL_WAITS = (
@@ -55,7 +55,8 @@ _AND_KEEPS_AWAY = re.compile(rf"(?:,\s+(?:and\s+)?|\s+and\s+)(?={_KEEPS_AWAY})",
 
 _WE = r"(?:we|your\s+(?:surgeon|doctor|nurse|dentist|therapist|(?:care\s+)?team))(?:\s+will|'ll)"
 _TELL_YOU = (
-    r"(?:tell\s+you|let\s+you\s+know)\s+(?:when|if|whether)\b(?:\s+you\s+(?:can|may)\s+\w+)?"
+    r"(?:tell\s+you|let\s+you\s+know)\s+(?:when|if|whether)\b"
+    r"(?:\s+you\s+(?:can|may)\s+(?!(?:and|or|so|then|also|plus)\b)\w+)?"
 )
 _TAKE_CARE_OF_IT = (
     r"(?:change|remove|replace|check|talk\s+about|take(?:\s+(?:off|out)|(?=.*\s(?:off|out)\b)))\s+"
@@ -84,8 +85,16 @@ def _only_says_donts(text: str) -> bool:
 
 def _means_only_donts(text: str) -> bool:
     """ "Don't remove the bandage. We will change it." and "Stay out of the sun."."""
-    asked = [part for part in _advice_in(text) if not _WHAT_WE_DO.match(part)]
+    advice = _advice_in(text)
+    if any(map(_may_go_on_in_the_next_row, advice)):
+        return False
+    asked = [part for part in advice if not _WHAT_WE_DO.match(part)]
     return bool(asked) and all(_is_a_single_dont(part) or _only_keeps_away(part) for part in asked)
+
+
+def _may_go_on_in_the_next_row(instruction: str) -> bool:
+    lost_a_full_stop = _CAPITAL_IN_THE_MIDDLE.search(instruction) is not None
+    return lost_a_full_stop or has_a_sign_of_a_next_row(instruction)
 
 
 def _is_a_single_dont(instruction: str) -> bool:
