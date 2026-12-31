@@ -14,7 +14,14 @@ from core.checks.mixed_sides import is_a_table
 from core.introductions import CROSSES, TICKS
 from core.quantities import NUMBER, Measure, quantities
 from core.review.listed_items import all_items_of, split_into_cells
-from core.review.written_out import says_whether_it_is_ok, sends_for_help
+from core.review.plain_items import only_names_something
+from core.review.written_out import (
+    allows,
+    goes_on_from,
+    says_ok,
+    says_whether_it_is_ok,
+    sends_for_help,
+)
 from core.wording import straight_quotes, word_stems
 
 Words = frozenset[str]
@@ -50,11 +57,35 @@ def bare_items_in(text: str, replaced: Iterable[str]) -> tuple[str, ...]:
     """
     if _MARKS.search(text) or is_a_table(text) or says_whether_it_is_ok(text):
         return ()
-    items = [_words_of(_name_of(item)) for each in replaced for item in all_items_of(each)]
+    items = _names_of_items(replaced)
     names = tuple(name for part in _parts_of(text) for name in _names_in(part, items))
     unclear = [name for name in names if not _NEVER_A_DONT.fullmatch(name)]
     is_bare = all(_is_one_of(items, name) and _says_nothing_else(name) for name in unclear)
     return names if unclear and is_bare else ()
+
+
+def leaves_a_row_open(text: str, replaced: Iterable[str]) -> bool:
+    """ "Walk: OK" above "Drive", which may come from below "No"."""
+    rows = list(filter(None, text.split("\n")))
+    if not any(map(says_ok, rows)) or all(map(allows, rows)):
+        return False
+    first, *below = rows
+    if not says_ok(first):
+        return True
+    items = _names_of_items(replaced)
+    if _is_one_of(items, _name_of(first)) or only_names_something(_name_of(first)):
+        return not all(_only_limits(row, first, items) for row in below)
+    # "At home: OK" is a heading, unless a row below it speaks for itself
+    return any(says_whether_it_is_ok(row) and not goes_on_from(first, row) for row in below)
+
+
+def _only_limits(row: str, first: str, items: Sequence[Words]) -> bool:
+    """ "- no soap on the cut" below "Showering: OK", unlike "- Drive" and "- Do not drive"."""
+    others = [item for item in items if item and not item <= _words_of(_name_of(first))]
+    names_another = only_names_something(_LIST_MARK.sub("", row, count=1)) or any(
+        item <= _words_of(row) for item in others
+    )
+    return goes_on_from(first, row) and not names_another
 
 
 def rows_without_marks(text: str) -> list[str]:
@@ -89,6 +120,10 @@ def _says_nothing_else(name: str) -> bool:
     )
     says_when = _TIME_OF_DAY.fullmatch(name) is not None
     return not (says_how_much or says_when or sends_for_help(name))
+
+
+def _names_of_items(replaced: Iterable[str]) -> list[Words]:
+    return [_words_of(_name_of(item)) for each in replaced for item in all_items_of(each)]
 
 
 def _name_of(item: str) -> str:

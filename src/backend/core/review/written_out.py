@@ -30,9 +30,14 @@ _ALLOWS = re.compile(
     rf"|(?:(?!\b{_ONLY_SOME}\b).)*\b(?:is|are)\s+{FINE}\b)",
     re.IGNORECASE,
 )
-_SAYS_OK = re.compile(  # "Driving: OK after 2 weeks"
-    r"[^:\n]*\w: (?:yes|ok|okay|fine|allowed|permitted|safe)\b[^:\n]*", re.IGNORECASE
+# "Driving: OK after 2 weeks", unlike "Driving: OK?" and "Driving: fine later"
+_SAYS_OK = re.compile(
+    r"[^:]*\w: (?:yes|ok|okay|fine|allowed|permitted|safe)\b"
+    r"(?!\W*(?:but\s+)?(?:not|no|never|later)\b)[^:?]*",
+    re.IGNORECASE,
 )
+_IS_A_POINT = re.compile(r"(?:[*–—•●○◦▪·-]|\d{1,2}[.)])\s")
+_STARTS_SMALL = re.compile(rf"{_BULLET}[a-z]")
 _SENDS_FOR_HELP = re.compile(rf"{_BULLET}{ASKS_FOR_HELP}", re.IGNORECASE)
 
 
@@ -46,6 +51,8 @@ def lines_written(text: str) -> list[str]:
     if has_columns(with_empty_cells):
         return [with_empty_cells]
     lines = _apart(rows)
+    if any(map(says_ok, lines)):
+        return lines if _each_says_it_in_full(lines) else [in_one_line]
     return [in_one_line] if _need_each_other(lines, in_one_line) else _with_unclear_joined(lines)
 
 
@@ -74,9 +81,14 @@ def _with_empty_cells_named(rows: Iterable[str]) -> Iterator[str]:
         yield ""
 
 
+def _each_says_it_in_full(lines: Sequence[str]) -> bool:
+    """Unlike "Walk: OK" above "Drive"."""
+    return all(map(says_whether_it_is_ok, lines)) and not any(map(_is_only_a_heading, lines))
+
+
 def _need_each_other(lines: Sequence[str], in_one_line: str) -> bool:
     """Whether a row would lose what the rows around it say about it, or that nothing does."""
-    lost_its_items = any("\n" not in line and heads for line, heads in _with_headings(lines))
+    lost_its_items = any(map(_is_only_a_heading, lines))
     means_more_together = _is_asked_about(in_one_line) or is_avoid_line(in_one_line)
     return lost_its_items or (means_more_together and not all(map(_is_clear_alone, lines)))
 
@@ -98,9 +110,17 @@ def _is_clear_alone(line: str) -> bool:
 def says_whether_it_is_ok(line: str) -> bool:
     """ "Wear a brace" doesn't. It may come from below "Do not"."""
     heading = line.partition("\n")[0]
-    allows = (_SAYS_OK.fullmatch(line) or _ALLOWS.match(straight_quotes(line))) is not None
     has_a_side = side_of_items_below(heading) is not None or is_avoid_line(line)
-    return allows or sends_for_help(line) or has_a_side
+    return allows(line) or sends_for_help(line) or has_a_side
+
+
+def allows(line: str) -> bool:
+    return says_ok(line) or _ALLOWS.match(straight_quotes(line)) is not None
+
+
+def says_ok(line: str) -> bool:
+    """ "Driving: OK after 2 weeks", also above other rows."""
+    return _SAYS_OK.fullmatch(line.partition("\n")[0]) is not None
 
 
 def sends_for_help(line: str) -> bool:
@@ -112,8 +132,32 @@ def _is_asked_about(line: str) -> bool:
 
 
 def _apart(rows: Iterable[str]) -> list[str]:
-    plain = (" ".join(row.split()) for row in rows)
+    plain = _with_their_limits(" ".join(row.split()) for row in rows)
     return [line for block in _blocks(plain) for line in _lines_in(block)]
+
+
+def _with_their_limits(rows: Iterable[str]) -> list[str]:
+    """ "Showering: OK" and the "- after 2 days" below it as one row."""
+    joined: list[str] = []
+    above = ""
+    for row in rows:
+        if says_ok(above) and goes_on_from(above, row):
+            while not joined[-1]:
+                joined.pop()
+            joined[-1] += f"\n{row}"
+        else:
+            joined.append(row)
+            above = row or above
+    return joined
+
+
+def goes_on_from(above: str, row: str) -> bool:
+    """ "- No soap on the cut" and "after 2 days" below "Showering: OK"."""
+    is_part_of_it = any(
+        starts_so.match(row) is not None and starts_so.match(above) is None
+        for starts_so in (_IS_A_POINT, _STARTS_SMALL)
+    )
+    return is_part_of_it and not row.endswith(":")
 
 
 def _blocks(rows: Iterable[str]) -> Iterator[list[str]]:
@@ -129,27 +173,19 @@ def _lines_in(block: list[str]) -> list[str]:
 
 def _heading_in(block: Sequence[str]) -> int:
     """The place of the first heading, or the end."""
-    headings = (index for index, (_, heads) in enumerate(_with_headings(block)) if heads)
-    return next(headings, len(block))
-
-
-def _with_headings(rows: Sequence[str]) -> Iterator[tuple[str, bool]]:
-    """Each row, and whether it heads what is below it."""
-    for index, row in enumerate(rows, start=1):
-        yield row, _heads_a_list(row) and not _says_ok_of_itself(row, rows[index:])
-
-
-def _says_ok_of_itself(row: str, below: Sequence[str]) -> bool:
-    """ "Walking: OK" above "Do not swim.", unlike "At home: OK" above only "Driving"."""
-    next_rows = [each.partition("\n")[0] for each in below]
-    needs_no_heading = any(says_whether_it_is_ok(each) or _heads_a_list(each) for each in next_rows)
-    return _SAYS_OK.fullmatch(row) is not None and (needs_no_heading or not below)
+    return next((index for index, row in enumerate(block) if _heads_a_list(row)), len(block))
 
 
 def _says_something(row: str) -> bool:
     return _SAYS_NOTHING.fullmatch(row) is None
 
 
+def _is_only_a_heading(line: str) -> bool:
+    return "\n" not in line and _heads_a_list(line)
+
+
 def _heads_a_list(row: str) -> bool:
+    """ "At home: OK" may, but "Walk: OK" above "Drive" looks the same."""
     row = row.strip()
-    return row.endswith(":") or points_below(row) or side_of_items_below(row) is not None
+    opens_one = row.endswith(":") or points_below(row) or side_of_items_below(row) is not None
+    return opens_one and not says_ok(row)
