@@ -166,7 +166,7 @@ def test_walks_can_differ_before_and_after_a_time():
         ("Second week: Do not drive.", (7, 13)),
         ("In week 1, walk 5 minutes 3 times a day.", (0, 6)),
         ("Weeks 3 to 4: You may lift up to 10 pounds.", (14, 27)),
-        ("DAYS 2 TO 10: AVOID: lifting more than 1 pound", (2, 10)),
+        ("In week 1, do not: drive", (0, 6)),
     ],
 )
 def test_stage_in_front_gives_the_first_and_last_day(text: str, days: tuple[int, int]):
@@ -202,6 +202,9 @@ def test_what_begins_in_a_stage_does_not_end_with_it(text: str, first: int):
         "DAYS 2 TO 10: No lifting unless we say so.",
         "DAYS 2 TO 10: No lifting. Wear the sling.",
         "DAYS 2 TO 10: AVOID: gripping hard",
+        "DAYS 2 TO 10: AVOID: lifting more than 1 pound",
+        "Weeks 1 to 6: DO NOT: smoke",
+        "Week 6: You may: drive",
         "Week 1: Do not drive while taking opioids.",
         "Days 2 to 5: Take ibuprofen.",
         "Week 2: See us.",

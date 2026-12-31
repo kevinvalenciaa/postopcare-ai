@@ -124,7 +124,8 @@ def _days_of_stage(stage: Stage) -> Days:
     rule = _Rule(stage.rule.rstrip(" .!"), is_under_its_time=stage.is_a_heading)
     has_both_ends = 1 <= stage.first <= stage.last and _is_whole(stage)
     has_a_medicine = mentions_a_medicine(without_other_takes(rule.words))
-    if not has_both_ends or has_a_medicine or not _is_clear(rule):
+    is_unsure = has_a_medicine or _has_a_heading_of_its_own(rule) or not _is_clear(rule)
+    if not has_both_ends or is_unsure:
         return EVERY_DAY
     first = _first_day_of(stage)
     if _begins_then(rule.words):
@@ -133,6 +134,11 @@ def _days_of_stage(stage: Stage) -> Days:
     if is_one_day or not _ends_for_good(rule.words):
         return EVERY_DAY
     return Days(first, _last_day_in(stage))
+
+
+def _has_a_heading_of_its_own(rule: _Rule) -> bool:
+    """In "Weeks 1 to 6: DO NOT: smoke", the list under "DO NOT" may not end with the weeks."""
+    return rule.is_under_its_time and ": " in rule.words
 
 
 def _is_whole(stage: Stage) -> bool:
