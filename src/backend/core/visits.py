@@ -67,7 +67,8 @@ _DOES = (
 _IS_DONE_THERE = re.compile(
     rf"\b{_THE_CLINIC}(?:'ll| will| can| to)? {_DOES}\b|\b(?:let us see|show us)\b"
     rf"|{_NOT_ALLOWED}\b(?:have|get) (?:your|the|an?) (?:[\w'-]+ ){{1,3}}"
-    rf"(?:{_CHECKED}|drawn|{_OUT})\b"
+    # "Get the bandage off" is up to the patient.
+    rf"(?:{_CHECKED}|drawn|removed|changed|replaced|taken (?:off|out))\b"
     rf"|{_NOT_AT_HOME}\b(?:is|are|gets?|(?:will|needs? to) be) {_CHECKED}\b"
     rf"|(?:{_NOT_AT_HOME}\b(?<=\w )(?:check|exam)|\brecheck){_TIME_FOLLOWS}"
     rf"|\b(?:changed?|removed|checked|taken (?:off|out)) (?:at|in|by) (?:us\b|{CARE}\b)",
