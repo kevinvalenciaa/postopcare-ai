@@ -189,7 +189,7 @@ class GuideVersion(Base):
 
     guide: Mapped["Guide"] = relationship(back_populates="versions")
     sources: Mapped[list["Source"]] = relationship(
-        back_populates="version", cascade="all, delete-orphan"
+        back_populates="version", cascade="all, delete-orphan", order_by="Source.id"
     )
     statements: Mapped[list["Statement"]] = relationship(
         back_populates="version",
