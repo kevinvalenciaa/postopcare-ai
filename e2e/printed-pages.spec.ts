@@ -173,8 +173,8 @@ for (const format of PAPER_SIZES) {
   });
 }
 
-/** Safari sends no names of browsers, and it doesn't print a table's header again. */
-async function openLikeSafari(page: Page, path: string) {
+/** Safari sends no names of browsers. Nor does Chrome over http, unless it is on localhost. */
+async function openWithoutNames(page: Page, path: string) {
   await page.route(`**${path}`, async (route) => {
     const headers = await route.request().allHeaders();
     delete headers['sec-ch-ua'];
@@ -195,6 +195,14 @@ function expectListsOnOnePage(pages: PrintedRow[][], lines: GuideLine[]) {
   }
 }
 
+function expectOpeningOnEachPage(pages: PrintedRow[][], opening: string, item: string) {
+  const texts = pages.map(textOf).filter((text) => text.includes(item));
+  expect(texts.length, `the pages with “${item}”`).toBeGreaterThan(1);
+  for (const text of texts) {
+    expect(text.slice(0, text.indexOf(item)), `what is above “${item}”`).toContain(opening);
+  }
+}
+
 test.describe('In a browser that may not print a heading again', () => {
   test('a list stays on one page with its heading, wherever a page ends', async ({
     page,
@@ -202,13 +210,27 @@ test.describe('In a browser that may not print a heading again', () => {
   }) => {
     for (let linesInFront = 1; linesInFront <= 16; linesInFront++) {
       const path = await publish(request, longGuide(linesInFront));
-      await openLikeSafari(page, path);
+      await openWithoutNames(page, path);
       const pages = await printedRows(page, 'Letter');
       const { lines } = await openGuide(request, path);
       expectOnce(pages, lines);
       expectListsOnOnePage(pages, lines);
     }
   });
+
+  const LONG_LIST = `Do not:\n${rowsOf(80, (number) => `Try thing ${number}s`)}`;
+  for (const [kind, lines] of [
+    ['one line', [{ topic: 'activity', text: LONG_LIST }]],
+    ['neighboring lines', numbered(80, (number) => `Do not: Try thing ${number}s.`, {})],
+  ] as const) {
+    test(`a list in ${kind} that is longer than a page has its heading on each, if it can`, async ({
+      page,
+      request,
+    }) => {
+      await openWithoutNames(page, await publish(request, guideWith(...lines)));
+      expectOpeningOnEachPage(await printedRows(page, 'Letter'), 'Donot:', 'Trything');
+    });
+  }
 
   for (const [browser, brands] of [
     ['one that sends no names, such as Safari or Firefox', null],
