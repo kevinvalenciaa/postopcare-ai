@@ -21,6 +21,7 @@ MAX_SHEET_LENGTH = 12_000
 # A CI machine takes more than twice as long as a laptop, which cuts each of these in about 1.
 MAX_SECONDS = 4
 MAX_SECONDS_FOR_AN_ORDINARY_SHEET = 2
+ROW_ENDS = ["\n", "\r\n", "\r", "\v", "\f", "\u2028", "\u2029"]
 SHEETS = sorted((Path(__file__).parent / "evals/sheets/texts").glob("*.txt"))
 
 # The slowest ones found by trying thousands. "#" stands for a word that no other row has.
@@ -125,6 +126,18 @@ def test_a_sheet_that_lost_its_line_breaks_is_read(sheet: Path, between_rows: st
 @pytest.mark.parametrize("sheet", SHEETS, ids=lambda sheet: sheet.stem)
 def test_a_real_sheet_is_read(sheet: Path):
     assert why_it_is_not_read(sheet.read_text(encoding="utf-8")) is None
+
+
+@pytest.mark.parametrize("row_end", ROW_ENDS)
+def test_every_kind_of_row_end_starts_a_new_row(row_end: str):
+    bullets = sheet_of(["- walk a little every day"], row_count=400)
+    assert why_it_is_not_read(bullets.replace("\n", row_end)) is None
+
+
+@pytest.mark.parametrize("row_end", ROW_ENDS)
+def test_empty_rows_of_any_kind_are_no_break(row_end: str):
+    empty_rows = row_end * (MAX_WORDS_AND_SIGNS_WITHOUT_A_BREAK + 1)
+    assert "goes on too long" in why_it_is_not_read(f"a{empty_rows}a")
 
 
 def test_a_long_word_is_read():

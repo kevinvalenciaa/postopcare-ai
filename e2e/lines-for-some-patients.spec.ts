@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
-import { check, expectGoodPage, fillIn, REVIEW_PAGE, sheetLines } from './clinic';
+import {
+  check,
+  expectGoodPage,
+  fillIn,
+  keepEveryProblem,
+  REVIEW_PAGE,
+  sheetLines,
+} from './clinic';
 import { joined, printedPages, timesIn } from './printout';
 
 const SHEET = readFileSync('src/backend/tests/fixtures/sheet_for_some_patients.txt', 'utf8');
@@ -49,18 +56,9 @@ async function save(page: Page) {
   await expect(page.getByLabel('Who it is for')).toHaveCount(0);
 }
 
-/** Keeps every open problem as it is, so that the guide can be approved. */
 async function settleEverything(page: Page, request: APIRequestContext) {
-  const guide = `http://127.0.0.1:8000/api/guides/${page.url().split('/').at(-2)}`;
-  let review = await (await request.get(`${guide}/review`)).json();
-  while (review.problems.length > 0) {
-    const kept = await request.post(`${guide}/problems/keep`, {
-      headers: { 'If-Match': review.revision },
-      data: { key: review.problems[0].key },
-    });
-    expect(kept.ok(), await kept.text()).toBe(true);
-    review = await kept.json();
-  }
+  const guideId = page.url().split('/').at(-2);
+  await keepEveryProblem(request, `http://127.0.0.1:8000/api/guides/${guideId}`);
   await page.reload();
 }
 

@@ -193,8 +193,13 @@ def block_of(table: Table, follows_gap: bool) -> Block:
     return Block(words, follows_gap=follows_gap, table=table)
 
 
+def with_plain_row_ends(text: str) -> str:
+    """Word's soft line break and a "\\r" alone start a new row too."""
+    return re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
+
+
 def _clean(text: str) -> str:
-    text = re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
+    text = with_plain_row_ends(text)
     text = text.translate(_NOT_SHOWN).replace("\u00a0", " ")
     if not _COLUMN_OF_SIGNS.search(text):
         text = _ROW_WITH_AN_ARROW.sub(_with_plain_arrows, text)

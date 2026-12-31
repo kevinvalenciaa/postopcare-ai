@@ -17,7 +17,7 @@ from ingestion.source_importer import SuggestedLine
 class Kind(StrEnum):
     missing = auto()
     lost_words = auto()  # a "not", a limit or a number of the pasted sheet that is in no line
-    left_out_sign = auto()  # a drafted guide's pages name a warning sign that no line has
+    left_out_sign = auto()  # a drafted guide's pages, or a drug label, name one that no line has
     left_out_limit = auto()  # they forbid something or give it a time, and no line says so
     blank = auto()  # "See Dr. ____ on ____"
     mixed_sides = auto()  # what is OK and what isn't in one line, as in a table without columns

@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from core.sheets.blocks import with_plain_row_ends
+
 MAX_ROWS = 800
 MAX_WORDS_AND_SIGNS_WITHOUT_A_BREAK = 1_000  # an empty space is a sign too
 
@@ -20,6 +22,7 @@ _WORD_OR_SIGN = re.compile(r"[a-z]+|[^\W\d_a-z]+[a-z]*|[\W\d_]")  # "aAaA" count
 
 def why_it_is_not_read(text: str) -> Optional[str]:
     """In words for the person who pasted it. None for a text that can be read."""
+    text = with_plain_row_ends(text)
     rows = sum(1 for row in text.splitlines() if row.strip())
     if rows > MAX_ROWS:
         return f"This text has {rows:,} rows, and a sheet can have up to {MAX_ROWS}."
