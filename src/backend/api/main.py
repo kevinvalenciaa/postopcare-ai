@@ -30,6 +30,7 @@ from api.reviews import (
     ChangeRefused,
     report_example_is_fixed,
     report_group_not_chosen,
+    report_items_in_no_line,
     report_refusal,
     report_wording_not_allowed,
 )
@@ -38,6 +39,7 @@ from api.surgeries import router as surgeries_router
 from api.typed_text import PatientDetailsFound, report_patient_details
 from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
+from core.review.listed_items import ItemsInNoLine
 from db.guides import ExampleIsFixed
 from db.models import get_session, init_db
 from ingestion.example_guides import shipped_examples
@@ -68,6 +70,7 @@ app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
 app.add_exception_handler(GroupNotChosen, report_group_not_chosen)
 app.add_exception_handler(OtherVersionOpen, report_other_version)
 app.add_exception_handler(ExampleIsFixed, report_example_is_fixed)
+app.add_exception_handler(ItemsInNoLine, report_items_in_no_line)
 
 
 @app.on_event("startup")

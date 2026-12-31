@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PatientDetail, PatientDetailKind } from '@/types/clinicGuide';
+import { FocusedWarning } from './FocusedWarning';
 
 const KIND_LABELS: Record<PatientDetailKind, string> = {
   label: 'Patient details',
@@ -19,20 +18,8 @@ interface PatientDetailsWarningProps {
 
 /** Shows what was found, inside the form that sent it. Confirming covers these details only. */
 export function PatientDetailsWarning({ details, onConfirm }: PatientDetailsWarningProps) {
-  const warning = useRef<HTMLDivElement>(null);
-  useEffect(() => warning.current?.focus(), [details]);
-
   return (
-    <div
-      ref={warning}
-      role="alert"
-      tabIndex={-1}
-      className="mt-6 rounded-lg border border-amber-400 bg-amber-50 p-4 text-amber-950"
-    >
-      <h3 className="flex items-center gap-2 font-semibold">
-        <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden />
-        Is any of this about a patient?
-      </h3>
+    <FocusedWarning title="Is any of this about a patient?" about={details}>
       <p className="mt-1">
         Nothing was sent or saved. If any of it is about a patient, take it out of the form and
         try again.
@@ -59,6 +46,6 @@ export function PatientDetailsWarning({ details, onConfirm }: PatientDetailsWarn
       >
         None of this is about a patient. Continue
       </Button>
-    </div>
+    </FocusedWarning>
   );
 }

@@ -445,23 +445,26 @@ test.describe('A table that lost its columns', () => {
   });
 
   test('can’t be kept', async ({ page }) => {
-    await expect(openProblem(page).getByRole('button')).toHaveText(['Edit', 'Delete']);
+    await expect(openProblem(page).getByRole('button')).toHaveText(['Write out', 'Delete']);
   });
 
   test('says nothing about published sources', async ({ page }) => {
     await expect(openProblem(page)).not.toContainText('published source');
   });
 
-  test('is written out as what isn’t OK', async ({ page }) => {
-    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
-    await openProblem(page).getByLabel(LINE_TEXT).fill('Do not lift a child.');
-    await openProblem(page).getByRole('button', { name: 'Save' }).click();
-    await expect(sheetLines(page).first()).toContainText('Do not lift a child.');
+  test('is written out as what is OK and what isn’t', async ({ page }) => {
+    await openProblem(page).getByRole('button', { name: 'Write out line 1' }).click();
+    await openProblem(page)
+      .getByLabel(LINE_TEXT)
+      .fill('Rest often, and use a walker.\nDo not lift a child or climb ladders.');
+    await openProblem(page).getByRole('button', { name: 'Save lines' }).click();
+    await expect(sheetLines(page).last()).toContainText('Do not lift a child or climb ladders.');
     await expect(problems(page).filter({ hasText: /lost its columns/ })).toHaveCount(0);
   });
 
   test('goes away with its line', async ({ page }) => {
     await openProblem(page).getByRole('button', { name: 'Delete line 1' }).click();
+    await openProblem(page).getByRole('button', { name: 'Leave them out' }).click();
     await expect(sheetLines(page)).toHaveCount(0);
     await expect(problems(page).filter({ hasText: /lost its columns/ })).toHaveCount(0);
   });
@@ -479,9 +482,9 @@ test.describe('A table that kept its columns', () => {
   });
 
   test('is still a table in the changes', async ({ page }) => {
-    await openProblem(page).getByRole('button', { name: 'Edit line 1' }).click();
+    await openProblem(page).getByRole('button', { name: 'Write out line 1' }).click();
     await openProblem(page).getByLabel(LINE_TEXT).fill('Do not drive for 2 weeks.');
-    await openProblem(page).getByRole('button', { name: 'Save' }).click();
+    await openProblem(page).getByRole('button', { name: 'Save lines' }).click();
     await expect(changes(page)).toContainText('Do not drive for 2 weeks.');
     await expectAnswerBelowItsHeading(changes(page).getByRole('table'));
   });

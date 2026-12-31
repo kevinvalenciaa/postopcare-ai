@@ -20,6 +20,7 @@ from core.heading_words import (
 )
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 from core.introductions import (
+    STEP,
     has_a_null_sign,
     introduces_donts,
     read_through_introduction,
@@ -31,6 +32,7 @@ from core.sides import Side, has_a_cross, side_of_heading
 from core.warning_headings import names_warnings
 from core.wording import straight_quotes
 
+_ASKS_FOR_A_STEP = re.compile(STEP, re.IGNORECASE)
 _ALLOWS = re.compile(rf"{OPENS_WHAT_IS_FINE}\W*", re.IGNORECASE)
 _STARTS_WITH_SOMETHING_GOOD = re.compile(
     rf"(?:(?:some|a\s+few|the|our|more|other)\s+)*{SOMETHING_GOOD}", re.IGNORECASE
@@ -283,6 +285,23 @@ def hints_at_a_limit(heading: str) -> bool:
     return says_no(heading) or _names_a_risk(heading)
 
 
+def leans_to_donts(heading: str) -> bool:
+    """ "Common mistakes", "Lifting restrictions" and "Things that may open your cut"."""
+    names_limits = hints_at_a_limit(heading) or _NAMES_RULES.search(heading) is not None
+    return names_limits or _SAYS_WHAT_IT_DOES.match(heading) is not None
+
+
+def only_names_a_subject(heading: str) -> bool:
+    """ "Common mistakes" and "To prevent clots", unlike "Take your pills without food"."""
+    names_it = (
+        _names_a_risk(heading)
+        or _SAYS_WHAT_IT_DOES.match(heading)
+        or _HAS_A_PURPOSE.match(heading)
+        or _ONLY_A_TIME.fullmatch(heading)
+    )
+    return bool(names_it) and not (_ASKS_FOR_A_STEP.search(heading) or is_surely_good(heading))
+
+
 def _names_a_risk(heading: str) -> bool:
     """ "Aspirin products" and "Problem positions"."""
     lower_case = heading.lower()
@@ -307,6 +326,15 @@ def names_an_activity(item: str) -> bool:
 
 def is_surely_good(item: str) -> bool:
     return _SURELY_GOOD.match(item) is not None
+
+
+def heading_and_items(text: str) -> tuple[str, list[str]]:
+    """ "Common mistakes" and its items, below it or in "Common mistakes: drive"."""
+    heading, *items = text.split("\n")
+    if items:
+        return heading, items
+    heading, _, item = heading.rpartition(": ")
+    return heading, [item]
 
 
 def unclear_heading_of(text: str) -> Optional[str]:

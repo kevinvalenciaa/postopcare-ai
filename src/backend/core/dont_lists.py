@@ -9,7 +9,7 @@ import re
 from typing import NamedTuple, Optional
 
 from core.introductions import CROSSES, STEP, TICKS, speaks_for_itself
-from core.list_headings import side_of_items_below
+from core.list_headings import only_names_a_subject, side_of_items_below
 from core.sides import Side, side_of_heading
 from core.wording import straight_quotes
 
@@ -31,7 +31,7 @@ class DontList(NamedTuple):
     @property
     def single_donts(self) -> list[str]:
         """ "Do not: Drive" and "Do not: Swim"."""
-        heading = self.heading.rstrip(" :")
+        heading = _without_its_subject(self.heading.rstrip(" :"))
         colon = "" if heading[-1] in CROSSES else ":"
         return [f"{heading}{colon} {item}" for item in self.items]
 
@@ -63,6 +63,12 @@ def _list_in_a_row(row: str) -> Optional[DontList]:
         items, is_clear = tuple(rest.split(", ")), False
     is_one_dont = all(_EXPLAINS.match(item) or speaks_for_itself(item) for item in items[1:])
     return None if is_one_dont else DontList(heading, items, is_clear)
+
+
+def _without_its_subject(heading: str) -> str:
+    """ "Avoid these" from "Common mistakes: Avoid these". A step in front of it stays."""
+    subject, _, ban = heading.rpartition(": ")
+    return ban if subject and only_names_a_subject(subject) and _is_a_heading(ban) else heading
 
 
 def _is_a_heading(text: str) -> bool:
