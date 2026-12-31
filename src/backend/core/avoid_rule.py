@@ -23,11 +23,18 @@ _SENTENCE_END = re.compile(
 )
 _MARK = re.compile(rf"[{TICKS}{CROSSES}]")
 
-# "Until it heals and we've checked it" goes on with no step. Any other "and" could.
-_GOES_ON = (
-    r"(?:,|\b(?:and|or)\s+(?!(?:we|your|it|they|is|are|has|have)\b)|\b(?:so|then|by|using)\b"
-    rf"|\bno\W*$|{STEP})"
+# What a step can come after, whatever its verb: "Do not smoke, drink 8 glasses of water a day".
+_JOINS = (
+    r"(?:[,;:()\[\]…+&/|·•*→—]|(?<!\d)–|–(?!\d)|\.\."
+    r"|\b(?:plus|also|then|so|while\s+you)\b)"
 )
+_MAY_ADD_A_STEP = re.compile(rf"{_JOINS}|\band\b", re.IGNORECASE)
+# "Until it heals and we've checked it" goes on with no step.
+_STILL_WAITS = (
+    r"(?:is|has|we(?:'ve|\s+have|\s+say|\s+tell)"
+    r"|your\s+(?:surgeon|doctor|nurse)\s+(?:has|says|tells))\b"
+)
+_GOES_ON = rf"(?:{_JOINS}|\b(?:and|or)\s+(?!{_STILL_WAITS})|\b(?:by|using)\b|\bno\W*$|{STEP})"
 _NOTHING_ELSE = rf"(?:(?!{_GOES_ON}).)*$"
 # "Stay out of bed" and "Keep your arm out of the sling" name none of these.
 _BAD_FOR_A_WOUND = (
@@ -78,7 +85,11 @@ def _only_says_donts(text: str) -> bool:
 def _means_only_donts(text: str) -> bool:
     """ "Don't remove the bandage. We will change it." and "Stay out of the sun."."""
     asked = [part for part in _advice_in(text) if not _WHAT_WE_DO.match(part)]
-    return bool(asked) and all(is_only_a_dont(part) or _only_keeps_away(part) for part in asked)
+    return bool(asked) and all(_is_a_single_dont(part) or _only_keeps_away(part) for part in asked)
+
+
+def _is_a_single_dont(instruction: str) -> bool:
+    return is_only_a_dont(instruction) and not _MAY_ADD_A_STEP.search(instruction)
 
 
 def _only_keeps_away(instruction: str) -> bool:
@@ -86,7 +97,7 @@ def _only_keeps_away(instruction: str) -> bool:
     if _ONLY_KEEPS_AWAY.match(instruction):
         return True
     first, *others = _AND_KEEPS_AWAY.split(instruction)
-    return bool(others) and is_only_a_dont(first)
+    return bool(others) and _is_a_single_dont(first)
 
 
 def _advice_in(text: str) -> list[str]:

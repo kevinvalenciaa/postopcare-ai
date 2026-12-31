@@ -90,6 +90,7 @@ KEEPING_AWAY = [
     "For 1 year, keep your incisions out of direct sunlight.",
     "Stay out of the tub, the pool and the lake until your cut has closed and we’ve checked it.",
     "Stay away from people who are sick.",
+    "Stay out of the pool until your cut has closed and your surgeon says it’s OK.",
     "Do not smoke, and stay away from people who do.",
     "Do not swim. Keep your incisions out of the sun.",
 ]
@@ -219,7 +220,30 @@ KEEPING_AWAY_AND_A_STEP = [
     "Wash your hands often and stay away from people who are sick.",
     "Stay away from people who are sick, and wash your hands.",
     "Stay away from smoke Take your pills.",
+    "Stay away from smoke and your dressing should be changed daily.",
+    "Stay away from smoke and have your dressing changed daily.",
     "Do not smoke, and stay in bed.",
+]
+
+STEP_IN_THE_MIDDLE = [
+    "Do not smoke, drink 8 glasses of water a day, and stay away from alcohol.",
+    "Do not drive, raise your leg, and stay away from stairs.",
+    "Do not lift, do your leg exercises 3 times a day, and stay away from stairs.",
+    "Do not lie flat, prop yourself up on pillows, and stay away from spicy food.",
+    "Do not take baths, clean the cut with soap each day, and keep it out of the sun.",
+]
+
+STEP_BESIDE_ANOTHER_SENTENCE = [
+    "Do not smoke, continue your blood thinner. Stay away from alcohol.",
+    "Do not remove the bandage and come in on Monday. We will change it.",
+    "Do not remove the bandage. We will change it (continue your blood thinner).",
+]
+
+STEP_BEHIND_A_MARK = [
+    "Stay out of the pool for 4 weeks (continue your blood thinner).",
+    "Stay out of the pool for 4 weeks… continue your blood thinner.",
+    "Stay out of the pool for 4 weeks – continue your blood thinner.",
+    "Stay out of the pool for 4 weeks plus raise your leg.",
 ]
 
 NOT_AWAY_FROM_ANYTHING_BAD = [
@@ -261,6 +285,9 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *LINES_THAT_ALSO_SAY_WHAT_TO_DO,
         *WHAT_WE_DO_AND_A_STEP,
         *KEEPING_AWAY_AND_A_STEP,
+        *STEP_IN_THE_MIDDLE,
+        *STEP_BESIDE_ANOTHER_SENTENCE,
+        *STEP_BEHIND_A_MARK,
         *NOT_AWAY_FROM_ANYTHING_BAD,
         *KEEPING_AWAY_NEAR_A_SIGN,
     ],
