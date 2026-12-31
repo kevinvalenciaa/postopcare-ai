@@ -8,6 +8,7 @@ import { audienceLabel, AUDIENCES } from '../audiences';
 import { primaryButtonClass } from '../buttonStyles';
 import { hintClass, inputClass, labelClass } from '../fieldStyles';
 import { ApprovalStopped } from './ApprovalStopped';
+import { LineHasChanged } from './LineHasChanged';
 import { FocusAfter, useDraft } from './ReviewContext';
 import { TopicField } from './TopicField';
 import { WriteOutForm } from './WriteOutForm';
@@ -15,7 +16,7 @@ import { NumberedLine } from './anchors';
 import { GROUP_LABELS } from './labels';
 import { LinePlace, stillChosen, useLineGroup } from './useLineGroup';
 import { useSave } from './useSave';
-import { MAX_LINE_LENGTH, TypedLine } from './useTypedText';
+import { isOutdated, MAX_LINE_LENGTH, TypedLine } from './useTypedText';
 
 interface LineFormProps {
   form: TypedLine;
@@ -27,12 +28,10 @@ interface LineFormProps {
 
 /** Writes or rewrites one line. */
 function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: LineFormProps) {
-  const { review, typedText } = useDraft();
+  const { typedText } = useDraft();
   const { text, topic, actionLevel, audience } = form.typed;
   const [refusedText, setRefusedText] = useState<string | null>(null);
-  // As it is now: an undo or another tab can move the line to another group while it is edited.
-  const line = review.lines.find(({ id }) => id === form.line?.id) ?? null;
-  const lineGroup = useLineGroup(text, line, refusedText);
+  const lineGroup = useLineGroup(text, form.line, refusedText);
   const chosen = stillChosen(actionLevel, lineGroup);
   const { submit, isSaving, problem } = useSave({
     change: changeFor({ text, topic, actionLevel: chosen, audience }),
@@ -104,13 +103,14 @@ interface EditLineFormProps extends Pick<LineFormProps, 'form' | 'focusAfter'> {
   line: NumberedLine;
 }
 
-/** Rewords a line, or writes it out if it is a table. */
+/** Rewords a line, or writes it out if it is a table. Never one that nobody has seen. */
 export function EditLineForm({ line, ...props }: EditLineFormProps) {
+  if (isOutdated(props.form, line)) return <LineHasChanged form={props.form} line={line} />;
   if (props.form.isWrittenOut) return <WriteOutForm line={line} {...props} />;
   return (
     <LineForm
       label={`Edit line ${line.number}`}
-      changeFor={(written) => changeLines([{ id: line.id, ...written }])}
+      changeFor={(written) => changeLines([{ line, written }])}
       {...props}
     />
   );

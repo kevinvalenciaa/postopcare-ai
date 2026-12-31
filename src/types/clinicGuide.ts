@@ -110,7 +110,8 @@ export interface LineGroup {
   audience: Audience;
 }
 
-interface GuideLine {
+/** What a change to a line has to name, so that it can't change another one. */
+export interface GuideLine {
   text: string;
   topic: Topic;
   actionLevel: ActionLevel;

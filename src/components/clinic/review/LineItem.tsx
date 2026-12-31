@@ -105,7 +105,7 @@ function LineToRead({ line, problems, onEdit, focusAfterDelete }: LineToReadProp
           size="icon-lg"
           className="min-h-10"
           aria-label={`Delete line ${line.number}`}
-          change={deleteLine(line.id)}
+          change={deleteLine(line)}
           focusAfter={focusAfterDelete}
         >
           <Trash2 aria-hidden />
