@@ -454,17 +454,13 @@ def _refuse_new_patient_details(
 
 def _items_to_keep(review: Review, rows: list[Statement]) -> list[ListedItem]:
     """What the unclear tables and lists in these lines name."""
-    unclear = [
-        line
-        for problem in review.open_problems
-        if problem.kind is Kind.mixed_sides
-        for line in problem.lines
-    ]
     return [
         ListedItem(item, row.option)
-        for row in rows
-        if row in unclear
-        for item in items_of(row.text)
+        for problem in review.open_problems
+        if problem.kind is Kind.mixed_sides
+        for row in problem.lines
+        if row in rows
+        for item in problem.bare_items or items_of(row.text)
     ]
 
 
