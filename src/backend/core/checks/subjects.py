@@ -128,7 +128,7 @@ _OTHER_MEANINGS: dict[Subject, str] = {
         ]
     ),
     Subject.driving: (
-        r"\b(?:drives?|driving) (?:you|yourself|your)\b"
+        r"\b(?:drives?|driving) (?:you|yourself|your(?! (?:own )?(?:car|truck|van|vehicle)\b))\b"
         r"|\b(?:someone|somebody|friend|relative|family member|adult)(?: else)?"
         r" (?:\w+ ){0,2}(?:to )?drives?\b"
     ),

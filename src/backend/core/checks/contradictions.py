@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from itertools import combinations
 from typing import Iterator, Optional
@@ -103,6 +103,7 @@ class _Limit:
     time: Optional[Quantity] = None
     weight: Optional[Quantity] = None
     counts_from_a_visit: bool = False
+    holds_only_sometimes: bool = False
 
     def differs_from(self, other: _Limit) -> bool:
         return self._differs_in(Measure.time, other) or self._differs_in(Measure.weight, other)
@@ -119,6 +120,15 @@ class _Limit:
             return both_name_a_stage and self.stage_rule.begins_stricter_than(other.stage_rule)
         weight = self.weight.high if self.weight else 0
         return weight < other.weight.low
+
+    def may_contradict(self, staged: _Limit) -> bool:
+        """Also "You may drive after 5 weeks if you feel well", which can be a second start."""
+        is_a_ban = bool(donts(self.sentence))
+        if self.stage_rule is None:
+            return self.time is not None and not is_a_ban
+        if self.holds_only_sometimes and is_a_ban:
+            return False
+        return self.stage_rule.contradicts(staged.stage_rule)
 
     @cached_property
     def stage_rule(self) -> Optional[StageRule]:
@@ -196,6 +206,8 @@ def _rule_each_other_out(one: _Limit, other: _Limit, limits: list[_Limit]) -> bo
 
 
 def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+    if one.holds_only_sometimes or other.holds_only_sometimes:
+        return False
     if _are_for_different_stages(one, other, limits):
         return False
     if one.sentence is other.sentence and one.line is other.line:
@@ -210,13 +222,11 @@ def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
 def _are_for_different_stages(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
     if one.stage_rule is None or other.stage_rule is None:
         return False
-    named = [limit for limit in limits if limit.stage_rule]
-    if any(
-        limit.stage_rule.contradicts(rule.stage_rule) for limit in named for rule in (one, other)
-    ):
+    if any(limit.may_contradict(rule) for limit in limits for rule in (one, other)):
         return False
     # Patients who read both lines read these too.
     options = {None, one.line.statement.option, other.line.statement.option}
+    named = [limit for limit in limits if limit.stage_rule and not limit.holds_only_sometimes]
     stages = [limit.stage_rule.stage for limit in named if limit.line.statement.option in options]
     return follow_each_other(one.stage_rule, other.stage_rule, stages)
 
@@ -270,9 +280,9 @@ def _limits_on(subject: Subject, line: Line) -> Iterator[_Limit]:
                 from_a_visit = time is not None and _counts_from_a_visit(time, part)
                 limits.append(_Limit(line, sentence, clause, start, time, weight, from_a_visit))
         # "6 weeks if you had a total knee replacement, 3 weeks if partial" covers every patient.
-        covers_everyone = len(limits) > 1 or not _ONLY_SOMETIMES.search(sentence)
-        if covers_everyone:
-            yield from limits
+        holds_only_sometimes = len(limits) == 1 and _ONLY_SOMETIMES.search(sentence) is not None
+        for limit in limits:
+            yield replace(limit, holds_only_sometimes=holds_only_sometimes)
 
 
 def _without_an_undated_visit(part: re.Match[str]) -> str:
@@ -293,9 +303,7 @@ def _start_of(nested: list[str]) -> int:
 
 
 def _place(line: Line, amount: Quantity, start: int = 0) -> Place:
-    return Place(
-        line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure]
-    )
+    return Place(line.statement, start + amount.start, start + amount.end, _BOX_FOR[amount.measure])
 
 
 def _may_count_from_surgery(amount: Quantity, text: str) -> bool:
