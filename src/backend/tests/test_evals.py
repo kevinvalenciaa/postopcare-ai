@@ -87,7 +87,8 @@ QUESTION = "Do they belong to that rule?"
 
 
 def test_question_about_a_call_catches_no_other_mistake(score_with_a_question: Score):
-    assert "9:30" in [fault.words for fault in score_with_a_question.missed]
+    a_line_it_asks_about = "Have your blood checked 3 days after you go home"
+    assert a_line_it_asks_about in [fault.words for fault in score_with_a_question.missed]
 
 
 def test_question_about_a_call_is_a_false_alarm(score_with_a_question: Score):
