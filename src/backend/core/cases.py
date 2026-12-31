@@ -52,8 +52,8 @@ _STARTS_WITH_SOME = re.compile(rf"\W*(?!{_ASKS_WHEN})(?:{_FOR_SOME})\b", re.IGNO
 _STARTS_WITH_A_CASE = re.compile(
     rf"\W*(?!{_ASKS_WHEN})(?:{_FOR_SOME}|once|before|after|until)\b", re.IGNORECASE
 )
-_ONE_WORD_RULE = r"(?:rest|sit|sleep|stop|walk)\W*"
-_MAY_SAY_ENOUGH = re.compile(rf"{_ONE_WORD_RULE}|wait\W*", re.IGNORECASE)
+_ONE_WORD_RULE = r"(?:rest|sit|sleep|walk)\W*"
+_MAY_SAY_ENOUGH = re.compile(rf"{_ONE_WORD_RULE}|(?:stop|wait)\W*", re.IGNORECASE)
 _PART_BREAK = re.compile(r",\s*|\s*—\s*|\s+[-–]\s+")
 _CALLS = re.compile(
     r"\b(?:call|contact|dial|notify|page|phone|ring)\s+(?:us|911|your|the)\b", re.IGNORECASE
@@ -87,16 +87,20 @@ _HANDLES_IT = (
     r"(?:(?:please|always|then|do not|don't|never|you (?:may|can|should|must))\s+)*"
     r"(?:(?:bring|change|clean|cover|empty|flush|measure|pin|remove|rinse|squeeze|swallow|wash|wear"
     r"|wipe)\s+(?:it|them)"
-    r"|take\s+(?:it|them)\s+(?:after|at|before|every|once|twice|with)"
     r"|keep\s+(?:it|them)\s+(?:clean|covered|dry|raised)"
     r"|get\s+(?:it|them)\s+wet)\b"
+)
+# A ban may be a list: "never take them before driving", and "work" in the next row.
+_TAKES_IT = (
+    r"(?:(?:please|always|then|you (?:may|can|should|must))\s+)*"
+    r"take\s+(?:it|them)\s+(?:after|at|before|every|once|twice|with)\b"
 )
 _GETS_HELP = (
     r"(?:(?:get|seek) (?:\w+ )?(?:help|attention)"
     r"|go to (?:the|an|your) (?:\w+ )?(?:emergency|hospital|er))\b"
 )
 _SURELY_SAYS_ENOUGH = re.compile(
-    rf"{_ONE_WORD_RULE}|(?:{_HANDLES_IT}|{_GETS_HELP}).*", re.IGNORECASE
+    rf"{_ONE_WORD_RULE}|(?:{_HANDLES_IT}|{_TAKES_IT}|{_GETS_HELP}).*", re.IGNORECASE
 )
 # "Do not take them with", "call us before you" and "get help" may go on in the rows below.
 _MAY_GO_ON = re.compile(

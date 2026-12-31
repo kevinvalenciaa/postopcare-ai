@@ -114,6 +114,7 @@ def test_a_list_stays_with_a_heading_that_has_a_verb(heading: str, items: Sequen
         "After surgery, you must wait 6 weeks",
         "While you heal, you can't do everything",
         "Until your stitches are out, wait",
+        "Before surgery, stop.",
         "If you take opioids, do not take them before",
     ],
 )
@@ -124,6 +125,13 @@ def test_a_list_with_other_bullets_stays_with_its_heading(
     items = ["Drive", "Drink alcohol"]
     rows = "\n".join(f"{mark_below} {item}" for item in items)
     assert_rows_keep_their_heading(f"{mark} {heading}\n{rows}\n", heading, items)
+
+
+def test_a_list_without_bullets_stays_with_a_heading_that_stops_in_the_middle():
+    sheet = "If you take opioids, never take them before\n\nDriving\nWork\n"
+    for guide in guides_of_many_answers(sheet):
+        [line] = [line for line in guide.statements if "Work" in line.text]
+        assert "never take them before Driving" in line.text
 
 
 def test_a_list_with_the_same_bullets_stays_with_a_heading_that_leaves_it_open():

@@ -88,7 +88,9 @@ def test_a_rule_surely_says_enough(text: str):
     [
         "If you take opioids, it is not safe",
         "Until your stitches are out, wait",
+        "Before surgery, stop.",
         "If you take opioids, do not take them with",
+        "If you take opioids, never take them before driving",
         "If you have a drain, do not clean it with:",
         "If you have a drain, call us before",
         "If you have a cast, call your doctor before you",
