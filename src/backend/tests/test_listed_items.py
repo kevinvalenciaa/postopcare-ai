@@ -6,6 +6,7 @@ from typing import Optional
 
 import pytest
 
+from core.avoid_rule import is_avoid_line
 from core.checks.mixed_sides import is_a_table, what_is_mixed
 from core.review.listed_items import ListedItem, in_no_line, items_of
 from core.review.written_out import lines_written
@@ -95,8 +96,9 @@ def test_each_row_is_a_line():
 
 @pytest.mark.parametrize("heading", ["Do not:", "Do not", "At home:", "Avoid the following"])
 def test_heading_keeps_the_rows_below_it(heading: str):
-    text = f"You may walk.\n{heading}\nDrive\nSwim\n\nRest often."
-    assert lines_written(text) == ["You may walk.", f"{heading}\nDrive\nSwim", "Rest often."]
+    text = f"You may walk.\n{heading}\nDrive\nSwim\n\nCall us if you fall."
+    a_list = f"{heading}\nDrive\nSwim"
+    assert lines_written(text) == ["You may walk.", a_list, "Call us if you fall."]
 
 
 @pytest.mark.parametrize(
@@ -153,3 +155,116 @@ def test_row_that_says_nothing_is_no_line(ruler: str):
         "You may walk.",
         "Do not drive.",
     ]
+
+
+# Two rows below "Do not". No list in the code knows both activities, foods or medicines.
+UNKNOWN = [
+    ("Chew gum", "Cook"),
+    ("Vitamin E", "Fish oil"),
+    ("Fold laundry", "Take out the trash"),
+    ("Tight jeans", "Sit in a chair"),
+    ("Hair dye", "Push a cart"),
+    ("Turmeric", "Ginkgo"),
+    ("Ginseng", "Echinacea"),
+    ("St. John's wort", "Melatonin"),
+    ("Zinc", "Magnesium"),
+    ("Diphenhydramine", "Pseudoephedrine"),
+    ("Garlic capsules", "Licorice"),
+    ("Grapefruit", "Pickles"),
+    ("Sushi", "Raw oysters"),
+    ("Blue cheese", "Salsa"),
+    ("Kombucha", "Curry"),
+    ("Knit scarves", "Sew"),
+    ("Iron shirts", "Hang curtains"),
+    ("Mop", "Dust shelves"),
+    ("Chop wood", "Stack boxes"),
+    ("Wrestle the dog", "Clean the litter box"),
+    ("Blow up balloons", "Whistle"),
+    ("Trombone", "Drums"),
+    ("Karaoke", "Rock concerts"),
+    ("Roller coasters", "Escalators"),
+    ("Rowing", "Archery"),
+    ("Paintball", "Hula hoops"),
+    ("Tattoos", "Tanning beds"),
+    ("Open jars", "Shuffle cards"),
+]
+WAYS_TO_COPY = {
+    "without a tab": "{}\n{}",
+    "with the tab of the first row": "\t{}\n{}",
+    "with both tabs": "\t{}\n\t{}",
+    "with empty cells behind them": "{}\t\n{}\t",
+    "with the row above": "Walk\tDrive\n{}\n{}",
+    "with an empty row between them": "{}\n\n{}",
+    "with bullets": "• {}\n• {}",
+    "with ticks for bullets": "✓ {}\n✓ {}",
+}
+AROUND_THE_COPY = [
+    "{}",
+    "{}\nYou may walk.\nDo not drive.",
+    "{}\n\nYou may walk.\nDo not drive.",
+    "You may walk.\nDo not drive.\n{}",
+    "You may walk.\n{}\nDo not drive.",
+    "Do not drive.\n\n{}",
+    "Do not:\nDrive\n\n{}",
+    "Do not:\n\n{}",
+]
+
+
+@pytest.mark.parametrize("around", AROUND_THE_COPY)
+@pytest.mark.parametrize("way", WAYS_TO_COPY.values(), ids=WAYS_TO_COPY)
+def test_copied_dont_never_becomes_a_do(way: str, around: str):
+    turned_around = [
+        line
+        for names in UNKNOWN
+        for line in lines_written(around.format(way.format(*names)))
+        if any(name in line for name in names) and not _is_a_dont_or_asked_about(line)
+    ]
+    assert turned_around == []
+
+
+def _is_a_dont_or_asked_about(line: str) -> bool:
+    return is_avoid_line(line) or what_is_mixed(line, ActionLevel.none) is not None
+
+
+@pytest.mark.parametrize("row", ["Wear tight clothes", "Eat fruit with seeds", "Put your feet up"])
+def test_row_that_does_not_say_whether_it_is_ok_stays_with_the_others(row: str):
+    assert lines_written(f"Do not drive\n{row}") == [f"Do not drive\n{row}"]
+
+
+@pytest.mark.parametrize(
+    "row", ["You may walk.", "It’s OK to walk.", "Walking is fine.", "No driving", "Call us first."]
+)
+def test_row_that_says_whether_it_is_ok_is_a_line(row: str):
+    text = f"{row}\nDo not:\nCook\n\nYou can use stairs."
+    assert lines_written(text) == [row, "Do not:\nCook", "You can use stairs."]
+
+
+def test_heading_keeps_its_items_below_an_empty_row():
+    text = "Call us if you have:\n\nFever\nChills"
+    assert lines_written(text) == [text]
+
+
+def test_empty_cell_is_named():
+    assert lines_written("\tChew gum\nCook\t") == ["(empty)\tChew gum\nCook\t(empty)"]
+
+
+def test_empty_cell_is_no_item():
+    assert items_of("(empty)\tDriving\nSwimming\t(empty)") == ("Driving", "Swimming")
+
+
+INDENTED = [
+    "Do not:\n\tDrive\n\tSwim",
+    "Do not:\n\tChew gum\n\tCook",
+    "Call us if you have:\n\tFever\n\tChills",
+    "Medicines:\n\tTylenol, 1 pill every 6 hours",
+]
+
+
+@pytest.mark.parametrize("text", INDENTED)
+def test_tab_below_a_heading_is_no_empty_cell(text: str):
+    assert lines_written(text) == [text.replace("\t", "")]
+
+
+@pytest.mark.parametrize("text", [*INDENTED, "You may walk.\t\nDo not drive."])
+def test_tab_at_the_end_of_a_row_makes_no_table(text: str):
+    assert not is_a_table(text)

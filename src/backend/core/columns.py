@@ -19,6 +19,7 @@ _TAB_BEHIND_A_MARK = re.compile(
 )
 _TAB_BEHIND_A_LABEL = re.compile(r"(?<=\w:)[ ]*\t(?=[ ]*\S)")
 _BLANK_LINE = re.compile(r"_{3,}")
+EMPTY_CELL = "(empty)"
 
 
 def cells_in(row: str, columns: Optional[int] = None) -> list[str]:
@@ -44,9 +45,11 @@ def is_in_columns(row: str) -> bool:
 
 
 def has_columns(text: str) -> bool:
-    return any(is_in_columns(row) or _has_an_empty_cell(row) for row in text.split("\n"))
+    return any(map(is_in_columns, text.split("\n")))
 
 
-def _has_an_empty_cell(row: str) -> bool:
-    """ "Swim" with nothing in the cell in front of it or behind it."""
-    return row.strip() != "" and (row.startswith("\t") or row.endswith("\t"))
+def with_empty_ends_named(row: str) -> str:
+    """ "(empty)<tab>Swim" from "<tab>Swim", so that everyone can see that it is a table's row."""
+    in_front = EMPTY_CELL if row.startswith("\t") else ""
+    behind = EMPTY_CELL if row.endswith("\t") else ""
+    return f"{in_front}{row}{behind}"

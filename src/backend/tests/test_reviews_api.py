@@ -348,14 +348,32 @@ def test_heading_typed_for_a_table_stays_above_its_items(client: TestClient):
 
 
 @pytest.mark.parametrize(
-    "copied", ["Driving\t\t✓", "Walking\t✓\t\nStairs\t✓\t\nDriving\t\t✓\nSwimming\t\t✓", "\tDriving"]
+    ("copied", "line"),
+    [
+        ("Driving\t\t✓", "Driving\t\t✓"),
+        ("Walking\t✓\t\nDriving\t\t✓", "Walking\t✓\t\nDriving\t\t✓"),
+        ("\tDriving", "(empty)\tDriving"),
+    ],
 )
-def test_rows_copied_from_a_table_are_asked_about(client: TestClient, copied: str):
+def test_rows_copied_from_a_table_are_asked_about(client: TestClient, copied: str, line: str):
     screen = open_draft(client, ACTIVITIES)
     left_out = ["Walking", "Stairs", "Swimming"]
     assert screen.write_out(ACTIVITIES["text"], copied, leftOut=left_out).status_code == 200
-    assert screen.texts == [copied]
+    assert screen.texts == [line]
     assert Kind.mixed_sides in screen.kinds()
+
+
+def test_dont_that_no_list_knows_is_asked_about_when_copied(client: TestClient):
+    table = "You may\tDo not\nWalk\tDrive\n\tChew gum\n\tCook"
+    screen = open_draft(client, {"topic": "activity", "text": table})
+    screen.write_out(table, "Chew gum\nCook\nYou may walk.\nDo not drive.")
+    assert Kind.mixed_sides in screen.kinds()
+
+
+def test_list_indented_with_tabs_is_no_table(client: TestClient):
+    screen = open_draft(client, {"topic": "activity", "text": "Do not drive."})
+    screen.reword("Do not drive.", "Do not:\n\tDrive\n\tSwim")
+    assert Kind.mixed_sides not in screen.kinds()
 
 
 @pytest.mark.parametrize("way", ["write_out", "reword"])

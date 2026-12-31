@@ -10,7 +10,7 @@ from typing import Iterable, NamedTuple, Optional, Sequence
 
 from core.answers import has_an_answer
 from core.checks.mixed_sides import is_a_table
-from core.columns import cells_in
+from core.columns import EMPTY_CELL, cells_in
 from core.dont_lists import read_dont_list
 from core.headings import TIME_WORDS
 from core.introductions import CROSSES, TICKS
@@ -119,7 +119,8 @@ def _rows_with_items(text: str) -> Sequence[str]:
 
 def _says_something(cell: str) -> bool:
     names_no_item = _HEADS_A_COLUMN.fullmatch(cell) or _STARTS_NOW.fullmatch(cell)
-    return bool(cell) and not (is_a_lone_sign(cell) or names_no_item or _is_a_heading(cell))
+    is_empty = cell in ("", EMPTY_CELL)
+    return not (is_empty or is_a_lone_sign(cell) or names_no_item or _is_a_heading(cell))
 
 
 def _is_a_heading(cell: str) -> bool:
