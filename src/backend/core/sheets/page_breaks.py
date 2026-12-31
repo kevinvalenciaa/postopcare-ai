@@ -18,7 +18,7 @@ from core.cut_donts import (
     needs_a_verb,
     stops_in_a_dont,
 )
-from core.page_details import asks_for, is_a_notice, takes_a_number
+from core.page_details import MAX_ROWS_OF_A_BREAK, asks_for, is_a_notice, takes_a_number
 from core.sheets.blocks import read_row
 from core.sheets.cut_lists import (
     is_in_a_list_for_some,
@@ -27,7 +27,6 @@ from core.sheets.cut_lists import (
 )
 from core.sheets.cut_numbers import with_numbers_in_their_sentences
 from core.sheets.page_rows import (
-    MAX_ROWS_OF_A_BREAK,
     find_page_numbers,
     find_repeated,
     find_running_heads,

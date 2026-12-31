@@ -36,7 +36,7 @@ _NAMES_A_GROUP = (
     r"|instructions?|warnings?|reminders?|surgery|recovery|care))"
 )
 _ANSWER_ROW = re.compile(
-    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}(?:{_NO}|{_WAIT}|{_YES})\W*"
+    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}(?:{_NO}(?:{_UNTIL})?|{_WAIT}|{_YES})\W*"
     rf"|{_ITEM}(?:{_NO_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))",
     re.IGNORECASE,
 )

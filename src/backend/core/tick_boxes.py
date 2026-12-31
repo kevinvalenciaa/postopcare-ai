@@ -10,7 +10,8 @@ import re
 from core.introductions import TICKS, WORD_CROSSES, WORD_TICKS
 
 # "¨" is Word's empty box in a pasted sheet. Its ticks and crosses come as letters too.
-_EMPTY = r"(?:[☐□❏❑❒◻▢⬜¨\uf0a8\uf06f]\ufe0f?|\[ ?\]|\( \))"
+_EMPTY_BOX = r"[☐□❏❑❒◻▢⬜¨\uf0a8\uf06f]\ufe0f?"
+_EMPTY = rf"(?:{_EMPTY_BOX}|\[ \]|(?<!\S)\[\](?=\s*\w)|\( \))"
 _TICKED_BOX = r"(?:[☑☒]\ufe0f?|\[[xX]\]|\([xX]\))"
 _TICKED = rf"(?:{_TICKED_BOX}|[{TICKS}✗✘✕✖❌■◼⬛{WORD_TICKS}{WORD_CROSSES}]\ufe0f?)"
 _BOX = rf"(?:{_EMPTY}|{_TICKED})"
@@ -21,7 +22,7 @@ _IN_FRONT = rf"{_BOX}{_SPACE}{_ANSWER}"
 _BEHIND = rf"{_ANSWER}{_SPACE}{_BOX}"
 _REST = r"(?:[.,;(]|\s(?:until|till|for|before|after|unless|if|when|while)\b)[^\n]*"
 _ANSWERS = re.compile(
-    rf"^(?P<question>(?:(?!{_BOX})[^\n\t])*[\w)])(?:{_SPACE}(?P<sign>[:?]){_NEXT_ROW}|{_SPACE})"
+    rf"^(?P<question>(?:(?!{_BOX})[^\n\t])*[\w)]){_SPACE}(?P<sign>[:?])?{_NEXT_ROW}"
     rf"(?P<answers>{_IN_FRONT}(?:{_SPACE}[,/|]?{_NEXT_ROW}{_IN_FRONT})+"
     rf"|{_BEHIND}(?:{_SPACE}[,/|]?{_NEXT_ROW}{_BEHIND})+)"
     rf"(?P<rest>{_REST})?{_SPACE}$",
@@ -37,7 +38,10 @@ _A_TICKED_BOX = re.compile(_TICKED)
 _AN_EMPTY_BOX = re.compile(_EMPTY)
 _HAS_A_BOX = re.compile(_BOX)
 _ENDS_A_SENTENCE = re.compile(r"[.!]\W*$")
-_OPENS_WITH_A_BOX = re.compile(rf"\s*(?:{_EMPTY}|{_TICKED_BOX})\s*\w")
+_ITEM_WITH_A_BOX = re.compile(
+    rf"\s*(?:(?:{_EMPTY}|{_TICKED_BOX})\s*\w.*|\w.*\w\s*(?:{_EMPTY}|{_TICKED_BOX}))\s*"
+)
+_EMPTY_BOX_IN_BETWEEN = re.compile(rf"\w.*{_EMPTY_BOX}.*\w")
 
 
 def with_ticked_answers(sheet: str) -> str:
@@ -57,15 +61,26 @@ def _ticked_answer(row: re.Match[str]) -> str:
 
 
 def _heading_above(row: re.Match[str]) -> str:
-    """The first row above without a box, unless it is a sentence."""
+    """The first row above that isn't another question or its answer, unless it is a sentence."""
+    is_a_question = False
     for above in reversed(row.string[: row.start()].splitlines()):
-        if above.strip() and not _HAS_A_BOX.search(above):
+        if is_an_answer_with_a_box(above):
+            is_a_question = True
+        elif is_a_question or _HAS_A_BOX.search(above) or not above.strip():
+            is_a_question = is_a_question and not above.strip()
+        else:
             return "" if _ENDS_A_SENTENCE.search(above) else above
     return ""
 
 
-def opens_with_a_box(text: str) -> bool:
-    return _OPENS_WITH_A_BOX.match(text) is not None
+def is_an_item_with_a_box(row: str) -> bool:
+    """ "☐ Driving" and "Driving ☐"."""
+    return _ITEM_WITH_A_BOX.fullmatch(row) is not None
+
+
+def is_an_answer_with_a_box(row: str) -> bool:
+    """ "☐ Yes", which needs the question above it."""
+    return _ONE_ANSWER.match(row.strip()) is not None
 
 
 def ticks_only_some(text: str) -> bool:
@@ -79,4 +94,5 @@ def leaves_its_boxes_open(text: str) -> bool:
 
 
 def _offers_a_choice(row: str) -> bool:
-    return len(_AN_EMPTY_BOX.findall(row)) > 1 or len(_ONE_ANSWER.findall(row)) > 1
+    has_several = len(_AN_EMPTY_BOX.findall(row)) > 1 or len(_ONE_ANSWER.findall(row)) > 1
+    return has_several or _EMPTY_BOX_IN_BETWEEN.search(row) is not None

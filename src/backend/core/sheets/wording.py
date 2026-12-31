@@ -140,6 +140,14 @@ def is_unfinished(text: str) -> bool:
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 
 
+_NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell|visit|contact|at|to|from)$", re.IGNORECASE)
+
+
+def may_go_on(cell: str) -> bool:
+    """ "Drive until you see", which only a name can end, and whatever is surely unfinished."""
+    return bool(cell) and (is_unfinished(cell) or _NEEDS_A_NAME.search(cell) is not None)
+
+
 # Words that open a list
 
 _POINTS_AHEAD = re.compile(

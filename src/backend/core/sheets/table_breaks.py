@@ -9,21 +9,20 @@ from __future__ import annotations
 import re
 from typing import NamedTuple, Optional
 
+from core.page_details import MAX_ROWS_OF_A_BREAK
 from core.sheets.page_rows import (
-    MAX_ROWS_OF_A_BREAK,
     find_repeated,
     is_a_page_number,
     is_surely_letterhead,
     names_a_place,
 )
-from core.sheets.wording import is_unfinished
+from core.sheets.wording import is_unfinished, may_go_on
 
 _IS_OF_MEDICINE = re.compile(
     r"\b(?:surgical|surgery|medical|medicine|health(?:care)?|hospital|clinics?|orthop(?:a)?edics?"
     r"|surgeons|physicians|institute)\b",
     re.IGNORECASE,
 )
-_NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell|visit|contact|at|to|from)$", re.IGNORECASE)
 
 
 class WholeTables(NamedTuple):
@@ -85,9 +84,8 @@ class _Gap:
     def _is_of_a_page(self, name: int, repeated: set[int]) -> bool:
         """Unlike "Fitness Center", which may be one more thing to avoid."""
         row = self._rows[name]
-        is_beside_a_number = bool(self._numbers) or name in repeated
         is_the_clinic = _IS_OF_MEDICINE.search(row) or is_surely_letterhead(row)
-        return is_beside_a_number or bool(is_the_clinic)
+        return name in repeated or bool(is_the_clinic)
 
     def has_the_header_again(self, header: str) -> bool:
         return _plain(self._rows[self.end]) == _plain(header)
@@ -111,9 +109,7 @@ def _header_of_the_table_above(kept: list[str]) -> Optional[str]:
 
 
 def _has_an_open_cell(row: str) -> bool:
-    """ "Drive until you see", which a name can end."""
-    cells = map(str.strip, row.split("\t"))
-    return any(is_unfinished(cell) or _NEEDS_A_NAME.search(cell) for cell in cells if cell)
+    return any(may_go_on(cell.strip()) for cell in row.split("\t"))
 
 
 def _goes_on(above: str, below: str) -> bool:
@@ -123,7 +119,9 @@ def _goes_on(above: str, below: str) -> bool:
         for cell, rest in zip(above.split("\t"), below.split("\t"))
         if rest.strip()
     ]
-    return bool(pairs) and all(is_unfinished(cell) and rest[0].islower() for cell, rest in pairs)
+    return bool(pairs) and all(
+        cell and is_unfinished(cell) and rest[0].islower() for cell, rest in pairs
+    )
 
 
 def _plain(row: str) -> str:

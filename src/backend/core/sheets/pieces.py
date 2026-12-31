@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
-from core.answers import has_an_answer
+from core.answers import has_an_answer, is_an_answer
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
@@ -418,6 +418,8 @@ class _Reader:
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
         if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
+            return False
+        if is_an_answer(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True

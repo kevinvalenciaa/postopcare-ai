@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import NamedTuple, Optional
 
+from core.page_details import MAX_ROWS_OF_A_BREAK
 from core.sheets.other_tables import lost_its_tabs
 from core.sheets.table_rows import says_when
 from core.sheets.tables import Table, read_table, with_split_cells_joined
-from core.sheets.wording import is_unfinished, only_gives_a_time
+from core.sheets.wording import may_go_on, only_gives_a_time
 from core.sides import Side, side_of_heading
 
 
@@ -25,7 +26,7 @@ def read_table_by_time(lines: list[str]) -> Optional[TableByTime]:
     length = _length(lines, tabs)
     rows = with_split_cells_joined(tabs, list(filter(str.strip, lines[1:length])))
     is_clear = bool(rows) and all(_has_its_time(row, tabs) for row in rows)
-    if not is_clear or _is_cut_off(lines, length):
+    if not is_clear or _goes_on(lines, length):
         return None
     parts: list[str | Table] = []
     for row in rows:
@@ -47,15 +48,17 @@ def _length(lines: list[str], tabs: int) -> int:
     return length
 
 
-def _is_cut_off(lines: list[str], length: int) -> bool:
-    """Whether the table may go on below its last row with tabs."""
-    below = lines[length] if length < len(lines) else ""
-    return bool(below.strip()) and lost_its_tabs(lines[length - 1], below)
+def _goes_on(lines: list[str], length: int) -> bool:
+    """Whether more of the table may come: "Swimming", or one more week below it."""
+    tabs = lines[0].count("\t")
+    below = lines[length : length + MAX_ROWS_OF_A_BREAK]
+    is_cut_off = bool("".join(below[:1]).strip()) and lost_its_tabs(lines[length - 1], below[0])
+    return is_cut_off or any(_has_its_time(row, tabs) for row in below)
 
 
 def _has_its_time(row: str, tabs: int) -> bool:
     """ "Week 1", unlike "2 weeks", which can mean from then on or until then."""
     time, *cells = map(str.strip, row.split("\t"))
     filled = list(filter(None, cells))
-    has_all_cells = len(cells) == tabs and bool(filled) and not any(map(is_unfinished, filled))
+    has_all_cells = len(cells) == tabs and bool(filled) and not any(map(may_go_on, filled))
     return has_all_cells and only_gives_a_time(time) and says_when(time)
