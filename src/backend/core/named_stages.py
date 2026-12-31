@@ -1,0 +1,119 @@
+"""The stage of recovery that a sentence names: "Week 1:", "Days 2 to 10:" or "for 2 weeks"."""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import Iterable, NamedTuple, Optional
+
+from core.quantities import DAYS_IN_MONTH, HOURS_IN_DAY, HOURS_IN_WEEK, NUMBER, Quantity, quantities
+
+_LEADS_IN = re.compile(
+    r"\W*(?:(?:for|in|during|on|(?P<after>after))\s+)?(?:the\s+)?(?P<first>first\s+)?",
+    re.IGNORECASE,
+)
+_NUMBERED = re.compile(rf"(?:day|week|month)s?\s+{NUMBER}", re.IGNORECASE)
+_IS_A_LENGTH = re.compile(rf"{NUMBER}\s", re.IGNORECASE)  # "2 weeks", unlike "week 2"
+_UNIT = re.compile(r"day|week|month", re.IGNORECASE)
+_HOURS_IN = {
+    "day": (HOURS_IN_DAY, HOURS_IN_DAY),
+    "week": (HOURS_IN_WEEK, HOURS_IN_WEEK),
+    "month": tuple(days * HOURS_IN_DAY for days in DAYS_IN_MONTH),
+}
+_AFTER_SURGERY = r"(?:\s*after\s+(?:your\s+|the\s+)?(?:surgery|operation|procedure))?\s*"
+# "Week 1:" and "In week 1, ...", unlike "Week 1 and later:" and "Weeks 1, 2 and 3:".
+_ENDS_THE_LABEL = re.compile(
+    rf"{_AFTER_SURGERY}"
+    rf"(?P<joint>:|\s?[-–—]\s|,(?!\s*(?:(?:and|or|then|to|day|week|month)s?\b|{NUMBER}\s*(?:[,:&–-]|and|to)))"
+    r"|(?=\byou\s+(?:may|can|should|must)\b))",
+    re.IGNORECASE,
+)
+_ENDS_THE_SENTENCE = re.compile(rf"{_AFTER_SURGERY}\W*", re.IGNORECASE)
+_LASTS = re.compile(r"\s+for\s+(?:the\s+)?(?:first\s+)?$", re.IGNORECASE)
+_MAY_START_LATER = re.compile(
+    r"\b(?:after|before|once|when|while|if|until|from|since|start\w*|then)\b", re.IGNORECASE
+)
+
+
+class Stage(NamedTuple):
+    """ "Weeks 3 to 4" is 3 to 4, "first 2 weeks" 0 to 2, and "after 2 weeks" just past 2 to inf."""
+
+    unit: str  # stages in different units are never compared: week 2 can start on day 7 or 8
+    first: float
+    last: float
+    rule: str = ""  # what the sentence says about the stage
+    joint: str = ""  # what stands between the time and the rule, as the colon in "Week 1:"
+
+    @property
+    def start(self) -> int:
+        """ "After 2 weeks" and "week 3" start together. So do "for 2 weeks" and "week 1"."""
+        return max(math.ceil(self.first), 1)
+
+    def ends_before(self, other: Stage) -> bool:
+        return self.unit == other.unit and self.last < other.first
+
+    def never_meets(self, other: Stage) -> bool:
+        return self.ends_before(other) or other.ends_before(self)
+
+
+def is_numbered(time: Quantity) -> bool:
+    """ "Week 2" and "days 1 to 3" have their place after surgery. "2 weeks" is a length."""
+    return _NUMBERED.match(time.words) is not None
+
+
+def stage_in_front(sentence: str) -> Optional[Stage]:
+    time = _only_time_in(sentence)
+    if time is None:
+        return None
+    leads_in = _LEADS_IN.fullmatch(sentence[: time.start])
+    label_ends = _ENDS_THE_LABEL.match(sentence[time.end :])
+    if not (leads_in and label_ends):
+        return None
+    if not leads_in["after"] and _is_a_length(time) != bool(leads_in["first"]):
+        return None
+    unit, first, last = _in_units(time)
+    if leads_in["after"]:
+        first, last = math.nextafter(last, math.inf), math.inf
+    elif leads_in["first"]:
+        first = 0
+    rule = sentence[time.end + label_ends.end() :].strip()
+    return Stage(unit, first, last, rule, label_ends["joint"])
+
+
+def stage_from_surgery(sentence: str) -> Optional[Stage]:
+    """ "Do not drive for 5 weeks": weeks 1 to 5."""
+    time = _only_time_in(sentence)
+    if time is None or not _is_a_length(time):
+        return None
+    rule = _LASTS.sub("", sentence[: time.start])
+    lasts = rule != sentence[: time.start] and _ENDS_THE_SENTENCE.fullmatch(sentence[time.end :])
+    if not lasts or _MAY_START_LATER.search(rule):
+        return None
+    unit, _, last = _in_units(time)
+    return Stage(unit, 0, last, rule.strip())
+
+
+def join_up(earlier: Stage, later: Stage, stages: Iterable[Stage]) -> bool:
+    """Whether no week is left open between two stages: other stages can fill the gap."""
+    reached = earlier.last
+    for stage in sorted(stages, key=lambda stage: stage.first):
+        if stage.unit == later.unit and stage.first < later.first and stage.first <= reached + 1:
+            reached = max(reached, stage.last)
+    return later.first <= reached + 1
+
+
+def _only_time_in(sentence: str) -> Optional[Quantity]:
+    """None if there is another: "Week 1: walk 4 times a day for 3 weeks"."""
+    times = [amount for amount in quantities(sentence) if amount.is_time_limit]
+    has_one_in_days = len(times) == 1 and _UNIT.search(times[0].words)
+    return times[0] if has_one_in_days else None
+
+
+def _is_a_length(time: Quantity) -> bool:
+    return _IS_A_LENGTH.match(time.words) is not None
+
+
+def _in_units(time: Quantity) -> tuple[str, float, float]:
+    unit = _UNIT.search(time.words)[0].lower()
+    shortest, longest = _HOURS_IN[unit]
+    return unit, time.low / shortest, time.high / longest
