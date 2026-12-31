@@ -24,7 +24,7 @@ _AFTER_SURGERY = r"(?:\s*after\s+(?:your\s+|the\s+)?(?:surgery|operation|procedu
 # "Week 1:" and "In week 1, ...", unlike "Week 1 and later:" and "Weeks 1, 2 and 3:".
 _ENDS_THE_LABEL = re.compile(
     rf"{_AFTER_SURGERY}"
-    rf"(?::|\s?[-–—]\s|,(?!\s*(?:(?:and|or|then|to|day|week|month)s?\b|{NUMBER}\s*(?:[,:&–-]|and|to)))"
+    rf"(?P<joint>:|\s?[-–—]\s|,(?!\s*(?:(?:and|or|then|to|day|week|month)s?\b|{NUMBER}\s*(?:[,:&–-]|and|to)))"
     r"|(?=\byou\s+(?:may|can|should|must)\b))",
     re.IGNORECASE,
 )
@@ -42,7 +42,12 @@ class Stage(NamedTuple):
     first: float
     last: float
     rule: str = ""  # what the sentence says about the stage
-    is_a_heading: bool = False  # it ends in a colon, so all of the rule is under it
+    joint: str = ""  # what stands between the time and the rule, as the colon in "Week 1:"
+
+    @property
+    def start(self) -> int:
+        """ "After 2 weeks" and "week 3" start together. So do "for 2 weeks" and "week 1"."""
+        return max(math.ceil(self.first), 1)
 
     def ends_before(self, other: Stage) -> bool:
         return self.unit == other.unit and self.last < other.first
@@ -72,7 +77,7 @@ def stage_in_front(sentence: str) -> Optional[Stage]:
     elif leads_in["first"]:
         first = 0
     rule = sentence[time.end + label_ends.end() :].strip()
-    return Stage(unit, first, last, rule, is_a_heading=":" in label_ends[0])
+    return Stage(unit, first, last, rule, label_ends["joint"])
 
 
 def stage_from_surgery(sentence: str) -> Optional[Stage]:

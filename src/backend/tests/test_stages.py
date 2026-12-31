@@ -64,6 +64,26 @@ def test_stage_that_says_the_opposite_fills_no_gap(texts: tuple[str, ...]):
     assert contradict(*texts)
 
 
+@pytest.mark.parametrize(
+    "texts",
+    [
+        (
+            "Week 1: Do not drive.",
+            "Weeks 2 to 8: You may drive.",
+            "After 2 weeks, you may drive.",
+        ),
+        (
+            "Week 1: Do not drive.",
+            "Weeks 2 to 8: You may drive.",
+            "Weeks 3 to 8: You may drive.",
+        ),
+    ],
+    ids=["a time with no end", "two stages"],
+)
+def test_two_starts_for_one_permission_are_a_contradiction(texts: tuple[str, ...]):
+    assert contradict(*texts)
+
+
 def test_stage_for_some_patients_fills_no_gap_for_the_others():
     texts = ["Week 1: Do not shower.", "Weeks 2 to 5: Do not shower.", "Week 6: You may shower."]
     first, for_a_drain, last = map(line, texts)
@@ -216,6 +236,7 @@ def test_permission_for_a_stage_has_a_first_and_a_last_day(text: str, days: tupl
         ("Weeks 2 to 6: No contact sports or gym class.", 41),
         ("Second week: Do not drive.", 13),
         ("In week 1, do not: drive", 6),
+        ("Weeks 3 to 6, do not: remove the bandage", 41),
         ("Weeks 3 to 6: You may not drive.", 41),
         ("DAYS 2 TO 10: Keep the bandage clean and dry.", 10),
         ("Weeks 3 to 6: Stay out of the pool.", 41),
@@ -261,6 +282,12 @@ def test_what_begins_in_a_stage_does_not_end_with_it(text: str, first: int):
         "DAYS 2 TO 10: AVOID: gripping hard",
         "DAYS 2 TO 10: AVOID: lifting more than 1 pound",
         "Weeks 1 to 6: DO NOT: smoke",
+        "Weeks 3-6 – You should not: drive",
+        "Weeks 3-6 – You should not: take off the sling",
+        "Weeks 1-6 – Things to avoid: smoking",
+        "Week 1: DO NOT… smoke",
+        "Week 1 You should not: smoke",
+        "Week 1 after surgery You should not: smoke",
         "Week 6: You may: drive",
         "Third week: Drive.",
         "Day 2: Shower.",

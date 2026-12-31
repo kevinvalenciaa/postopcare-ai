@@ -73,6 +73,7 @@ _AFTER_SURGERY = re.compile(
 )
 _PURPOSE = re.compile(r"to (?:help|prevent|avoid|allow|let|protect|reduce)\b", re.IGNORECASE)
 _LEADS_TO_THE_RULE = re.compile(r"\s*[:,]\s*|\s+")
+_ENDS_A_ROW = re.compile(r"[:–—-]")
 _OPENS_A_LIST = re.compile(r"(?::(?!\d)|…)\s*\S")  # not "7:30"
 
 
@@ -119,25 +120,22 @@ def _days_in_sentence(sentence: str) -> Days:
 
 def _days_of_stage(stage: Stage) -> Days:
     """ "DAYS 2 TO 10: No lifting." has both ends. "Week 6: You may drive." only begins then."""
-    rule = _Rule(stage.rule.rstrip(" .!"), is_under_its_time=stage.is_a_heading)
+    words = stage.rule.rstrip(" .!")
+    rule = _Rule(words, ":" in stage.joint, _has_its_own_heading(words, stage.joint))
     has_both_ends = 1 <= stage.first <= stage.last and _is_whole(stage)
     has_a_medicine = mentions_a_medicine(without_other_takes(rule.words))
-    is_unsure = has_a_medicine or _has_a_heading_of_its_own(rule) or not _is_clear(rule)
+    is_unsure = has_a_medicine or rule.has_its_own_heading or not _is_clear(rule)
     if not has_both_ends or is_unsure:
         return EVERY_DAY
-    if is_surely_for_later(rule.words):
+    forbids = is_a_ban(rule.words)
+    if is_surely_for_later(rule.words) and not forbids:
         return Days(_first_day_of(stage) or None, None)
     is_one_day = stage.unit == "day" and stage.first == stage.last  # "Day 2: No driving" may go on
     if is_one_day or _is_a_bare_activity(rule.words) or not _ends_for_good(rule.words):
         return EVERY_DAY
     # Under "Not yet", "No lifting" would read as if lifting were fine until then.
-    first = _first_day_of(stage) if allows_an_activity(rule.words) else 0
+    first = _first_day_of(stage) if allows_an_activity(rule.words) and not forbids else 0
     return Days(first, _last_day_in(stage))
-
-
-def _has_a_heading_of_its_own(rule: _Rule) -> bool:
-    """In "Weeks 1 to 6: DO NOT: smoke", the list under "DO NOT" may not end with the weeks."""
-    return rule.is_under_its_time and ": " in rule.words
 
 
 def _is_whole(stage: Stage) -> bool:
@@ -219,8 +217,8 @@ def _has_its_own_heading(words: str, joint: str) -> bool:
 
     "For 6 weeks, do not: smoke" is one heading.
     """
-    is_a_new_row = ":" in joint or (not joint.strip() and words[:1].isupper())
-    return is_a_new_row and _OPENS_A_LIST.search(words) is not None
+    is_a_new_row = _ENDS_A_ROW.search(joint) or (not joint.strip() and words[:1].isupper())
+    return bool(is_a_new_row and _OPENS_A_LIST.search(words))
 
 
 def _adds_nothing(rest: str) -> bool:
