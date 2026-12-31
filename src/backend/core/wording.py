@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Iterable
+from typing import Iterable, Optional
 
 from core.introductions import (
     CROSSES,
@@ -132,6 +132,7 @@ _YOU_SHOULD = r"you\s+(?:should|must)\s+"
 _ADVICE = (
     rf"(?:\b{_YOU_SHOULD}|(?<!\bto\s)\b)avoid(?:ing)?\s+"
     rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
+    r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
     r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
@@ -153,22 +154,14 @@ _COMMAND_START = (
 _DONT = re.compile(
     rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
 )
-# "Driving is not allowed for 2 days"
+# "Driving is not allowed for 2 days", "Any sports or activities where you could fall are off limits"
 _IS_NOT_ALLOWED = (
-    r"(?:(?!(?:and|or|but|is|are|if|when|whether|that|until)\b)[\w'/]+\s+){1,4}(?:is|are)\s+"
+    r"(?:(?:(?!(?:and|or|but|is|are|if|when|whether|that|until)\b)[\w'/-]+\s+){1,4}"
+    rf"|(?:any|all)\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?)(?:is|are)\s+"
     r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
 )
 _OPENS_WITH_A_DONT = re.compile(
-    rf"{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
-)
-# "Do not soak the cut, pat it dry" and "No baths (showers are OK)". In "Do not drive, take a
-# bath or swim", the last "or" shows that every step is part of the "do not".
-_GOES_ON_TO_A_STEP = re.compile(
-    rf"(?:,|\band|\bso)\s+(?:(?:and|so|just|please)\s+)*{STEP}(?!.*\bor\b)"
-    r"|(?:,|\band)\s+then\b|\bby\s+\w+ing\b"
-    r"|[,(]\s*(?:(?!(?:or|unless|until|if)\b)\w+\s+){1,3}(?:(?:is|are)\s+)?"
-    r"(?:ok|okay|fine|allowed|permitted|good)\b",
-    re.IGNORECASE,
+    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
 )
 # "Call us if you can't stop vomiting" describes a symptom.
 _SYMPTOM_LEAD_IN = re.compile(r".*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
@@ -183,10 +176,10 @@ def donts(text: str) -> tuple[str, ...]:
     return tuple(dont for part in instructions(text) if (dont := _dont_in(part)) is not None)
 
 
-def is_only_a_dont(instruction: str) -> bool:
-    """Whether an instruction is a clear "don't" from its first words to its last."""
-    opens_with_a_dont = _OPENS_WITH_A_DONT.match(instruction) is not None
-    return opens_with_a_dont and not _GOES_ON_TO_A_STEP.search(instruction)
+def split_dont(instruction: str) -> Optional[tuple[str, str]]:
+    """ "Do not " and "drive for 2 days", if a clear "don't" opens the instruction."""
+    opening = _OPENS_WITH_A_DONT.match(instruction)
+    return (opening[0], instruction[opening.end() :]) if opening else None
 
 
 def instructions(text: str) -> list[str]:

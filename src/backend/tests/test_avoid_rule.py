@@ -98,6 +98,46 @@ KEEPING_AWAY = [
     "Do not swim. Keep your incisions out of the sun.",
 ]
 
+DONTS_WITH_A_REASON = [
+    "Do not cut your stitches. They will be removed at your visit.",
+    "Do not remove your bandage. Your surgeon wants to see it first.",
+    "Do NOT drink alcohol while you take pain medicine. It's not safe.",
+    "Do NOT pick at the surgical tape or glue. Over time, these will come off on their own.",
+    "Do not lift more than 10 pounds for 2 weeks. The strain could make your neck bleed.",
+    "Do not take a bath until your incisions have healed. This usually takes around 2 weeks.",
+    "Do not put your incision under water. This means no swimming, tub baths, or hot tubs.",
+    "Smoking slows healing. Do not smoke.",
+    "Do not smoke, vape (use e-cigarettes), or chew tobacco for at least 4 weeks after surgery. "
+    "These limit blood flow and make it hard for your body to heal well. "
+    "They also make it hard to sleep well.",
+    "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. "
+    "If needles or tools have bacteria on them, this could also lead to an infection.",
+    "In the weeks after surgery:\n- Avoid soda and fizzy drinks. These can cause gas.\n"
+    "- You may feel like you want to eat, but you may get full easily.\n"
+    "- You may not feel like eating because food doesn’t taste or smell right to you.",
+]
+
+DONTS_ABOUT_SEVERAL_THINGS = [
+    "Do not drive, lift or swim.",
+    "Do not drive, take a bath or swim.",
+    "Do not eat chips, toast or other sharp foods for 2 weeks.",
+    "Do not drink coffee, tea, or soda at night.",
+    "Do NOT play sports where you could get hit or fall, like football, hockey, or soccer.",
+    "Avoid bending, lifting and twisting for 6 weeks.",
+    "Avoid nuts, seeds and raw vegetables for 4 weeks.",
+    "Avoid alcohol, Xanax and driving for 24 hours.",
+    "Don't drive for 1 week, or while you're taking opioid pain medicine.",
+    "Do not lift anything heavier than a full kettle (about 4 pounds).",
+    "Do not drink and drive.",
+]
+
+OFF_LIMITS = [
+    "Contact sports are off limits.",
+    "High-impact sports are off limits.",
+    "Any high-impact sports or activities where you could fall or get hit are off limits for good "
+    "(permanently).",
+]
+
 OTHER_LINES = [
     "Eat small meals at first.",
     "Take your pain medicine as prescribed. Don't drive while taking opioids.",
@@ -265,6 +305,46 @@ STEP_IN_THE_NEXT_ROW = [
     "Do not remove the bandage  Raise your leg. We will change it.",
 ]
 
+# Whatever its verb is: no list of verbs has all of them.
+STEP_BEHIND_A_DONT = [
+    "Do not smoke, drink 8 glasses of water a day.",
+    "Do not smoke ► Drink 8 glasses of water a day",
+    "Do not smoke Drink 8 glasses of water a day",
+    "Do not smoke, sip water or juice.",
+    "Do not smoke, drink 8 glasses of water or juice a day.",
+    "Do not lie flat and prop yourself up on pillows.",
+    "Do not lie flat, propping yourself up on pillows.",
+    "Do not drive for 2 weeks, after that drive slowly.",
+    "Do not take baths (sponge yourself instead).",
+    "Do not take baths (sponge yourself).",
+    "Do not take aspirin, for pain swallow acetaminophen.",
+    "Do not go to urgent care, go to the ER.",
+    "Do not remove the bandage and come in on Monday.",
+    "Do not smoke and your dressing should be changed daily.",
+    "Avoid alcohol and rest.",
+    "Avoid alcohol, bring your sling.",
+]
+
+STEP_IN_A_REASON = [
+    "Do not drive. Your nurse will check the drain after you empty it twice a day.",
+    "Do not cut your stitches. They will be removed at your visit, so come in on Monday.",
+    "Do not cut your stitches. They need to be rinsed twice a day.",
+    "Do not take baths. It can help to raise your leg.",
+    "Do not take baths. It can cause bleeding, so raise your leg.",
+    "Do not take baths. It is best to sponge yourself.",
+    "Do not remove the bandage. Your surgeon wants you to rinse it daily.",
+    "Do not smoke. Use gum. It can make you very drowsy.",
+    "Avoid caffeine. It will keep you up.\n"
+    "- Only drink a little coffee, tea or soda during the day.\n"
+    "- Do not drink coffee, tea, or soda at night.",
+]
+
+REASONS_WITHOUT_A_DONT = [
+    "It can make you very drowsy.",
+    "They will be removed at your visit.",
+    "Your surgeon wants to see it first.",
+]
+
 NOT_AWAY_FROM_ANYTHING_BAD = [
     "Stay out of bed as much as you can.",
     "Keep your arm out of the sling when you shower.",
@@ -284,6 +364,9 @@ KEEPING_AWAY_NEAR_A_SIGN = [
     [
         *AVOID_LINES,
         *DONTS_WITH_WHAT_WE_DO,
+        *DONTS_WITH_A_REASON,
+        *DONTS_ABOUT_SEVERAL_THINGS,
+        *OFF_LIMITS,
         *KEEPING_AWAY,
         *DONTS_AFTER_AN_INTRODUCTION,
         *DONTS_WITHOUT_A_COMMAND,
@@ -308,6 +391,9 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *STEP_BESIDE_ANOTHER_SENTENCE,
         *STEP_BEHIND_A_MARK,
         *STEP_IN_THE_NEXT_ROW,
+        *STEP_BEHIND_A_DONT,
+        *STEP_IN_A_REASON,
+        *REASONS_WITHOUT_A_DONT,
         *NOT_AWAY_FROM_ANYTHING_BAD,
         *KEEPING_AWAY_NEAR_A_SIGN,
     ],
