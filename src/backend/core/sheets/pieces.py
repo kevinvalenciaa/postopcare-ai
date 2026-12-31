@@ -188,6 +188,7 @@ class _Scope:
     has_ended: bool = False  # a paragraph came after it. Only another list item could go back
     # Kept, because looking through all followers for each new row would take seconds.
     has_a_cross: bool = field(init=False)  # in its own words, or in a follower
+    has_items: bool = False
     has_nested_items: bool = False
 
     def __post_init__(self) -> None:
@@ -196,6 +197,7 @@ class _Scope:
     def add(self, block: Block) -> None:
         self.followers.append(block)
         self.has_a_cross = self.has_a_cross or has_a_cross(block.text)
+        self.has_items = self.has_items or block.is_item
         is_nested = self.block.is_item and _is_nested(block, self.block)
         self.has_nested_items = self.has_nested_items or is_nested
 
@@ -413,12 +415,13 @@ class _Reader:
         have a drain".
         """
         words = [self.pieces[introduction.number - 1].text for introduction in introductions]
+        last_advice = max((at for at, each in enumerate(words) if says_what_to_do(each)), default=0)
         is_answered = has_an_answer(text)
         for index, introduction in enumerate(introductions):
             is_marked_too = is_only_a_cross(words[index]) and side_of_mark(text) is Side.dont
             is_repeated = (
                 is_answered
-                or any(map(says_what_to_do, words[index + 1 :]))
+                or index < last_advice
                 or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
@@ -583,7 +586,7 @@ def _says_whom_to_call(scope: _Scope, block: Block) -> bool:
     """ "Go to the emergency room if you faint." or "Office: 555-0100" after the items of a list."""
     if block.is_item or not scope.followers:
         return False
-    is_after_bullets = any(each.is_item for each in scope.followers)
+    is_after_bullets = scope.has_items
     is_first_contact = is_a_contact(block.text) and not is_a_contact(scope.followers[0].text)
     return is_first_contact or (is_after_bullets and sends_for_help(block.text))
 

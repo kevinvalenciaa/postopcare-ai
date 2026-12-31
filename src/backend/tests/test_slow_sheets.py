@@ -96,5 +96,5 @@ def test_a_sheet_with_too_many_rows_never_reaches_the_model(
     answer = client.post("/api/guides", json=pasted)
 
     assert answer.status_code == 422
-    assert answer.json()["detail"] == "This text has 401 rows, and a sheet can have up to 400."
+    assert answer.json()["detail"] == "This text has 301 rows, and a sheet can have up to 300."
     assert fake_model.requests == []
