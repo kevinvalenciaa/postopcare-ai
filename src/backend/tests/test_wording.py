@@ -183,3 +183,8 @@ def test_answer_stays_with_its_question():
 
 def test_endings_do_not_change_the_subject():
     assert content_words("Don't drive") == content_words("driving")
+
+
+@pytest.mark.parametrize("word", ["cross", "press", "dress", "pass"])
+def test_word_that_ends_with_ss_is_the_same_with_an_ending(word: str):
+    assert word_stems(word) == word_stems(f"{word}es {word}ed {word}ing")

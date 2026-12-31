@@ -18,7 +18,10 @@ Mop floors\t\t✓
 Walk\t✓\t
 Go to work\t\t✓
 Rest often\t✓\t
-Lifting more than 10 lb\t\t✓"""
+Lifting more than 10 lb\t\t✓
+Cross your legs\t\t✓
+Sit for 3 hours\t\t✓
+Drive\t\t✓"""
 MEDICINES = """Medicine\tHow to take it
 Ibuprofen\t600 mg every 6 hours
 Tylenol\tMorning and night
@@ -42,6 +45,12 @@ def bare_items(line: str, table: str = TABLE) -> tuple[str, ...]:
         ("Chew gum Fish oil", ("Chew gum", "Fish oil")),
         ("Rest often, chew gum", ("Rest often", "chew gum")),
         ("Lifting more than 10 lb", ("Lifting more than 10 lb",)),
+        ("Sit for 3 hours", ("Sit for 3 hours",)),
+        ("Chew gum, sit for 3 hours", ("Chew gum", "sit for 3 hours")),
+        ("Crossing your legs", ("Crossing your legs",)),
+        ("Chew gum, crossing your legs", ("Chew gum", "crossing your legs")),
+        ("Driving a car", ("Driving a car",)),
+        ("Drive, drink water", ("Drive", "drink water")),
     ],
 )
 def test_line_made_only_of_items_says_nothing_about_them(line: str, items: tuple[str, ...]):
@@ -80,6 +89,52 @@ def test_line_that_says_more_than_the_items_is_no_bare_line(line: str):
 )
 def test_medicine_with_how_to_take_it_is_no_bare_line(line: str):
     assert bare_items(line, MEDICINES) == ()
+
+
+def with_an_item(item: str) -> str:
+    """A table that has it, below "Yes" or "No"."""
+    return f"Activity\tYes\tNo\n{item}\t✓\t"
+
+
+@pytest.mark.parametrize(
+    "instruction",
+    [
+        "Keep your cut dry.",
+        "Keep the bandage clean and dry.",
+        "Keep your splint dry for 7 days.",
+        "Keep your follow-up visits.",
+        "Wash your hands.",
+        "Wash your hands before and after you touch your cut.",
+        "Get plenty of rest.",
+        "Rest often and keep your cut dry.",
+    ],
+)
+def test_instruction_that_is_never_a_dont_is_no_bare_line(instruction: str):
+    assert bare_items(instruction, with_an_item(instruction)) == ()
+
+
+@pytest.mark.parametrize(
+    "instruction",
+    [
+        "Take a bath.",
+        "Take short walks.",
+        "Eat solid food.",
+        "Eat soft foods.",
+        "Lift your baby.",
+        "Keep a pillow under your knee.",
+        "Keep your knee bent.",
+        "Keep your cut dry, take a bath.",
+        "Wash your hands and take a bath.",
+        "Wash your hands before lunch and take a bath.",
+    ],
+)
+def test_instruction_that_may_be_a_dont_is_a_bare_line(instruction: str):
+    assert bare_items(instruction, with_an_item(instruction).replace(", ", "\t✓\t\n"))
+
+
+@pytest.mark.parametrize("item", ["Take short walks", "Please take short walks"])
+def test_please_settles_that_patients_should_do_it(item: str):
+    assert bare_items("Please take short walks.", with_an_item(item)) == ()
 
 
 def test_item_of_an_unclear_list_counts_too():
@@ -131,6 +186,24 @@ def test_item_that_could_be_turned_around_leaves_no_button(item: str):
 def test_rows_that_each_say_ok_are_lines():
     rows = ["Walking: OK", "Driving: OK after 2 weeks", "Swimming: allowed after 6 weeks"]
     assert lines_written("\n".join(rows)) == rows
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ("Walk: OK", "Do not drive."),
+        ("Do not drive.", "Walk: OK"),
+        ("Walking: OK", "Driving: OK after 2 weeks", "Do not swim."),
+        ("Walking: OK", "You may cook."),
+        ("Walking: OK", "Please take short walks."),
+        ("Walking: OK", "Do not:\nDrive\nSwim"),
+        ("Walking: OK", "Call us if you have a fever."),
+        ("Walking: Yes", "Driving: allowed after 6 weeks", "Do not swim."),
+        ("Kneel", "Walking: OK", "Do not swim."),
+    ],
+)
+def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: tuple[str, ...]):
+    assert lines_written("\n".join(lines)) == list(lines)
 
 
 @pytest.mark.parametrize(
