@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
 import pytest
@@ -142,6 +142,42 @@ def test_the_search_does_not_find_an_ended_guide(
     assert finished_guide_for(session, "ear-tubes")
     pass_time(monkeypatch, PUBLIC_DEMO.guides_last)
     assert finished_guide_for(session, "ear-tubes") is None
+
+
+# Saying so in advance
+
+
+def copy_of(client: TestClient, public_id: str) -> dict[str, Any]:
+    return client.get(f"/api/guides/{public_id}/copy").json()
+
+
+def test_who_makes_a_guide_learns_how_long_it_lasts(client: TestClient, demo: None):
+    assert client.get("/api/guides/options").json()["guidesLastHours"] == 24
+
+
+def test_who_hands_a_guide_over_learns_when_it_ends(
+    client: TestClient,
+    approved: ReviewScreen,  # noqa: F811
+    demo: None,
+):
+    public_id = approved.address.rsplit("/", 1)[1]
+    with get_session() as session:
+        guide = select(Guide.created_at).where(Guide.public_id == public_id)
+        started = session.scalars(guide).one()
+    end = datetime.fromisoformat(copy_of(client, public_id)["endsAt"])
+    assert end == (started + PUBLIC_DEMO.guides_last).replace(tzinfo=timezone.utc)
+
+
+def test_an_example_has_no_end(client: TestClient, demo: None):
+    assert copy_of(client, EXAMPLE_ADDRESSES["knee-replacement"])["endsAt"] is None
+
+
+def test_no_end_is_named_without_the_demo(
+    client: TestClient,
+    approved: ReviewScreen,  # noqa: F811
+):
+    assert client.get("/api/guides/options").json()["guidesLastHours"] is None
+    assert copy_of(client, approved.address.rsplit("/", 1)[1])["endsAt"] is None
 
 
 # The examples and the sample

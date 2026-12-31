@@ -15,6 +15,9 @@ const LIMIT = {
 // The API answers for this address as if its guide had ended. See src/backend/tests/offline_app.py.
 const ENDED = 'has-ended';
 const STAFF_PAGES = ['review', 'fit', 'hand-over'];
+// And for this one as if its guide ended on January 1, 2027, at 18:20 UTC.
+const HAND_OVER_BEFORE_THE_END = '/guides/ends-soon/hand-over';
+const ENDS_AFTER = 'This is a public demo: a guide ends after 24 hours.';
 
 const notice = (page: Page) => page.getByRole('region', { name: 'Daily limit' });
 const aiCheck = (page: Page) => page.getByRole('region', { name: 'AI check' });
@@ -23,6 +26,15 @@ const aiCheck = (page: Page) => page.getByRole('region', { name: 'AI check' });
 async function reachTheLimit(page: Page) {
   await page.route('**/api/guides/options', (route) =>
     route.fulfill({ json: { canAskModel: false, maxSheetLength: 12_000, limit: LIMIT } })
+  );
+}
+
+/** As if the app were a public demo that still has live guides. */
+async function openPublicDemo(page: Page) {
+  await page.route('**/api/guides/options', (route) =>
+    route.fulfill({
+      json: { canAskModel: true, maxSheetLength: 12_000, limit: null, guidesLastHours: 24 },
+    })
   );
 }
 
@@ -91,6 +103,35 @@ test('Below the daily limit, the public demo can check a guide with AI', async (
   await expect(aiCheck(page).getByRole('button', { name: 'Check with AI' })).toBeVisible();
 });
 
+test.describe('Before a visitor’s guide ends', () => {
+  for (const address of ['/', '/guides/new?surgery=knee-replacement']) {
+    test(`${address} says how long a guide lasts`, async ({ page }) => {
+      await openPublicDemo(page);
+      await page.goto(address);
+      await expect(page.getByText(ENDS_AFTER)).toBeVisible();
+    });
+  }
+
+  test.describe('in New York', () => {
+    test.use({ timezoneId: 'America/New_York' });
+
+    test('the page for handing over says when, in the visitor’s own time', async ({ page }) => {
+      await page.goto(HAND_OVER_BEFORE_THE_END);
+      const sentence = page.getByText('the QR code and the link work until');
+      await expect(sentence).toContainText(/January 1\D+1:20\sPM EST\./);
+    });
+  });
+});
+
+test('Outside the public demo, no page says that a guide ends', async ({ page }) => {
+  await page.goto('/guides/new?surgery=knee-replacement');
+  await expect(sheetField(page)).toBeVisible();
+  await expect(page.getByText('This is a public demo')).toHaveCount(0);
+  await page.goto('/guides/knee-demo/hand-over');
+  await expect(page.getByRole('heading', { name: 'Ready to give' })).toBeVisible();
+  await expect(page.getByText('This is a public demo')).toHaveCount(0);
+});
+
 test.describe('Once a visitor’s guide has ended', () => {
   for (const name of STAFF_PAGES) {
     test(`its page “${name}” says so and what to do instead`, async ({ page }) => {
@@ -145,6 +186,17 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         await expect(notice(page)).toBeVisible();
         await expectGoodPage(page);
       }
+    });
+
+    test('the pages that say when a guide ends are accessible', async ({ page }) => {
+      await openPublicDemo(page);
+      for (const address of ['/', '/guides/new?surgery=knee-replacement']) {
+        await page.goto(address);
+        await expect(page.getByText(ENDS_AFTER)).toBeVisible();
+        await expectGoodPage(page);
+      }
+      await page.goto(HAND_OVER_BEFORE_THE_END);
+      await expectGoodPage(page);
     });
 
     test('the pages of a guide that has ended are accessible', async ({ page }) => {

@@ -12,6 +12,7 @@ The pasted text may be about a patient by mistake. It must never be written to a
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Request
@@ -35,6 +36,7 @@ from core.ai_check.checker import check_or_say_why_not
 from core.ai_check.shown import shown_guide
 from core.drafting.drafter import draft_guide
 from core.llm_client import has_api_key
+from core.public_demo import DemoRules
 from core.sheets.limits import why_it_is_not_read
 from core.sheets.recognizer import is_surely_something_else
 from core.sheets.sorter import sort_sheet
@@ -67,6 +69,7 @@ class OptionsOut(CamelModel):
     can_ask_model: bool
     max_sheet_length: int
     limit: Optional[LimitOut]  # empty without a key, because then nobody can use up anything
+    guides_last_hours: Optional[int]  # empty without the public demo, where no guide ends
 
 
 class _NewGuideIn(CamelModel):
@@ -127,6 +130,7 @@ def get_options(session: DatabaseSession, live_ai: LiveAiToday) -> OptionsOut:
         can_ask_model=has_api_key() and limit is None,
         max_sheet_length=MAX_TEXT_LENGTH,
         limit=limit,
+        guides_last_hours=_guides_last_hours(live_ai.rules),
     )
 
 
@@ -215,6 +219,10 @@ def _limit(session: Session, live_ai: LiveAiToday) -> Optional[LimitOut]:
         for each in example_guides(session)
     ]
     return LimitOut(reason=REASONS[reached_by], examples=examples)
+
+
+def _guides_last_hours(rules: Optional[DemoRules]) -> Optional[int]:
+    return rules.guides_last // timedelta(hours=1) if rules else None
 
 
 def _saved_and_checked(session: Session, guide: Guide) -> NewGuideOut:

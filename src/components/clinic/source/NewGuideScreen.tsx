@@ -73,7 +73,7 @@ function NewGuide({ surgeryId, typed, onChange, orderGuide }: NewGuideProps) {
   }
   if (!value) return <p className="text-gray-700">Loading…</p>;
 
-  const [{ canAskModel, maxSheetLength, limit }, listed] = value;
+  const [{ canAskModel, maxSheetLength, limit, guidesLastHours }, listed] = value;
   const surgery = surgeryForGuide(surgeryId, listed, typedName);
   if (!canAskModel) return <NothingToStart limit={limit} />;
   if (!surgery || isChanging) {
@@ -103,6 +103,7 @@ function NewGuide({ surgeryId, typed, onChange, orderGuide }: NewGuideProps) {
         surgery={surgery}
         ownName={ownNameFor(listed, typedName)}
         maxSheetLength={maxSheetLength}
+        guidesLastHours={guidesLastHours}
         typed={typed}
         onChange={onChange}
         orderGuide={orderGuide}

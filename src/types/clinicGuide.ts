@@ -6,6 +6,8 @@ export interface StartOptions {
   maxSheetLength: number;
   /** Set once the public demo has no live guide left for this visitor today. */
   limit: DemoLimit | null;
+  /** Null outside the public demo, where no guide ends. */
+  guidesLastHours: number | null;
 }
 
 export interface DemoLimit {

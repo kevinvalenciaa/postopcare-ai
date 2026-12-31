@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ClipboardList } from 'lucide-react';
 import { loadStartOptions } from '@/lib/clinicApi';
 import { keepTypedName, sourcePagePath } from '@/lib/typedName';
+import { GuidesEnd } from '../GuidesEnd';
 import { Panel } from '../Panel';
 import { GuidesMadeHere } from './GuidesMadeHere';
 import { LimitIsReached } from './LimitIsReached';
@@ -57,6 +58,7 @@ export function HomeScreen() {
               How we tested the check, and what it missed
             </Link>
           </p>
+          <GuidesEnd afterHours={options?.guidesLastHours ?? null} />
         </Panel>
       </div>
       <GuidesMadeHere />

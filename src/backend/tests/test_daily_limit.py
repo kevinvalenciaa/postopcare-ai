@@ -278,6 +278,7 @@ def test_without_a_key_the_key_is_the_reason(demo: TestClient, monkeypatch: pyte
     assert options(demo, address(99)) == {
         "canAskModel": False,
         "maxSheetLength": 12_000,
+        "guidesLastHours": 24,
         "limit": None,
     }
 
