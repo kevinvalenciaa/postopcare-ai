@@ -96,12 +96,32 @@ def test_a_no_behind_more_than_an_activity_is_still_a_problem(sentence: str):
     assert is_a_problem(sentence)
 
 
-@pytest.mark.parametrize("sentence", ["Use a walker if walking {} safe.", "Rest until it {} OK."])
 @pytest.mark.parametrize("no", ["is not", "isn't"])
-def test_a_no_in_a_condition_rules_nothing_out(sentence: str, no: str):
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Driving when you take opioids {} safe.",
+        "Swimming until your visit {} OK.",
+        "Lying flat if you feel sick {} allowed.",
+    ],
+)
+def test_a_no_behind_a_condition_never_stands_under_do_without_a_question(sentence: str, no: str):
     text = sentence.format(no)
-    assert not is_avoid_line(text)
-    assert not is_a_problem(text)
+    assert is_avoid_line(text) or is_a_problem(text)
+
+
+@pytest.mark.parametrize(
+    "sentence", ["Use a walker if walking isn't safe.", "Stay home because driving isn't allowed."]
+)
+def test_an_instruction_with_a_no_in_its_reason_is_a_problem(sentence: str):
+    assert not is_avoid_line(sentence)
+    assert is_a_problem(sentence)
+
+
+@pytest.mark.parametrize("no", ["is not", "isn't"])
+def test_a_reason_is_only_clear_behind_a_dont(no: str):
+    assert not is_a_problem(f"Do not drink alcohol. It {no} safe.")
+    assert is_a_problem(f"Take your pills with food. It {no} safe.")
 
 
 def test_a_sentence_behind_a_clear_dont_does_not_make_it_unclear():

@@ -125,13 +125,12 @@ def _has_an_unclear_no(text: str) -> bool:
     in_order = sentences(text)
     return any(
         rules_something_out(sentence)
-        and not _is_a_clear_sentence(sentence)
-        and not (is_avoid_line(before) and points_back(sentence))
+        and not (is_avoid_line(before) if points_back(sentence) else _names_its_dont(sentence))
         for before, sentence in zip(["", *in_order], in_order)
     )
 
 
-def _is_a_clear_sentence(sentence: str) -> bool:
+def _names_its_dont(sentence: str) -> bool:
     """ "Alcohol is not safe", also in front of "Drink water instead"."""
     return says_with_a_verb(sentence) and is_avoid_line(sentence)
 

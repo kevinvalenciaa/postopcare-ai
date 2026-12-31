@@ -24,8 +24,7 @@ _UNTIL = r"\s+(?:for|until|before|during|while|x|\d)\b[^:;.?!\n]*"
 _FOR_A_TIME = rf"\s+(?:for\s+{TIME_WORDS}|(?:until|before|during|while)\b[^:;.?!\n]*)"
 _ANSWERED_NO = re.compile(
     rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
-    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})"
-    rf"|(?<!\sis)(?<!\sare){_NO_BEHIND_A_SPACE})(?=\W*$)",
+    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
     re.IGNORECASE,
 )
 # Only right behind an activity, unlike "Driving is allowed and swimming is not OK"
@@ -36,6 +35,12 @@ _IS_A_NO = re.compile(
 )
 _ISNT = re.compile(
     r"\b(is|are)n['’]t(?=\s+(?:allowed|ok|okay|safe|permitted|recommended)\b)", re.IGNORECASE
+)
+# "Chew gum isn't safe", unlike "Use a walker if walking isn't safe"
+_ONE_THING_ISNT = re.compile(
+    r"(?:.*:\s)?(?:(?!(?:if|when|while|unless|until|because|since|as|so|that|where)\b)"
+    r"[\w'’/-]+\s+)+(?:is|are)n['’]t\b",
+    re.IGNORECASE,
 )
 _IS_NOT = re.compile(r"\b(?:is|are)(?:\s+not|n['’]t)\b", re.IGNORECASE)
 _NAMES_A_GROUP = (
@@ -54,8 +59,6 @@ _ENDS_WITH_A_NO = re.compile(
     r"[).]?",
     re.IGNORECASE,
 )
-# "Use a walker if walking is not safe" rules nothing out.
-_IS_A_CONDITION = re.compile(r".*\b(?:if|when|unless|until|because)\b.*\s(?:is|are)", re.IGNORECASE)
 _LOST_ITS_COLUMNS = re.compile(r".*\w\s+(?:yes|no|ok)\s+(?:yes|no|ok)\W*", re.IGNORECASE)
 # "Drain: No" and "Allergies: No" forbid nothing.
 _ASKED_ON_A_FORM = frozenset(
@@ -67,13 +70,14 @@ _ASKED_ON_A_FORM = frozenset(
     """.split()
 )
 _ANSWER_IN_FRONT = re.compile(r"(?:^|(?<=[:.]\s))(yes|no):\s", re.IGNORECASE | re.MULTILINE)
-_POINTS_BACK = re.compile(r"(?:it|this|that)(?:['’]s|\s+is)\b", re.IGNORECASE)
+_POINTS_BACK = re.compile(r"(?:it|this|that)(?:['’]s|\s+is(?:n['’]t)?)\b", re.IGNORECASE)
 _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 
 
 def read_answer(sentence: str) -> str:
     """ "Driving a car: No", "Driving isn't OK" and "Can I drive? Not yet." as "no ..."."""
-    sentence = _without_contraction(sentence)
+    if _ONE_THING_ISNT.match(sentence):
+        sentence = _without_contraction(sentence)
     for says_no in (_IS_A_NO, _ANSWERED_NO):
         sentence = says_no.sub(r"\g<before>no \g<item>\g<rest>", sentence)
     return sentence
@@ -112,9 +116,7 @@ def is_only_a_yes(row: str) -> bool:
 def rules_something_out(sentence: str) -> bool:
     """ "Pets in bed: No", unlike "Drain: No"."""
     answer = _ENDS_WITH_A_NO.fullmatch(_without_contraction(sentence))
-    if answer is None or _IS_A_CONDITION.fullmatch(answer["label"]):
-        return False
-    return not _is_asked_on_a_form(answer["label"])
+    return answer is not None and not _is_asked_on_a_form(answer["label"])
 
 
 def says_with_a_verb(answer: str) -> bool:
