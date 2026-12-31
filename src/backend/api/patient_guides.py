@@ -17,7 +17,7 @@ import qrcode
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
-from api.shared import CamelModel, DatabaseSession, DatedLine
+from api.shared import CamelModel, DatedLine, ReadingSession
 from core.licences import credit_for_line
 from core.list_openings import opening_of
 from core.own_conditions import says_whom_it_is_for
@@ -125,7 +125,7 @@ PatientGuideOut = Annotated[Union[OpenGuideOut, WithdrawnGuideOut], Field(discri
 
 @router.get("/api/patient-guides/{slug}", response_model=PatientGuideOut)
 def get_patient_guide(
-    slug: str, session: DatabaseSession, code: str = ""
+    slug: str, session: ReadingSession, code: str = ""
 ) -> OpenGuideOut | WithdrawnGuideOut:
     opened = open_patient_link(session, slug)
     if opened is None:
