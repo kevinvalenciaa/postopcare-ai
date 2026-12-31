@@ -75,10 +75,13 @@ _TELLS_WHAT_TO_EXPECT = re.compile(
     r"|fall off|come off|ease|last|take)\b",
     re.IGNORECASE,
 )
-# "Clear or pink fluid may leak for the first few days", unlike "Bleeding may start in the first week"
+# "Clear or pink fluid may leak for the first few days", unlike "Some trouble breathing may start for
+# the first few days" and "Bleeding may start in the first week"
 _TELLS_HOW_IT_STARTS = re.compile(
-    r"(?!.*\b(?:that|which|if|but|unless|call|tell|only|more|longer)\b)"
-    r"(?:some|a little|mild|slight|light|clear|pink)\b.+ (?:may|might|will) .+"
+    r"(?:(?:some|a little|mild|slight|light|clear|pink|or|and) )+"
+    r"(?:fluid|drainage|swelling|bruising|soreness|itching|tiredness) (?:may|might|will)"
+    r" (?:appear|come|continue|drain|last|leak|ooze|show|start|stay)"
+    r"(?: from (?:your|the) (?:cuts?|wounds?|incisions?|stitches|arm|foot|hip|knee|leg|shoulder))?"
     r" for the first (?:few |\d+ )?(?:days?|weeks?)\W*",
     re.IGNORECASE,
 )
@@ -95,8 +98,9 @@ _TELLS_WHEN_THEY_COME_OUT = re.compile(  # unlike "Stitches come out" and "in 2 
     rf" (?:{_IN_SOME_TIME}|{_AT_A_VISIT})(?: after (?:your )?surgery)?\W*",
     re.IGNORECASE,
 )
-_ALLOWS_LATER = re.compile(  # "Desk work: OK after 1 week."
-    r"(?P<activity>[\w ]+?)(?::| is) (?:ok|okay|fine|safe|allowed)"
+_ALLOWS_LATER = re.compile(  # "Desk work: OK after 1 week.", unlike "Trouble walking"
+    r"(?:(?:desk|office|light|gentle|easy|heavy|normal) )*(?P<activity>\w+)(?::| is)"
+    r" (?:ok|okay|fine|safe|allowed)"
     r" (?:after|from|in) \d+ (?:days?|weeks?|months?)(?: after (?:your )?surgery)?\W*",
     re.IGNORECASE,
 )
@@ -111,9 +115,14 @@ _NAMES_A_CHANGE = re.compile(
     r"|stop\s+(?:being|breathing|going|making|moving|passing|responding))\b",
     re.IGNORECASE,
 )
-# No sign starts so, and these verbs are too rare to be in the list of commands.
-_RARE_ORDERS = re.compile(
-    r"\W*(?:know your|find a hobby|pump your (?:feet|foot|ankles?)|exercise for \d+ minutes)\b",
+# These verbs are too rare to be in the list of commands.
+_RARE_ORDERS = re.compile(r"\W*(?:know your|find a hobby)\b", re.IGNORECASE)
+# "Pump your feet 10 times every hour", unlike "Exercise for 5 minutes leaves you short of breath"
+_ORDERS_AN_EXERCISE = re.compile(
+    r"\W*(?:pump your (?:feet|foot|ankles?)|exercise for \d+ minutes)"
+    r"(?:,? (?:up and down|\d+|once|twice|times|a|an|the|each|every|per|on|in|at|or|to|for|most|all"
+    r"|minutes?|hours?|days?|daily|weeks?|mornings?|evenings?|nights?|while|when|you are|awake"
+    r"|sitting|resting|lying down|in bed))*\W*",
     re.IGNORECASE,
 )
 _LABEL = re.compile(r"(?P<label>[^:.]{1,40}):\s+")
@@ -178,7 +187,7 @@ def _can_be_banned(what: str) -> bool:
 
 
 def _is_an_order(text: str) -> bool:
-    if _RARE_ORDERS.match(text):
+    if _RARE_ORDERS.match(text) or _ORDERS_AN_EXERCISE.fullmatch(text):
         return True
     if _NAMES_A_CHANGE.match(text):
         return False

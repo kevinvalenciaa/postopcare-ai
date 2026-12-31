@@ -211,6 +211,9 @@ def test_item_of_a_flat_list_that_no_row_below_can_need_is_no_heading(rows: list
         ["Take your pills:", "• With a drain", "• Do not shower"],
         ["Take your pills:", "• Second week", "• Do not drive"],
         ["Rest at home.", "• In the morning", "• Do not drive"],
+        ["Take all your pills.", "• At bedtime", "• Remove your sling"],
+        ["Take your medicine", "• At night", "• Loosen your brace", "• Wear a sling"],
+        ["Take your pills.", "• In the morning", "• You may remove the bandage"],
     ],
 )
 def test_item_of_a_flat_list_that_a_row_below_may_need_is_a_problem(rows: list[str]):

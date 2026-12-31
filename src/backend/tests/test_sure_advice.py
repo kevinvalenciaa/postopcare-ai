@@ -32,6 +32,9 @@ ADVICE = [
     "After 12 weeks, exercise for 30 minutes on most days.",
     "Desk work: OK after 1 week.",
     "Desk work is fine after 2 weeks",
+    "Light lifting: OK after 2 weeks",
+    "Pump your foot 10 times an hour.",
+    "Pump your ankles up and down every hour while you are awake",
     "If you have a drain, empty it twice a day",
 ]
 MAY_BE_A_SIGN = [
@@ -62,6 +65,18 @@ MAY_BE_A_SIGN = [
     "Pus may leak for the first few days, but call us",
     "Desk work: numb fingers after 1 week",
     "Walking is not OK after 1 week",
+    "Exercise for 5 minutes leaves you short of breath",
+    "Exercise for 10 minutes makes you dizzy",
+    "Exercise for 5 minutes, then your chest feels tight",
+    "Pump your foot and it turns blue",
+    "Numb hands while driving: OK after 1 week",
+    "Trouble walking is fine after 1 week",
+    "Pump your ankles without any feeling",
+    "Some trouble breathing may start for the first few days",
+    "Slight confusion may show for the first 2 days",
+    "Mild chest pressure may start for the first week",
+    "Some fluid may get into your lungs for the first few days",
+    "Clear fluid may leak from your ear for the first few days",
 ]
 UNCLEAR = ["Small meals", "Plenty of fluids", "Loose cotton underwear"]
 

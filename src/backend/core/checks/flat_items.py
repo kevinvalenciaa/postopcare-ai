@@ -33,8 +33,9 @@ _TIME_OF_DAY = re.compile(
     r"(?:in the (?:morning|afternoon|evening)|at (?:noon|night|bedtime)|before bed)\W*",
     re.IGNORECASE,
 )
-_ASKS_WHEN_TO_TAKE_THEM = re.compile(  # "Take your pills:"
-    r"(?:(?:how|when) to )?take (?:your |the |all )*(?:\w+ )?(?:pills?|medicines?|medications?)\W*",
+_MEDICINE = r"take (?:your |the |all )*(?:\w+ )?(?:pills?|medicines?|medications?)"
+_ASKS_WHEN_TO_TAKE_THEM = re.compile(  # "Take your pills:", unlike the order "Take all your pills."
+    rf"(?:how|when) to {_MEDICINE}\W*|{_MEDICINE}\s*:",
     re.IGNORECASE,
 )
 _IS_A_BAN = re.compile(r"(?:do not|don['’]t|never|no)\b", re.IGNORECASE)
