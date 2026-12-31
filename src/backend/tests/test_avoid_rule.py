@@ -310,6 +310,9 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
     "You can't drive, so have someone take you home.",
     "Avoid constipation by drinking plenty of water.",
     "No baths (showers are OK).",
+    "No baths (showers are fine, but no tubs).",
+    "Do not smoke (wash your hands often and stay away from people who are sick).",
+    "Do not strain (avoid constipation by drinking plenty of water).",
     "Do not take baths, you may shower.",
     "LIFTING: Nothing over 10 lb. Walk every day.",
     "Showers only: no baths.",
@@ -467,6 +470,7 @@ STEP_IN_A_REASON = [
 
 # "Ice makes it feel better" and "your goal is 30 minutes" ask for something in other words.
 STEP_THAT_READS_LIKE_A_REASON = [
+    "Do not scratch. If your foot turns blue, we need to check it.",
     "Do not scratch. If you use lotion, the itching will go away.",
     "Do not pull off the tape. If you soak it in warm water, it will come off.",
     "Do not get the bandage wet. The bandage comes off after 2 days.",

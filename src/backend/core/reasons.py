@@ -80,7 +80,7 @@ _YOU_FEEL = (
 # "If you soak it" asks for something, and "If you do" only says it again.
 _LEADS_IN = (
     r"(?:(?:(?:over|in)\s+time|otherwise|usually|sometimes|also|if\s+you\s+(?:do|don't)"
-    r"|if\s+(?!you|it\b|ice\b)[^,]+),\s*)?"
+    r"|if\s+(?!you|it\b|ice\b)[^,]+(?!,\s*we\b)),\s*)?"
 )
 # Behind the reason itself: "at your visit" and "in 1 to 2 weeks", but nothing to do.
 _MAY_ASK = (

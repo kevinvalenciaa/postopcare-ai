@@ -77,7 +77,7 @@ _ALSO = (
     r"(?:and|plus|also|(?<!\buntil\s)(?<!\bbefore\s)then"
     r"|(?<!\bsay\s)(?<!\bsays\s)(?<!\bdo\s)so(?!\s+(?:that\s+)?(?:it|you)\s+(?:don't|won't)\b))"
 )
-_SIGN = r"(?:,(?!\d{3}\b)|(?<!\w)&|&(?!\w)|(?<=[a-z])/(?=[a-z])|\.\.+|…)"
+_SIGN = r"(?:[()\[\]]|,(?!\d{3}\b)|(?<!\w)&|&(?!\w)|(?<=[a-z])/(?=[a-z])|\.\.+|…)"
 _JOINT = re.compile(
     rf"\s*{_SIGN}\s*(?:(?:{_ALSO}|please)\s+)*|\s+{_ALSO}\s+(?:(?:{_ALSO}|please)\s+)*",
     re.IGNORECASE,
@@ -153,9 +153,10 @@ def _keep_away_in(instruction: str) -> Optional[_Dont]:
 
 
 def _parts_behind(dont: _Dont) -> set[Part]:
-    rest, asides = _without_asides(_without_shorthand(dont.rest))
+    rest = _without_shorthand(dont.rest)
     if _OR_SOMEONE_MUST.search(rest) or _BY_DOING.search(rest):
         return {Part.step}
+    rest, asides = _without_asides(rest)
     rest = _with_lists_joined(rest)
     first, *parts = _JOINT.split(rest)
     for aside in asides:
