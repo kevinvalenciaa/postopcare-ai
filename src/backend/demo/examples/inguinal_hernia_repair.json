@@ -1,6 +1,6 @@
 {
   "operation_name": "Inguinal hernia repair",
-  "signed_at": "2026-12-31T01:29:24.063645",
+  "signed_at": "2026-12-31T04:56:22.900442",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -471,7 +471,7 @@
     {
       "position": 8,
       "topic": "pain",
-      "text": "Call us right away if you have pain that is severe or doesn’t get better when you take pain medicine.",
+      "text": "Call us right away if your pain is very bad, or if pain medicine doesn’t help.",
       "action_level": "call_clinic",
       "first_day": null,
       "last_day": null,
@@ -615,7 +615,7 @@
     {
       "position": 20,
       "topic": "wound_care",
-      "text": "Call us right away if your wound has pus coming out of it or is painful, swollen, warm or red. Redness may be harder to see on brown or black skin.",
+      "text": "Call us right away if your wound hurts, leaks pus, or is red, swollen or warm. On brown or black skin, redness can be hard to spot.",
       "action_level": "call_clinic",
       "first_day": null,
       "last_day": null,
@@ -651,7 +651,7 @@
     {
       "position": 23,
       "topic": "pain",
-      "text": "Bruising around the wound or genitals for a couple of weeks after surgery is normal.",
+      "text": "Bruises near your wound or on your genitals are normal. They can take a couple of weeks to fade.",
       "action_level": "normal",
       "first_day": null,
       "last_day": null,
@@ -663,7 +663,7 @@
     {
       "position": 24,
       "topic": "pain",
-      "text": "If you had laparoscopic surgery, shoulder pain for a couple of days after surgery is normal. This is caused by the air that was pumped into your belly.",
+      "text": "If you had laparoscopic surgery, your shoulders may hurt for a couple of days. That is normal. It comes from the air that we put into your belly.",
       "action_level": "normal",
       "first_day": null,
       "last_day": null,
@@ -711,7 +711,7 @@
     {
       "position": 30,
       "topic": "showering",
-      "text": "You may shower 48 hours after surgery if you have a waterproof dressing on.",
+      "text": "You may shower 48 hours after surgery if your dressing is waterproof.",
       "action_level": "none",
       "first_day": null,
       "last_day": null,
@@ -879,7 +879,7 @@
     {
       "position": 46,
       "topic": "other",
-      "text": "Call us right away if you have symptoms of a stuck or strangulated hernia:\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside your belly but no longer does\n- fever\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of a blocked bowel, such as belly pain, bloating, feeling sick to your stomach and throwing up",
+      "text": "Call us right away if your hernia may be stuck or strangulated. These are the signs:\n- The bulge suddenly gets bigger.\n- The bulge no longer goes back into your belly.\n- You have a fever.\n- The skin around the hernia turns red.\n- The hernia suddenly hurts, hurts badly or is tender.\n- Your bowel may be blocked: your belly hurts or is bloated, you feel sick to your stomach, or you throw up.",
       "action_level": "call_clinic",
       "first_day": null,
       "last_day": null,
@@ -1248,7 +1248,7 @@
       "added_as": {
         "position": 46,
         "topic": "other",
-        "text": "Call us right away if you have symptoms of a stuck or strangulated hernia:\n- a hernia bulge that is suddenly larger than before\n- a hernia bulge that used to go back inside your belly but no longer does\n- fever\n- redness in the area of the hernia\n- sudden or severe pain or tenderness in the area of the hernia\n- symptoms of a blocked bowel, such as belly pain, bloating, feeling sick to your stomach and throwing up",
+        "text": "Call us right away if your hernia may be stuck or strangulated. These are the signs:\n- The bulge suddenly gets bigger.\n- The bulge no longer goes back into your belly.\n- You have a fever.\n- The skin around the hernia turns red.\n- The hernia suddenly hurts, hurts badly or is tender.\n- Your bowel may be blocked: your belly hurts or is bloated, you feel sick to your stomach, or you throw up.",
         "action_level": "call_clinic",
         "first_day": null,
         "last_day": null,

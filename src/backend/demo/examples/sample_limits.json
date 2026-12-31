@@ -90,7 +90,7 @@
     },
     {
       "value": "48 hours",
-      "line": "You may shower 48 hours after surgery if you have a waterproof dressing on.",
+      "line": "You may shower 48 hours after surgery if your dressing is waterproof.",
       "source": "nhs-after-surgery",
       "quote": "You can usually have a shower 48 hours after surgery, unless they’ve advised you not to.",
       "less_strict": [],
