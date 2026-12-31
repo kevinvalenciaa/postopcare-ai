@@ -38,7 +38,7 @@ export function ChangesPanel() {
       )}
       <ul className="divide-y">
         {edits.map((edit) => (
-          <ChangeItem key={`edit-${edit.id}`} undo={canUndo && undoEdit(edit.id)}>
+          <ChangeItem key={`edit-${edit.id}`} undo={canUndo && undoEdit(edit)}>
             <EditDetails edit={edit} />
           </ChangeItem>
         ))}
