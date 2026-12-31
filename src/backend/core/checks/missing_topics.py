@@ -11,7 +11,7 @@ from typing import Iterable, Iterator
 from core.checks.findings import Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
 from core.checks.subjects import TOPIC_OF, Subject, mentions, subjects_of_topic
-from core.checks.surgeons_limits import SURGEONS_LIMITS, is_about, sets_the_limit
+from core.checks.surgeons_limits import SURGEONS_LIMITS, is_about, is_limited_by
 from db.models import Topic
 
 PHONE_NUMBERS = "phone_numbers"
@@ -62,8 +62,8 @@ def _is_on(topic: Topic, line: Line) -> bool:
 
 def _missing_limits(guide: CheckedGuide) -> Iterator[Problem]:
     for subject, what in SURGEONS_LIMITS.items():
-        if not any(_has_the_limit(subject, line) for line in guide.lines if line.is_for_everyone):
-            topic = TOPIC_OF[subject]
+        topic = TOPIC_OF[subject]
+        if not is_limited_by(subject, _texts_for_everyone(topic, guide)):
             apart = (subject,) if subject in _ONE_OF_SEVERAL_IN_ITS_TOPIC else ()
             yield Problem(
                 key=key_for(Kind.missing, topic, *apart),
@@ -78,8 +78,8 @@ def _missing_limits(guide: CheckedGuide) -> Iterator[Problem]:
             )
 
 
-def _has_the_limit(subject: Subject, line: Line) -> bool:
-    return TOPIC_OF[subject] in line.topics and sets_the_limit(subject, line.text)
+def _texts_for_everyone(topic: Topic, guide: CheckedGuide) -> list[str]:
+    return [line.text for line in guide.lines if line.is_for_everyone and topic in line.topics]
 
 
 def _missing_phone_numbers(guide: CheckedGuide) -> Iterator[Problem]:

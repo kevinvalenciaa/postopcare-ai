@@ -20,14 +20,23 @@ from core.checks.warning_signs import Sign as MainSign
 from core.drafting.fixed_lines import WARNING_SIGNS, FixedLine
 from core.drafting.pieces import Page, Piece, cut
 from core.drafting.same_meaning import share_of_words, words_of
-from core.drafting.urgency import urgency_of
-from core.licences import Licence
+from core.drafting.urgency import asks_for_help, urgency_of
+from core.licences import is_a_drug_label
 from db.models import ActionLevel, Statement, Topic
 
 # How many of its words a line has to have, for a passage that names no sign we know.
 _ENOUGH = 0.5
 _NAMES_ANOTHER_SIGN = re.compile(r"\bsymptoms of\b", re.IGNORECASE)
 _OPENS_THE_SIGNS_OF = re.compile(r"(?:signs|symptoms) of\b.*\b(?:include|are)\b", re.IGNORECASE)
+# "Your surgeon needs to know about:". "Talk to your nurses if" is about the days in the hospital.
+_WANTS_TO_HEAR = re.compile(
+    r"(?=.*\b(?:us|we|doctor|surgeon|nurse|provider|team|clinic|office)\b)"
+    r".*\b(?:hear|know|told|tell|talk|speak|discuss|mention|share)\b",
+    re.IGNORECASE,
+)
+_ONLY_INFORMS = re.compile(
+    r"\b(?:risks?|complications?|side effects?|normal|common|expected|may include)\b", re.IGNORECASE
+)
 # "If you have any other severe problems"
 _SAYS_NO_MORE = words_of("any other severe problems or symptoms")
 _ACTION = {ActionLevel.call_911: "call 911", ActionLevel.call_clinic: "call the clinic"}
@@ -44,11 +53,12 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     if not guide.is_drafted:
         return
     for source in guide.sources:
-        if source.licence != Licence.openfda:  # its warnings are about the drug
-            page = cut(source)
-            gaps = list(_gaps(page, guide))
-            yield from _in_lines(gaps, page)
-            yield from _in_no_line(gaps, page)
+        if is_a_drug_label(source):  # the model never gets one: its warnings are about the drug
+            continue
+        page = cut(source)
+        gaps = list(_gaps(page, guide))
+        yield from _in_lines(gaps, page)
+        yield from _in_no_line(gaps, page)
     yield from _of_the_app(guide)
 
 
@@ -139,7 +149,7 @@ def _problem(gaps: list[_Gap], page: Page) -> Problem:
         message=f"{signs} from “{page.source.title}” {verb} in no line{named}.",
         needs=(Need.line,),
         missing=_topic_of(quote),
-        missing_level=urgency_of(quote),
+        missing_level=_urgency_of_signs(quote),
         passages=(SourcePassage(quote, page.source, excerpt=(quote,)),),
     )
 
@@ -183,20 +193,30 @@ def _topic_of(quote: str) -> Topic:
 def is_a_sign(piece: Piece, page: Page) -> bool:
     if piece.is_heading or piece.speaks_to_a_model or words_of(piece.text) <= _SAYS_NO_MORE:
         return False
-    if _is_urgent(_opening(piece, page)):
+    if _is_in_a_list_of_signs(piece, page):
         return True
     names_one = names_a_sign(piece.text) or _NAMES_ANOTHER_SIGN.search(piece.text)
     return (
         bool(names_one)
-        and _is_urgent(page.quote([piece.index]))
+        and (_is_urgent(page.quote([piece.index])) or asks_for_help(piece.text))
         and not any(_calls_about(piece, other) for other in page.pieces)
     )
+
+
+def _is_in_a_list_of_signs(piece: Piece, page: Page) -> bool:
+    opening = _opening(piece, page)
+    if _is_urgent(opening):
+        return True
+    # "Problems we want to hear about:" above "A fever" and "Dark urine"
+    may_ask_for_a_call = _WANTS_TO_HEAR.search(opening) and not _ONLY_INFORMS.search(opening)
+    in_the_list = (other.text for other in page.pieces if other.context == piece.context)
+    return bool(may_ask_for_a_call) and any(map(names_a_sign, in_the_list))
 
 
 def _opening(piece: Piece, page: Page) -> str:
     """What the page says about the whole list that a sign is in."""
     indexes = [*filter(page.is_about_a_list, piece.context), *_callers(piece, page)]
-    return " ".join(page.pieces[index].text for index in sorted(indexes))
+    return "\n".join(page.pieces[index].text for index in sorted(indexes))
 
 
 def _callers(piece: Piece, page: Page) -> list[int]:
@@ -226,7 +246,12 @@ def _is_urgent(text: str) -> bool:
 
 
 def _urgency_of(piece: Piece, page: Page) -> ActionLevel:
-    return urgency_of(_quote([piece], page))
+    return _urgency_of_signs(_quote([piece], page))
+
+
+def _urgency_of_signs(quote: str) -> ActionLevel:
+    """A sign is always a reason to call, even in words that don't say so."""
+    return urgency_of(quote) if _is_urgent(quote) else ActionLevel.call_clinic
 
 
 def _quote(pieces: Iterable[Piece], page: Page) -> str:

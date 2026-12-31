@@ -12,6 +12,7 @@ from core.checks.findings import Kind, Need, Problem
 from db.models import Statement
 from tests.test_check_rules import (
     GALLBLADDER,
+    KNEE,
     NO_BATH_FOR_2_WEEKS,
     SHOWER_AFTER_48_HOURS,
     line,
@@ -20,15 +21,19 @@ from tests.test_check_rules import (
 )
 
 
+WALK_WITHOUT_AID = "walk-without-aid"  # after about 6 weeks
+
+
 def is_left_out(
     kind: FindingKind,
     *quotes: str,
     of: list[dict],
     basis_words: Optional[str] = None,
     belongs_under: Optional[Heading] = None,
+    packet: str = GALLBLADDER,
 ) -> bool:
     """Whether a rule already says it, for a finding with one quote from each of the lines."""
-    found = problems(*of, packet=GALLBLADDER)
+    found = problems(*of, packet=packet)
     assert found, "no rule says anything about the lines"
     flagged = {statement.text: statement for problem in found for statement in problem.lines}
     lines = [flagged[each["text"]] for each in of]
@@ -79,6 +84,48 @@ def test_other_difference_beside_a_changed_number_is_kept():
     changed = quoting(SHOWER_AFTER_48_HOURS, "You can shower 24 hours after surgery.")
     assert not is_left_out(
         FindingKind.other_meaning, "You can shower", of=[changed], basis_words="48 hours"
+    )
+
+
+def test_lost_number_is_left_out():
+    lost = quoting(SHOWER_AFTER_48_HOURS, "You can shower after surgery.")
+    assert is_left_out(
+        FindingKind.left_out, "shower after surgery", of=[lost], basis_words="48 hours after surgery"
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "words", "basis_words"),
+    [
+        (
+            "Try walking with an aid after about 4 weeks.",
+            "walking with an aid after about 4 weeks",
+            "walking without an aid after about 6 weeks",
+        ),
+        ("Try walking with an aid.", "walking with an aid", "without an aid after about 6 weeks"),
+        (
+            "Try walking with an aid for 20 pounds.",
+            "walking with an aid for 20 pounds",
+            "walking without an aid",
+        ),
+    ],
+    ids=["other number", "lost number", "number that the source doesn't have"],
+)
+def test_other_meaning_around_a_wrong_number_is_kept(text: str, words: str, basis_words: str):
+    turned_around = quoting(WALK_WITHOUT_AID, text)
+    assert not is_left_out(
+        FindingKind.other_meaning, words, of=[turned_around], basis_words=basis_words, packet=KNEE
+    )
+
+
+def test_wrong_number_in_the_same_words_is_left_out():
+    wrong = quoting(WALK_WITHOUT_AID, "Try walking without an aid after about 4 weeks.")
+    assert is_left_out(
+        FindingKind.other_meaning,
+        "without an aid after about 4 weeks",
+        of=[wrong],
+        basis_words="walking without an aid after about 6 weeks",
+        packet=KNEE,
     )
 
 

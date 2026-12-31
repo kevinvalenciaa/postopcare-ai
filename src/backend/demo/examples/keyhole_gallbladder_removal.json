@@ -1,6 +1,6 @@
 {
   "operation_name": "Laparoscopic gallbladder removal",
-  "signed_at": "2026-12-30T20:19:02.855615",
+  "signed_at": "2026-12-31T01:29:23.457663",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -44,65 +44,65 @@
     "model_version": "gpt-6.1-terra",
     "prompt_version": "check_guide@e8ae11c9e05e",
     "line_keys": [
-      "3b9edb69aaf6:Call 911",
-      "ecf9c29462f0:Call 911",
-      "2764822666da:Call 911",
-      "c935d0260c73:Call us",
-      "00526048cdfa:Call us",
-      "e4cefab69b36:Call us",
-      "aff4d3dcbc92:Call us",
-      "5e2c5e02b661:Call us",
-      "11a967285831:Call us",
-      "7de631627dca:Call us",
-      "9a3227835805:Call us",
-      "ac591ac2db2a:Call us",
-      "eea237b97d07:Call us",
-      "1e01b35bd933:Call us",
-      "f24da8525a3f:Call us",
-      "51de3ee974da:Call us",
-      "d6f85a047e32:Call us",
-      "96fb6fcbcc05:Call us",
-      "b1d6e518f367:Call us",
-      "372456795823:Call us",
-      "ec58e44ef1be:Medicines",
-      "9ac14cb6486a:Do",
-      "4a20a7e83513:Do",
-      "f0ed1a347663:Do",
-      "c4995272eba7:Do",
-      "a11c9f4bcb5b:Not yet",
-      "5b03aaf3edc3:Avoid",
-      "fcacbca7a1b8:Do",
-      "ed007b46fe54:Avoid",
-      "2616c3a93b3d:Not yet",
-      "57406e44d6a8:Do",
-      "e8396a1ae048:Do",
-      "16bf484a3120:Avoid",
-      "9bb3a6173e96:Avoid",
-      "be926871cbfe:Medicines",
-      "e504797d814c:Avoid",
-      "8e0f53f26de6:Avoid",
-      "fca640e78d2b:Call 911",
-      "4336ff2e0580:Call us",
-      "b698db6ee46c:Do",
-      "94c287e52e5f:Usually normal",
-      "13f542b831f9:Avoid",
-      "8aa57efd6309:Do",
-      "f01444d6f49e:Medicines",
-      "74aa773cc329:Medicines",
-      "b43d314d68f4:Do",
-      "98cd23ffc3d8:Do",
-      "3f711fb8997a:Avoid",
-      "639521fc26cd:Call 911",
-      "8338ebded3aa:Avoid",
-      "6db3deb7dd0d:Do",
-      "ef81ea25b63e:Do"
+      "021daf2cfe82",
+      "baecd88548e9",
+      "88eda251fe04",
+      "6511364cb683",
+      "e918e60c001a",
+      "ef757359cb34",
+      "c1b443c28eb0",
+      "19835cd05aec",
+      "8af1b69f1da1",
+      "df9aad2fcd35",
+      "d66a6b801e51",
+      "34b5b39afa41",
+      "b181af0a15ac",
+      "f99307225974",
+      "15567c82c065",
+      "7a4cd3ed21ae",
+      "e1a2c8da90a0",
+      "72c83f41321b",
+      "0fd3502c233c",
+      "58fc068c6781",
+      "40db14e7eab3",
+      "6aa69aa2e07e",
+      "322dfedeac0e",
+      "bd1c566d940d",
+      "11fb4d4545c1",
+      "295fd43d89e1",
+      "fd38a9436637",
+      "568b50bd0bfb",
+      "a7a0a14f0038",
+      "13ff07972fae",
+      "d9b8fd80197f",
+      "b1eee9ab8830",
+      "018105c186ac",
+      "f95177c51105",
+      "cd1addce856e",
+      "86622b79da7e",
+      "094d153825d7",
+      "dc3ce8a40649",
+      "61b04ab7eed3",
+      "783fff9974c7",
+      "330fcdecef79",
+      "7ed7b87e55d8",
+      "0266bede5bb4",
+      "dccf5a2876b1",
+      "4cdc004ffb7c",
+      "6eabe8a38e12",
+      "d374d99df54f",
+      "b21bfe2d89f6",
+      "267aae476922",
+      "c403ade80f98",
+      "0a36f12aacd1",
+      "7e7a9b639f09"
     ],
     "findings": [
       {
         "kind": "other_meaning",
         "lines": [
           {
-            "key": "8aa57efd6309:Do",
+            "key": "0266bede5bb4",
             "words": "Your stitches need to come out at a follow-up visit"
           }
         ],
@@ -113,7 +113,7 @@
         "kind": "vague",
         "lines": [
           {
-            "key": "b43d314d68f4:Do",
+            "key": "6eabe8a38e12",
             "words": "not too hot"
           }
         ],
@@ -124,12 +124,23 @@
         "kind": "vague",
         "lines": [
           {
-            "key": "3f711fb8997a:Avoid",
+            "key": "b21bfe2d89f6",
             "words": "long periods of time"
           }
         ],
         "basis_words": null,
         "belongs_under": null
+      },
+      {
+        "kind": "wrong_heading",
+        "lines": [
+          {
+            "key": "267aae476922",
+            "words": "Do not drive to the emergency room"
+          }
+        ],
+        "basis_words": "Do not drive to A&E",
+        "belongs_under": "Avoid"
       }
     ]
   },
@@ -1562,13 +1573,13 @@
       "confirmed_lines": null
     },
     {
-      "key": "vague:ai:b43d314d68f4:Do",
+      "key": "vague:ai:194e31782fa6",
       "choice": "as_it_is",
       "about": "“not too hot” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     },
     {
-      "key": "other_meaning:ai:8aa57efd6309:Do",
+      "key": "other_meaning:ai:0a497479e84c",
       "choice": "as_it_is",
       "about": "“Your stitches need to come out at a follow-up visit” may not mean what its source says.",
       "confirmed_lines": null
@@ -1701,9 +1712,15 @@
       "confirmed_lines": null
     },
     {
-      "key": "vague:ai:3f711fb8997a:Avoid",
+      "key": "vague:ai:bc948bd51022",
       "choice": "as_it_is",
       "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "wrong_heading:ai:077e06c6081c",
+      "choice": "as_it_is",
+      "about": "“Do not drive to the emergency room” may belong under “Avoid”, not “Call 911”.",
       "confirmed_lines": null
     }
   ]

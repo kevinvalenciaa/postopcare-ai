@@ -16,7 +16,7 @@ from datetime import date
 
 from core.sheets.sorter import PROMPT_VERSION
 from tests.evals import results
-from tests.evals.sheets.answers import Answers, ask_about, keep, kept_for
+from tests.evals.sheets.answers import ask_about, keep, kept_for
 from tests.evals.sheets.cases import Sheet, read_sheets
 from tests.evals.sheets.pasted import draft_of, empty_database
 from tests.evals.sheets.report import Pasted, record_of, report_on

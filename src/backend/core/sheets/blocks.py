@@ -56,6 +56,7 @@ _COLUMN_OF_SIGNS = re.compile(rf"^[ \t]*[{TICKS}{CROSSES}][ ]*\t", re.MULTILINE)
 _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
 # These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
 _KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)")
+_DIVIDER = re.compile(r"\s*(?P<sign>[*•·∙-])(?: ?(?P=sign)){2,}\s*")  # "* * *" between two lists
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _MAX_WORDS_OF_AN_ITEM = 6
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
@@ -125,25 +126,25 @@ def _is_a_bare_activity(row: Block) -> bool:
 
 def _rows(text: str) -> list[Block]:
     rows: list[Block] = []
-    follows_gap = False
+    empty_rows = 0
     lone_mark = ""
     for line in _lines_and_tables(_clean(text).split("\n")):
         if isinstance(line, Table):
-            rows.append(_table_block(line, follows_gap))
-            follows_gap, lone_mark = False, ""
+            rows.append(_table_block(line, follows_gap=empty_rows > 0))
+            empty_rows, lone_mark = 0, ""
             continue
-        if not line.strip():
-            follows_gap = True
+        if not line.strip() or _DIVIDER.fullmatch(line):
+            empty_rows += 1
             continue
-        row = read_row(line, follows_gap)
+        row = read_row(line, follows_gap=empty_rows > 0)
         if row.is_item and not row.text:  # the bullet was copied as a line of its own
             lone_mark = row.mark
             continue
         if row.is_item and side_of_mark(lone_mark):  # "✓" above "• Walk" is a heading
-            rows.append(Block(lone_mark, follows_gap=follows_gap))
-            follows_gap = False
-        rows.append(replace(row, mark=row.mark or lone_mark))
-        follows_gap, lone_mark = False, ""
+            rows.append(Block(lone_mark, follows_gap=empty_rows > 0))
+            empty_rows = 0
+        rows.append(replace(row, mark=row.mark or lone_mark, empty_rows_above=empty_rows))
+        empty_rows, lone_mark = 0, ""
     return rows
 
 
