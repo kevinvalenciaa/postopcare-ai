@@ -77,6 +77,27 @@ DONTS_UNDER_A_HEADING = [
     "Week 1: DRIVING: Do not drive.",
 ]
 
+DONTS_WITH_WHAT_WE_DO = [
+    "Don't remove the bandage. We will change it.",
+    "We will change the bandage. Do not remove it.",
+    "Do not remove your stitches. We’ll take them out in 10 days.",
+    "Do not drive. Your doctor will tell you when you can start driving again.",
+    "Don’t drive for 6 weeks. We’ll talk about it at your checkup.",
+]
+
+KEEPING_AWAY = [
+    "Stay out of the pool for 2–3 weeks.",
+    "► Stay out of the pool for 4 weeks",
+    "Stay out of the pool until Dr. Lee says it’s OK.",
+    "Keep your incisions out of the sun for 1 year.",
+    "For 1 year, keep your incisions out of direct sunlight.",
+    "Stay out of the tub, the pool and the lake until your cut has closed and we’ve checked it.",
+    "Stay away from people who are sick.",
+    "Stay out of the pool until your cut has closed and your surgeon says it’s OK.",
+    "Do not smoke, and stay away from people who do.",
+    "Do not swim. Keep your incisions out of the sun.",
+]
+
 OTHER_LINES = [
     "Eat small meals at first.",
     "Take your pain medicine as prescribed. Don't drive while taking opioids.",
@@ -183,11 +204,87 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
     "☒ Walk every day",
 ]
 
+WHAT_WE_DO_AND_A_STEP = [
+    "Do not drive. We will tell you when you can and bring your sling.",
+    "Do not drive. Take your pain medicine.",
+    "We will change it.",
+    "Don't remove the bandage. We will change it. Keep it dry.",
+    "Don't remove the bandage. We will change it and you can shower then.",
+    "Don't remove the bandage. We will change it, so come in tomorrow.",
+    "Do not drive. We will see you in 2 weeks.",
+    "Do not eat. We will tell you to drink.",
+]
+
+KEEPING_AWAY_AND_A_STEP = [
+    "Keep your incisions out of the sun. Use sunscreen.",
+    "Keep your incisions out of the sun and wear a hat.",
+    "Keep your incisions out of the sun, or cover them.",
+    "Keep your incisions out of the sun for 1 year and cover them.",
+    "Keep your incisions out of the sun with clothing.",
+    "Wash your hands often and stay away from people who are sick.",
+    "Stay away from people who are sick, and wash your hands.",
+    "Stay away from smoke Take your pills.",
+    "Stay away from smoke and your dressing should be changed daily.",
+    "Stay away from smoke and have your dressing changed daily.",
+    "Do not smoke, and stay in bed.",
+]
+
+STEP_IN_THE_MIDDLE = [
+    "Do not smoke, drink 8 glasses of water a day, and stay away from alcohol.",
+    "Do not drive, raise your leg, and stay away from stairs.",
+    "Do not lift, do your leg exercises 3 times a day, and stay away from stairs.",
+    "Do not lie flat, prop yourself up on pillows, and stay away from spicy food.",
+    "Do not take baths, clean the cut with soap each day, and keep it out of the sun.",
+]
+
+STEP_BESIDE_ANOTHER_SENTENCE = [
+    "Do not smoke, continue your blood thinner. Stay away from alcohol.",
+    "Do not remove the bandage and come in on Monday. We will change it.",
+    "Do not remove the bandage. We will change it (continue your blood thinner).",
+]
+
+STEP_BEHIND_A_MARK = [
+    "Stay out of the pool for 4 weeks (continue your blood thinner).",
+    "Stay out of the pool for 4 weeks… continue your blood thinner.",
+    "Stay out of the pool for 4 weeks – continue your blood thinner.",
+    "Stay out of the pool for 4 weeks plus raise your leg.",
+]
+
+# "•" starts a line of its own. Any other sign can be the bullet of a next row too.
+STEP_IN_THE_NEXT_ROW = [
+    "► Stay out of the pool for 4 weeks ► Drink 8 glasses of water a day",
+    "Do not smoke. Stay away from alcohol ◦ Raise your leg when you sit",
+    "‣ Stay out of the pool for 4 weeks ‣ Drink 8 glasses of water a day",
+    "» Stay away from alcohol » Raise your leg when you sit",
+    "Stay out of the pool for 4 weeks ➔ Drink 8 glasses of water a day",
+    "Stay out of the pool for 4 weeks § Drink 8 glasses of water a day",
+    "o Stay out of the pool for 4 weeks o Drink 8 glasses of water a day",
+    "Do not remove the bandage ► Raise your leg. We will change it.",
+    "Do not remove the bandage. We will change it ► Raise your leg",
+    "Stay out of the pool for 4 weeks Drink 8 glasses of water a day",
+    "Do not remove the bandage  Raise your leg. We will change it.",
+]
+
+NOT_AWAY_FROM_ANYTHING_BAD = [
+    "Stay out of bed as much as you can.",
+    "Keep your arm out of the sling when you shower.",
+    "Keep your medicine out of reach of children.",
+    "Stay off your feet.",
+]
+
+KEEPING_AWAY_NEAR_A_SIGN = [
+    "Stay out of the pool.\n✗",
+    "Drive ✗\nStay out of the pool.",
+    "✓ Stay out of the pool.",
+]
+
 
 @pytest.mark.parametrize(
     "text",
     [
         *AVOID_LINES,
+        *DONTS_WITH_WHAT_WE_DO,
+        *KEEPING_AWAY,
         *DONTS_AFTER_AN_INTRODUCTION,
         *DONTS_WITHOUT_A_COMMAND,
         *DONTS_AFTER_A_TIME,
@@ -205,6 +302,14 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *OTHERS_AFTER_AN_INTRODUCTION,
         *WHAT_THE_PATIENT_CANT_DO_YET,
         *LINES_THAT_ALSO_SAY_WHAT_TO_DO,
+        *WHAT_WE_DO_AND_A_STEP,
+        *KEEPING_AWAY_AND_A_STEP,
+        *STEP_IN_THE_MIDDLE,
+        *STEP_BESIDE_ANOTHER_SENTENCE,
+        *STEP_BEHIND_A_MARK,
+        *STEP_IN_THE_NEXT_ROW,
+        *NOT_AWAY_FROM_ANYTHING_BAD,
+        *KEEPING_AWAY_NEAR_A_SIGN,
     ],
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):

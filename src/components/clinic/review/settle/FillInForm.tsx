@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
 import {
@@ -16,6 +16,7 @@ import { audienceOf, forWhom } from '../../audiences';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
 import { GroupField } from '../LineForm';
+import { FILL_IN_FORM } from '../anchors';
 import { GROUP_LABELS } from '../labels';
 import { stillChosen, useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
@@ -26,6 +27,7 @@ import { amountsIn, Answers, finishedLine } from './finishedLine';
 /** Asks for numbers, puts them into the lines' own words, and shows the lines before saving. */
 export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey: string }) {
   const { review, focusOnNextProblem, typedText } = useDraft();
+  const { setFillInStarted } = typedText;
   const [answers, setAnswers] = useState<Answers>({});
   /** The lines as the clinician reworded them, by line id. Null while the boxes decide. */
   const [wording, setWording] = useState<Record<number, string> | null>(null);
@@ -33,6 +35,12 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   const [groups, setGroups] = useState<Record<number, ActionLevel>>({});
   const amounts = amountsIn(fillIn);
   const isAnswered = amounts.every((amount) => answers[amount]);
+  const isStarted = wording !== null || amounts.some((amount) => typeof answers[amount] === 'string');
+  // Before the next click or key can happen, so that leaving never asks about an empty box.
+  useLayoutEffect(() => {
+    setFillInStarted(isStarted);
+    return () => setFillInStarted(false);
+  }, [isStarted, setFillInStarted]);
   const finished = fillIn.lines.map((line) => ({
     id: line.lineId,
     text: wording?.[line.lineId] ?? finishedLine(line, answers),
@@ -62,13 +70,16 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
     }
   }
 
-  function answer(amount: Amount, words: string) {
+  function answer(amount: Amount, words: string | null) {
     setAnswers((before) => ({ ...before, [amount]: words }));
   }
 
   return (
     <form
+      id={FILL_IN_FORM}
+      tabIndex={-1}
       aria-label="Fill in the numbers"
+      className="scroll-mt-4 rounded-lg focus:outline-2 focus:outline-offset-4 focus:outline-blue-700"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -193,7 +204,7 @@ function RewordedPlace({ text, line, chosen, onChange }: RewordedPlaceProps) {
 interface AmountChoiceProps {
   asksFor: Amount;
   choices: string[];
-  onChange: (words: string) => void;
+  onChange: (words: string | null) => void;
 }
 
 /** The amounts the lines give now, or another one. */
@@ -221,7 +232,7 @@ function AmountChoice({ asksFor, choices, onChange }: AmountChoiceProps) {
           name={name}
           onChoose={() => {
             setIsAnother(true);
-            onChange('');
+            onChange(null);
           }}
         >
           Another amount
