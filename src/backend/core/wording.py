@@ -18,6 +18,7 @@ from core.introductions import (
     read_through_introduction,
     without_listed_signs,
 )
+from core.short_forms import ENDS_NO_SHORT_FORM
 
 
 def same_words(one: str, other: str) -> bool:
@@ -61,9 +62,9 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
-# "Dr." and "ext." end no sentence. A tick or a cross opens one: "✓ Walk ✗ Drive".
+# A tick or a cross opens a sentence: "✓ Walk ✗ Drive".
 _SENTENCE_BREAK = re.compile(
-    r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])"
+    rf"(?<=[.!]){ENDS_NO_SHORT_FORM}[”\"’)]*\s+(?=[^a-z\s])"
     rf"{NOT_A_LAST_MARK}|\s*\n\s*|\s+•\s+|(?<![\d:])\s+(?=[{TICKS}{CROSSES}]){NOT_A_LAST_MARK}",
     re.MULTILINE,
 )

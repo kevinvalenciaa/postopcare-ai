@@ -92,7 +92,7 @@ _MAY_ASK = (
 _NOTHING_ELSE = rf"(?:(?!{_MAY_ASK}).)*"
 _AND_MORE = rf"(?:(?:,|,?\s+(?:and|or))\s+(?:{_SAYS_WHY}{_NOTHING_ELSE}|{_SOMETHING_BAD}\b))*"
 _ONLY_SAYS_WHY = re.compile(
-    rf"{_LEADS_IN}(?:(?:{_WHAT}\s*{_SAYS_WHY}|{_IT}\s+{_MAY}{_TAKES_TIME}){_NOTHING_ELSE}{_AND_MORE}"
+    rf"{_LEADS_IN}(?:(?:{_WHAT}(?:\s+|(?=')){_SAYS_WHY}|{_IT}\s+{_MAY}{_TAKES_TIME}){_NOTHING_ELSE}{_AND_MORE}"
     rf"|{_WE_DO_IT}{_NOTHING_ELSE}|(?:{_YOU_NEED_NOT}|{_YOU_FEEL}){_NOTHING_ELSE})\W*",
     re.IGNORECASE,
 )

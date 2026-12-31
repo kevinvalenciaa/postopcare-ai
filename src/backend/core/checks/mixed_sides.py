@@ -14,7 +14,7 @@ from core.answers import (
     points_back,
     rules_something_out,
 )
-from core.avoid_rule import is_avoid_line
+from core.avoid_rule import is_avoid_line, may_add_a_step
 from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
@@ -81,6 +81,10 @@ _UNREAD_MARK = (
     "Word draws a letter in this line as a ✓ or a ✗, and it isn’t clear what it marks. Write out "
     "what is OK and what isn’t in lines of their own."
 )
+_MAY_ADD_A_STEP = (
+    "It isn’t clear whether all of this line says what not to do. If it does, write “or” between "
+    "its parts. If not, write out what to do in a line of its own."
+)
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
@@ -128,7 +132,7 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
     if is_cut_in_two(text):
         return _CUT_IN_TWO
     if is_avoid_line(text):
-        return None
+        return _MAY_ADD_A_STEP if may_add_a_step(text) else None
     if any(map(_is_a_sign, text.split("\n")[1:])):
         return _LONE_SIGN
     if read_dont_list(text):
