@@ -1103,6 +1103,59 @@ test.describe('What someone is still typing', () => {
     ).toHaveValue(/you have a fever.*101°F/);
   });
 
+  test.describe('for one of two lines with the same problem', () => {
+    const [FEVER, BABYS_FEVER] = [
+      'Call us if you have a fever.',
+      'Call us if your baby has a fever.',
+    ];
+    const TYPED = 'Call us if your baby has a fever of 100.4°F or higher.';
+
+    /** Someone rewords the second line, and saves both after another tab has changed the guide. */
+    async function rewordTheSecond(page: Page, meanwhile: (otherTab: Page) => Promise<void>) {
+      await openPasted(page, `${FEVER}\n${BABYS_FEVER}`);
+      await openProblemAbout(page, UNCLEAR_FEVER);
+      await openProblem(page).getByLabel('Temperature').fill('101');
+      await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+      await openProblem(page).getByLabel('Patients will read').last().fill(TYPED);
+      await inAnotherTab(page, meanwhile);
+      await openProblem(page).getByRole('button', { name: 'Save 2 lines' }).click();
+      await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    }
+
+    const typedFor = (page: Page, number: number) =>
+      page.getByRole('form', { name: `Edit line ${number}` }).getByLabel(LINE_TEXT);
+
+    test('is kept when another tab deletes the other line', async ({ page }) => {
+      await rewordTheSecond(page, async (otherTab) => {
+        await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
+        await expect(sheetLines(otherTab)).toHaveCount(1);
+      });
+      await expect(typedFor(page, 1)).toHaveValue(TYPED);
+    });
+
+    test('is kept when another tab corrects the other line', async ({ page }) => {
+      const corrected = 'Call us if you have a high fever.';
+      await rewordTheSecond(page, async (otherTab) => {
+        await sheetLines(otherTab).first().getByRole('button', { name: 'Edit line 1' }).click();
+        await typedFor(otherTab, 1).fill(corrected);
+        await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(sheetLines(otherTab).first()).toContainText(corrected);
+      });
+      await expect(typedFor(page, 2)).toHaveValue(TYPED);
+      await expect(typedFor(page, 1)).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText(corrected);
+    });
+
+    test('is kept when another tab adds a third line', async ({ page }) => {
+      await rewordTheSecond(page, async (otherTab) => {
+        await writeLine(otherTab, 'Call us if your child has a fever.');
+        await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(sheetLines(otherTab)).toHaveCount(3);
+      });
+      await expect(typedFor(page, 2)).toHaveValue(TYPED);
+    });
+  });
+
   test('stays open when another tab brings up a riskier problem', async ({ page }) => {
     await openSample(page);
     await openProblem(page).getByRole('button', { name: 'Add this line' }).click();
