@@ -174,6 +174,33 @@ def test_line_says_what_introduces_it(
     assert only_line(client, session, text=text)["introduction"] == introduction
 
 
+# Whose words a line is
+
+
+NHS_WORDS = "You should only do as much as you feel able to in the days after your operation."
+NHS_PAGE = "https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/"
+
+
+def line_from_the_nhs(client: TestClient, session: Session, text: str) -> dict:
+    page = {"publisher": "NHS website", "licence": Licence.nhs, "url": NHS_PAGE, "text": NHS_WORDS}
+    content = guide_quoting(page, topic="activity", text=text, quote=NHS_WORDS)
+    return open_link(client, session, demo_guide(session, content))["lines"][0]
+
+
+def test_line_in_the_words_of_the_nhs_says_so(client: TestClient, session: Session):
+    line = line_from_the_nhs(client, session, NHS_WORDS)
+    assert line["quotedFrom"] == {
+        "text": "Information from the NHS website",
+        "link": NHS_PAGE,
+        "hint": "(a UK page)",
+    }
+
+
+def test_reworded_line_does_not_say_where_it_is_from(client: TestClient, session: Session):
+    line = line_from_the_nhs(client, session, "Do only as much as you feel able to.")
+    assert line["quotedFrom"] is None
+
+
 # Who made it
 
 

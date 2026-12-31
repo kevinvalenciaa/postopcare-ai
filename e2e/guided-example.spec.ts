@@ -61,6 +61,7 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
 
     test('it leads from the start page to the patient page without a key', async ({ page }) => {
       await turnModelOff(page);
+      test.slow(); // it takes 18 changes, and the server checks the whole guide again after each
       await openSample(page);
       await expectStep(page, 1, 'Settle the problems');
       await expectGoodPage(page);

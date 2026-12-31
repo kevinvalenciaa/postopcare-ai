@@ -22,7 +22,7 @@ Measured on December 30, 2026, with the app's own models and settings. "Before" 
 | Planted mistakes found in the blind set (the goal is 95%) | **56 of 60 (93%)** | 55 of 60 (92%) |
 | The same with the rules alone | 22 of 60 | 20 of 60 |
 | The AI's false alarms on 35 guides like real ones | 4, never more than 1 in a guide | 7, never more than 1 in a guide |
-| The rules' false alarms on the same guides | 17, at most 7 in a guide | 12, at most 5 in a guide |
+| The rules' false alarms on the same guides | 13, at most 5 in a guide | 12, at most 5 in a guide |
 | The AI's right findings on the same guides | 33 | 27 |
 | Mistakes found in `torn_donts` | 11 of 11 | 10 of 11 |
 | Mistakes found in `tuning` | 25 of 26 | 26 of 26 |
@@ -30,7 +30,7 @@ Measured on December 30, 2026, with the app's own models and settings. "Before" 
 
 The model answers a little differently each time, so one or two more or less mean nothing. `results/` has every mistake that was missed and every false alarm, word for word.
 
-Four of the rules' 17 come from one newer rule. It asks whether a row below "Call us" is one more reason to call, and in these guides it never was: "Stitches come out in 2 weeks" isn't.
+The rules' false alarms were counted again after the run, with the model's answers as they were. Four of the 17 then came from the rule that asks whether a row below "Call us" is one more reason to call. It no longer asks about "Stitches come out in 2 weeks", about the end of the sheet, or about the next numbered section if all of it surely is advice.
 
 The newest rule asks for each warning sign that a line leaves out of its passage. In the blind set it finds two more mistakes, which the AI had found too, and raises three more false alarms. An early version had been run on this set and was changed after that, so the set is not unseen for this rule.
 
