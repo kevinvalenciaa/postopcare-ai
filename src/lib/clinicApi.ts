@@ -42,9 +42,13 @@ export class ItemsInNoLine extends Error {
   }
 }
 
+/** The API has nothing with this id. */
 class NotFound extends Error {}
 
 class GuideHasEnded extends Error {}
+
+/** What the API says at an address it doesn't have, as when this page is newer than the API. */
+const NO_SUCH_ADDRESS = 'Not Found';
 
 /** The new words of a line under "Call 911" or "Call us" don't say whether it still belongs there. */
 export class GroupMissing extends Error {}
@@ -208,5 +212,6 @@ async function errorFrom(response: Response): Promise<Error> {
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const said = typeof body?.detail === 'string' ? body.detail : null;
   const reason = said ?? `The app’s server had a problem (error ${response.status}).`;
-  return response.status === 404 ? new NotFound(reason) : new Error(reason);
+  const saysWhatIsMissing = said !== null && said !== NO_SUCH_ADDRESS;
+  return response.status === 404 && saysWhatIsMissing ? new NotFound(reason) : new Error(reason);
 }

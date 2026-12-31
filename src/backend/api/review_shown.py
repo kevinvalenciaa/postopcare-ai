@@ -41,7 +41,12 @@ from core.review.state import Review, Suggestion, review_of
 from core.sides import Side
 from core.wording import quoted_parts
 from db.example_addresses import is_example
-from db.guides import newest_open_version, open_links_have_other_phones, wording_is_allowed
+from db.guides import (
+    newest_open_version,
+    open_links_have_other_phones,
+    patient_address,
+    wording_is_allowed,
+)
 from db.models import (
     ActionLevel,
     Choice,
@@ -267,7 +272,7 @@ def version_shown(version: GuideVersion, today: date) -> VersionShown:
         **_shared_fields(version, version.decisions),
         signed_by_name=version.signed_by_name,
         signed_on=version.signing_date,
-        patient_path=f"/h/{version.patient_slug}",
+        patient_path=f"/h/{patient_address(version)}",
         is_example=is_example(version.guide),
     )
 

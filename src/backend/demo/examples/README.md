@@ -63,4 +63,4 @@ A number that no page gives is for the surgeon to add. The examples don't make o
 3. Run `python -m ingestion.example_exporter <id>` in `src/backend`, with the `id` from the address of the review page.
 4. Bring `sample_limits.json` up to date, and run `pytest tests/test_example_guides.py`.
 
-A database that already has an example keeps the old one. Delete the database to get the new one.
+The next start of the app puts the new example into every database that has an older one. See [After an update](../../../../docs/running.md#after-an-update). The name of its operation is the only thing that can't change this way, because the database keeps the name a guide was published with.

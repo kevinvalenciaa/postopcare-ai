@@ -19,6 +19,6 @@ Handing over comes next:
 
 - **Paper, QR code and link lead to the same copy.** The print button prints the patient page of that copy, so the phone shows what the paper says.
 - **The link has a short code,** such as `?c=d2f2d2v5`, and doesn't say what someone has or takes. It is a hash of the choices and of the guide's version. Nothing about a patient is saved. The code doesn't hide the choices from someone with the link, who can open the page and read it.
-- **A code that the app doesn't know shows every line.** This covers a damaged link, a code of another version, and one from before the list of choices changed. On the staff's screens, a notice says so too. A link without a code works as it always did.
+- **A code that the app doesn't know shows every line.** This covers a damaged link, a code of another version, and one from before the list of choices changed. On the staff's screens, a notice says so too. An [example guide](screens.md) keeps its address when the app updates it, so there the code of an older version still opens that version for the patient. A link without a code works as it always did.
 - **Three questions to ask the patient:** "What would make you call us?", "What would make you call 911?" and "What can't you do this week?" Below each one, staff can open what this copy says. For the last one, these are the lines with a "don't" and what still has to wait.
 - **The app never sends anything to a patient.** Staff hand over the paper, show the QR code or pass on the link.

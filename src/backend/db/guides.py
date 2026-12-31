@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from core.licences import RewordingNotAllowed, is_unchanged, may_reword
 from db.ended_guides import refuse_ended
-from db.example_addresses import is_example
+from db.example_addresses import EXAMPLE_ADDRESSES, is_example
 from db.models import Approver, Guide, GuideVersion, Statement, VersionState, utc_now
 from db.random_ids import random_id
 
@@ -146,16 +146,19 @@ def publish_demo(
     )
 
 
-def publish_example(
-    session: Session, version: GuideVersion, patient_slug: str, signed_at: datetime
-) -> None:
-    """Publish a guide that ships with the app as it was signed, at its fixed address."""
+def publish_example(session: Session, version: GuideVersion, signed_at: datetime) -> None:
+    """Publish a guide that ships with the app as it was signed.
+
+    Only its first version can have the example's address as its own link, because the database
+    keeps a published link. `open_patient_link` leads from the address to the newest version.
+    """
+    is_first = version.number == 1
     _publish(
         session,
         version,
         VersionState.demo,
         signed_by_name=DEMO_REVIEWER,
-        patient_slug=patient_slug,
+        patient_slug=version.guide.public_id if is_first else None,
         signed_at=signed_at,
     )
 
@@ -245,12 +248,7 @@ def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGu
     Raises:
         GuideHasEnded: It was a visitor's, in the public demo.
     """
-    # Drafts are left out by state too: their slug is NULL, so an empty slug would match one.
-    version = session.scalar(
-        select(GuideVersion).where(
-            GuideVersion.patient_slug == slug, GuideVersion.state != VersionState.draft
-        )
-    )
+    version = _version_behind(session, slug)
     if version is None:
         return None
     refuse_ended(version.guide)
@@ -264,6 +262,30 @@ def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGu
         withdrawn_at=version.withdrawn_at,
         was_demo=version.approver_id is None,
     )
+
+
+def _version_behind(session: Session, slug: str) -> Optional[GuideVersion]:
+    if slug in EXAMPLE_ADDRESSES.values():
+        example = session.scalar(select(Guide).where(Guide.public_id == slug))
+        return newest_open_version(example) if example else None
+    # Drafts are left out by state too: their slug is NULL, so an empty slug would match one.
+    return session.scalar(
+        select(GuideVersion).where(
+            GuideVersion.patient_slug == slug, GuideVersion.state != VersionState.draft
+        )
+    )
+
+
+def patient_address(version: GuideVersion) -> str:
+    """What a patient link ends with. All versions of an example share one."""
+    return version.guide.public_id if is_example(version.guide) else version.patient_slug
+
+
+def versions_at_the_address_of(version: GuideVersion) -> list[GuideVersion]:
+    """The newest first, which is the one that opens without a code."""
+    if not is_example(version.guide):
+        return [version]
+    return sorted(open_versions(version.guide), key=_number, reverse=True)
 
 
 def _publish(
