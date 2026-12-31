@@ -80,7 +80,16 @@ _GOES_ON_WITH_A_CONDITION = re.compile(
 )
 # "If you have a drain, keep it dry: Walk every day" is a finished rule and the row below it.
 _OPENS_A_LIST_OF_ITS_OWN = re.compile(r":\s")
-_BREAK = re.compile(r"[;•·*—]|\s[-–]\s(?!\d)")
+# "101°F", "101 ° or higher" and "over 101° for 2 days", unlike "at 8 ° No tub baths"
+_DEGREES = re.compile(
+    r"(?<=\d)(?:°| °(?=\s?(?:[fc]|fahrenheit|celsius|or|and)\b|\W*$))", re.IGNORECASE
+)
+_BETWEEN_NUMBERS = re.compile(r"(?<=\d)(?:\s?[-–]\s?|/)(?=\d)")
+# "►", "|" and any other sign may be the bullet of a next row. So may "2)" and the "o" that a round
+# bullet turns into.
+_MAY_START_A_ROW = re.compile(
+    r"[^\w\s,.!?:'\"()%&-]|_|\s-|-\s|\b\w{1,2}\)\s|(?-i:\s(?:[b-z]|[^\W\d_A-Za-z])\s)"
+)
 _SPEAKS_TO_OTHERS = re.compile(
     r"\b(?:otherwise|or else|every(?:one|body)|any(?:one|body) else|patients|people (?:who|with)"
     r"|others|regardless|either way|in any (?:case|event)|anyway|no matter|if not"
@@ -107,6 +116,11 @@ _ABOUT_THE_SAME = re.compile(
 )
 
 
+def _without_signs_in_amounts(text: str) -> str:
+    """ "2 to 3 times" and "101 degrees F", where a sign doesn't start a row."""
+    return _DEGREES.sub(" degrees ", _BETWEEN_NUMBERS.sub(" to ", text))
+
+
 def _is_one_statement(rest: str) -> bool:
     """Whether nothing in it can be meant for the patients that the condition leaves out."""
     has_another_sentence = any(map(ends_sentence, rest.split()[:-1]))
@@ -114,7 +128,7 @@ def _is_one_statement(rest: str) -> bool:
         has_another_sentence
         or _OPENS_A_LIST_OF_ITS_OWN.search(rest)
         or _GOES_ON_WITH_A_CONDITION.match(rest)
-        or _BREAK.search(rest)
+        or _MAY_START_A_ROW.search(_without_signs_in_amounts(rest))
         or _SPEAKS_TO_OTHERS.search(rest)
         or _TURNS_ELSEWHERE.search(rest)
         or _adds_something_else(rest)
@@ -144,6 +158,7 @@ def _starts_again_after_a_comma(rest: str) -> bool:
 
 
 _NEXT_CAPITAL = re.compile(r"\b[a-z\d][\w%)']* (?P<next>[A-Z][a-z]|[A-Z]{2})")
+_HAS_ITS_PARTICLE = re.compile(r"\b(?:it|them) (?:in|on|off|up|down|out)$")  # "sleep with it on"
 _TAKES_A_NAME = re.compile(r"\b(?:ask|call|contact|see|swallow|take|taking|tell|use|using)$")
 
 
@@ -157,7 +172,8 @@ def _starts_again_with_a_capital(rest: str) -> bool:
 def _starts_a_row(rest: str, start: int) -> bool:
     """Whether the word there is no name, as in "call Dr. Lee", and not in capitals to stand out."""
     before, word = rest[:start].rstrip(), rest[start:]
-    is_a_name = is_unfinished(before) or _TAKES_A_NAME.search(before) is not None
+    goes_on = is_unfinished(before) or _TAKES_A_NAME.search(before) is not None
+    is_a_name = goes_on and not (starts_a_clause(word) or _HAS_ITS_PARTICLE.search(before))
     stands_out = word[1].isupper() and not starts_a_clause(word)
     return not (is_a_name or stands_out)
 

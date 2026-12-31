@@ -14,7 +14,7 @@ from enum import StrEnum, auto
 from typing import Iterator, Optional
 
 from core.answers import has_an_answer
-from core.cases import is_advice_for_a_case, names_a_case
+from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.limiting_headings import names_a_limit
@@ -132,11 +132,13 @@ def _keeps_a_ban_from_its_items(
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
     """ "Call 911" with nothing below it is a line. So is "2 weeks" under "Driving"."""
+    finished_rules = {piece.number for piece in pieces if is_advice_for_a_case(piece.text)}
     introducing = {
         introduction.number
         for piece in pieces
         for introduction in piece.introductions
         if introduction.certainty is not Certainty.unlikely
+        or introduction.number not in finished_rules
     }
     return [
         replace(piece, kind=Kind.text)
@@ -412,7 +414,7 @@ class _Reader:
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
-        if block.is_item or has_a_null_sign(block.text):
+        if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True
@@ -491,7 +493,7 @@ def _is_for_what_to_do(heading: Piece) -> bool:
 
 def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
     is_set_further_in = block.indent > scope.block.indent + 1
-    if is_advice_for_a_case(scope.piece.text) and not is_set_further_in:
+    if is_surely_advice_for_a_case(scope.piece.text) and not is_set_further_in:
         return None
     is_apart = block.follows_gap and not scope.opens and not is_set_further_in
     if _is_nested(block, scope.block) and not is_apart:
