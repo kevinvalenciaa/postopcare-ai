@@ -1,7 +1,7 @@
 # What works today
 
 - **Start page** at `/`: type what surgery the patient had, and get the next step. See [How a surgery is found](surgery-search.md). You can also go straight to your own sheet, or try the sample sheet.
-- **Source page** at `/guides/new`: confirm the surgery, choose between your own sheet and published pages, and give both phone numbers. It lists every published page before anything is written, with its publisher, date, licence and link, and says if one is past its review date. Paste a standard sheet, not one filled in for a patient. The page asks before anyone leaves or reloads it with something typed.
+- **Source page** at `/guides/new`: confirm the surgery, choose between your own sheet and published pages, and give both phone numbers. It lists every published page before anything is written, with its publisher, date, licence and link, and says if one is past its review date. Paste a standard sheet, not one filled in for a patient. The page asks before anyone leaves or reloads it with something typed. While the guide is being made, the question says that the guide goes on without them.
 - **Fit to the patient** at `/guides/{id}/fit`: tap what an approved guide should say for one patient, and see which lines that changes. See [How a guide is fitted and handed over](handing-over.md).
 - **Hand over** at `/guides/{id}/hand-over`: print the copy, let the patient scan its QR code or copy its link, and ask three questions that show whether the patient understood.
 - **Guided example:** "Try the sample sheet" opens a sheet with four problems. A slim bar says on each page what to look at and what comes next, up to the patient page. Closing it changes nothing else.

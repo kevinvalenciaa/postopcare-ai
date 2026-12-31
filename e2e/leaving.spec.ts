@@ -1,8 +1,9 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page, Route, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import {
   expectGoodPage,
   fillIn,
+  GUIDES_API,
   openSample,
   REVIEW_PAGE,
   sheetField,
@@ -173,6 +174,62 @@ test.describe('Leaving the page for a new guide', () => {
     await fillIn(page);
     await sheetField(page).fill('');
     await leaveFreely(page, page.getByRole('heading', { name: 'New guide: Knee replacement' }));
+  });
+});
+
+test.describe('Leaving while a guide is being made', () => {
+  const questionMeanwhile = (page: Page) => page.getByRole('dialog', { name: 'Leave this page?' });
+
+  /** The test then lets the request go on, or fail. */
+  function holdRequest(page: Page, api: string) {
+    return new Promise<Route>((resolve) => page.route(api, resolve, { times: 1 }));
+  }
+
+  async function sendSheet(page: Page) {
+    await fillIn(page);
+    const request = holdRequest(page, GUIDES_API);
+    await page.getByRole('button', { name: 'Check this sheet' }).click();
+    return request;
+  }
+
+  test('says that the guide goes on, which then stands in the list', async ({ page }) => {
+    const request = await sendSheet(page);
+    await appName(page).click();
+    await expect(questionMeanwhile(page)).toContainText(
+      'Your guide is still being made. If you leave, it goes on, and you’ll find it in the list of guides. If it fails, you’ll have to paste your sheet again.'
+    );
+    await questionMeanwhile(page).getByRole('button', { name: 'Leave this page' }).click();
+    await expect(page).toHaveURL('/');
+    await request.continue();
+    await expect(page.getByRole('region', { name: 'Guides made on' })).toContainText(
+      'Knee replacement'
+    );
+  });
+
+  test('says that the sheet is lost, once the guide has failed', async ({ page }) => {
+    const request = await sendSheet(page);
+    await appName(page).click();
+    await expect(questionMeanwhile(page)).toBeVisible();
+    await request.abort();
+    await expect(question(page)).toContainText('You haven’t saved your sheet.');
+  });
+
+  test('says that the sheet is lost, if the person is changing the surgery', async ({ page }) => {
+    await sendSheet(page);
+    await page.getByRole('button', { name: 'Change the surgery' }).click();
+    await appName(page).click();
+    await expect(question(page)).toContainText('You haven’t saved your sheet.');
+  });
+
+  test('speaks of no sheet if the guide is made from published pages', async ({ page }) => {
+    await page.goto('/guides/new?surgery=keyhole-gallbladder-removal');
+    await page.getByRole('radio', { name: 'Published sources' }).check();
+    await page.getByLabel('Daytime phone').fill('402-555-0136');
+    const request = holdRequest(page, '**/api/guides/drafts');
+    await page.getByRole('button', { name: 'Draft and check' }).click();
+    await request;
+    await appName(page).click();
+    await expect(questionMeanwhile(page)).toContainText('If it fails, you’ll have to start again.');
   });
 });
 

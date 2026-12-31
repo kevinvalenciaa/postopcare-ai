@@ -28,7 +28,7 @@ export const NOTHING_TYPED: Typed = {
   usesOwnName: false,
 };
 
-/** What would be lost with the page, as in "You haven't saved your sheet". */
+/** What isn't saved yet, as in "You haven't saved your sheet". */
 export function unsavedName({ sheet, daytimePhone, afterHoursPhone }: Typed): string | undefined {
   if (sheet !== '') return 'your sheet';
   return daytimePhone || afterHoursPhone ? 'the phone numbers' : undefined;
@@ -57,6 +57,8 @@ interface SourceText {
   pagesTitle: string;
   /** What the server does in its one request, and how long that usually takes. */
   progress: string;
+  /** For someone who left before it failed, as in "you'll have to start again". */
+  startOver: string;
 }
 
 export const SOURCE_TEXTS: Record<SourceName, SourceText> = {
@@ -68,6 +70,7 @@ export const SOURCE_TEXTS: Record<SourceName, SourceText> = {
     pagesTitle: 'We’ll compare your sheet with',
     progress:
       'Sorting your sheet into lines, then checking them with AI. This usually takes between 10 seconds and a good minute, depending on its length.',
+    startOver: 'paste your sheet again',
   },
   published: {
     label: 'Published sources',
@@ -77,5 +80,6 @@ export const SOURCE_TEXTS: Record<SourceName, SourceText> = {
     pagesTitle: 'We’ll draft from these pages',
     progress:
       'Drafting lines from the pages, then checking them with AI. This usually takes about 20 seconds.',
+    startOver: 'start again',
   },
 };

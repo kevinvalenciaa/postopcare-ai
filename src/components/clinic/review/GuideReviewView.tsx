@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { AskBeforeLeaving } from '../AskBeforeLeaving';
 import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
 import { reviewStep } from '../guided/steps';
+import { aboutUnsaved } from '../leaveQuestion';
 import { DraftView } from './DraftView';
 import { PublishedView } from './PublishedView';
 import { ReviewProvider, useReview } from './ReviewContext';
@@ -45,7 +46,7 @@ function Guide({ id }: { id: string }) {
       {isExample(review) ? <ComesWithTheApp /> : <WayBack id={id} />}
       {review.status === 'draft' ? <DraftView /> : <PublishedView id={id} review={review} />}
       <AskBeforeLeaving
-        unsavedName={unsaved?.name}
+        question={unsaved && aboutUnsaved(unsaved.name)}
         onStay={() => unsaved && goTo(unsaved)}
       />
     </>

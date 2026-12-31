@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NoRecoverySheet } from '@/lib/clinicApi';
@@ -15,7 +15,15 @@ import { NoSheetWarning } from './NoSheetWarning';
 import { PublishedPages } from './PublishedPages';
 import { SheetField } from './SheetField';
 import { SourceChoice } from './SourceChoice';
-import { canBeDrafted, Order, sendOrder, SOURCE_TEXTS, SurgeryForGuide, Typed } from './sources';
+import {
+  canBeDrafted,
+  Order,
+  sendOrder,
+  SOURCE_TEXTS,
+  SourceName,
+  SurgeryForGuide,
+  Typed,
+} from './sources';
 
 interface NewGuideFormProps {
   surgery: SurgeryForGuide;
@@ -24,6 +32,8 @@ interface NewGuideFormProps {
   maxSheetLength: number;
   typed: Typed;
   onChange: (changes: Partial<Typed>) => void;
+  /** Told the source while a guide is made from it, and null otherwise. */
+  onSending: (source: SourceName | null) => void;
 }
 
 export function NewGuideForm({
@@ -32,6 +42,7 @@ export function NewGuideForm({
   maxSheetLength,
   typed,
   onChange,
+  onSending,
 }: NewGuideFormProps) {
   const openNewGuide = useOpenNewGuide();
   const { outcome, submit, confirm } = useConfirmedSend<Order>(async (order, confirmed) =>
@@ -43,6 +54,12 @@ export function NewGuideForm({
   const isSending = outcome.status === 'sending' || outcome.status === 'sent';
   const order = orderOf(typed, surgery, ownName, acceptedSheet === typed.sheet);
   const texts = SOURCE_TEXTS[order.source];
+  const sourceInUse = isSending ? order.source : null;
+
+  useEffect(() => {
+    onSending(sourceInUse);
+    return () => onSending(null); // this form goes away if someone changes the surgery meanwhile
+  }, [sourceInUse, onSending]);
 
   function useSheetAnyway() {
     setAcceptedSheet(typed.sheet);
