@@ -38,6 +38,8 @@ from core.list_headings import could_be_a_heading, names_an_activity
 from core.page_details import is_a_name, waits_for_a_number
 from core.permissions import allows_an_activity
 
+# A booklet's first section is about everyone, and advice that loses this heading stays true.
+_FROM_THE_FIRST_DAY_ON = re.compile(r"\bfirst\s+(?:few\s+)?days\b", re.IGNORECASE)
 _A_FEW_WORDS = re.compile(r"[\w'’-]+(?:\s+[\w'’-]+){0,2}")
 
 
@@ -98,7 +100,11 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
     if row.mark:
         first = next(_all_below(row, sheet), below)
         has_smaller_marks_below = bool(first.mark) and first.style != row.style
-        return has_smaller_marks_below or _is_above_its_items(row, first)
+        return (
+            has_smaller_marks_below
+            or _is_a_numbered_section(row, first)
+            or _is_above_its_items(row, first)
+        )
     if not names_a_limit(row.text):
         is_decorated = not row.text[0].isalnum()  # "*** NEXT ***"
         is_of_a_page_end = is_decorated or _is_in_a_list(row, below, sheet)
@@ -106,6 +112,12 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
         return is_one and not is_of_a_page_end
     starts_a_part = row.index == 0 or sheet.follows_gap(row.index)
     return starts_a_part or starts_with_a_limit(row.text) or _is_set_apart(row, below)
+
+
+def _is_a_numbered_section(row: Row, below: Row) -> bool:
+    """ "17. WHEN YOU HAVE A COLD" above rows without a number."""
+    says_when = names_a_limit(row.text) and not _FROM_THE_FIRST_DAY_ON.search(row.text)
+    return says_when and not below.mark and _is_set_apart(row, below)
 
 
 def _is_above_its_items(row: Row, below: Row) -> bool:
