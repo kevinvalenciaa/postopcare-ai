@@ -15,8 +15,10 @@ Endpoints:
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime, timezone
 
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -43,6 +45,8 @@ from db.models import get_session, init_db
 from ingestion.example_guides import add_missing_examples
 
 logging.basicConfig(level=logging.INFO)
+
+ONLY_THIS_COMPUTER = "127.0.0.1"
 
 app = FastAPI(title="PostOpCare API", version="0.1.0")
 
@@ -82,6 +86,11 @@ def health():
     return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
 
 
+def serve() -> None:
+    """There is no sign-in, so whoever reaches the API can spend money with the owner's key."""
+    host = os.getenv("API_HOST") or ONLY_THIS_COMPUTER
+    uvicorn.run("api.main:app", host=host, port=8000, reload=True)
+
+
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("api.main:app", host="0.0.0.0", port=8000, reload=True)
+    serve()
