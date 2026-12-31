@@ -107,6 +107,7 @@ class Choice(StrEnum):
     own_rule = auto()  # a line without a published source
     as_it_is = auto()  # any other problem
     skipped = auto()  # a suggested line
+    left_out = auto()  # something that the pages forbid or give a time
     confirmed = auto()  # the drafted lines on one topic, each read beside its passage
 
 

@@ -41,7 +41,7 @@ Open `http://localhost:3000`.
 ## How it works
 
 1. **It starts with a sheet or with published pages.** A clinic pastes its sheet, for any surgery, and an AI model sorts it into lines. The model answers with numbers and labels only, so every line starts out in the clinic's own words. For three surgeries, a clinic without a sheet can start from a draft of published pages, with the exact passage beside each drafted line.
-2. **Rules and AI check it.** Rules in code look for missing topics, vague limits, contradictions, lost "don'ts" and changed numbers. With a key, an AI model then looks for mistakes that no rule sees. It can only point at a line, never change one.
+2. **Rules and AI check it.** Rules in code look for missing topics, vague limits, contradictions, lost "don'ts" and changed numbers. If a draft leaves out a "don't" or a time limit from its pages, they ask about it. With a key, an AI model then looks for mistakes that no rule sees. It can only point at a line, never change one.
 3. **A clinician decides.** They settle each problem, set the limits and approve the guide. The app never proposes a number of its own. After approval, nobody can change that version.
 4. **Staff hand it over.** They can fit it to one patient in a few taps, and nothing about the patient is saved. The patient gets it on paper, by QR code or by link. The app never sends anything to a patient.
 

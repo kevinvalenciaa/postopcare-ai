@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
@@ -14,6 +13,7 @@ from core.checks.warning_signs import URGENCY
 from core.drafting.faults import Fault, fault_in
 from core.drafting.fixed_lines import FIXED_LINES
 from core.drafting.pieces import Page, Piece, cut
+from core.drafting.us_words import laparoscopic_for_keyhole
 from core.guide_days import Days, days_in
 from core.review.line_groups import group_for
 from core.wording import same_words
@@ -22,8 +22,6 @@ from ingestion.source_importer import PacketSource, to_row
 
 
 FIRST_EXACT_NUMBER = 1001  # for the pieces that have to stay word for word
-# The NHS says it, and the model repeats it. US clinics say "laparoscopic surgery".
-_KEYHOLE = re.compile(r"\bkeyhole\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -134,7 +132,7 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
     indexes = {piece.index for _, piece in places}
     if page.may_be_reworded:
         quote = page.quote(indexes)
-        text = _in_us_words(proposal.wording or quote)
+        text = laparoscopic_for_keyhole(proposal.wording or quote)
     else:
         quote = page.quote(numbered.whole_list_around(page, indexes))
         text = quote
@@ -149,12 +147,6 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
         action_level=group_for(text, proposal.action_level),
         source=page.source,
         quote=quote,
-    )
-
-
-def _in_us_words(wording: str) -> str:
-    return _KEYHOLE.sub(
-        lambda word: "Laparoscopic" if word[0][0].isupper() else "laparoscopic", wording
     )
 
 

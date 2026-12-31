@@ -17,9 +17,11 @@ All endpoints are JSON unless noted.
 | `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
 | `POST` | `/api/guides/{id}/suggestions/add` | Add a suggested line. |
 | `POST` | `/api/guides/{id}/suggestions/skip` | Skip a suggested line. |
+| `POST` | `/api/guides/{id}/left-out/add` | Add a passage that no line of a draft covers. |
+| `POST` | `/api/guides/{id}/left-out/confirm` | Leave such a passage out on purpose. |
 | `POST` | `/api/guides/{id}/topics/confirm` | Confirm that the drafted lines on a topic say what their sources say. |
 | `DELETE` | `/api/guides/{id}/edits/{edit}` | Undo a change to a line. |
-| `DELETE` | `/api/guides/{id}/decisions/{decision}` | Undo a problem kept, a line skipped or a topic confirmed. |
+| `DELETE` | `/api/guides/{id}/decisions/{decision}` | Undo a problem kept, a line skipped, a passage left out or a topic confirmed. |
 | `POST` | `/api/guides/{id}/ai-check` | Check the guide with AI again. If the model gives no answer, it changes nothing and answers 502, 503 or 504. |
 | `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
 | `POST` | `/api/guides/{id}/draft` | Start a new draft from the approved version. |

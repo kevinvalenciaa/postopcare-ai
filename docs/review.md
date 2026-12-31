@@ -7,11 +7,26 @@
 
 A guide drafted from its sources needs one step more. A pasted sheet is the clinic's own text, but nobody has read a draft before. So its page goes topic by topic, and nobody has to go through a topic twice:
 
-- **What is open on the topic comes first,** such as a limit to fill in or a warning sign that no line has.
+- **What is open on the topic comes first,** such as a limit to fill in, a warning sign that no line has, or [what the draft leaves out](#what-a-draft-leaves-out).
 - **Every line has its passage and credit right below it.** A reworded line also shows the credit that patients see for it. A line from the app's own list says that it has no source.
 - **One confirmation ends the topic,** such as "These 4 lines say what their sources say". A line that the clinician writes or changes is their own and needs none. A line that comes back or moves to another topic needs a new one. The page and the API both refuse to approve the guide until every topic is confirmed.
 
 The top of the page says how many pages the draft comes from, whether anyone has checked it, and how many lines were dropped and why. What no line uses is listed by page, closed at first. The patient page and the printout say that AI helped to write the guide from the sources listed.
+
+## What a draft leaves out
+
+A model fails by leaving things out, and nobody misses what they never see. So every "do not" and every time on the pages that no line has is a question to answer before the guide can be approved: "Should the guide say this about food and drink too?"
+
+- **There is one question for each topic,** with every passage on it. **Add this line** puts the passage in the guide, in its own words and with its credit, and **Leave it out** records that it was left out on purpose. Both can be undone. No model is asked.
+- **Two pages that say the same are one passage,** with both sources below it. "No alcohol for 48 hours" and "no alcohol while you take pain medicine" are two, for one doesn't cover the other.
+- **What has a line with a blank isn't asked again.** Lifting, driving, showers, baths, work, sports and the follow-up visit show below the blank what the sources say. A line on driving still doesn't cover driving on pain pills or to the emergency room, and one on sports doesn't cover running, or sports that are off limits for good.
+- **Those seven limits can't go missing unnoticed.** If a reviewer deletes one, the guide says so: "No line says when patients may drive." A line on one case doesn't stand in for it, such as "Do not drive to the emergency room", "Never drive on pain pills" or "Don't run". Neither does one that only names the subject, such as "When you shower, make sure the water is not too hot". Sports can take two lines: one on high-impact sports, and one on when low-impact ones are all right.
+- **What isn't for this patient at home isn't asked:** advice for another surgery, for the days before the surgery or for the hospital stay, and sentences that only describe, such as "pain for a few days". The [source packets](../src/backend/ingestion/source_packets/README.md) list each of these with its reason. Anything that isn't on that list is asked.
+- **A line can bring up a problem of its own.** "In about a week" doesn't say from which day, and "several weeks" isn't a number. An added passage meets the same checks as any other line.
+
+The rule compares words, in [`core/checks/left_out_limits.py`](../src/backend/core/checks/left_out_limits.py). It can't tell whether advice is right. If it isn't sure that a line says the same, it asks. It reads one sentence at a time, so in "You can fly. Do not lift for 48 hours." the time says nothing about flying. A line for some patients only doesn't count for the others.
+
+## Changes, and the approved version
 
 Every change is listed with the old wording or whom the line was for, and can be undone until the guide is approved.
 

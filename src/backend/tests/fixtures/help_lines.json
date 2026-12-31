@@ -113,7 +113,10 @@
     "Do not go to the ER by car if you have chest pain.",
     "Never go to the emergency room in your own car if you can't breathe.",
     "Bleeding that soaks a pad in an hour: hospital.",
-    "Trouble breathing – nearest hospital right away"
+    "Trouble breathing – nearest hospital right away",
+    "Ibuprofen may cause a severe allergic reaction, with hives, facial swelling, wheezing or shock. Get medical help right away.",
+    "If you have an allergic reaction and your lips or tongue swell, get medical help right away.",
+    "Stop taking the medicine and seek immediate medical care if you have an allergic reaction with swelling of the face or throat."
   ],
   "call_clinic": [
     "Reach out to our office if you have a fever over 101.",
@@ -218,7 +221,9 @@
     "We want to see you the same day if the cut we closed opens.",
     "If the foot we operated on turns blue, we need to check it.",
     "If you have a fever over 101, a doctor is needed.",
-    "Call us if the cut we closed opens."
+    "Call us if the cut we closed opens.",
+    "Call us right away if you are allergic to the tape and your skin swells.",
+    "Get medical help right away if you have an allergic skin rash."
   ],
   "none": [
     "Do not call 911 for refills.",
