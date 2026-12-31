@@ -13,6 +13,7 @@ from core.review.line_groups import (
     GroupNotChosen,
     group_after_edit,
     group_for,
+    groups_to_choose_from,
     must_choose_group,
 )
 from core.wording import same_words
@@ -121,8 +122,9 @@ def _add(session: Session, draft: GuideVersion, line: Statement) -> Statement:
 
 
 def _group_after(line: Statement, written: WrittenLine) -> ActionLevel:
-    if written.action_level is not None:
-        return group_for(written.text, written.action_level)
+    """A group that the words rule out was chosen for other words, so it is no choice."""
+    if written.action_level in groups_to_choose_from(written.text):
+        return written.action_level
     if must_choose_group(line.text, line.action_level, written.text):
         raise GroupNotChosen
     return group_after_edit(line.text, line.action_level, written.text)

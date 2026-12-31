@@ -599,8 +599,20 @@ def test_line_that_stops_sending_for_help_needs_a_choice(
     refused = sample.reword(old_text, text, actionLevel=None)
     assert refused.status_code == 409
     assert "Choose a group" in refused.json()["detail"]
+    assert refused.json()["isGroupMissing"]
     sample.reload()
     assert sample.line(old_text)["actionLevel"] == old_group
+
+
+@pytest.mark.parametrize(
+    ("chosen", "group"), [("none", "call_911"), ("normal", "call_911"), ("call_clinic", "call_clinic")]
+)
+def test_group_that_the_new_words_rule_out_was_not_chosen_for_them(
+    sample: ReviewScreen, chosen: str, group: str
+):
+    sample.write(PASS_OUT)
+    sample.reword(PASS_OUT, DRESSING, actionLevel=chosen)
+    assert sample.line(DRESSING)["actionLevel"] == group
 
 
 @pytest.mark.parametrize("chosen", ["call_911", "call_clinic", "none"])

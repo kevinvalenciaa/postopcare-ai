@@ -13,7 +13,7 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/guides/{id}/status` | Only whether a guide is a draft or approved. |
 | `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
 | `POST` | `/api/guides/{id}/lines` | Add a line. Without an `audience`, its first words decide whom it is for. |
-| `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. Without a group, answers 409 if an urgent line's new words send nobody for help. |
+| `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. Without a group, answers 409 with `isGroupMissing` if an urgent line's new words don't clearly send patients for help. |
 | `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. |
 | `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
 | `POST` | `/api/guides/{id}/suggestions/add` | Add a suggested line. |

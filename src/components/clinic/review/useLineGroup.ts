@@ -13,8 +13,15 @@ export interface LinePlace extends LineGroup {
   isRead: boolean;
 }
 
-/** What a line will be if it is saved as it is typed now. `before` is the line it changes. */
-export function useLineGroup(text: string, before: SheetLine | null): LinePlace {
+/**
+ * What a line will be if it is saved as it is typed now. `before` is the line it changes, and
+ * `refusedText` the words that weren't saved because nobody had chosen a group for them.
+ */
+export function useLineGroup(
+  text: string,
+  before: SheetLine | null,
+  refusedText: string | null = null
+): LinePlace {
   const unread: LinePlace = {
     group: before?.actionLevel ?? 'none',
     choices: ALL_GROUPS,
@@ -41,7 +48,9 @@ export function useLineGroup(text: string, before: SheetLine | null): LinePlace 
     };
   }, [text, before]);
 
-  return HAS_WORDS.test(text) ? read : unread;
+  if (!HAS_WORDS.test(text)) return unread;
+  const isUnasked = text === refusedText && !read.mustChoose;
+  return isUnasked ? withoutAnswer(read, text, before) : read;
 }
 
 /**

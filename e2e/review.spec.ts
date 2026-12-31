@@ -94,8 +94,8 @@ async function editLine(page: Page, number: number, text: string) {
 }
 
 /** Every line of the sheet gets its own line in the guide, under "Other". */
-async function rewordFeverLimit(page: Page, text: string) {
-  await openPasted(page, 'Call us if you have a fever.');
+async function rewordFeverLimit(page: Page, text: string, limit = 'Call us if you have a fever.') {
+  await openPasted(page, limit);
   await openProblemAbout(page, /not what temperature counts as one/);
   await openProblem(page).getByLabel('Temperature').fill('101');
   await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
@@ -617,7 +617,9 @@ test.describe('The sheet', () => {
     });
 
     test('asks for its group before it is saved', async ({ page }) => {
-      await expect(form(page)).toContainText('The line was under “Call 911”. Choose where it goes');
+      await expect(form(page)).toContainText(
+        'We can’t tell from these words whether patients should get help. The line was under “Call 911”.'
+      );
       await expect(chosenGroup(page)).toHaveCount(0);
       await expectGoodPage(page);
       await form(page).getByRole('button', { name: 'Save' }).click();
@@ -638,6 +640,16 @@ test.describe('The sheet', () => {
       await expect(sheetLines(page).first()).toContainText('Other · Call 911');
     });
 
+    test('has its group back when an undo makes it urgent again', async ({ page }) => {
+      await form(page).getByRole('radio', { name: 'Plain advice' }).check();
+      await form(page).getByRole('button', { name: 'Save' }).click();
+      await editLine(page, 1, 'Walk twice a day.');
+      await expect(form(page).getByRole('radio', { name: 'Plain advice' })).toBeChecked();
+      await changes(page).getByRole('button', { name: /^Undo/ }).click();
+      await expect(form(page)).toContainText('The line was under “Call 911”. Choose where it goes');
+      await expect(chosenGroup(page)).toHaveCount(0);
+    });
+
     test('has its group back when the words send for help again', async ({ page }) => {
       await expect(chosenGroup(page)).toHaveCount(0);
       await form(page).getByLabel(LINE_TEXT).fill('Call 911 if you have bad chest pain.');
@@ -656,6 +668,43 @@ test.describe('The sheet', () => {
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form).toHaveCount(0);
     await expect(sheetLines(page).first()).toContainText('Walk every day.');
+  });
+
+  test('can keep its old group after it was refused', async ({ page }) => {
+    await page.route(LINE_GROUP_API, () => {}); // never answers
+    await openPasted(page, 'Call 911 if you have chest pain.');
+    await editLine(page, 1, 'Walk every day.');
+    const form = page.getByRole('form', { name: 'Edit line 1' });
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(alert(page, 'We couldn’t save this')).toBeVisible();
+    await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
+    await form.getByRole('radio', { name: 'Call 911' }).click();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(sheetLines(page).first()).toContainText('Other · Call 911');
+  });
+
+  test('asks for the group of a reworded limit after it was refused', async ({ page }) => {
+    await page.route(LINE_GROUP_API, () => {}); // never answers
+    await rewordFeverLimit(page, 'Walk every day.');
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await openProblem(page).getByRole('radio', { name: 'Call us' }).click();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+    await expect(sheetLines(page).first()).toContainText('Call us');
+  });
+
+  test('keeps the group that a reworded limit shows, not one chosen for other words', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Walk every day.', 'Call 911 if you have a high fever.');
+    await openProblem(page).getByRole('radio', { name: 'Plain advice' }).check();
+    const newWords = 'Call us if your fever is 101°F or higher.';
+    await openProblem(page).getByLabel('Patients will read').fill(newWords);
+    await expect(openProblem(page).getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText(newWords);
+    await expect(sheetLines(page).first()).toContainText('Call 911');
   });
 
   test.describe('when the group of new words can’t be checked', () => {

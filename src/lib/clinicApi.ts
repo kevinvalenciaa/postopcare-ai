@@ -34,6 +34,9 @@ export class OtherVersionOpen extends Error {}
 
 class NotFound extends Error {}
 
+/** The new words of a line under "Call 911" or "Call us" don't say whether it still belongs there. */
+export class GroupMissing extends Error {}
+
 /** The API didn't make a change, because the guide isn't what the page showed. */
 export class GuideHasChanged extends Error {
   constructor(
@@ -186,6 +189,7 @@ async function errorFrom(response: Response): Promise<Error> {
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
+  if (body?.isGroupMissing) return new GroupMissing(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const said = typeof body?.detail === 'string' ? body.detail : null;
   const reason = said ?? `The app’s server had a problem (error ${response.status}).`;

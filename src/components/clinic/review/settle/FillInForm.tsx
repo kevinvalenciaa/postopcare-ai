@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
 import {
@@ -31,8 +31,10 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   const [answers, setAnswers] = useState<Answers>({});
   /** The lines as the clinician reworded them, by line id. Null while the boxes decide. */
   const [wording, setWording] = useState<Record<number, string> | null>(null);
-  /** The groups that the clinician chose for reworded lines, by line id. */
-  const [groups, setGroups] = useState<Record<number, ActionLevel>>({});
+  /** What the clinician chose for reworded lines, by line id. Null once newer words rule it out. */
+  const [groups, setGroups] = useState<Record<number, ActionLevel | null>>({});
+  /** The wording that wasn't saved because a line of it needs a group. */
+  const [refused, setRefused] = useState<Record<number, string> | null>(null);
   const amounts = amountsIn(fillIn);
   const isAnswered = amounts.every((amount) => answers[amount]);
   const isStarted = wording !== null || amounts.some((amount) => typeof answers[amount] === 'string');
@@ -59,6 +61,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
     ),
     focusAfter: focusOnNextProblem,
     onRefused: keepFinishedLines,
+    onGroupMissing: () => setRefused(wording),
   });
 
   /** This form goes away with its problem, such as when another tab has deleted the line. */
@@ -122,8 +125,9 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
               <RewordedPlace
                 text={text}
                 line={line}
-                chosen={groups[id] ?? null}
-                onChange={(group) => setGroups({ ...groups, [id]: group })}
+                refusedText={refused?.[id] ?? null}
+                chosen={groups[id]}
+                onChange={(group) => setGroups((before) => ({ ...before, [id]: group }))}
               />
             </div>
           ))
@@ -183,19 +187,25 @@ function PlaceChange({ line, place }: { line: SheetLine; place: LineGroup }) {
 interface RewordedPlaceProps {
   text: string;
   line: SheetLine;
-  chosen: ActionLevel | null;
-  onChange: (group: ActionLevel) => void;
+  refusedText: string | null;
+  /** Undefined as long as the clinician hasn't chosen a group. */
+  chosen: ActionLevel | null | undefined;
+  onChange: (group: ActionLevel | null) => void;
 }
 
 /** Asks for the group if the reworded line no longer fits the one it is in. */
-function RewordedPlace({ text, line, chosen, onChange }: RewordedPlaceProps) {
-  const place = useLineGroup(text, line);
-  const isAsked = place.mustChoose || chosen !== null;
+function RewordedPlace({ text, line, refusedText, chosen, onChange }: RewordedPlaceProps) {
+  const place = useLineGroup(text, line, refusedText);
+  const shown = stillChosen(chosen ?? null, place);
+  const isRuledOut = Boolean(chosen) && shown === null;
+  // The form has to save the group that is selected here.
+  useEffect(() => {
+    if (isRuledOut) onChange(null);
+  }, [isRuledOut, onChange]);
+  const isAsked = place.mustChoose || chosen !== undefined;
   return (
     <>
-      {isAsked && (
-        <GroupField lineGroup={place} chosen={stillChosen(chosen, place)} onChange={onChange} />
-      )}
+      {isAsked && <GroupField lineGroup={place} chosen={shown} onChange={onChange} />}
       <PlaceChange line={line} place={place} />
     </>
   );

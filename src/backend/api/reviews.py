@@ -138,8 +138,11 @@ def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -
 
 
 def report_group_not_chosen(_request: Request, _error: GroupNotChosen) -> JSONResponse:
-    detail = "The new words don’t send patients for help. Choose a group for the line."
-    return JSONResponse(status_code=409, content={"detail": detail})
+    detail = (
+        "It isn’t clear from the new words whether patients should get help. "
+        "Choose a group for the line."
+    )
+    return JSONResponse(status_code=409, content={"detail": detail, "isGroupMissing": True})
 
 
 def report_example_is_fixed(_request: Request, _error: ExampleIsFixed) -> JSONResponse:

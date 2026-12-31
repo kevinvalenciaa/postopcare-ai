@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { addLine, changeLines, GuideChange } from '@/lib/guideChanges';
 import { ActionLevel, Audience, Topic, WrittenLine } from '@/types/clinicGuide';
@@ -27,14 +27,18 @@ interface LineFormProps {
 
 /** Writes or rewrites one line. */
 function LineForm({ form, label, saveLabel = 'Save', changeFor, focusAfter }: LineFormProps) {
-  const { typedText } = useDraft();
+  const { review, typedText } = useDraft();
   const { text, topic, actionLevel, audience } = form.typed;
-  const lineGroup = useLineGroup(text, form.line);
+  const [refusedText, setRefusedText] = useState<string | null>(null);
+  // As it is now: an undo or another tab can move the line to another group while it is edited.
+  const line = review.lines.find(({ id }) => id === form.line?.id) ?? null;
+  const lineGroup = useLineGroup(text, line, refusedText);
   const chosen = stillChosen(actionLevel, lineGroup);
   const { submit, isSaving, problem } = useSave({
     change: changeFor({ text, topic, actionLevel: chosen, audience }),
     focusAfter,
     onSaved: () => typedText.closeLine(form.id),
+    onGroupMissing: () => setRefusedText(text),
   });
   const hintId = useId();
 
@@ -205,7 +209,7 @@ function AudienceField({ value, onChange }: AudienceFieldProps) {
 
 function whyChoose({ group, isRead }: LinePlace): string {
   const reason = isRead
-    ? 'These words don’t send patients for help.'
+    ? 'We can’t tell from these words whether patients should get help.'
     : 'We couldn’t check which group these words fit.';
   return `${reason} The line was under “${GROUP_LABELS[group]}”. Choose where it goes now.`;
 }
