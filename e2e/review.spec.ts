@@ -972,6 +972,7 @@ test.describe('What someone is still typing', () => {
     await editLine(page, 6, 'Drink plenty of water.');
     await rewordInAnotherTab(page, 6, NEW_WORDING);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
     await approveButton(page).click();
     await expect(choiceAbout(page, 6)).toBeFocused();
     await expect(choiceAbout(page, 6).getByRole('alert')).toContainText(

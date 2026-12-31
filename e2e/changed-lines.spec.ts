@@ -44,6 +44,19 @@ async function typeInCorrectedLine(page: Page) {
   await expect(hasChanged(page)).toBeFocused();
 }
 
+/**
+ * SQLite gives the id of a deleted last line to the next new one. Here another test may have added a
+ * line in between, so the answer to the page says so in any case.
+ */
+async function giveLastLineTheIdOf(page: Page, deleted: string) {
+  await page.route('**/lines', async (route) => {
+    const response = await route.fetch();
+    const refusal = await response.json();
+    refusal.review.lines.at(-1).id = Number(deleted.replace('line-', ''));
+    await route.fulfill({ response, json: refusal });
+  });
+}
+
 test.describe('A line that changed while someone was typing', () => {
   test('stays as it is now, beside what was typed', async ({ page }) => {
     await typeInCorrectedLine(page);
@@ -56,6 +69,7 @@ test.describe('A line that changed while someone was typing', () => {
 
   test('stays too if it is a new line with the number of a deleted one', async ({ page }) => {
     await openSample(page);
+    const lastLine = await sheetLines(page).nth(9).getAttribute('id');
     await editLine(page, 10, TYPED);
     await inAnotherTab(page, async (otherTab) => {
       await otherTab.getByRole('button', { name: 'Delete line 10' }).click();
@@ -64,6 +78,7 @@ test.describe('A line that changed while someone was typing', () => {
       await save(otherTab).click();
       await expect(sheetLines(otherTab)).toHaveCount(10);
     });
+    await giveLastLineTheIdOf(page, lastLine!);
     await save(page).click();
     await expect(choiceAbout(page, 10)).toContainText(`The line now${NEW_LINE}`);
     await expect(save(page)).toHaveCount(0);
