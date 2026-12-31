@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
+from core.steps_with_a_reason import is_a_step_with_a_reason
 
 _NO = r"(?:no|never|avoid|not(?:\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))?)"
 _WAIT = (
@@ -62,6 +63,8 @@ _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 
 def read_answer(sentence: str) -> str:
     """ "Driving a car: No", "Driving is not OK" and "Can I drive? Not yet." as "no ..."."""
+    if is_a_step_with_a_reason(sentence):
+        return sentence
     sentence = _IS_BEFORE_A_NO.sub(r"\g<item>", sentence)
     return _ANSWERED_NO.sub(r"\g<before>no \g<item>\g<rest>", sentence)
 
@@ -94,7 +97,9 @@ def is_only_a_yes(row: str) -> bool:
 def rules_something_out(sentence: str) -> bool:
     """ "Pets in bed: No", unlike "Drain: No"."""
     answer = _ENDS_WITH_A_NO.fullmatch(sentence)
-    return answer is not None and not _is_asked_on_a_form(answer["label"])
+    if answer is None or is_a_step_with_a_reason(sentence):
+        return False
+    return not _is_asked_on_a_form(answer["label"])
 
 
 def points_back(sentence: str) -> bool:

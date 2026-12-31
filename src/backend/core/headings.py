@@ -49,17 +49,29 @@ TIME_WORDS = (
 )
 _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WORDS}"
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"
+# With or without spaces, but not in "no-no" and "yes-no".
+_ANY_DASH = r"\s?(?:--|[‒–—―]|(?<!\bno)(?<!\byes)[-‐‑−])\s?"
+DASH_BEFORE_A_DONT = rf"{_ANY_DASH}(?=(?:do\s+not|don't|no|never|avoid|nothing)\b)"
+# "Shower—do not bathe" can ask for the shower.
+_MAY_ASK_FOR_IT = (
+    r"(?:walking|shower|baths?\b|exercis|work|school|travel|eating|drinking|food|ice|sleep)"
+)
 
-_HEADING = rf"(?:(?:{_made_of(rf'(?:{ACTIVITIES}|{_OTHER_TOPICS})')}|{_TIME}){_ENDS_A_HEADING})"
+_ANY_TOPIC = _made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})")
+_ONLY_NAMES_IT = _made_of(rf"(?!{_MAY_ASK_FOR_IT})(?:{ACTIVITIES}|{_OTHER_TOPICS})")
+_HEADING = (
+    rf"(?:(?:{_ANY_TOPIC}|{_TIME}){_ENDS_A_HEADING}"
+    rf"|(?:{_ONLY_NAMES_IT}|{_TIME}){DASH_BEFORE_A_DONT})"
+)
 _HEADINGS = re.compile(rf"^{_HEADING}+", re.IGNORECASE)
 # "Driving: not for 2 weeks" and "SMOKING: Don't" ban what the heading names.
 _BANS_ITS_HEADING = re.compile(
-    rf"^{_HEADING}*?(?P<activity>{_made_of(ACTIVITIES)}){_ENDS_A_HEADING}"
+    rf"^{_HEADING}*?(?P<activity>{_made_of(ACTIVITIES)})(?:{_ENDS_A_HEADING}|{_ANY_DASH})"
     r"(?:not|none|no|avoid|never|don't|do\s+not)"
     r"(?=\W*$|\s+(?:for|x|until|before|during|while|yet|allowed|permitted|recommended|safe)\b)",
     re.IGNORECASE,
 )
-_ONLY_A_TOPIC = re.compile(_made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})"), re.IGNORECASE)
+_ONLY_A_TOPIC = re.compile(_ANY_TOPIC, re.IGNORECASE)
 _TOPIC = re.compile(rf"\b(?:{ACTIVITIES}|{_OTHER_TOPICS})\b", re.IGNORECASE)
 
 

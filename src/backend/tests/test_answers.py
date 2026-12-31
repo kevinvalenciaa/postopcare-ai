@@ -86,6 +86,31 @@ def test_a_no_behind_more_than_an_activity_is_still_a_problem(sentence: str):
     assert is_a_problem(sentence)
 
 
+@pytest.mark.parametrize(
+    "step",
+    [
+        "Wear the brace since bending is not OK.",
+        "Use a cane if walking is not safe.",
+        "Eat soft foods because chewing is not OK.",
+    ],
+)
+def test_a_step_with_a_no_in_its_reason_or_condition_is_no_problem(step: str):
+    assert not is_a_problem(step)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Work as a driver is not allowed.",
+        "Travel by plane is not safe.",
+        "Stay off the stairs because they are not safe.",
+        "Take nothing by mouth because eating is not safe.",
+    ],
+)
+def test_a_no_that_may_not_be_a_reason_is_still_a_problem(sentence: str):
+    assert is_a_problem(sentence)
+
+
 def test_two_answers_in_one_row_are_a_table_that_lost_its_columns():
     assert is_a_problem("Driving No Yes")
 

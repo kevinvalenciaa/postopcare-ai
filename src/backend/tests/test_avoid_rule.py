@@ -463,6 +463,57 @@ STEP_BESIDE_A_RISK = [
     "Do not do anything with a risk of falls and rest often.",
     "Do not do anything with a risk of falls, hits and use your walker.",
 ]
+DONTS_THAT_SAY_NOT_OK = [
+    "It is not OK to swim.",
+    "It's not okay to drive yet.",
+    "It is still not OK for you to lift your child.",
+    "Driving is not OK yet.",
+    "Contact sports are still not OK yet.",
+]
+DONTS_BEHIND_A_DASH = [
+    "Weeks 1 to 5—Do not drive.",
+    "Weeks 1 to 5–no driving.",
+    "Weeks 1 to 5--Do not drive.",
+    "Weeks 1 to 5-Do not drive.",
+    "Lifting—do not lift more than 10 pounds.",
+    "Driving—not for 2 weeks.",
+    "No driving—no lifting.",
+]
+# Here the condition or the reason belongs to what is ruled out.
+DONTS_WITH_A_CONDITION_OR_REASON = [
+    "Driving if you feel dizzy is not safe.",
+    "Driving when taking opioids is not safe.",
+    "Swimming until your cut has healed is not allowed.",
+    "Smoking is not allowed because it slows healing.",
+    "Do not drive because it is not safe.",
+]
+STEP_BECAUSE_OF_A_DONT = [
+    "Stay home because driving is not allowed.",
+    "Wear the brace since bending is not OK.",
+    "Use the elevator, as stairs are not safe.",
+    "Have someone with you because being alone is not safe.",
+    "You should wear the boot because running isn't allowed.",
+]
+STEP_IF_SOMETHING_IS_RULED_OUT = [
+    "Use a walker if walking is not safe.",
+    "For the first 2 weeks, use a cane if walking is not safe.",
+    "Take a bath when showers are not allowed.",
+    "Take a taxi while driving is off limits.",
+    "Ask for help if you can't stand.",
+    "Rest when lifting isn't possible.",
+    "Rest whenever walking is not safe.",
+]
+NOT_OK_BUT_NOTHING_TO_AVOID = [
+    "It is not OK to be in pain.",
+    "It is not OK to feel dizzy for days.",
+    "Pain with walking is not OK yet.",
+]
+# "Shower—do not bathe" can ask for the shower.
+DONT_BEHIND_WHAT_MAY_BE_A_STEP = [
+    "Shower—do not bathe.",
+    "Rest—do not drive.",
+    "Do not drive—take a taxi.",
+]
 
 
 @pytest.mark.parametrize(
@@ -482,6 +533,9 @@ STEP_BESIDE_A_RISK = [
         *DONTS_UNDER_A_HEADING,
         *DONTS_FOR_A_TIME_IN_WORDS,
         *DONTS_WITH_A_LIST_OF_RISKS,
+        *DONTS_THAT_SAY_NOT_OK,
+        *DONTS_BEHIND_A_DASH,
+        *DONTS_WITH_A_CONDITION_OR_REASON,
     ],
 )
 def test_line_of_only_donts_is_an_avoid_line(text: str):
@@ -513,6 +567,10 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *KEEPING_AWAY_NEAR_A_SIGN,
         *STEP_BESIDE_A_TIME_IN_WORDS,
         *STEP_BESIDE_A_RISK,
+        *STEP_BECAUSE_OF_A_DONT,
+        *STEP_IF_SOMETHING_IS_RULED_OUT,
+        *NOT_OK_BUT_NOTHING_TO_AVOID,
+        *DONT_BEHIND_WHAT_MAY_BE_A_STEP,
     ],
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):

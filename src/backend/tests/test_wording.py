@@ -70,6 +70,10 @@ def test_part_of_a_word_is_not_a_mention():
         ("Nothing over 10 lb.", ["over 10 lb."]),
         ("✗ Drive", ["Drive"]),
         ("✓ Walk ✗ Drive", ["Drive"]),
+        ("It is not OK to swim.", ["swim."]),
+        ("It's still not okay for you to drive.", ["drive."]),
+        ("Weeks 1 to 5—Do not drive.", ["drive."]),
+        ("Avoid baths—no hot tubs.", ["baths", "hot tubs."]),
     ],
 )
 def test_dont_is_found_however_it_is_worded(text: str, banned: list[str]):
@@ -91,6 +95,7 @@ def test_dont_is_found_however_it_is_worded(text: str, banned: list[str]):
         "Call us if you can't drink.",
         "Nothing is wrong if you feel tired.",
         "⛔ Call us before you take ibuprofen",
+        "It is not OK to be in pain.",
     ],
 )
 def test_reassurance_symptom_or_reason_is_not_a_dont(text: str):

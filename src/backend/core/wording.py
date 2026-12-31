@@ -9,6 +9,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
+from core.headings import ACTIVITIES, DASH_BEFORE_A_DONT
 from core.introductions import (
     CROSSES,
     LEAD_IN,
@@ -18,6 +19,7 @@ from core.introductions import (
     read_through_introduction,
     without_listed_signs,
 )
+from core.steps_with_a_reason import is_a_step_with_a_reason
 
 
 def same_words(one: str, other: str) -> bool:
@@ -79,7 +81,7 @@ def sentences(text: str) -> list[str]:
 
 # Where one instruction ends and another can start: "Avoid baths, but showers are fine."
 _INSTRUCTION_BREAK = re.compile(
-    r"[;:?]|(?<!\d)\s[-–—]\s|\s[-–—]\s(?!\d)|,?\s+(?:but|instead)\b"
+    rf"[;:?]|(?<!\d)\s[-–—]\s|\s[-–—]\s(?!\d)|{DASH_BEFORE_A_DONT}|,?\s+(?:but|instead)\b"
     r"|,\s+(?:(?:and|then|so)\s+)?(?=you\s+(?:can|may|should|must)\b(?!'t|\s+not))",
     re.IGNORECASE,
 )
@@ -136,6 +138,13 @@ _ADVICE = (
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
     r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
+    r"|\b(?:it\s+is|it's)\s+(?:still\s+)?not\s+(?:ok|okay)\s+(?:(?:yet|for\s+you)\s+)*to\s+"
+    rf"(?!be\b|{_HOW_IT_FEELS})"
+)
+# "Pain with walking is not OK yet" bans nothing.
+_NOT_OK_YET = (
+    rf"(?:(?:heavy|hard|hot|contact|your|the)\s+)*{ACTIVITIES}\s+(?:is|are)\s+(?:still\s+)?"
+    r"not\s+(?:ok|okay)(?=\s+yet\b)"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that
 # says "Avoid", "Skip a dose" or "Stay off your feet" could be read as the opposite.
@@ -146,6 +155,7 @@ _LESS_CLEAR = (
     r"|\b(?:refrain\s+from|hold\s+off(?:\s+on)?)\s+"
     r"|\b(?:stay|keep)\s+(?:out\s+of|away\s+from|off(?!\s+work))\s+"
     r"|^(?=.*\b(?:not\s+(?:recommended|allowed|permitted|safe)|off\s+limits)\b)"
+    rf"|^(?={_NOT_OK_YET})"
 )
 # What can come before a command, as in "For 2 days, don't drive" and "Rest and don't drive".
 _COMMAND_START = (
@@ -161,7 +171,8 @@ _IS_NOT_ALLOWED = (
     r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
 )
 _OPENS_WITH_A_DONT = re.compile(
-    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
+    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED}|{_NOT_OK_YET})",
+    re.IGNORECASE,
 )
 # "Call us if you can't stop vomiting" describes a symptom.
 _SYMPTOM_LEAD_IN = re.compile(r".*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
@@ -178,6 +189,8 @@ def donts(text: str) -> tuple[str, ...]:
 
 def split_dont(instruction: str) -> Optional[tuple[str, str]]:
     """ "Do not " and "drive for 2 days", if a clear "don't" opens the instruction."""
+    if is_a_step_with_a_reason(instruction):
+        return None
     opening = _OPENS_WITH_A_DONT.match(instruction)
     return (opening[0], instruction[opening.end() :]) if opening else None
 
