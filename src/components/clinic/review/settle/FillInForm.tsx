@@ -1,18 +1,26 @@
 'use client';
 
-import { useId, useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { changeLines } from '@/lib/guideChanges';
-import { Amount, FillIn, GuideReview, SheetLine } from '@/types/clinicGuide';
+import {
+  ActionLevel,
+  Amount,
+  FillIn,
+  GuideReview,
+  LineGroup,
+  SheetLine,
+} from '@/types/clinicGuide';
 import { primaryButtonClass } from '../../buttonStyles';
 import { audienceOf, forWhom } from '../../audiences';
 import { inputClass, labelClass } from '../../fieldStyles';
 import { useDraft } from '../ReviewContext';
+import { GroupField } from '../LineForm';
 import { FILL_IN_FORM } from '../anchors';
 import { GROUP_LABELS } from '../labels';
-import { useLineGroup } from '../useLineGroup';
+import { stillChosen, useLineGroup } from '../useLineGroup';
 import { useSave } from '../useSave';
-import { editOf, LEFT_ALONE } from '../useTypedText';
+import { editOf, LEFT_ALONE, urgentOnly } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { amountsIn, Answers, finishedLine } from './finishedLine';
 
@@ -23,6 +31,10 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   const [answers, setAnswers] = useState<Answers>({});
   /** The lines as the clinician reworded them, by line id. Null while the boxes decide. */
   const [wording, setWording] = useState<Record<number, string> | null>(null);
+  /** What the clinician chose for reworded lines, by line id. Null once newer words rule it out. */
+  const [groups, setGroups] = useState<Record<number, ActionLevel | null>>({});
+  /** The wording that wasn't saved because a line of it needs a group. */
+  const [refused, setRefused] = useState<Record<number, string> | null>(null);
   const amounts = amountsIn(fillIn);
   const isAnswered = amounts.every((amount) => answers[amount]);
   const isStarted = wording !== null || amounts.some((amount) => typeof answers[amount] === 'string');
@@ -39,10 +51,17 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
   const { submit, isSaving, problem } = useSave({
     change: changeLines(
-      finished.map(({ id, text, line }) => ({ id, text, topic: line.topic, ...LEFT_ALONE }))
+      finished.map(({ id, text, line }) => ({
+        id,
+        text,
+        topic: line.topic,
+        ...LEFT_ALONE,
+        actionLevel: wording ? (groups[id] ?? null) : urgentOnly(line.actionLevel),
+      }))
     ),
     focusAfter: focusOnNextProblem,
     onRefused: keepFinishedLines,
+    onGroupMissing: () => setRefused(wording),
   });
 
   /** This form goes away with its problem, such as when another tab has deleted the line. */
@@ -91,17 +110,26 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
       )}
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
         {wording ? (
-          finished.map(({ id, text }) => (
-            <label key={id} className={`${labelClass} not-first:mt-3`}>
-              Patients will read
-              <textarea
-                required
-                rows={2}
-                className={inputClass}
-                value={text}
-                onChange={(event) => setWording({ ...wording, [id]: event.target.value })}
+          finished.map(({ id, text, line }) => (
+            <div key={id} className="not-first:mt-3">
+              <label className={labelClass}>
+                Patients will read
+                <textarea
+                  required
+                  rows={2}
+                  className={inputClass}
+                  value={text}
+                  onChange={(event) => setWording({ ...wording, [id]: event.target.value })}
+                />
+              </label>
+              <RewordedPlace
+                text={text}
+                line={line}
+                refusedText={refused?.[id] ?? null}
+                chosen={groups[id]}
+                onChange={(group) => setGroups((before) => ({ ...before, [id]: group }))}
               />
-            </label>
+            </div>
           ))
         ) : (
           <>
@@ -114,6 +142,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
           </>
         )}
         {isAnswered &&
+          !wording &&
           finished.map(({ id, text, line }) => <NewPlace key={id} text={text} line={line} />)}
       </div>
       {problem}
@@ -138,7 +167,11 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
 
 /** Says so if the finished line leaves the group it is in, or is for other patients. */
 function NewPlace({ text, line }: { text: string; line: SheetLine }) {
-  const { group, audience } = useLineGroup(text, line);
+  return <PlaceChange line={line} place={useLineGroup(text, line)} />;
+}
+
+function PlaceChange({ line, place }: { line: SheetLine; place: LineGroup }) {
+  const { group, audience } = place;
   const news = [
     group !== line.actionLevel && `It will go under “${GROUP_LABELS[group]}”.`,
     audience !== audienceOf(line.option) && `It will be ${forWhom(audience)}.`,
@@ -148,6 +181,33 @@ function NewPlace({ text, line }: { text: string; line: SheetLine }) {
     <p aria-live="polite" className="mt-2 text-sm font-medium">
       {news.join(' ')}
     </p>
+  );
+}
+
+interface RewordedPlaceProps {
+  text: string;
+  line: SheetLine;
+  refusedText: string | null;
+  /** Undefined as long as the clinician hasn't chosen a group. */
+  chosen: ActionLevel | null | undefined;
+  onChange: (group: ActionLevel | null) => void;
+}
+
+/** Asks for the group if the reworded line no longer fits the one it is in. */
+function RewordedPlace({ text, line, refusedText, chosen, onChange }: RewordedPlaceProps) {
+  const place = useLineGroup(text, line, refusedText);
+  const shown = stillChosen(chosen ?? null, place);
+  const isRuledOut = Boolean(chosen) && shown === null;
+  // The form has to save the group that is selected here.
+  useEffect(() => {
+    if (isRuledOut) onChange(null);
+  }, [isRuledOut, onChange]);
+  const isAsked = place.mustChoose || chosen !== undefined;
+  return (
+    <>
+      {isAsked && <GroupField lineGroup={place} chosen={shown} onChange={onChange} />}
+      <PlaceChange line={line} place={place} />
+    </>
   );
 }
 

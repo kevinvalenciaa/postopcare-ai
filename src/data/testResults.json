@@ -8,7 +8,7 @@
     },
     "guides": 6,
     "mistakes": 60,
-    "caughtByRules": 20,
+    "caughtByRules": 22,
     "caught": 56,
     "missed": [
       {
@@ -41,7 +41,7 @@
       }
     ],
     "falseAlarms": {
-      "byRules": 29,
+      "byRules": 32,
       "byAi": 10
     }
   },
@@ -53,7 +53,7 @@
     },
     "guides": 35,
     "mistakes": 61,
-    "caughtByRules": 20,
+    "caughtByRules": 24,
     "caught": 52,
     "missed": [
       {
@@ -325,7 +325,7 @@
       },
       "guides": 4,
       "mistakes": 26,
-      "caughtByRules": 11,
+      "caughtByRules": 14,
       "caught": 25,
       "missed": [
         {
@@ -349,7 +349,7 @@
       },
       "guides": 6,
       "mistakes": 45,
-      "caughtByRules": 21,
+      "caughtByRules": 27,
       "caught": 45,
       "missed": [],
       "falseAlarms": {

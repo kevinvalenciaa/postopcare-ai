@@ -1,6 +1,7 @@
 """Settle a draft's problems, change its lines and approve it.
 
 GET    /api/guides/{id}/review             the draft and what is left to do, or the approved version
+GET    /api/guides/{id}/status             only whether it is a draft or approved
 PUT    /api/guides/{id}/phones             both phone numbers
 POST   /api/guides/{id}/lines              a new line
 PUT    /api/guides/{id}/lines              new wording, topic, group or readers for some lines
@@ -8,9 +9,11 @@ DELETE /api/guides/{id}/lines/{line}
 POST   /api/guides/{id}/problems/keep      settle a problem without a change
 POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
 POST   /api/guides/{id}/suggestions/skip
+POST   /api/guides/{id}/left-out/add       put a passage that no line covers in the guide
+POST   /api/guides/{id}/left-out/confirm   leave it out on purpose
 POST   /api/guides/{id}/topics/confirm     say that the drafted lines on a topic match their sources
 DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
-DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept, line skipped or topic confirmed
+DELETE /api/guides/{id}/decisions/{decision}  undo any answer that changed no line
 POST   /api/guides/{id}/ai-check           let the AI model check the guide again
 POST   /api/guides/{id}/approval           lock the draft and open its patient page
 POST   /api/guides/{id}/draft              start a draft from the approved version, but not from
@@ -23,7 +26,7 @@ is refused if the guide has changed since, so nobody changes or approves what th
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Annotated, Iterable, Optional
+from typing import Annotated, Iterable, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -37,11 +40,13 @@ from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_pati
 from core.ai_check.checker import check_lines, with_earlier_findings
 from core.ai_check.record import ai_check_of
 from core.ai_check.shown import shown_guide
+from core.checks.findings import LeftOut
 from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
 from core.review.audiences import Audience
+from core.review.line_groups import GroupNotChosen
 from core.review.state import Review, Suggestion, review_of
 from db.guides import (
     DEMO_REVIEWER,
@@ -107,6 +112,10 @@ class ApprovalIn(_In):
     utc_offset_minutes: Annotated[int, Field(ge=-12 * 60, le=14 * 60)] = 0
 
 
+class StatusOut(CamelModel):
+    status: Literal["draft", "published"]  # as in ReviewOut
+
+
 class RefusalOut(CamelModel):
     detail: str
     review: ReviewOut
@@ -129,6 +138,14 @@ def report_refusal(_request: Request, error: ChangeRefused) -> JSONResponse:
 def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -> JSONResponse:
     detail = "This source’s terms don’t allow other words. Use its exact words, or write your own."
     return JSONResponse(status_code=409, content={"detail": detail})
+
+
+def report_group_not_chosen(_request: Request, _error: GroupNotChosen) -> JSONResponse:
+    detail = (
+        "It isn’t clear from the new words whether patients should get help. "
+        "Choose a group for the line."
+    )
+    return JSONResponse(status_code=409, content={"detail": detail, "isGroupMissing": True})
 
 
 def report_example_is_fixed(_request: Request, _error: ExampleIsFixed) -> JSONResponse:
@@ -171,6 +188,12 @@ ReviewOnScreen = Annotated[Review, Depends(_review_on_screen)]
 @router.get("/review", response_model=ReviewOut)
 def show_review(version: LatestVersion) -> VersionShown:
     return version_shown(version, date.today())
+
+
+@router.get("/status", response_model=StatusOut)
+def show_status(version: LatestVersion) -> StatusOut:
+    is_draft = version.state is VersionState.draft
+    return StatusOut(status="draft" if is_draft else "published")
 
 
 @router.put("/phones", response_model=ReviewOut)
@@ -244,6 +267,18 @@ def skip_suggested_line(
     if suggestion.added_as:
         raise HTTPException(status_code=409, detail="This line is in the guide. Delete it instead.")
     decisions.skip(review.draft, suggestion.line)
+    return _saved(session, review.draft)
+
+
+@router.post("/left-out/add", response_model=ReviewOut)
+def add_left_out(added: KeyIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    changes.add_left_out(session, review.draft, _left_out(review, added.key))
+    return _saved(session, review.draft)
+
+
+@router.post("/left-out/confirm", response_model=ReviewOut)
+def leave_out(kept_out: KeyIn, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
+    decisions.leave_out(review.draft, _left_out(review, kept_out.key))
     return _saved(session, review.draft)
 
 
@@ -326,6 +361,11 @@ def _refuse_new_patient_details(
     """What the guide already said was looked at when the sheet came in."""
     known = [detail for text in replaced for detail in find_patient_details(text)]
     refuse_patient_details(typed, [*confirmed, *known])
+
+
+def _left_out(review: Review, key: str) -> LeftOut:
+    asked = (each for problem in review.open_problems for each in problem.left_out)
+    return _found(next((each for each in asked if decisions.left_out_key(each) == key), None))
 
 
 def _row(rows: Iterable, id: int):

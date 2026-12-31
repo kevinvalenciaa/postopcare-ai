@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
@@ -10,10 +9,13 @@ from itertools import count
 from typing import Iterable, Optional
 
 from core.checks.guide import CheckedGuide, Line
+from core.checks.left_out_signs import is_a_sign, unsaid_of
 from core.checks.warning_signs import URGENCY
 from core.drafting.faults import Fault, fault_in
 from core.drafting.fixed_lines import FIXED_LINES
 from core.drafting.pieces import Page, Piece, cut
+from core.drafting.same_meaning import share_of_words
+from core.drafting.us_words import laparoscopic_for_keyhole
 from core.guide_days import Days, days_in
 from core.review.line_groups import group_for
 from core.wording import same_words
@@ -21,9 +23,9 @@ from db.models import ActionLevel, GuideVersion, Origin, Statement, Topic
 from ingestion.source_importer import PacketSource, to_row
 
 
+# A line in plain words keeps at least this share of its passage's words.
+_SAYS_SOME_OF_IT = 0.3
 FIRST_EXACT_NUMBER = 1001  # for the pieces that have to stay word for word
-# The NHS says it, and the model repeats it. US clinics say "laparoscopic surgery".
-_KEYHOLE = re.compile(r"\bkeyhole\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -134,7 +136,7 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
     indexes = {piece.index for _, piece in places}
     if page.may_be_reworded:
         quote = page.quote(indexes)
-        text = _in_us_words(proposal.wording or quote)
+        text = laparoscopic_for_keyhole(proposal.wording or quote)
     else:
         quote = page.quote(numbered.whole_list_around(page, indexes))
         text = quote
@@ -149,12 +151,6 @@ def _line_from(proposal: Proposal, numbered: NumberedPages) -> DraftedLine | Fau
         action_level=group_for(text, proposal.action_level),
         source=page.source,
         quote=quote,
-    )
-
-
-def _in_us_words(wording: str) -> str:
-    return _KEYHOLE.sub(
-        lambda word: "Laparoscopic" if word[0][0].isupper() else "laparoscopic", wording
     )
 
 
@@ -186,12 +182,24 @@ def _reading_order(line: DraftedLine) -> tuple[int, int]:
 
 
 def _unused(page: Page, lines: list[DraftedLine]) -> UnusedPieces:
-    used = {
-        piece.index
-        for line in lines
-        if line.source is page.source
-        for piece in page.pieces_in(line.quote)
-    }
+    said = _quoted_and_said(page, lines)
+    used = {index for piece in said for index in (piece.index, *piece.context)}
     return UnusedPieces(
         page.source, tuple(piece.text for piece in page.pieces if piece.index not in used)
     )
+
+
+def _quoted_and_said(page: Page, lines: list[DraftedLine]) -> set[Piece]:
+    """A model can quote two passages for a line and say only one of them."""
+    asking_for_help = [line.text for line in lines if URGENCY[line.action_level]]
+    return {
+        piece
+        for line in lines
+        if line.source is page.source
+        for piece in page.pieces_in(line.quote)
+        if (
+            not unsaid_of(piece, page, asking_for_help)
+            if is_a_sign(piece, page)
+            else share_of_words(piece.text, line.text) >= _SAYS_SOME_OF_IT
+        )
+    }

@@ -11,7 +11,7 @@ from core.ai_check.problems import problems_found_by_ai
 from core.ai_check.record import AiCheck, Finding, Outcome, QuotedLine
 from core.ai_check.reply import FindingKind
 from core.ai_check.shown import seen_key
-from core.checks import check_guide
+from core.checks.rules import check_guide
 from tests.planted_faults import TODAY, build_guide
 from tests.test_check_rules import GALLBLADDER, SHOWER_AFTER_48_HOURS, quoting
 

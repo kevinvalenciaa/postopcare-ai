@@ -14,7 +14,12 @@ from fastapi import APIRouter
 from api.shared import CamelModel
 from api.typed_text import TypedText
 from core.review.audiences import Audience, audience_of, option_after_edit, option_for
-from core.review.line_groups import group_after_edit, group_for, groups_to_choose_from
+from core.review.line_groups import (
+    group_after_edit,
+    group_for,
+    groups_to_choose_from,
+    must_choose_group,
+)
 from db.models import ActionLevel, Option
 
 router = APIRouter()
@@ -34,6 +39,7 @@ class TypedLineIn(CamelModel):
 class LineGroupOut(CamelModel):
     group: ActionLevel  # if the reviewer leaves it alone
     choices: list[ActionLevel]
+    must_choose: bool  # the reviewer can't leave it alone
     audience: Audience  # if the reviewer leaves it alone
 
 
@@ -42,6 +48,7 @@ def show_line_group(line: TypedLineIn) -> LineGroupOut:
     return LineGroupOut(
         group=_untouched_group(line),
         choices=groups_to_choose_from(line.text),
+        must_choose=_must_choose(line),
         audience=audience_of(_untouched_option(line)),
     )
 
@@ -50,6 +57,11 @@ def _untouched_group(line: TypedLineIn) -> ActionLevel:
     if line.before is None:
         return group_for(line.text, chosen=None)
     return group_after_edit(line.before.text, line.before.action_level, line.text)
+
+
+def _must_choose(line: TypedLineIn) -> bool:
+    before = line.before
+    return before is not None and must_choose_group(before.text, before.action_level, line.text)
 
 
 def _untouched_option(line: TypedLineIn) -> Optional[Option]:

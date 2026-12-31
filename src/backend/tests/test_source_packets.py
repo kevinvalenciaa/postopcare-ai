@@ -219,6 +219,34 @@ def test_braking_line_is_not_offered_once_the_sheet_mentions_braking(gallbladder
     assert [line.passage.id for line in before if line not in after] == ["drive-when-you-can-brake"]
 
 
+@pytest.mark.parametrize(
+    ("surgery", "line"),
+    [
+        ("knee_replacement", "Do NOT drive until your surgeon says it’s OK."),
+        (
+            "inguinal_hernia_repair",
+            "Don’t drive after surgery until you’ve checked with us and your insurance company "
+            "that you’re allowed to drive again.",
+        ),
+    ],
+)
+def test_driving_line_is_still_offered_once_its_blank_has_a_number(surgery: str, line: str):
+    sheet = ["Don’t drive for 6 weeks after surgery."]
+    assert line in [each.text for each in PACKETS[surgery].lines_to_offer(sheet)]
+
+
+@pytest.mark.parametrize(
+    ("surgery", "line"),
+    [
+        ("knee_replacement", "Don’t drive for 6 weeks, or until your surgeon says it’s OK."),
+        ("inguinal_hernia_repair", "Ask your insurance company when you can drive again."),
+    ],
+)
+def test_driving_line_is_not_offered_once_a_line_says_it(surgery: str, line: str):
+    offered = PACKETS[surgery].lines_to_offer([line])
+    assert not any(each.topic is Topic.driving for each in offered)
+
+
 def test_limit_for_another_drug_does_not_hide_the_acetaminophen_limit(gallbladder: Packet):
     offered = gallbladder.lines_to_offer(["Ibuprofen: do not exceed 6 caplets in 24 hours."])
     assert "acetaminophen-daily-limit" in [line.passage.id for line in offered]

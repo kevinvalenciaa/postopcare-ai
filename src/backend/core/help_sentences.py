@@ -10,6 +10,7 @@ import re
 
 from core.checks.warning_signs import names_a_sign
 from core.one_rule import opens_with_a_symptom
+from core.reasons_for_help import AT_ONCE, has_a_reason
 from core.wording import sentences, straight_quotes
 
 _HELP = r"(?:help|care|attention|treatment)"
@@ -21,10 +22,6 @@ _THE_CLINIC = (
     r"(?:the |our |an? |your |any )?"
     r"(?:(?:nearest|closest|local|walk-in|urgent care|doctor's|surgeon's|surgery) )*"
     rf"(?:hospital|clinic|office|urgent care|center|practice|{CLINICIAN})"
-)
-_AT_ONCE = (
-    r"(?:right away|immediately|at once|straight away|promptly|urgently|without delay|help fast"
-    r"|as soon as possible|(?<!from )now|the same day)"
 )
 _WAY = r"(?: (?:back|over|in|right|straight|right away|immediately|at once))*"
 
@@ -44,11 +41,12 @@ _WAYS_TO_GET_HELP = re.compile(
     r"(?:get|find|ask for|call for|needs) (?:some )?(?:help|care|attention)\b"
     r"(?! (?:with|to|from|at home|\w+ing)\b)"
     rf"|(?:go|come|get|return|report|head|be taken|(?:take|drive|bring) you){_WAY} to {_THE_CLINIC}"
-    rf"|(?:(?:come|go) back|return)(?: in)?(?= (?:{_AT_ONCE}|if|for)\b|\W*$)"
-    rf"|(?:call|(?:come|go) in|follow up)(?= (?:{_AT_ONCE}|if|for)\b)"
+    rf"|(?:(?:come|go) back|return)(?: in)?(?= (?:{AT_ONCE}|if|for)\b|\W*$)"
+    rf"|(?:call|(?:come|go) in|follow up)(?= (?:{AT_ONCE}|if|for)\b)"
     rf"|(?:see|visit|consult|follow up with|talk to|talk with|speak to|speak with|check with)"
     rf" {_THE_CLINICIAN}"
-    rf"|(?:call|phone|contact|notify|tell|alert|inform) (?:someone|{_THE_CLINICIAN}|{_THE_CLINIC})"
+    rf"|(?:call|phone|text|email|message|page|contact|notify|tell|alert|inform)"
+    rf" (?:someone|{_THE_CLINICIAN}|{_THE_CLINIC})"
     r"|(?:make|get|schedule) an appointment"
     r"|(?:get|be|have)(?: \w+){0,3} (?:checked|seen|looked at|examined|evaluated|treated)"
     rf"|(?:have|ask) {_THE_CLINICIAN} (?:to )?(?:check|look at|examine)"
@@ -63,32 +61,6 @@ _ORDERS_NOTHING = re.compile(
     re.IGNORECASE,
 )
 
-_AT_ONCE_PATTERN = re.compile(
-    rf"\b(?:{_AT_ONCE}|(?:do not|don't) (?:wait|delay|hesitate|put off))\b", re.IGNORECASE
-)
-_CONDITION = re.compile(
-    r"\b(?:if|whenever|should you|at the first)\b|\bwhen you (?:feel|have|notice|see|faint)\b",
-    re.IGNORECASE,
-)
-_ASKS_WHETHER = re.compile(
-    r"\b(?:ask(?! for\b| to be\b)(?: \w+){0,6}|find out|to see|check) if\b", re.IGNORECASE
-)
-# "Get help if you need it", "See us if you have questions", "Talk to us if you take insulin".
-_IS_NO_REASON = re.compile(
-    r"\bif (?:needed|possible|necessary)\b"
-    r"|\bif you (?:(?:do not|don't) have one|(?:will|are going to) be late)\b"
-    r"|\bif you are (?:not sure|unsure) (?:whether|if|how|what|which|about)\b"
-    r"|\bif\b.*\b(?:questions?|concerns?|refills?|appointments?|reschedule|paperwork|insurance)\b"
-    r"|\bif your (?:job|work) (?:involves|requires|includes)\b(?!.* you )"
-    r"|\b(?:if|when) you (?:need|have to|want|wish|would like|plan|live|smoke|use|take|are taking"
-    r"|are on|are pregnant|feel (?:ready|well|better|able|strong|up to)"
-    r"|have (?:an? |any )?(?:\w+ )?(?:stairs|steps|pets|children|diabetes|allerg\w+)"
-    r"|have trouble (?:putting|getting|dressing|reaching|bathing|showering|climbing|lifting)"
-    r"|(?:still )?have (?:an? )?(?:staples|stitches|sutures|drain|catheter|cast|splint|stent)"
-    r"(?! \w))\b",
-    re.IGNORECASE,
-)
-_TOO_MUCH = re.compile(r"\b(?:more|too (?:much|many)|extra|double|worse)\b", re.IGNORECASE)
 _IS_PLANNED = re.compile(
     r"\s*(?:in|on|at|after|within) (?:about )?"
     r"(?:\d|an?\b|one|two|three|four|five|six|eight|ten|twelve|your|the)",
@@ -121,11 +93,3 @@ def _is_an_order(match: re.Match[str], sentence: str) -> bool:
 def _gives_a_reason(sentence: str, after: str) -> bool:
     is_a_sign = names_a_sign(sentence) and not _IS_PLANNED.match(after)
     return is_a_sign or has_a_reason(sentence)
-
-
-def has_a_reason(sentence: str) -> bool:
-    if _AT_ONCE_PATTERN.search(sentence):
-        return True
-    has_condition = _CONDITION.search(_ASKS_WHETHER.sub("", sentence)) is not None
-    is_a_reason = _TOO_MUCH.search(sentence) or not _IS_NO_REASON.search(sentence)
-    return has_condition and bool(is_a_reason)

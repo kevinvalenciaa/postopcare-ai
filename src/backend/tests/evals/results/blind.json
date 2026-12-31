@@ -330,7 +330,7 @@
       "id": "abdominal-hysterectomy",
       "surgery": "Abdominal hysterectomy",
       "mistakes": 10,
-      "caught_by_rules": 5,
+      "caught_by_rules": 6,
       "caught": 9,
       "missed": [
         {
@@ -418,7 +418,21 @@
       "false_alarms": [
         {
           "found_by": "rule",
+          "says": "This line leaves out part of its passage: “the skin around it is getting redder”, “hotter” and “more painful”.",
+          "lines": [
+            "Call us right away if you have a fever of 100.4°F or higher, or if pus comes out of the wound."
+          ]
+        },
+        {
+          "found_by": "rule",
           "says": "The source says not to “pee at all”. The line doesn’t.",
+          "lines": [
+            "Call 911 if bleeding from the vagina soaks through a pad within 1 hour."
+          ]
+        },
+        {
+          "found_by": "rule",
+          "says": "This line leaves out part of its passage: “you cannot pee at all”.",
           "lines": [
             "Call 911 if bleeding from the vagina soaks through a pad within 1 hour."
           ]
@@ -494,7 +508,7 @@
       "id": "thyroid-removal",
       "surgery": "Thyroid removal (total thyroidectomy)",
       "mistakes": 10,
-      "caught_by_rules": 2,
+      "caught_by_rules": 3,
       "caught": 9,
       "missed": [
         {
@@ -581,6 +595,13 @@
         }
       ],
       "false_alarms": [
+        {
+          "found_by": "rule",
+          "says": "This line leaves out part of its passage: “warmth around your incision”.",
+          "lines": [
+            "Call us if you have a fever over 101°F, or if the incision turns red or leaks pus."
+          ]
+        },
         {
           "found_by": "rule",
           "says": "The line says “two”. Its source doesn't give that number.",

@@ -35,6 +35,7 @@ class Subject(StrEnum):
     stockings = auto()
     walking_aid = auto()
     company = auto()
+    dental_work = auto()
     sex = auto()
     bandage = auto()
     pain = auto()
@@ -111,7 +112,7 @@ _RED_LEG = (
 
 _GOES_BACK = r"(?:return|(?:go|get|come) back)"
 # "Return to your office" is about the patient's work.
-_CARE = (
+CARE = (
     r"(?:(?!work\b|school\b)[\w'-]+ ){0,3}"
     r"(?:clinic|(?<!your )office(?! (?:work|jobs?)\b)|hospital|surgeon|doctor|physician|nurse"
     r"|(?:medical|health|surgery|surgical|spine) center|\w+ology|orthop\w+)"
@@ -221,13 +222,14 @@ _PATTERNS: dict[Subject, str] = {
         r"\bfollow[- ]?up\b|\bappointments?\b|\bvisits?\b|\bcheck-?ups?\b"
         r"|\bpost-?op (?:visit|check)"
         r"|\bsee (?:us|you|dr|(?:your|the) (?:surgeon|doctor))\b|\bcome back\b"
-        rf"|\b{_GOES_BACK} to (?:see|(?:have|get) (?:your|the)|be seen|{_CARE})\b"
+        rf"|\b{_GOES_BACK} to (?:see|(?:have|get) (?:your|the)|be seen|{CARE})\b"
     ),
     Subject.stitches: r"\bstitch(?:es)?\b|\bstaples?\b|\bsutures?\b",
     Subject.sling: r"\bslings?\b|\bbraces?\b|\bsplints?\b",
     Subject.stockings: r"\bstockings?\b|\bcompression socks?\b|\bted hose\b",
     Subject.walking_aid: r"\bwalkers?\b|\bcrutch(?:es)?\b|\bcanes?\b",
     Subject.company: r"\b(?:stay|be|is) with you\b",
+    Subject.dental_work: r"\bdent(?:al|ists?)\b|\b(?:teeth|tooth) cleaning\b",
     Subject.sex: r"\bsex(?:ual)?\b|\bintercourse\b",
     Subject.bandage: r"\bbandages?\b|\bdressings?\b|\bgauze\b",
     Subject.pain: r"\bpain\w*\b|\bsore\w*\b|\bhurts?\b|\bach(?:e|es|ing)\b",

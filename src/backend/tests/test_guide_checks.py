@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from sqlalchemy.orm import Session
 
-from core.checks import Findings, Kind, Need, NoteKind, check_guide
+from core.checks import Findings, Kind, Need, NoteKind
+from core.checks.rules import check_guide
 from db.guides import copy_to_draft
 from db.models import Guide, GuideVersion, Origin, Statement
 from ingestion.source_importer import Packet, SuggestedLine, load_packets, to_row

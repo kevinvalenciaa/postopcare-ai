@@ -1,6 +1,6 @@
 {
   "operation_name": "Knee replacement",
-  "signed_at": "2026-12-30T18:30:59.775223",
+  "signed_at": "2026-12-31T02:12:39.213660",
   "model_version": "gpt-6.1-terra",
   "prompt_version": "draft_guide@729723bff22c",
   "drafting": {
@@ -76,20 +76,29 @@
       "5251730fd24b",
       "2138af40ae38",
       "da9ce65bee32",
-      "b47bf9f54cb5",
-      "0561f0dd3adf",
       "edfa45f07121",
       "03a5cd543056",
       "5089b0dc4a45",
       "22b10c1a48a5",
       "be7195d9110a",
       "3609a902db75",
-      "c6f85de9bf74",
+      "dc3ce8a40649",
       "61b04ab7eed3",
       "db086dae1be0",
       "61d6188c515d",
       "dccf5a2876b1",
-      "4cdc004ffb7c"
+      "4cdc004ffb7c",
+      "d374d99df54f",
+      "300e8c7b77e8",
+      "3d939326a3dd",
+      "267aae476922",
+      "c403ade80f98",
+      "df6f3f582b60",
+      "d8fda1cce54c",
+      "3e8b3f5f3cf6",
+      "6276f840c459",
+      "0561f0dd3adf",
+      "606f5de59629"
     ],
     "findings": [
       {
@@ -98,6 +107,28 @@
           {
             "key": "3663b24e1c9e",
             "words": "long periods of time"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "300e8c7b77e8",
+            "words": "sit for short periods of time and walk for short periods of time"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "df6f3f582b60",
+            "words": "Only drink a little coffee, tea or soda during the day"
           }
         ],
         "basis_words": null,
@@ -808,30 +839,6 @@
       "option": null
     },
     {
-      "position": 36,
-      "topic": "activity",
-      "text": "Don’t play sports where you could get hit or fall, such as football, basketball, hockey or soccer.",
-      "action_level": "none",
-      "first_day": null,
-      "last_day": null,
-      "origin": "clinician",
-      "page": null,
-      "quote": null,
-      "option": null
-    },
-    {
-      "position": 37,
-      "topic": "activity",
-      "text": "Don’t run or jog until we say it’s OK.",
-      "action_level": "none",
-      "first_day": null,
-      "last_day": null,
-      "origin": "clinician",
-      "page": null,
-      "quote": null,
-      "option": null
-    },
-    {
       "position": 38,
       "topic": "lifting",
       "text": "Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.",
@@ -907,7 +914,7 @@
       "position": 44,
       "topic": "medicines",
       "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-      "action_level": "call_clinic",
+      "action_level": "call_911",
       "first_day": null,
       "last_day": null,
       "origin": "clinician",
@@ -973,6 +980,138 @@
       "origin": "source",
       "page": "label-ibuprofen",
       "quote": "Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you\n• are age 60 or older\n• have had stomach ulcers or bleeding problems\n• take a blood thinning (anticoagulant) or steroid drug\n• take other drugs containing prescription or nonprescription NSAIDs [aspirin, ibuprofen, naproxen, or others]\n• have 3 or more alcoholic drinks every day while using this product\n• take more or for a longer time than directed",
+      "option": null
+    },
+    {
+      "position": 50,
+      "topic": "activity",
+      "text": "You should only do as much as you feel able to in the days after your operation.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-after-surgery",
+      "quote": "You should only do as much as you feel able to in the days after your operation.",
+      "option": null
+    },
+    {
+      "position": 51,
+      "topic": "activity",
+      "text": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+      "option": null
+    },
+    {
+      "position": 52,
+      "topic": "activity",
+      "text": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+      "option": null
+    },
+    {
+      "position": 54,
+      "topic": "driving",
+      "text": "Do not drive to the emergency room.",
+      "action_level": "call_911",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "nhs-knee-complications",
+      "quote": "Do not drive to A&E.",
+      "option": null
+    },
+    {
+      "position": 55,
+      "topic": "driving",
+      "text": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+      "option": null
+    },
+    {
+      "position": 56,
+      "topic": "food",
+      "text": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+      "option": null
+    },
+    {
+      "position": 57,
+      "topic": "other",
+      "text": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+      "option": null
+    },
+    {
+      "position": 58,
+      "topic": "other",
+      "text": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "source",
+      "page": "ahrq-knee",
+      "quote": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+      "option": null
+    },
+    {
+      "position": 59,
+      "topic": "activity",
+      "text": "Don’t do any high-impact sports or activities where you could fall or get hit. They are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
+      "option": null
+    },
+    {
+      "position": 60,
+      "topic": "activity",
+      "text": "Don’t run or jog until we say it’s OK.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
+      "option": null
+    },
+    {
+      "position": 61,
+      "topic": "activity",
+      "text": "Ask us when you can do low-impact activities, like swimming, biking or golfing.",
+      "action_level": "none",
+      "first_day": null,
+      "last_day": null,
+      "origin": "clinician",
+      "page": null,
+      "quote": null,
       "option": null
     }
   ],
@@ -1090,38 +1229,6 @@
       "added_as": null
     },
     {
-      "line": 36,
-      "before": null,
-      "added_as": {
-        "position": 36,
-        "topic": "activity",
-        "text": "Don’t play sports where you could get hit or fall, such as football, basketball, hockey or soccer.",
-        "action_level": "none",
-        "first_day": null,
-        "last_day": null,
-        "origin": "clinician",
-        "page": null,
-        "quote": null,
-        "option": null
-      }
-    },
-    {
-      "line": 37,
-      "before": null,
-      "added_as": {
-        "position": 37,
-        "topic": "activity",
-        "text": "Don’t run or jog until we say it’s OK.",
-        "action_level": "none",
-        "first_day": null,
-        "last_day": null,
-        "origin": "clinician",
-        "page": null,
-        "quote": null,
-        "option": null
-      }
-    },
-    {
       "line": 38,
       "before": null,
       "added_as": {
@@ -1224,7 +1331,7 @@
         "position": 44,
         "topic": "medicines",
         "text": "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction, such as hives, swelling in your face, wheezing, a rash or blisters.",
-        "action_level": "call_clinic",
+        "action_level": "call_911",
         "first_day": null,
         "last_day": null,
         "origin": "clinician",
@@ -1312,6 +1419,182 @@
         "quote": "Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding. The chance is higher if you\n• are age 60 or older\n• have had stomach ulcers or bleeding problems\n• take a blood thinning (anticoagulant) or steroid drug\n• take other drugs containing prescription or nonprescription NSAIDs [aspirin, ibuprofen, naproxen, or others]\n• have 3 or more alcoholic drinks every day while using this product\n• take more or for a longer time than directed",
         "option": null
       }
+    },
+    {
+      "line": 50,
+      "before": null,
+      "added_as": {
+        "position": 50,
+        "topic": "activity",
+        "text": "You should only do as much as you feel able to in the days after your operation.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-after-surgery",
+        "quote": "You should only do as much as you feel able to in the days after your operation.",
+        "option": null
+      }
+    },
+    {
+      "line": 51,
+      "before": null,
+      "added_as": {
+        "position": 51,
+        "topic": "activity",
+        "text": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "For the first 3 months, sit for short periods of time and walk for short periods of time. Sitting for too long can also make you feel stiff.",
+        "option": null
+      }
+    },
+    {
+      "line": 52,
+      "before": null,
+      "added_as": {
+        "position": 52,
+        "topic": "activity",
+        "text": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "For the first 3 months, it’s best to sit in chairs with arms, so you can lift yourself out of the chair.",
+        "option": null
+      }
+    },
+    {
+      "line": 54,
+      "before": null,
+      "added_as": {
+        "position": 54,
+        "topic": "driving",
+        "text": "Do not drive to the emergency room.",
+        "action_level": "call_911",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "nhs-knee-complications",
+        "quote": "Do not drive to A&E.",
+        "option": null
+      }
+    },
+    {
+      "line": 55,
+      "before": null,
+      "added_as": {
+        "position": 55,
+        "topic": "driving",
+        "text": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "For your safety and the safety of others, driving while taking opioids is NOT recommended and is illegal in some states.",
+        "option": null
+      }
+    },
+    {
+      "line": 56,
+      "before": null,
+      "added_as": {
+        "position": 56,
+        "topic": "food",
+        "text": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "Avoid caffeine. It will keep you up.\n- Only drink a little coffee, tea or soda during the day.\n- Do not drink coffee, tea, or soda at night.",
+        "option": null
+      }
+    },
+    {
+      "line": 57,
+      "before": null,
+      "added_as": {
+        "position": 57,
+        "topic": "other",
+        "text": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "It’s OK to have sex once you feel up to it.\n- About 4 weeks after a knee replacement.",
+        "option": null
+      }
+    },
+    {
+      "line": 58,
+      "before": null,
+      "added_as": {
+        "position": 58,
+        "topic": "other",
+        "text": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "source",
+        "page": "ahrq-knee",
+        "quote": "To be safe, it’s also a good idea to avoid anything like manicures, pedicures, or tattoos. If needles or tools have bacteria on them, this could also lead to an infection.",
+        "option": null
+      }
+    },
+    {
+      "line": 59,
+      "before": null,
+      "added_as": {
+        "position": 59,
+        "topic": "activity",
+        "text": "Don’t do any high-impact sports or activities where you could fall or get hit. They are off limits for good (permanently).\n- Do NOT play sports where you could get hit or fall, like football, basketball, hockey, or soccer.\n- Do NOT take part in rodeos or martial arts, like karate.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
+    },
+    {
+      "line": 60,
+      "before": null,
+      "added_as": {
+        "position": 60,
+        "topic": "activity",
+        "text": "Don’t run or jog until we say it’s OK.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
+    },
+    {
+      "line": 61,
+      "before": null,
+      "added_as": {
+        "position": 61,
+        "topic": "activity",
+        "text": "Ask us when you can do low-impact activities, like swimming, biking or golfing.",
+        "action_level": "none",
+        "first_day": null,
+        "last_day": null,
+        "origin": "clinician",
+        "page": null,
+        "quote": null,
+        "option": null
+      }
     }
   ],
   "decisions": [
@@ -1319,12 +1602,6 @@
       "key": "suggestion:657c0215ec0b",
       "choice": "skipped",
       "about": "A nurse will take out your stitches or staples about 10 days after surgery.",
-      "confirmed_lines": null
-    },
-    {
-      "key": "vague:ai:bc1e86a18fe1",
-      "choice": "as_it_is",
-      "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
       "confirmed_lines": null
     },
     {
@@ -1424,6 +1701,48 @@
         "8cf384fe7252",
         "c7e27d6c9738"
       ]
+    },
+    {
+      "key": "left_out:2d539a693654",
+      "choice": "left_out",
+      "about": "You’ll be able to go up and down a few stairs right away. And you’ll be able to go up and down stairs between floors in about a week.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:7c7d468ead29",
+      "choice": "left_out",
+      "about": "To help prevent blood clots, you'll most likely take blood thinners and wear special socks or coverings on your legs for a short time after surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:71e165ee9cad",
+      "choice": "left_out",
+      "about": "You may need to use a cane or walker for several weeks after the surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "left_out:c2a81f020b82",
+      "choice": "left_out",
+      "about": "Most people who follow their recovery instructions can get back to nearly all of their normal daily activities within 3 to 6 weeks after surgery.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:12ed45819784",
+      "choice": "as_it_is",
+      "about": "“sit for short periods of time and walk for short periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:a8a36ec12919",
+      "choice": "as_it_is",
+      "about": "“Only drink a little coffee, tea or soda during the day” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
+    },
+    {
+      "key": "vague:ai:bc1e86a18fe1",
+      "choice": "as_it_is",
+      "about": "“long periods of time” may not tell patients clearly how much, how long or until when.",
+      "confirmed_lines": null
     }
   ]
 }
