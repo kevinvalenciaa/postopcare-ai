@@ -5,7 +5,7 @@ They mix what is OK with what isn't, or a reviewer wrote only the names of a tab
 
 from __future__ import annotations
 
-from typing import Iterator, Optional, Sequence
+from typing import Iterator
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
@@ -24,12 +24,9 @@ _LEAVES_A_ROW_OPEN = (
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
-    unclear = [each.text for each in guide.replaced_lines if what_is_mixed(each.text, each.level)]
-    reviewers_lines = [line for line in guide.reviewers_lines if line.level is ActionLevel.none]
+    left_open = dict(_left_open(guide))
     for line in guide.lines:
-        replaced = unclear if line in reviewers_lines else []
-        items = bare_items_in(line.text, replaced)
-        message = _ONLY_NAMES_THEM if items else _what_is_unclear(line, replaced)
+        message, items = left_open.get(line) or (what_is_mixed(line.text, line.level), ())
         if message:
             yield Problem(
                 key=key_for(Kind.mixed_sides, words_key(line.text)),
@@ -42,6 +39,16 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
             )
 
 
-def _what_is_unclear(line: Line, replaced: Sequence[str]) -> Optional[str]:
-    leaves_one_open = bool(replaced) and leaves_a_row_open(line.text, replaced)
-    return what_is_mixed(line.text, line.level) or (_LEAVES_A_ROW_OPEN if leaves_one_open else None)
+def _left_open(guide: CheckedGuide) -> Iterator[tuple[Line, tuple[str, tuple[str, ...]]]]:
+    """The reviewer's lines that don't say of all they name whether it is OK, and why.
+
+    With the items, if a line says no more about them than the table before it.
+    """
+    unclear = [each.text for each in guide.replaced_lines if what_is_mixed(each.text, each.level)]
+    for line in guide.reviewers_lines:
+        if line.level is not ActionLevel.none:
+            continue
+        if items := bare_items_in(line.text, unclear):
+            yield line, (_ONLY_NAMES_THEM, items)
+        elif leaves_a_row_open(line.text, unclear):
+            yield line, (_LEAVES_A_ROW_OPEN, ())

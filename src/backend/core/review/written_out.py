@@ -185,7 +185,7 @@ def _is_only_a_heading(line: str) -> bool:
 
 
 def _heads_a_list(row: str) -> bool:
-    """ "At home: OK" may, but "Walk: OK" above "Drive" looks the same."""
+    """Unlike "Walk: OK". "At home: OK" may head one, but it looks the same."""
     row = row.strip()
     opens_one = row.endswith(":") or points_below(row) or side_of_items_below(row) is not None
     return opens_one and not says_ok(row)

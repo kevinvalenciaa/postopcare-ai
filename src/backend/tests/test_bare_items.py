@@ -200,6 +200,8 @@ def test_rows_that_each_say_ok_are_lines():
         ("Walking: OK", "Call us if you have a fever."),
         ("Walking: Yes", "Driving: allowed after 6 weeks", "Do not swim."),
         ("Cook: Yes", "Showering: OK\n- after 2 days", "Do not swim."),
+        ("Cook: Yes", "Showering: Yes\n- time: 10 minutes", "Do not swim."),
+        ("Walk: OK", "not allowed:\ndrive\nswim"),
         ("Walking: OK", "Driving: OK once you feel well"),
     ],
 )
@@ -221,6 +223,7 @@ def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: t
         "Walking: OK\nKneel: OK?",
         "Walking: OK\nKneel: OK not",
         "Walking: OK\nKneel: fine later",
+        "Walking: OK\nKneel: OK, but later",
     ],
 )
 def test_rows_stay_together_if_one_does_not_say_ok(rows: str):
@@ -253,7 +256,10 @@ def test_empty_row_does_not_cut_off_a_limit():
         "Walk: OK\ndrive",
         "Walk: OK\n- Do not drive.",
         "Walk: OK\nDo not drive.",
-        "Fish oil: OK\nCook",
+        "Swim: OK\nDrive",
+        "Walk: OK\n- Swim",
+        "At home:\n- Walk: OK\n- Drive",
+        "Later\n- Walk: OK\n- Drive",
         "Drive\nWalk: OK",
         "Walk: OK\nFish oil: OK?",
         "At home: OK\nDrive\nDo not swim.",
@@ -272,7 +278,16 @@ def test_ok_for_one_item_leaves_the_others_open(rows: str):
         "At home: OK\nDrive\nWalk",
         "At home: OK\n- Drive\n- no swimming",
         "Do not:\nDrive\nSwim",
+        "At home:\n- Walk: OK\n- Fish oil: OK after 2 weeks",
     ],
 )
 def test_line_that_reads_in_one_way_leaves_no_row_open(rows: str):
     assert not leaves_a_row_open(rows, [TABLE])
+
+
+def test_item_that_only_the_table_names_is_no_heading():
+    assert leaves_a_row_open("Tummy time: OK\nDrive", [with_an_item("Tummy time")])
+
+
+def test_item_made_only_of_common_words_is_found():
+    assert bare_items("Using a car", with_an_item("Use your car")) == ("Using a car",)

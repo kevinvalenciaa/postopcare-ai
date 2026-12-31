@@ -31,7 +31,7 @@ _LIST_MARK = re.compile(r"\W*(?:\d{1,2}[.)]\s+)?")
 # Unlike "Driving: ask your surgeon" and "Driving (with help)", which say something about an item
 _BETWEEN_ITEMS = r"(?:[,;/&+•|]|\.(?=\s|$)|\b(?:and|or)\b)"
 _NEXT_ITEM = re.compile(_BETWEEN_ITEMS, re.IGNORECASE)
-_FILLERS = word_stems("a an the your car go going use using do doing have having")
+_FILLERS = word_stems("a an the your go going use using do doing have having")
 _TIME_OF_DAY = re.compile(
     r"(?:(?:in|at|the)\s+)*(?:mornings?|noon|afternoons?|evenings?|nights?|bedtime)", re.IGNORECASE
 )
@@ -66,7 +66,7 @@ def bare_items_in(text: str, replaced: Iterable[str]) -> tuple[str, ...]:
 
 def leaves_a_row_open(text: str, replaced: Iterable[str]) -> bool:
     """ "Walk: OK" above "Drive", which may come from below "No"."""
-    rows = list(filter(None, text.split("\n")))
+    rows = [row for row in text.split("\n") if row and not row.endswith(":")]
     if not any(map(says_ok, rows)) or all(map(allows, rows)):
         return False
     first, *below = rows
@@ -81,7 +81,7 @@ def leaves_a_row_open(text: str, replaced: Iterable[str]) -> bool:
 
 def _only_limits(row: str, first: str, items: Sequence[Words]) -> bool:
     """ "- no soap on the cut" below "Showering: OK", unlike "- Drive" and "- Do not drive"."""
-    others = [item for item in items if item and not item <= _words_of(_name_of(first))]
+    others = [item for item in items if not item <= _words_of(_name_of(first))]
     names_another = only_names_something(_LIST_MARK.sub("", row, count=1)) or any(
         item <= _words_of(row) for item in others
     )
@@ -132,4 +132,5 @@ def _name_of(item: str) -> str:
 
 
 def _words_of(name: str) -> Words:
-    return word_stems(name) - _FILLERS
+    words = word_stems(name) - _FILLERS
+    return words - {"car"} or words  # "Driving a car", but also "Using a car"
