@@ -37,6 +37,7 @@ from core.sheets.page_rows import (
     is_surely_letterhead,
     names_a_place,
 )
+from core.sheets.table_breaks import with_tables_whole
 from core.sheets.wording import (
     ends_sentence,
     is_heading,
@@ -64,10 +65,9 @@ class OnePage(NamedTuple):
 
 
 def on_one_page(text: str) -> OnePage:
-    rows = _with_do_and_not_together(text.splitlines())
+    rows, furniture = with_tables_whole(_with_do_and_not_together(text.splitlines()))
     pages = _Pages(rows)
     kept: list[str] = []
-    furniture: list[str] = []
     for is_between_pages, stretch in groupby(range(len(rows)), key=pages.may_be_between_pages):
         indexes = list(stretch)
         out = pages.furniture_in(indexes, kept) if is_between_pages else set()

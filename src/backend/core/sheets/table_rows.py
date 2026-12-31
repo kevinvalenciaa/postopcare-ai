@@ -167,7 +167,7 @@ def is_surely_a_row(cells: list[str]) -> bool:
     label, rest = cells
     if is_section_name(label) and is_a_sentence_of_advice(rest):
         return True
-    names_something = subjects_in(label) or _says_how_much(rest) or _says_when(label)
+    names_something = subjects_in(label) or _says_how_much(rest) or says_when(label)
     is_a_heading = _is_needless(label)
     return _gives_an_appointment(cells) or (
         bool(names_something) and not is_a_heading and says_it_all(cells)
@@ -194,7 +194,7 @@ def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
         return len(rest[0].split()) > 1 and is_avoid_line(f"{label}: {rest[0]}")
     if not _is_a_name(label) or any(map(_is_an_answer, rest)):
         return False
-    if _says_when(label) or _is_a_number_of(label, headings):
+    if says_when(label) or _is_a_number_of(label, headings):
         return not _only_names_an_activity(row, headings)
     if only_gives_a_time(label):
         return False
@@ -245,7 +245,7 @@ def _is_a_name(label: str) -> bool:
     return not (is_a_ban(label) or side_of_mark(label) or ends_sentence(label))
 
 
-def _says_when(label: str) -> bool:
+def says_when(label: str) -> bool:
     """ "Days 1 to 3", "8 a.m.", "Next day", or "Over 101 F".
 
     "6 weeks<tab>Lift a child" can mean from then on or until then, so it isn't one.

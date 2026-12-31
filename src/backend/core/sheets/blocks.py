@@ -26,6 +26,7 @@ from core.sheets.cut_rows import Seam
 from core.sheets.lone_signs import read_lone_signs
 from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
+from core.sheets.tables_by_time import read_table_by_time
 from core.sheets.wording import (
     ends_sentence,
     is_heading,
@@ -152,6 +153,10 @@ def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
     index = 0
     read_for_signs = 0
     while index < len(lines):
+        if by_time := read_table_by_time(lines[index:]):
+            yield from by_time.parts
+            index += by_time.length
+            continue
         if table := read_table(lines[index:]) or read_other_table(lines[index:]):
             yield table
             index += table.length

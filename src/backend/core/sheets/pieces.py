@@ -23,6 +23,7 @@ from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
 from core.sheets.limiting_blocks import with_limiting_headings_marked
+from core.sheets.open_boxes import with_open_boxes_whole
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import is_a_contact
 from core.sheets.tables import Table
@@ -53,6 +54,7 @@ from core.sheets.wording import (
     starts_a_new_rule,
 )
 from core.sides import Side, has_a_cross, side_of_heading, side_of_mark
+from core.tick_boxes import with_ticked_answers
 
 
 class Kind(StrEnum):
@@ -93,8 +95,9 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    sheet = on_one_page(text)
-    blocks = _with_page_headers_marked(without_arrows(read_blocks(sheet.text)))
+    sheet = on_one_page(with_ticked_answers(text))
+    blocks = with_open_boxes_whole(read_blocks(sheet.text))
+    blocks = _with_page_headers_marked(without_arrows(blocks))
     blocks = with_limiting_headings_marked(with_unclear_headings_marked(blocks))
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):

@@ -16,6 +16,7 @@ from core.drafting.pieces import is_a_whole_instruction, is_made_of_whole_pieces
 from core.introductions import words_it_is_about
 from core.licences import Licence
 from core.quantities import Quantity, quantities, sets_a_limit
+from core.tick_boxes import with_ticked_answers
 from core.wording import mentions_any, same_words, sentences, straight_quotes
 from db.models import ActionLevel, GuideVersion, Origin, Source, Statement, Topic
 from ingestion.source_importer import Packet, Passage, SuggestedLine
@@ -104,7 +105,7 @@ class CheckedGuide:
         """The clinic's own sheet, if the guide was made from one, under the guide's lines."""
         lines = [line.statement for line in self.lines]
         return [
-            LaidLines(source.text, lines, self._former_texts())
+            LaidLines(with_ticked_answers(source.text), lines, self._former_texts())
             for source in self.sources
             if source.licence == Licence.clinic
         ]
