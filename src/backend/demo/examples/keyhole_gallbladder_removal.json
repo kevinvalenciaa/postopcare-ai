@@ -1597,6 +1597,12 @@
       "confirmed_lines": null
     },
     {
+      "key": "left_out_sign:c12b2d6d1cf2",
+      "choice": "not_needed",
+      "about": "A warning sign from “Recovering After Emergency Gallbladder Surgery, AHRQ Pub. No. 23-0052-5” is in no line.",
+      "confirmed_lines": null
+    },
+    {
       "key": "confirmed:pain",
       "choice": "confirmed",
       "about": "This line says what its source says, and the line without one is right for our patients",

@@ -39,6 +39,8 @@ Two questions about [warning signs that no line says](../../../../docs/review.md
 | Gallbladder | "severe or worsening pain that does not go away" | Pain that gets worse, pain that the medicine doesn't control, and very bad belly pain for more than 1 or 2 hours |
 | Gallbladder | "If you feel sick to your stomach" | If you continue to feel sick to your stomach |
 
+A third is answered with "not needed" although no line says it: the gallbladder page ends its reasons for 911 with "If you have any other severe problems". The guide names its reasons instead: chest pain, trouble breathing and a very fast heartbeat.
+
 ## What the AI check found
 
 It has read every line of all three guides as they are now. It found eight things and no line had to change. Each was kept as it is:
