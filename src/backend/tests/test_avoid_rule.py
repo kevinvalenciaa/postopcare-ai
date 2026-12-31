@@ -467,6 +467,10 @@ DONTS_THAT_SAY_NOT_OK = [
     "It is not OK to swim.",
     "It's not okay to drive yet.",
     "It is still not OK for you to lift your child.",
+    "It is not OK to run.",
+    "It is not OK to have sex.",
+    "It is not OK to get the cut wet.",
+    "It is not OK to go swimming.",
     "Driving is not OK yet.",
     "Contact sports are still not OK yet.",
 ]
@@ -491,6 +495,7 @@ STEP_BECAUSE_OF_A_DONT = [
     "Stay home because driving is not allowed.",
     "Wear the brace since bending is not OK.",
     "Use the elevator, as stairs are not safe.",
+    "Use a cane, as standing alone is not safe.",
     "Have someone with you because being alone is not safe.",
     "You should wear the boot because running isn't allowed.",
 ]
@@ -503,8 +508,15 @@ STEP_IF_SOMETHING_IS_RULED_OUT = [
     "Rest when lifting isn't possible.",
     "Rest whenever walking is not safe.",
 ]
+# No list has every symptom, so what isn't surely an activity bans nothing.
 NOT_OK_BUT_NOTHING_TO_AVOID = [
     "It is not OK to be in pain.",
+    "It is not OK to have a high fever.",
+    "It is not OK to have a lot of pain.",
+    "It is not OK to run a fever.",
+    "It is not OK to get more and more short of breath.",
+    "It is not OK to go a week without a bowel movement.",
+    "It is not OK to cough up blood.",
     "It is not OK to feel dizzy for days.",
     "Pain with walking is not OK yet.",
 ]

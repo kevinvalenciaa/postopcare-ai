@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
-from core.headings import ACTIVITIES, DASH_BEFORE_A_DONT
+from core.headings import ACTIVITIES, ACTIVITY_VERBS, DASH_BEFORE_A_DONT
 from core.introductions import (
     CROSSES,
     LEAD_IN,
@@ -130,6 +130,13 @@ _HOW_IT_FEELS = (
     r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
 )
 _YOU_SHOULD = r"you\s+(?:should|must)\s+"
+# "It is not OK to swim", unlike "to have a high fever", "to run a fever" and "to cough up blood".
+_SURELY_AN_ACTIVITY = (
+    rf"(?:(?!(?:have|get|go)\b|run\s+an?\b)(?:{ACTIVITY_VERBS}|walk|wear|do|ride|chew|skip|leave)\b"
+    r"|(?:have|get|go)\s+(?:(?:a|an|the|your|any|back|in|into|on|to|hot|heavy|contact)\s+)*"
+    rf"{ACTIVITIES}\b"
+    r"|get\s+(?:[\w'-]+\s+){1,3}wet\b)"
+)
 # The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
 _ADVICE = (
     rf"(?:\b{_YOU_SHOULD}|(?<!\bto\s)\b)avoid(?:ing)?\s+"
@@ -139,7 +146,7 @@ _ADVICE = (
     r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
     r"|\b(?:it\s+is|it's)\s+(?:still\s+)?not\s+(?:ok|okay)\s+(?:(?:yet|for\s+you)\s+)*to\s+"
-    rf"(?!be\b|{_HOW_IT_FEELS})"
+    rf"(?={_SURELY_AN_ACTIVITY})"
 )
 # "Pain with walking is not OK yet" bans nothing.
 _NOT_OK_YET = (

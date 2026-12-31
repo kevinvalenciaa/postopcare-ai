@@ -57,12 +57,15 @@ _WHAT_TO_DO = rf"{_DOES_SOMETHING}(?:(?!{_KEEPS_FROM_IT}|\b{_JOINT}\b)[^:;.?!(])
 
 _IT = r"(?:it|this|that|they|these|those)"
 _QUALITIES = r"(?:(?:an?|the|your|any|heavy|hard|contact|hot|tub)\s+)*"
+_IT_OR_AN_ACTIVITY = rf"(?:{_IT}|{_QUALITIES}{ACTIVITIES})"
 _MORE = rf"(?:(?!(?:is|are|{_JOINT})\b)[\w'’-]+\s+){{0,4}}"
-# "Since your surgery" and "as usual" can go on with the step itself. "Since bending" can't.
+# "Since your surgery", "as usual" and "as nursing staff" can go on with the step itself. "Since
+# bending is not safe" can't.
 _REASON = (
     rf"(?:because\s+(?!(?:of|you|we|i|he|she)\b)[\w'’-]+\s+{_MORE}"
-    rf"|(?:since|as|(?:even\s+|al)?though|in\s+case)\s+"
-    rf"(?:{_IT}|{_QUALITIES}(?:\w+ing|{ACTIVITIES}))\s+{_MORE})"
+    rf"|(?:since|(?:even\s+|al)?though|in\s+case)\s+{_IT_OR_AN_ACTIVITY}\s+{_MORE}"
+    r"|(?:since|as|(?:even\s+|al)?though|in\s+case)\s+"
+    rf"(?:{_IT_OR_AN_ACTIVITY}|{_QUALITIES}\w+ing)\s+(?:(?:alone|flat|down|up|over)\s+)?)"
 )
 # Nor can "when a bath", unlike "when driving" and "if tired".
 _CONDITION = (

@@ -102,6 +102,8 @@ def test_a_step_with_a_no_in_its_reason_or_condition_is_no_problem(step: str):
     "sentence",
     [
         "Work as a driver is not allowed.",
+        "Work as nursing staff is not allowed.",
+        "Work as driving instructor is not safe.",
         "Travel by plane is not safe.",
         "Stay off the stairs because they are not safe.",
         "Take nothing by mouth because eating is not safe.",
