@@ -104,6 +104,8 @@ def test_guide_that_lets_nobody_take_ibuprofen_is_not_asked(line: str):
         "Call 911 if you have an allergic reaction.",
         "Call us right away for signs of an allergic reaction to your medicine.",
         "Call 911 if you have hives and your face or throat swells.",
+        "Call 911 if you have an allergic reaction to any medicine, including acetaminophen.",
+        "Call 911 if you have an allergic reaction to your medicines, such as oxycodone.",
     ],
 )
 def test_line_for_everyone_can_warn_of_an_allergic_reaction(line: str):
@@ -115,6 +117,9 @@ def test_line_for_everyone_can_warn_of_an_allergic_reaction(line: str):
     [
         "Ibuprofen can cause an allergic reaction.",
         "If you take oxycodone, call 911 if you have an allergic reaction.",
+        "Call 911 if you have an allergic reaction to oxycodone.",
+        "Oxycodone: call 911 if you have an allergic reaction to your medicine.",
+        "If you take oxycodone, call 911 if you have an allergic reaction to any medicine.",
         "Call us if you have an allergic reaction to the tape.",
         "Call us if you have a rash.",
     ],

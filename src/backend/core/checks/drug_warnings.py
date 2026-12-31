@@ -35,6 +35,12 @@ _IF_YOU_TAKE_IT = re.compile(
     rf"(?:{_IBUPROFEN}|medicines?\b|medications?\b|nsaids?\b)",
     re.IGNORECASE,
 )
+# "to any medicine, including acetaminophen"
+_NAMES_EVERY_DRUG = re.compile(
+    r"\bany (?:\w+ )?(?:medicine|medication|drug)\b"
+    r"|\b(?:any|all|your) (?:\w+ )?(?:medicines|medications|drugs)\b",
+    re.IGNORECASE,
+)
 _SWELLS = r"(?:swell\w*|swollen|wheez\w*|breath\w*)"
 _ALLERGIC_REACTION = re.compile(
     r"\ballergic reactions?\b(?! to (?!(?:\w+ )?(?:medic|ibuprofen|advil|motrin)))|\banaphyla"
@@ -117,11 +123,15 @@ def _warns_everyone(line: Line) -> bool:
 
 def _read_with_it(line: Line) -> list[str]:
     """What a line says to patients who take ibuprofen: "If you take oxycodone" isn't for them."""
-    is_on_another_drug = names_a_medicine(line.text) and not _NAMES_IT.search(line.text)
-    if is_on_another_drug:
+    if _is_on_another_drug(line.text):
         return []
     said = (_IF_YOU_TAKE_IT.sub("", straight_quotes(each)) for each in sentences(line.text))
     return [each for each in said if not is_for_some(each)]
+
+
+def _is_on_another_drug(text: str) -> bool:
+    is_on_ibuprofen_too = _NAMES_IT.search(text) or _NAMES_EVERY_DRUG.search(text)
+    return names_a_medicine(text) and not is_on_ibuprofen_too
 
 
 def _problem(warning: _Warning, unsaid: tuple[str, ...], guide: CheckedGuide) -> Problem:
