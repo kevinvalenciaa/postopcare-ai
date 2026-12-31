@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from core.before_the_pain import says_only_to_take_medicine_early
 from core.checks.warning_signs import names_a_sign
 from core.offered_help import (
     CARE_TEAM,
@@ -90,23 +91,17 @@ ALREADY_DONE = (  # "if we operated on your right foot", unlike "a doctor is nee
 )
 
 # "The nurse will call you to ask about pain"
-_CALLS_THE_PATIENT = (
+_CALLS_THE_PATIENT = re.compile(
     rf"\b(?:we|(?:\w+'s )?{CARE_TEAM})(?:'ll)? (?:(?:will|may|might|can|be) )*"
     r"(?:(?:call|phone|text|email|contact|visit|check (?:on|in with))(?:s|ing)? you\b(?! back)"
     r"|gives? you a (?:call|ring)\b)"
     r"|\b(?:get|expect|have) a (?:phone )?call from"
-    rf" (?:(?:the|our|your|a) )?(?:\w+'s )?{CARE_TEAM}\b"
+    rf" (?:(?:the|our|your|a) )?(?:\w+'s )?{CARE_TEAM}\b",
+    re.IGNORECASE,
 )
-# "Take your pills. Don't wait until the pain is bad", unlike the second sentence alone
-_BEFORE_THE_PAIN = (
-    r"\b(?:not|don't|never) wait (?:for|until)"
-    r" (?:(?:the |your )?pain|you(?: are|'re| have) (?:in )?pain|it hurts)\b"
+_PAIN_MEDICINE = re.compile(
+    r"\bpain (?:medic\w+|pills?|tablets?|relievers?|killers?)\b", re.IGNORECASE
 )
-_MEDICINE = r"(?:medic\w+|pills?|tablets?|relievers?|killers?)"
-_NAMES_MEDICINE = re.compile(rf"\b{_MEDICINE}\b", re.IGNORECASE)
-_PAIN_MEDICINE = re.compile(rf"\bpain {_MEDICINE}\b", re.IGNORECASE)
-_NEEDS_NO_CALL = re.compile(_CALLS_THE_PATIENT, re.IGNORECASE)
-_NEEDS_ONLY_MEDICINE = re.compile(rf"{_CALLS_THE_PATIENT}|{_BEFORE_THE_PAIN}", re.IGNORECASE)
 # A helper that the patient doesn't have to ask.
 _DOES_IT_ANYWAY = (  # "The nurse will check your cut", "the pills your surgeon gave you"
     rf"\b(?:we|{CARE_TEAM})(?:'ve|'ll)? (?:(?:has|have|had|already|also|only) )*"
@@ -136,16 +131,21 @@ _MOST_WORDS_OF_AN_ANSWER = 9
 
 
 def needs_no_call(text: str) -> bool:
+    return (
+        says_only_opening_hours(text)
+        or says_only_to_take_medicine_early(text)
+        or _only_says_that_we_call(text)
+    )
+
+
+def _only_says_that_we_call(text: str) -> bool:
     """Only if nothing beside it may be a reason: "Pus? The nurse will call you"."""
-    if says_only_opening_hours(text):
-        return True
-    harmless = _NEEDS_ONLY_MEDICINE if _NAMES_MEDICINE.search(text) else _NEEDS_NO_CALL
     parts = sentences(_PAIN_MEDICINE.sub("_", straight_quotes(text)))
-    found = [harmless.search(part) for part in parts]
+    found = [_CALLS_THE_PATIENT.search(part) for part in parts]
     if not any(found):
         return False
     before = [part[: match.start()] if match else part for part, match in zip(parts, found)]
-    rest = [harmless.sub("_", part) for part in parts]
+    rest = [_CALLS_THE_PATIENT.sub("_", part) for part in parts]
     return not (
         any(map(_names_a_symptom, before))
         or any(map(has_a_reason, rest))

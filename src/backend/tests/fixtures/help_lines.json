@@ -121,7 +121,8 @@
     "The emergency room is always open if you can’t breathe.",
     "For chest pain the emergency room is always open.",
     "Go to the hospital if you have chest pain. The emergency room is always open.",
-    "For chest pain, don’t wait. The ER is open day and night."
+    "For chest pain, don’t wait. The ER is open day and night.",
+    "The emergency room at Mercy for chest pain is always open."
   ],
   "call_clinic": [
     "Reach out to our office if you have a fever over 101.",
@@ -378,7 +379,8 @@
     "Report it if your cast cracks.",
     "Leave us a message if your cut smells, and the nurse will call you back.",
     "If your cut opens, the walk-in clinic at 5th Street is open until 9.",
-    "Your cast may rub. The walk-in clinic is open until 9."
+    "Your cast may rub. The walk-in clinic is open until 9.",
+    "Take your pills on time. Do not wait until the pain is bad. The nurse can help."
   ],
   "unclear": [
     "Same-day visits are open for wounds that leak.",
@@ -426,7 +428,13 @@
     "If the bleeding starts again, don’t ignore it.",
     "Trouble swallowing? Don’t wait.",
     "Your cast feels too tight to wear. The clinic on 5th Street is open every day.",
-    "Do not wait until your pain becomes intense."
+    "Do not wait until your pain becomes intense.",
+    "Ask for help early. Do not wait until the pain is bad. Your medicine can be changed.",
+    "Is your pain medicine not working? Do not wait until the pain is bad.",
+    "Your pills may not be enough. Do not wait until the pain is bad to speak up.",
+    "Do not wait until the pain is bad and you can’t breathe. Take your medicine.",
+    "Do not wait until the pain spreads to your chest. Stop the medicine.",
+    "Take your medicine. Do not wait until the pain is bad in your calf."
   ],
   "none": [
     "Do not call 911 for refills.",
@@ -770,6 +778,11 @@
     "Contact your doctor when your leave form is ready.",
     "If you feel the urge to go, don’t wait.",
     "Pain is normal. Questions? Call.",
-    "Our office is closed on weekends. The emergency room is always open."
+    "Our office is closed on weekends. The emergency room is always open.",
+    "Take your pills on time. Do not wait until the pain is bad.",
+    "Do not wait until the pain is bad to take your pain medicine.",
+    "Take your pain medicine as prescribed, and don’t wait until the pain gets worse.",
+    "Don’t wait for the pain to get bad before you take your pills.",
+    "Take your pills on time and do not wait for the pain."
   ]
 }

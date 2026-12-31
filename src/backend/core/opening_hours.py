@@ -24,7 +24,7 @@ _OPENING_HOURS = re.compile(rf"{_WHO} (?:is|are|stays?) (?:\w+ )?open\b", re.IGN
 # For a line with nothing else in it, more names of places are safe to know.
 _WHERE = (
     rf"(?:{_WHO}|(?:the|our|your|[\w.]+'s) (?:[\w'-]+ )?call (?:center|line)|emergency rooms|ERs)"
-    r"(?: (?:center|clinic))?(?: (?:at|on|in|near) (?:[\w'-]+ ){0,3}?[\w'-]+)?"
+    r"(?: (?:center|clinic))?(?: (?:at|on|in|near) (?:(?!for\b)[\w'-]+ ){0,3}?[\w'-]+)?"
 )
 _IS_OPEN = r"(?:(?:is|are|stays?) (?:\w+ )?(?:open|closed)|(?:never|does not|doesn't) closes?)\b"
 _WHEN = (
