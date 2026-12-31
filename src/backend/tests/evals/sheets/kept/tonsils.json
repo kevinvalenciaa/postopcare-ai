@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-30",
+ "pastes": [
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 585,
+     "tokens_out": 14
+    },
+    "seconds": 0.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2,3],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[2,4],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[2,5],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[16],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[17],\"topic\":\"activity\",\"action_level\":\"none\"},{\"pieces\":[18],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[19],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[21],\"topic\":\"bleeding\",\"action_level\":\"normal\"},{\"pieces\":[22],\"topic\":\"bleeding\",\"action_level\":\"call_911\"},{\"pieces\":[23,24],\"topic\":\"food\",\"action_level\":\"call_clinic\"},{\"pieces\":[23,25],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[23,26],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[27],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1,6,11,15,20]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1337,
+     "tokens_out": 807
+    },
+    "seconds": 5.1
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 585,
+     "tokens_out": 14
+    },
+    "seconds": 0.9
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2,3],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[2,4],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[2,5],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[16],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[17],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[18],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[19],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[21],\"topic\":\"bleeding\",\"action_level\":\"normal\"},{\"pieces\":[22],\"topic\":\"bleeding\",\"action_level\":\"call_911\"},{\"pieces\":[23,24],\"topic\":\"food\",\"action_level\":\"call_clinic\"},{\"pieces\":[23,25],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[23,26],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[27],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1,6,11,15,20]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1337,
+     "tokens_out": 666
+    },
+    "seconds": 4.5
+   }
+  },
+  {
+   "recognized": {
+    "reply": {
+     "text": "{\"kind\":\"recovery_sheet\"}",
+     "model": "gpt-6-luna",
+     "tokens_in": 585,
+     "tokens_out": 14
+    },
+    "seconds": 0.7
+   },
+   "sorted": {
+    "reply": {
+     "text": "{\"lines\":[{\"pieces\":[2,3],\"topic\":\"pain\",\"action_level\":\"normal\"},{\"pieces\":[2,4],\"topic\":\"infection\",\"action_level\":\"normal\"},{\"pieces\":[2,5],\"topic\":\"other\",\"action_level\":\"normal\"},{\"pieces\":[7],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[8],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[9],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[10],\"topic\":\"food\",\"action_level\":\"none\"},{\"pieces\":[12],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[13],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[14],\"topic\":\"medicines\",\"action_level\":\"none\"},{\"pieces\":[16],\"topic\":\"work\",\"action_level\":\"none\"},{\"pieces\":[17],\"topic\":\"lifting\",\"action_level\":\"none\"},{\"pieces\":[18],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[19],\"topic\":\"driving\",\"action_level\":\"none\"},{\"pieces\":[21],\"topic\":\"bleeding\",\"action_level\":\"normal\"},{\"pieces\":[22],\"topic\":\"bleeding\",\"action_level\":\"call_911\"},{\"pieces\":[23,24],\"topic\":\"food\",\"action_level\":\"call_clinic\"},{\"pieces\":[23,25],\"topic\":\"infection\",\"action_level\":\"call_clinic\"},{\"pieces\":[23,26],\"topic\":\"other\",\"action_level\":\"call_clinic\"},{\"pieces\":[27],\"topic\":\"follow_up\",\"action_level\":\"none\"}],\"left_out\":[1,6,11,15,20]}",
+     "model": "gpt-6-luna",
+     "tokens_in": 1337,
+     "tokens_out": 601
+    },
+    "seconds": 3.7
+   }
+  }
+ ]
+}

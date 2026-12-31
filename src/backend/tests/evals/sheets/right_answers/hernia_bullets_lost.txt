@@ -1,0 +1,16 @@
+lifting|A|0-27|||No lifting over 20 pounds for 4 weeks
+lifting,activity|A|*|||No straining, pushing or pulling
+activity|D|*|||Light walking is encouraged
+driving|A|0-1||Do not|Drive for 24 hours
+medicines,food|A|*||Do not|Drink alcohol while taking pain medicine
+showering|A|0-13||Do not|Take a bath or swim for 2 weeks
+showering|D|1-|||Shower the day after surgery
+work|D|*|||Return to desk work when you feel ready
+infection|H|*|||Fever over 101
+bleeding|H|*|||Bleeding that soaks the bandage
+pain,wound_care,other,infection|H|*|||Swelling that gets bigger or is very painful
+food,other|H|*|||No bowel movement for 3 days
+clot_signs|E|*|||You have chest pain
+clot_signs|E|*|||You cannot breathe well
+follow_up|D|*|v||Come back in 2 weeks.
+follow_up|D|*|v||Call 402-555-0110 to set up your visit.

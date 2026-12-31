@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from functools import partial
+from itertools import filterfalse
 
 from core.ai_check.problems import problems_found_by_ai
 from core.ai_check.record import AiCheck
 from core.checks import Kind, Problem, check_guide
+from db.models import Statement
 from tests.evals.cases import Case, Fault, Sort
 
 _ABOUT_THE_BASIS = {
@@ -37,6 +40,7 @@ class Score:
     planted: tuple[Fault, ...]
     by_rules: tuple[Fault, ...]
     by_ai: tuple[Fault, ...]
+    right_findings_by_ai: tuple[Problem, ...]
     false_alarms: tuple[Problem, ...]  # that flag no line with a mistake
 
     @property
@@ -66,20 +70,36 @@ def score(case: Case, check: AiCheck | None) -> Score:
     ]
     ai = problems_found_by_ai(version, rules)
     faulty = [line for fault in case.faults for line in fault.lines]
+    is_right = partial(_touches, faulty)
     return Score(
         planted=case.faults,
         by_rules=tuple(fault for fault in case.faults if _is_caught(fault, rules)),
         by_ai=tuple(fault for fault in case.faults if _is_caught(fault, ai)),
-        false_alarms=tuple(
-            problem
-            for problem in [*rules, *ai]
-            if not any(line in faulty for line in problem.lines)
-        ),
+        right_findings_by_ai=tuple(filter(is_right, ai)),
+        false_alarms=tuple(filterfalse(is_right, [*rules, *ai])),
     )
+
+
+def _touches(lines: list[Statement], problem: Problem) -> bool:
+    return not _only_asks_for_a_call(problem) and any(line in lines for line in problem.lines)
 
 
 def _is_caught(fault: Fault, problems: list[Problem]) -> bool:
-    return any(
-        problem.kind in _FITS[fault.sort] and all(line in problem.lines for line in fault.lines)
-        for problem in problems
+    return any(_catches(problem, fault) for problem in problems)
+
+
+def _catches(problem: Problem, fault: Fault) -> bool:
+    return (
+        not _only_asks_for_a_call(problem)
+        and problem.kind in _FITS[fault.sort]
+        and all(line in problem.lines for line in fault.lines)
     )
+
+
+def _only_asks_for_a_call(problem: Problem) -> bool:
+    """Whether it asks if rows of the sheet belong to the "Call us" above them.
+
+    One question can name many lines, so it says nothing about another mistake in one of them.
+    No guide here has such a row that is a reason to call, so each question is a false alarm.
+    """
+    return problem.kind is Kind.warning_level and problem.sheet_rows is not None
