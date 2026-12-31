@@ -6,7 +6,9 @@ A tick can mean "allowed" or "not allowed", so only a ticked answer says which o
 from __future__ import annotations
 
 import re
+from typing import Iterator
 
+from core.headings import TIME_WORDS
 from core.introductions import TICKS, WORD_CROSSES, WORD_TICKS
 
 # "¨" is Word's empty box in a pasted sheet. Its ticks and crosses come as letters too.
@@ -30,7 +32,12 @@ _ANSWERS = re.compile(
 )
 # "No" to "Avoid driving?" would allow it, and so may "Driving: No" below "Restrictions:".
 _TURNS_THE_ANSWER = re.compile(
-    r"\b(?:no|not|never|avoid|stop|without|restrict\w*|limit\w*)\b|n['’]t\b", re.IGNORECASE
+    r"\b(?:no|not|never|avoid|stop|without|restrict\w*|limit\w*|precaution\w*)\b|n['’]t\b",
+    re.IGNORECASE,
+)
+_IS_A_HEADING = re.compile(
+    rf".*:\s*|\W*(?:{TIME_WORDS}|(?:\w+\s+){{0,3}}(?:restriction|limit|limitation|precaution)s)\W*",
+    re.IGNORECASE,
 )
 _ONE_ANSWER = re.compile(rf"{_IN_FRONT}|{_BEHIND}", re.IGNORECASE)
 _WORDS_OF_AN_ANSWER = re.compile(_ANSWER, re.IGNORECASE)
@@ -53,24 +60,36 @@ def _ticked_answer(row: re.Match[str]) -> str:
     answers = _ONE_ANSWER.findall(row["answers"])
     ticked = [answer for answer in answers if _A_TICKED_BOX.search(answer)]
     belongs_to_the_last = bool(row["rest"]) and ticked != answers[-1:]
-    may_be_turned = map(_TURNS_THE_ANSWER.search, [row["question"], _heading_above(row)])
+    may_be_turned = map(_TURNS_THE_ANSWER.search, [row["question"], *_headings_above(row)])
     if len(ticked) != 1 or belongs_to_the_last or any(may_be_turned):
         return row[0]
     answer = _WORDS_OF_AN_ANSWER.search(ticked[0])[0]
     return f"{row['question']}{row['sign'] or ':'} {answer}{row['rest'] or ''}"
 
 
-def _heading_above(row: re.Match[str]) -> str:
-    """The first row above that isn't another question or its answer, unless it is a sentence."""
+def _headings_above(row: re.Match[str]) -> Iterator[str]:
+    """ "Week 1:", and "Restrictions:" above it."""
+    is_the_nearest = True
+    for above in _rows_without_boxes(row.string[: row.start()]):
+        is_a_heading = _IS_A_HEADING.fullmatch(above) is not None
+        if _ENDS_A_SENTENCE.search(above) or not (is_the_nearest or is_a_heading):
+            return
+        yield above
+        if not is_a_heading:
+            return
+        is_the_nearest = False
+
+
+def _rows_without_boxes(text: str) -> Iterator[str]:
+    """From the last row to the first one, without the questions of a form."""
     is_a_question = False
-    for above in reversed(row.string[: row.start()].splitlines()):
-        if is_an_answer_with_a_box(above):
+    for row in filter(str.strip, reversed(text.splitlines())):
+        if is_an_answer_with_a_box(row):
             is_a_question = True
-        elif is_a_question or _HAS_A_BOX.search(above) or not above.strip():
-            is_a_question = is_a_question and not above.strip()
+        elif is_a_question or _HAS_A_BOX.search(row):
+            is_a_question = False
         else:
-            return "" if _ENDS_A_SENTENCE.search(above) else above
-    return ""
+            yield row
 
 
 def is_an_item_with_a_box(row: str) -> bool:

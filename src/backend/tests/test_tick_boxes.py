@@ -74,12 +74,19 @@ def test_nobody_reads_only_the_ticked_half_of_a_list():
     [
         "Avoid driving: ☐ Yes ☑ No",
         "Restrictions:\nDriving: ☑ Yes ☐ No",
+        "Restrictions:\nWeek 1:\nDriving: ☑ Yes ☐ No",
+        "Restrictions\n\nWeek 1\nLifting: ☐ Yes ☑ No\nDriving:\n☑ Yes\n☐ No",
         "No driving: ☐ Yes ☑ No",
     ],
 )
 def test_an_answer_to_a_ban_is_a_problem_to_settle(sheet: str):
     """ "No" to "Avoid driving" could allow it."""
     assert Kind.mixed_sides in asks_about(sheet)
+
+
+def test_a_ban_that_is_no_heading_leaves_the_answers_below_it_alone():
+    sheet = "No smoking\n\nActivities:\nWalking: ☑ Yes ☐ No"
+    assert lines_of(sheet)[-1].endswith("Walking: Yes")
 
 
 def test_words_behind_another_answer_than_the_ticked_one_keep_the_boxes():
