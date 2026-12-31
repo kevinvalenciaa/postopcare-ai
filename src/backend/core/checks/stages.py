@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Iterable, Optional
 
+from core.checks.steps_up import allows_more_than
 from core.checks.subjects import Subject, mentions
 from core.named_stages import Stage, join_up, stage_from_surgery, stage_in_front
 from core.quantities import Quantity
@@ -28,6 +29,15 @@ _HEAVIER_THAN_A_THING = re.compile(
 _KEEPS_IT_DRY = re.compile(r"\b(?:keep|stay|leave)\b.*\bdry\b", re.IGNORECASE)
 _WEARS_IT = re.compile(r"(?:please\s+)?(?:wear|use|keep)\b", re.IGNORECASE)
 _WORN = (Subject.sling, Subject.stockings, Subject.walking_aid)
+_AID = re.compile(
+    r"\b(?:sling|brace|splint|boot|stockings?|socks|walker|crutch(?:es)?|cane)\b", re.IGNORECASE
+)
+_IS_LESS_THAN_ALWAYS = re.compile(
+    r"\b(?:you\s+(?:may|can)|off|remov\w+|without|stop|no\s+longer|(?:not|n't)\s+need|only|just"
+    r"|at\s+night|when|while|if|during|outside|outdoors|in\s+crowds)\b",
+    re.IGNORECASE,
+)
+_BANS_WEARING_IT = re.compile(r"\b(?:wear(?:ing)?|us(?:e|ing)|no)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -42,8 +52,10 @@ class StageRule:
 
     def contradicts(self, other: StageRule) -> bool:
         """Whether only one of them can hold in a time that they share, or for the start."""
-        if self._allows_the_same_as(other):
-            return self.stage.start != other.stage.start
+        earlier, later = sorted((self, other), key=lambda rule: rule.stage.start)
+        both_allow = not (self._is_a_limit or other._is_a_limit)
+        if both_allow and earlier.stage.start < later.stage.start:
+            return not earlier._allows_less_than(later)
         if self.stage.never_meets(other.stage):
             return False
         if self.begins_stricter_than(other) or other.begins_stricter_than(self):
@@ -55,7 +67,7 @@ class StageRule:
 
     def leads_to(self, later: StageRule) -> bool:
         """Whether a later stage allows more. "You may drive" in both gives two answers."""
-        if self._says_the_same_as(later):
+        if self._says_the_same_as(later) or self._may_go_on_as(later):
             return self.stage.first >= 1  # "for 2 weeks" and "weeks 3 to 6" give two ends
         if self.weight and later.weight:
             return self.weight.high < later.weight.low
@@ -71,10 +83,18 @@ class StageRule:
         can_go_on = (self._is_a_ban and other._is_a_ban) or (self._is_worn and other._is_worn)
         return can_go_on and self._has_the_same_words_as(other)
 
-    def _allows_the_same_as(self, other: StageRule) -> bool:
-        """ "You may drive" from week 2 on, and from week 3 on."""
-        is_a_limit = self._is_a_ban or other._is_a_ban or self._is_worn or other._is_worn
-        return not is_a_limit and self._has_the_same_words_as(other)
+    def _may_go_on_as(self, later: StageRule) -> bool:
+        """ "Wear the sling for 2 weeks" and "Weeks 3 to 6: The sling stays on" give two ends."""
+        if not (self._is_a_limit and self._aids and self._aids & later._aids):
+            return False
+        loosens_it = _BANS_WEARING_IT if later._is_a_ban else _IS_LESS_THAN_ALWAYS
+        return loosens_it.search(straight_quotes(later.stage.rule)) is None
+
+    def _allows_less_than(self, later: StageRule) -> bool:
+        """ "You may drive" and "You can get back to driving" may be two starts for one thing."""
+        if later.weight:
+            return self.weight is not None and self.weight.high < later.weight.low
+        return self.weight is not None or allows_more_than(self.stage.rule, later.stage.rule)
 
     def _has_the_same_words_as(self, other: StageRule) -> bool:
         has_the_same_words = content_words(self.stage.rule) == content_words(other.stage.rule)
@@ -88,6 +108,14 @@ class StageRule:
     def _bans_more_lifting_than(self, other: StageRule) -> bool:
         bans_all = _BANS_ALL_LIFTING.search(straight_quotes(self.stage.rule)) is not None
         return bans_all and _HEAVIER_THAN_A_THING.search(other.stage.rule) is not None
+
+    @cached_property
+    def _aids(self) -> frozenset[str]:
+        return frozenset(aid.lower() for aid in _AID.findall(self.stage.rule))
+
+    @cached_property
+    def _is_a_limit(self) -> bool:
+        return self._is_a_ban or self._is_worn
 
     @cached_property
     def _is_a_ban(self) -> bool:

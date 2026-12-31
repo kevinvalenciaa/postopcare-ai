@@ -84,6 +84,105 @@ def test_two_starts_for_one_permission_are_a_contradiction(texts: tuple[str, ...
     assert contradict(*texts)
 
 
+@pytest.mark.parametrize(
+    "texts",
+    [
+        (
+            "Do not drive for 2 weeks.",
+            "Weeks 3 to 6: You may drive.",
+            "Week 6: You may start driving.",
+        ),
+        (
+            "Do not work for 2 weeks.",
+            "Weeks 3 to 6: You may go back to work.",
+            "Week 6: You can return to work.",
+        ),
+        (
+            "Wear the sling for 2 weeks.",
+            "Weeks 3 to 6: You may take off the sling.",
+            "Week 6: You can remove the sling.",
+        ),
+        (
+            "Do not drive for 2 weeks.",
+            "Weeks 3 to 6: You may drive once you can walk with a cane.",
+            "Week 6: You may start driving.",
+        ),
+        (
+            "Do not drive for 2 weeks.",
+            "Weeks 3 to 6: You may drive.",
+            "You may drive after 5 weeks if you feel well.",
+        ),
+        (
+            "Do not drive for 2 weeks.",
+            "Weeks 3 to 6: You may drive.",
+            "Week 6: You may drive your car.",
+        ),
+        (
+            "Do not drive for 2 weeks.",
+            "Weeks 3 to 6: You may drive.",
+            "Week 6: You may drive short distances.",
+        ),
+        (
+            "No lifting for 2 weeks.",
+            "Weeks 3 to 6: You may lift.",
+            "You may lift up to 10 pounds after 5 weeks.",
+        ),
+        (
+            "No lifting for 2 weeks.",
+            "Weeks 3 to 6: You may lift up to 10 pounds.",
+            "Week 3: You may lift up to 20 pounds.",
+        ),
+    ],
+    ids=[
+        "drive",
+        "work",
+        "sling",
+        "a condition first",
+        "a condition next",
+        "your car",
+        "less later",
+        "no stage",
+        "two weights",
+    ],
+)
+def test_two_starts_in_other_words_are_a_contradiction(texts: tuple[str, ...]):
+    assert contradict(*texts)
+
+
+@pytest.mark.parametrize(
+    ("first", "next_one"),
+    [
+        ("You may drive short distances", "You may drive"),
+        ("You may go back to work part-time", "You may return to work"),
+        ("You may work from home", "You may go back to work"),
+        ("You may climb stairs with a handrail", "You can use the stairs"),
+        ("You may do light lifting", "You may lift again"),
+        ("You may lift up to 10 pounds", "You may lift again"),
+        ("You may drive", "You may drive long distances"),
+    ],
+    ids=["distance", "time", "place", "aid", "light weights", "pounds", "more later"],
+)
+def test_later_permission_can_allow_more(first: str, next_one: str):
+    ban = "No lifting" if "lift" in first else "Do not drive, work or climb stairs"
+    assert not contradict(f"{ban} for 2 weeks.", f"Weeks 3 to 6: {first}.", f"Week 6: {next_one}.")
+
+
+@pytest.mark.parametrize(
+    "goes_on",
+    ["Do not take off the sling", "Keep the sling on", "The sling stays on", "Leave the sling on"],
+)
+def test_two_ends_for_a_sling_in_other_words_are_a_contradiction(goes_on: str):
+    assert contradict("Wear the sling for 2 weeks.", f"Weeks 3 to 6: {goes_on}.")
+
+
+@pytest.mark.parametrize(
+    "less",
+    ["Wear the sling only at night", "Do not wear the sling", "No sling", "Take off the sling"],
+)
+def test_sling_can_be_worn_less_from_one_stage_to_the_next(less: str):
+    assert not contradict("Wear the sling for 2 weeks.", f"Weeks 3 to 6: {less}.")
+
+
 def test_stage_for_some_patients_fills_no_gap_for_the_others():
     texts = ["Week 1: Do not shower.", "Weeks 2 to 5: Do not shower.", "Week 6: You may shower."]
     first, for_a_drain, last = map(line, texts)
