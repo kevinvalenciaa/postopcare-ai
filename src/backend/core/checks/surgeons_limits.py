@@ -73,7 +73,14 @@ _ONE_CASE = {
     ),
     Subject.bathing: (_any(SWIMMING), _any(r"\bhot tubs?\b")),
     # "Keep the wound dry for 48 hours" says when a shower is fine, and "Keep it dry" doesn't.
-    Subject.getting_wet: (_any(r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*"),),
+    # Nor does "Shower with warm water, not hot".
+    Subject.getting_wet: (
+        _any(
+            r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*",
+            r"^(?!.*(?:\d|\b(?:until|when|you (?:can|may)|ok(?:ay)?|daily|every|each)\b))"
+            r".*\b(?:warm|cool|hot) water\b.*",
+        ),
+    ),
 }
 # "When you shower, use mild soap" and "after showering", but not "Ask when you can shower".
 _ONLY_IN_PASSING = re.compile(

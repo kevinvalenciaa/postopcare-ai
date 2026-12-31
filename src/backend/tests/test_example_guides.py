@@ -2,15 +2,17 @@
 
 import json
 import re
+from difflib import SequenceMatcher
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from core.licences import may_reword
 from core.patient_groups import LineGroup, group_of
 from core.review.state import review_of
-from core.wording import is_word_for_word
+from core.wording import is_word_for_word, straight_quotes
 from db.example_addresses import EXAMPLE_ADDRESSES
 from db.guides import (
     DEMO_REVIEWER,
@@ -29,6 +31,7 @@ from tests.test_left_out_limits import NOT_MISSED, lines_nobody_misses
 from tests.test_reviews_api import ReviewScreen
 
 SURGERY_IDS = list(EXAMPLE_ADDRESSES)
+MOST_SHARED_WORDS = 6  # in a row, such as "for at least 4 weeks after surgery"
 KNEE = EXAMPLE_ADDRESSES["knee-replacement"]
 GALLBLADDER = EXAMPLE_ADDRESSES["keyhole-gallbladder-removal"]
 
@@ -107,6 +110,32 @@ def test_warning_about_a_severe_allergy_is_under_911(
 ):
     [allergy] = [line for line in examples[surgery_id].statements if "allergic" in line.text]
     assert allergy.action_level is ActionLevel.call_911
+
+
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_own_line_of_the_reviewer_repeats_no_page_that_may_only_be_quoted(
+    examples: dict[str, GuideVersion], surgery_id: str
+):
+    """It has no credit, and such a page allows whole passages only."""
+    rows = [
+        _words(row)
+        for source in packet_for(surgery_id).sources
+        if not may_reword(source.licence)
+        for row in source.text.splitlines()
+    ]
+    own = [line for line in examples[surgery_id].statements if line.origin is Origin.clinician]
+    copied = [line.text for line in own if _longest_run(line.text, rows) > MOST_SHARED_WORDS]
+    assert copied == []
+
+
+def _longest_run(text: str, rows: list[list[str]]) -> int:
+    words = _words(text)
+    shared = (SequenceMatcher(None, words, row, autojunk=False) for row in rows)
+    return max((each.find_longest_match().size for each in shared), default=0)
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[\w']+", straight_quotes(text).lower())
 
 
 @pytest.mark.parametrize("words", ["high-impact sports", "run or jog"])

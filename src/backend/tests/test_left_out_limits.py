@@ -17,6 +17,8 @@ from core.checks import Kind
 from core.checks.left_out_limits import limits_of
 from core.checks.rules import check_guide
 from core.checks.said_limits import limits_in
+from core.checks.subjects import Subject
+from core.checks.surgeons_limits import sets_the_limit
 from core.drafting.drafter import pages_to_draft_from
 from core.drafting.pieces import cut
 from core.licences import Licence
@@ -304,6 +306,20 @@ def test_draft_without_a_limit_of_the_surgeon_says_so(
     version.statements = [line for line in version.statements if not line.text.startswith(limit)]
     problems = check_guide(version, packet_for(surgery_id), date(2026, 12, 1)).problems
     assert message in [problem.message for problem in problems]
+
+
+@pytest.mark.parametrize(
+    ("line", "says_when"),
+    [
+        ("Shower with warm water, not hot.", False),
+        ("Never shower in hot water.", False),
+        ("You may shower with warm water.", True),
+        ("Shower with warm water after 2 days.", True),
+        ("Shower every day with warm water.", True),
+    ],
+)
+def test_how_warm_the_water_is_does_not_say_when_a_shower_is_fine(line: str, says_when: bool):
+    assert sets_the_limit(Subject.getting_wet, line) is says_when
 
 
 OFF_LIMITS = (
