@@ -1,4 +1,4 @@
-import { ActionLevel, Choice, Fault, Option, ProblemKind, Topic } from '@/types/clinicGuide';
+import { ActionLevel, Choice, Fault, ProblemKind, Topic } from '@/types/clinicGuide';
 import { Tone } from '../Tag';
 
 export const PROBLEM_KINDS: Record<ProblemKind, { label: string; tone: Tone }> = {
@@ -51,15 +51,6 @@ export const GROUP_LABELS: Record<ActionLevel, string> = {
   call_clinic: 'Call us',
   normal: 'Usually normal',
   none: 'Plain advice',
-};
-
-/** Whom a line is for, when it isn't for everyone. */
-export const OPTION_LABELS: Record<Option, string> = {
-  drain: 'Drain',
-  stitches: 'Stitches to remove',
-  blood_thinner: 'Blood thinner',
-  opioid: 'Opioid pain medicine',
-  acetaminophen: 'Acetaminophen',
 };
 
 /** The button that settles a problem without a change, named for what it means. */

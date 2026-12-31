@@ -2,7 +2,7 @@ import { titleInOneRow } from '@/lib/guideTitle';
 import { Choices, GuideCopy, LineForSome } from '@/types/guideCopy';
 import { LineList } from '../../patient/LineList';
 import { Tag } from '../Tag';
-import { OPTION_TEXTS } from './questions';
+import { OPTION_TEXTS } from '../audiences';
 
 interface WhatChangesProps {
   choices: Choices;

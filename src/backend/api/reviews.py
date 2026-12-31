@@ -3,7 +3,7 @@
 GET    /api/guides/{id}/review             the draft and what is left to do, or the approved version
 PUT    /api/guides/{id}/phones             both phone numbers
 POST   /api/guides/{id}/lines              a new line
-PUT    /api/guides/{id}/lines              new wording, topic or group for one or more lines
+PUT    /api/guides/{id}/lines              new wording, topic, group or readers for some lines
 DELETE /api/guides/{id}/lines/{line}
 POST   /api/guides/{id}/problems/keep      settle a problem without a change
 POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
@@ -40,6 +40,7 @@ from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
+from core.review.audiences import Audience
 from core.review.state import Review, Suggestion, review_of
 from db.guides import (
     DEMO_REVIEWER,
@@ -65,9 +66,10 @@ class LineIn(_In):
     text: LineText
     topic: Topic
     action_level: Optional[ActionLevel] = None  # empty: the reviewer left the group alone
+    audience: Optional[Audience] = None  # empty: the reviewer left alone whom it is for
 
     def written(self) -> changes.WrittenLine:
-        return changes.WrittenLine(self.text, self.topic, self.action_level)
+        return changes.WrittenLine(self.text, self.topic, self.action_level, self.audience)
 
 
 class NewLineIn(LineIn):

@@ -13,7 +13,6 @@ export interface Choices {
 /** An approved line for some patients only. */
 export interface LineForSome extends GuideLine {
   option: Option;
-  condition: string;
 }
 
 /** What this copy answers to each question for the patient. */

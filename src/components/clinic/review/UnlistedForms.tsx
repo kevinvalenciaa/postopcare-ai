@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { NewLineForm } from './LineForm';
 import { useDraft } from './ReviewContext';
 import { lastLineAnchor } from './anchors';
-import { asNewLine, isInSheet, newLine, TypedLine } from './useTypedText';
+import { asNewLine, isInSheet, LEFT_ALONE, newLine, TypedLine } from './useTypedText';
 
 /** The forms that belong to no line of the guide, and the button that opens a new one. */
 export function UnlistedForms() {
@@ -53,7 +53,7 @@ function NewLines({ forms }: { forms: TypedLine[] }) {
         type="button"
         variant="outline"
         className="mt-4 h-11"
-        onClick={() => openLineForm(newLine({ text: '', topic: 'other', actionLevel: null }, null))}
+        onClick={() => openLineForm(newLine({ text: '', topic: 'other', ...LEFT_ALONE }, null))}
       >
         Add a line
       </Button>

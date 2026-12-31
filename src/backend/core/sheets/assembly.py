@@ -10,12 +10,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import groupby
-from typing import Iterable, Iterator, NamedTuple
+from typing import Iterable, Iterator, NamedTuple, Optional
 
 from core.action_words import action_level_of
+from core.cases import names_a_case
 from core.cut_donts import stops_in_a_dont
 from core.guide_days import Days, days_in
 from core.list_headings import is_a_shouted_ban
+from core.own_conditions import option_opening
 from core.sheets.pieces import Certainty, Introduction, Kind, Piece
 from core.sheets.reply import SortedLine, SortReply
 from core.sheets.wording import (
@@ -28,7 +30,7 @@ from core.sheets.wording import (
     points_back,
     reads_like_advice,
 )
-from db.models import ActionLevel, Topic
+from db.models import ActionLevel, Option, Topic
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,7 @@ class SheetLine:
     text: str
     topic: Topic
     action_level: ActionLevel
+    option: Optional[Option] = None  # set when the line is for some patients only
 
     @property
     def days(self) -> Days:
@@ -155,6 +158,8 @@ class _Sheet:
             case Certainty.likely if is_claimed:
                 return Certainty.sure
             case Certainty.unlikely if is_claimed:
+                if names_a_case(self._text(introduction.number)):
+                    return Certainty.unlikely  # the clinician says whom it is for, not the model
                 is_harmless = only_gives_a_time(self._text(introduction.number))
                 return Certainty.sure if is_harmless else Certainty.likely
             case certainty:
@@ -194,7 +199,18 @@ class _Sheet:
             text=text,
             topic=claim.topic if claim else Topic.other,
             action_level=action_level_of(text, claim.action_level if claim else None),
+            option=option_opening(text) if self._is_laid_out(part) else None,
         )
+
+    def _is_laid_out(self, part: _Part) -> bool:
+        """Whether the sheet itself puts the line below its introductions.
+
+        If only the model says that "Walk every day" is below "If you have a drain:", the line
+        stays for everyone.
+        """
+        introductions = self._pieces[part.body[0]].introductions
+        sure = {each.number for each in introductions if each.certainty is Certainty.sure}
+        return sure.issuperset(part.introductions)
 
     def _run(self, numbers: Iterable[int]) -> str:
         """The words of pieces that follow each other, row by row as they are on the sheet."""

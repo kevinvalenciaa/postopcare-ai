@@ -98,4 +98,5 @@ def _stored(line: SheetLine) -> dict[str, Any]:
         "action_level": line.action_level.value,
         "first_day": line.days.first,
         "last_day": line.days.last,
+        "option": line.option,
     }

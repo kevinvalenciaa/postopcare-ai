@@ -21,7 +21,7 @@ export interface GuideLine {
   introduction: string | null;
   /**
    * Set when the line is for some patients only, such as "If you have stitches:". Null once staff
-   * said that this patient is one of them.
+   * said that this patient is one of them, and if the line's own words say whom it is for.
    */
   condition: string | null;
   group: LineGroup;
