@@ -7,7 +7,7 @@ import { primaryButtonClass } from '../../buttonStyles';
 import { ChangeButton } from '../ChangeButton';
 import { NewLineForm } from '../LineForm';
 import { useDraft } from '../ReviewContext';
-import { newLine, urgentOnly } from '../useTypedText';
+import { LEFT_ALONE, newLine, urgentOnly } from '../useTypedText';
 import { KeepButton } from './KeepButton';
 
 /** Offers the suggested lines that would close the gap, or a form to write one. */
@@ -16,7 +16,8 @@ export function MissingLine({ problem, topic }: { problem: Problem; topic: Topic
   const form = typedText.lines.find(
     ({ line, problemKey }) => line === null && problemKey === problem.key
   );
-  const start = { text: '', topic, actionLevel: urgentOnly(problem.missingLevel) };
+  const actionLevel = urgentOnly(problem.missingLevel);
+  const start = { ...LEFT_ALONE, text: '', topic, actionLevel };
   const suggested = review.suggestions.filter(({ key }) => problem.suggestionKeys.includes(key));
 
   return (

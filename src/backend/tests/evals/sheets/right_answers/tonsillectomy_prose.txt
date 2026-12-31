@@ -1,0 +1,17 @@
+pain|N/D|*|p||Your child's throat will be sore for about 10 days.
+pain|N/D|*|p||The pain is often worst around day 5.
+medicines|D|*|||Give acetaminophen every 6 hours for the first 3 days, even if your child seems well.
+medicines|A|*|||Do not give aspirin.
+food|D|*|f||Drinking is the most important thing your child can do.
+food|D|*|f||Offer sips of water, juice or ice pops every hour while your child is awake.
+food|D|*|||Soft foods such as pasta and yogurt are fine.
+food|A|0-13|||Avoid chips, toast and anything with sharp edges for 2 weeks.
+work|D|0-6|||Keep your child home from school for 1 week.
+activity|A|0-13|a||No gym class, swimming or contact sports for 2 weeks.
+activity|D|*|a||After that, your child can go back to normal play.
+wound_care,other,infection|N|*|||White patches in the throat are normal.
+other|N|*|||Bad breath is normal too.
+bleeding|N|*|||A little blood in the saliva on the first day is expected.
+bleeding|E|*|e||If you see bright red blood after that, go to the emergency room right away.
+bleeding|E|*|e||Do not wait to see if it stops.
+infection,other,food|H|*|||Call our office at 402-555-0125 if your child has a fever over 102, won't drink, or has not urinated in 8 hours.

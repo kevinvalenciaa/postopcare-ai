@@ -117,6 +117,17 @@ class LaidLines:
             return self.rows[first.row][first.end : second.start]
         return f"{self.rows[first.row][first.end :]} {self.rows[second.row][: second.start]}"
 
+    def text_from(self, first: int, last: int) -> str:
+        """From one word to another as the sheet has it, with the marks that follow the last."""
+        start, end = self.words[first], self.words[last]
+        is_at_the_end = last + 1 == len(self.words) or self.words[last + 1].row != end.row
+        stop = len(self.rows[end.row]) if is_at_the_end else self.words[last + 1].start
+        if start.row == end.row:
+            return self.rows[start.row][start.start : stop].strip()
+        between = self.rows[start.row + 1 : end.row]
+        rows = [self.rows[start.row][start.start :], *between, self.rows[end.row][:stop]]
+        return "\n".join(rows).strip()
+
     def rows_shown(self, first: int, last: int) -> str:
         return "\n".join(row.strip() for row in self.rows[first : last + 1])
 

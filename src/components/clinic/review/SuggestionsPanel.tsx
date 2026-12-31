@@ -6,8 +6,9 @@ import { ChangeButton } from './ChangeButton';
 import { PassageCard } from './Passages';
 import { useDraft } from './ReviewContext';
 import { Tag } from '../Tag';
+import { audienceLabel } from '../audiences';
 import { suggestionAnchor } from './anchors';
-import { filedUnder, OPTION_LABELS } from './labels';
+import { filedUnder } from './labels';
 
 /** Lines from published sources that the guide doesn't cover. Each needs its own yes. */
 export function SuggestionsPanel() {
@@ -59,7 +60,7 @@ function SuggestionItem({ line }: { line: Suggestion }) {
       className="scroll-mt-4 rounded-xl border bg-white p-4 shadow-sm focus:outline-2 focus:outline-blue-700"
     >
       <p className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
-        {line.option && <Tag tone="gray">{OPTION_LABELS[line.option]}</Tag>}
+        {line.option && <Tag tone="blue">{audienceLabel(line.option)}</Tag>}
         {filedUnder(line)}
         {line.answer === 'added' && <Tag tone="green">Added</Tag>}
         {line.answer === 'skipped' && <Tag tone="gray">Skipped</Tag>}

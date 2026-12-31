@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import { expectGoodPage } from './clinic';
+import { pressTabTo } from './keyboard';
 import { gallbladderGuide, group, guideWith, Line, publishGuide } from './patient';
 import { joined, printedPages, timesIn, withoutSpaces } from './printout';
 import { readQrCode } from './qrCode';
@@ -13,8 +14,6 @@ const STITCHES_LINE = 'Your stitches need to come out at a follow-up visit.';
 const ACETAMINOPHEN_LINE = 'do not take more than 6 caplets in 24 hours';
 const THINNER_LINE = 'Take your blood thinner at the same time each day.';
 const IF_STITCHES = 'If you have stitches to remove:';
-/** More than either screen has places to stop at. */
-const MOST_TABS = 40;
 const HELPER_TITLE = 'Caring for someone after Gallbladder removal (laparoscopic)';
 
 /** With a line for one more choice, which its sources don't have. */
@@ -71,15 +70,6 @@ async function approveNextVersion(request: APIRequestContext, guideId: string) {
   expect(approval.ok(), await approval.text()).toBe(true);
 }
 
-async function pressTabTo(page: Page, target: Locator) {
-  const isFocused = () => target.evaluate((element) => element === document.activeElement);
-  for (let presses = 0; presses < MOST_TABS; presses++) {
-    await page.keyboard.press('Tab');
-    if (await isFocused()) return;
-  }
-  throw new Error(`${MOST_TABS} presses of Tab don’t reach ${target}`);
-}
-
 async function expectFittedPage(page: Page) {
   const guide = page.locator('#guide');
   await expect(guide).toContainText(STITCHES_LINE);
@@ -104,7 +94,7 @@ test.describe('Every combination of choices', () => {
   const READERS = { 'The patient': 'After your surgery', 'Someone who helps them': 'Caring for' };
 
   /** The screens that each line belongs on, beside the full guide and the paper. */
-  const LINES: { line: Line; option?: Option; screens: string[] }[] = [
+  const LINES: { line: Line; option?: Option; saysWhom?: boolean; screens: string[] }[] = [
     { line: { topic: 'food', text: 'Eat small meals.' }, screens: ['#today'] },
     {
       line: { topic: 'infection', text: 'Fever.', action_level: 'call_clinic' },
@@ -113,6 +103,18 @@ test.describe('Every combination of choices', () => {
     {
       line: { topic: 'wound_care', text: 'Empty it daily.' },
       option: 'drain',
+      screens: ['#today'],
+    },
+    {
+      line: { topic: 'wound_care', text: 'If you have a drain, pin it up.' },
+      option: 'drain',
+      saysWhom: true,
+      screens: ['#today'],
+    },
+    {
+      line: { topic: 'food', text: 'No wine while you take opioids.' },
+      option: 'opioid',
+      saysWhom: true,
       screens: ['#today'],
     },
     {
@@ -194,14 +196,16 @@ test.describe('Every combination of choices', () => {
           for (const screen of ['#today', '#help', '#guide']) {
             texts[screen] = await textOf(page.locator(screen));
           }
-          for (const { line, option, screens } of LINES) {
+          for (const { line, option, saysWhom, screens } of LINES) {
             const { times, timesWithCondition } = expected(option, goingHomeWith, medicines);
             for (const place of [...screens, '#guide', 'paper']) {
               const about = `${line.text} in ${place}, ${goingHomeWith}, ${medicines}`;
               expect(timesIn(texts[place], line.text), about).toBe(times);
               if (!option) continue;
               const withCondition = `${OPTIONS[option].condition} ${line.text}`;
-              expect(timesIn(texts[place], withCondition), about).toBe(timesWithCondition);
+              expect(timesIn(texts[place], withCondition), about).toBe(
+                saysWhom ? 0 : timesWithCondition
+              );
             }
           }
         }

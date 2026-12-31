@@ -28,7 +28,8 @@ const LINE_TEXT = 'What patients will read';
 const openProblem = (page: Page) => page.getByRole('article');
 const problems = (page: Page) =>
   page.getByRole('region', { name: /to settle$/ }).getByRole('heading', { level: 3 });
-const problemsLeft = (page: Page) => page.getByRole('status');
+const problemsLeft = (page: Page) =>
+  page.getByRole('region', { name: 'Approve' }).getByRole('status');
 const approveButton = (page: Page) => page.getByRole('button', { name: 'Approve', exact: true });
 const changes = (page: Page) => page.getByRole('region', { name: 'Your changes' });
 const suggestions = (page: Page) => page.getByRole('region', { name: /^Suggested lines/ });
@@ -856,7 +857,7 @@ test.describe('Suggested lines', () => {
   test('show the line, its source and whom it is for', async ({ page }) => {
     await openSample(page);
     const stitches = suggestion(page, 'Your stitches need to come out at a follow-up visit.');
-    await expect(stitches).toContainText('Stitches to remove');
+    await expect(stitches).toContainText('Only patients with stitches to take out');
     await expect(stitches).toContainText('be told if you need a follow-up appointment to have your stitches removed');
     await expect(stitches).toContainText('Information from the NHS website');
     await expect(stitches).toContainText('Reviewed July 3, 2025.');

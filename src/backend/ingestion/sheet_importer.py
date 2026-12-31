@@ -109,6 +109,7 @@ def _statement(line: SheetLine, position: int, sheet: Source) -> Statement:
         action_level=line.action_level,
         first_day=line.days.first,
         last_day=line.days.last,
+        option=line.option,
         origin=Origin.clinic,
         source=sheet,
     )

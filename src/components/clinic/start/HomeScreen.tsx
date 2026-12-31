@@ -1,13 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { ClipboardList } from 'lucide-react';
-import { loadStartOptions } from '@/lib/clinicApi';
+import { createSampleGuide, loadStartOptions } from '@/lib/clinicApi';
+import { startGuidedExample } from '@/lib/guidedExample';
 import { keepTypedName, sourcePagePath } from '@/lib/typedName';
 import { Panel } from '../Panel';
 import { GuidesMadeHere } from './GuidesMadeHere';
 import { ModelIsOff } from './ModelIsOff';
+import { NewGuideButton } from './NewGuideButton';
 import { NextStep } from './NextStep';
-import { SampleSheetButton } from './SampleSheetButton';
+import { ReadyGuide } from './ReadyGuide';
 import { SurgerySearchBox } from './SurgerySearchBox';
 import { useLoaded } from './useLoaded';
 import { Choice, SurgerySearch, surgeryIdOf, useSurgerySearch } from './useSurgerySearch';
@@ -50,10 +53,19 @@ export function HomeScreen() {
           </div>
           <h2 className="mt-6 text-lg font-semibold">Just looking?</h2>
           <p className="mt-1 text-gray-700">
-            See the check on a gallbladder surgery sheet with four problems in it. It uses no AI
-            model.
+            Follow a gallbladder surgery sheet with four problems in it, from the check to the
+            patient page. It uses no AI model.
           </p>
-          <SampleSheetButton />
+          <div className="mt-3">
+            <NewGuideButton create={startSample} failureTitle="We couldn’t open the sample">
+              Try the sample sheet
+            </NewGuideButton>
+          </div>
+          <p className="mt-4">
+            <Link href="/how-we-tested" className="text-blue-800 underline">
+              How we tested the check, and what it missed
+            </Link>
+          </p>
         </Panel>
       </div>
       <GuidesMadeHere />
@@ -61,9 +73,16 @@ export function HomeScreen() {
   );
 }
 
+async function startSample() {
+  const guide = await createSampleGuide();
+  startGuidedExample(guide.id);
+  return guide;
+}
+
 function stepFor(choice: Choice, search: SurgerySearch, isModelOff: boolean) {
   if (choice !== 'none-of-these' && choice.guide) {
-    return <NextStep href={`/h/${choice.guide.patientSlug}`}>Open the guide</NextStep>;
+    const ownGuide = { ...toSourcePage(search), isOff: isModelOff };
+    return <ReadyGuide guide={choice.guide} ownGuide={ownGuide} />;
   }
   const canBeDrafted = choice !== 'none-of-these' && choice.result === 'can_be_drafted';
   return (

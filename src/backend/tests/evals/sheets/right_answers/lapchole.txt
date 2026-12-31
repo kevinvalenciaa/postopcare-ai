@@ -1,0 +1,29 @@
+activity|D|*|||Walk several times a day.
+activity|D|*|||You may climb stairs.
+showering|D|2-|b||You may shower 24 hours after surgery.
+showering,wound_care|D|*|b||Let the water run over the cuts and pat them dry.
+showering|A|0-13|||Do not soak in a tub, pool or lake for 2 weeks.
+lifting|A|0-27|||No lifting, pushing or pulling over 15 lbs for 4 weeks.
+driving|D|3-|||You may drive after 3 days if you are not taking opioids.
+work|D|7-|j||Return to work after 1 week.
+work|D|*|j||If your job is physical, wait 4 weeks.
+food|D|0-0|f||Start with clear liquids.
+food|D|2-|f||Move to low-fat foods after 24 hours.
+food|A|0-27|||Avoid fried or greasy food for 4 weeks.
+wound_care|D|2-|||Remove the outer bandage after 2 days.
+wound_care|D|*|||Leave the skin glue alone. It falls off after 1 to 2 weeks.
+wound_care|A|0-13|||Do not put lotion or ointment on the cuts for 2 weeks.
+medicines|D|*|||Take acetaminophen 650 mg every 6 hours for 3 days, then only if you need it.
+medicines|A|*|||Do not take more than 4,000 mg of acetaminophen in 24 hours.
+medicines|A|0-1|||Do not restart metformin until 48 hours after surgery.
+medicines,food|D|*|||Take a stool softener while you take opioids.
+pain|N|0-3|||Have shoulder pain for 2 to 3 days
+other,food,pain|N|0-6|||Feel bloated for 1 week
+infection|H|*|||Fever over 101°F
+infection,other|H|*|||Yellow skin or eyes
+infection|H|*|||Pus or spreading redness
+nausea|H|*|||Vomiting that lasts more than 12 hours
+bleeding|H|*|||Bleeding that soaks the bandage
+clot_signs|E|*|||Call 911 if you have chest pain or trouble breathing.
+pain,other|E|*|||Have someone drive you to the emergency room if your belly becomes hard and very painful.
+follow_up|D|*|||Your visit is 2 weeks after surgery.

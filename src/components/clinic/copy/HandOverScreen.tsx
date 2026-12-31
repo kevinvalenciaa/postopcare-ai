@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { howToOpen } from '@/lib/howToOpen';
 import { GuideCopy } from '@/types/guideCopy';
 import { Panel } from '../Panel';
+import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
 import { CopyHeading } from './CopyHeading';
 import { CopyLinkButton } from './CopyLinkButton';
 import { PrintCopyButton } from './PrintCopyButton';
@@ -19,6 +20,7 @@ export function HandOverScreen({ id, copy }: { id: string; copy: GuideCopy }) {
   const { guide, patientPath, isCodeUnknown, teachBack } = copy;
   return (
     <>
+      <ClinicGuidedBar guideId={id} step="handOver" patientPath={patientPath} />
       <CopyHeading id={id} title="Hand over" guide={guide} />
       {isCodeUnknown && <UnknownCodeNotice versionNumber={guide.versionNumber} />}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">

@@ -7,6 +7,7 @@ import {
   SheetLine,
   WrittenLine,
 } from '@/types/clinicGuide';
+import { audienceOf } from '../audiences';
 import { numbered, PHONE_FORM } from './anchors';
 
 /** What a form held when it opened, and what it holds now. */
@@ -89,8 +90,11 @@ export function useTypedText() {
 
 export type TypedText = ReturnType<typeof useTypedText>;
 
+/** The line's words then decide its group and whom it is for. */
+export const LEFT_ALONE = { actionLevel: null, audience: null };
+
 export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
-  const initial = { text: line.text, topic: line.topic, actionLevel: null };
+  const initial = { text: line.text, topic: line.topic, ...LEFT_ALONE };
   return { id: `edit-${line.id}`, line, problemKey, initial, typed: initial };
 }
 
@@ -98,10 +102,14 @@ export function newLine(initial: WrittenLine, problemKey: string | null): TypedL
   return { id: `new-line-${problemKey ?? 'sheet'}`, line: null, problemKey, initial, typed: initial };
 }
 
-/** For a line that is gone. Its group stays, unless it was plain advice, which nobody chose. */
+/**
+ * For a line that is gone. Its group stays, unless it was plain advice, which nobody chose. It is
+ * still for the same patients.
+ */
 export function asNewLine(form: TypedLine): TypedLine {
   const actionLevel = form.typed.actionLevel ?? urgentOnly(form.line?.actionLevel ?? 'none');
-  return { ...form, line: null, typed: { ...form.typed, actionLevel } };
+  const audience = form.typed.audience ?? (form.line && audienceOf(form.line.option));
+  return { ...form, line: null, typed: { ...form.typed, actionLevel, audience } };
 }
 
 export function urgentOnly(actionLevel: ActionLevel): ActionLevel | null {

@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { LineForSome } from '@/types/guideCopy';
+import { OPTION_TEXTS } from '../audiences';
 import { Tap } from './Tap';
-import { Answer, hasLine, OPTION_TEXTS, Question, toggled } from './questions';
+import { Answer, hasLine, Question, toggled } from './questions';
 
 interface OptionQuestionProps {
   question: Question;

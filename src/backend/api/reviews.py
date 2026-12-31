@@ -3,7 +3,7 @@
 GET    /api/guides/{id}/review             the draft and what is left to do, or the approved version
 PUT    /api/guides/{id}/phones             both phone numbers
 POST   /api/guides/{id}/lines              a new line
-PUT    /api/guides/{id}/lines              new wording, topic or group for one or more lines
+PUT    /api/guides/{id}/lines              new wording, topic, group or readers for some lines
 DELETE /api/guides/{id}/lines/{line}
 POST   /api/guides/{id}/problems/keep      settle a problem without a change
 POST   /api/guides/{id}/suggestions/add    put a suggested line in the guide
@@ -13,7 +13,8 @@ DELETE /api/guides/{id}/edits/{edit}       undo a change to a line
 DELETE /api/guides/{id}/decisions/{decision}  undo a problem kept, line skipped or topic confirmed
 POST   /api/guides/{id}/ai-check           let the AI model check the guide again
 POST   /api/guides/{id}/approval           lock the draft and open its patient page
-POST   /api/guides/{id}/draft              start a draft from the approved version
+POST   /api/guides/{id}/draft              start a draft from the approved version, but not from
+                                           an example's: api/guides.py copies those
 
 Every change names the revision it was made on, in If-Match, and answers with the new review. It
 is refused if the guide has changed since, so nobody changes or approves what they haven't seen.
@@ -40,9 +41,11 @@ from core.licences import RewordingNotAllowed
 from core.llm_client import has_api_key
 from core.patient_details import find_patient_details
 from core.review import changes, confirmations, decisions
+from core.review.audiences import Audience
 from core.review.state import Review, Suggestion, review_of
 from db.guides import (
     DEMO_REVIEWER,
+    ExampleIsFixed,
     begin_change,
     copy_to_draft,
     latest_version,
@@ -65,9 +68,10 @@ class LineIn(_In):
     text: LineText
     topic: Topic
     action_level: Optional[ActionLevel] = None  # empty: the reviewer left the group alone
+    audience: Optional[Audience] = None  # empty: the reviewer left alone whom it is for
 
     def written(self) -> changes.WrittenLine:
-        return changes.WrittenLine(self.text, self.topic, self.action_level)
+        return changes.WrittenLine(self.text, self.topic, self.action_level, self.audience)
 
 
 class NewLineIn(LineIn):
@@ -124,6 +128,11 @@ def report_refusal(_request: Request, error: ChangeRefused) -> JSONResponse:
 
 def report_wording_not_allowed(_request: Request, _error: RewordingNotAllowed) -> JSONResponse:
     detail = "This source’s terms don’t allow other words. Use its exact words, or write your own."
+    return JSONResponse(status_code=409, content={"detail": detail})
+
+
+def report_example_is_fixed(_request: Request, _error: ExampleIsFixed) -> JSONResponse:
+    detail = "This is an example guide, so nobody can change it. Start a copy of it instead."
     return JSONResponse(status_code=409, content={"detail": detail})
 
 

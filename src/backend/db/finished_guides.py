@@ -8,16 +8,14 @@ the app.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping, Optional
+from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from db.example_addresses import EXAMPLE_ADDRESSES
 from db.guides import open_patient_link
 from db.models import Guide, GuideVersion, VersionState
-
-# The patient link of each example guide that ships with the app, by surgery id. None yet.
-EXAMPLE_GUIDES: Mapping[str, str] = {}
 
 
 @dataclass(frozen=True)
@@ -25,15 +23,16 @@ class FinishedGuide:
     operation_name: str  # in the clinic's own words
     patient_slug: str
     is_example: bool
+    review_id: Optional[str]  # examples only: nobody can change those from their review page
 
 
 def finished_guide_for(session: Session, surgery_id: str) -> Optional[FinishedGuide]:
     approved = _newest_approved_version(session, surgery_id)
     if approved:
         return _finished(approved, is_example=False)
-    if surgery_id not in EXAMPLE_GUIDES:
+    if surgery_id not in EXAMPLE_ADDRESSES:
         return None
-    example = open_patient_link(session, EXAMPLE_GUIDES[surgery_id])
+    example = open_patient_link(session, EXAMPLE_ADDRESSES[surgery_id])
     return _finished(example, is_example=True) if isinstance(example, GuideVersion) else None
 
 
@@ -52,4 +51,5 @@ def _finished(version: GuideVersion, is_example: bool) -> FinishedGuide:
         operation_name=version.guide.operation_name,
         patient_slug=version.patient_slug,
         is_example=is_example,
+        review_id=version.guide.public_id if is_example else None,
     )
