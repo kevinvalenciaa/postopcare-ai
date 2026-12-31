@@ -27,7 +27,7 @@ A "do not" or a time on the pages that no line has is asked about before approva
 - **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
 
-Some lines are the reviewer's own, without a source or a credit. So they say what the page says in other words, above all what is from AHRQ, whose terms allow only whole passages. A test fails if such a line has more than six words in a row from a page that may only be quoted.
+Some lines are the reviewer's own, without a source or a credit: they were settled before a changed line kept the credit of its page. So they say what the page says in other words, above all what is from AHRQ, whose terms allow only whole passages. A test fails if such a line has more than six words in a row from a page that may only be quoted.
 
 - **Hernia:** every sign of a stuck hernia that the page lists, in one line. This line, and those on the wound, bruises, shoulder pain and bad pain, still repeat the NHS and NIDDK pages, which may be reworded.
 - **Knee:** no high-impact sports for good, no running until we say it's OK, and asking us when low-impact activities are all right. The page says the same, but its terms allow only whole passages, and with those both "don'ts" would stand under "Do".
