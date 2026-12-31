@@ -19,6 +19,7 @@ from core.named_stages import (
     stage_after,
     stage_from_surgery,
     stage_in_front,
+    stage_since_surgery,
 )
 from core.permissions import allows_an_activity, is_surely_for_later
 from core.quantities import Quantity
@@ -102,7 +103,7 @@ class StageRule:
 
     def _bans_what_is_allowed_in(self, other: StageRule) -> bool:
         """Not if only a part is banned: "Do not drive at night"."""
-        if self.weight or other.weight or not (self._is_a_ban and other.is_a_permission):
+        if self.weight or other.weight or not (self._is_a_ban and other._is_a_permission):
             return False
         allowed = content_words(other.stage.rule)
         return any(words <= allowed for words in self._things_banned())
@@ -119,10 +120,8 @@ class StageRule:
         return self._bans_all_lifting and bool(_HEAVIER_THAN_A_THING.search(other.stage.rule))
 
     @cached_property
-    def is_a_permission(self) -> bool:
-        if self._is_a_ban:
-            return False
-        return allows_an_activity(self.stage.rule) or is_surely_for_later(self.stage.rule)
+    def _is_a_permission(self) -> bool:
+        return not self._is_a_ban and _begins_something(self.stage.rule)
 
     @cached_property
     def _bans_all_lifting(self) -> bool:
@@ -140,13 +139,22 @@ class StageRule:
 
 
 def read_stage_rule(clause: str, weight: Optional[Quantity]) -> Optional[StageRule]:
-    stage = stage_in_front(clause) or stage_from_surgery(clause)
-    if stage:
-        return StageRule(stage, weight)
-    # "Rest 2 days after surgery" means "for 2 days", so only a permission begins then.
-    later = stage_after(clause)
-    rule = later and StageRule(later, weight)
-    return rule if rule and rule.is_a_permission else None
+    stage = stage_in_front(clause) or stage_from_surgery(clause) or _stage_of_a_permission(clause)
+    return stage and StageRule(stage, weight)
+
+
+def _stage_of_a_permission(clause: str) -> Optional[Stage]:
+    """Nothing for "Rest 2 days after surgery", which means "for 2 days"."""
+    after = stage_after(clause)
+    if after and _begins_something(after.rule):
+        return after
+    since_surgery = stage_since_surgery(clause)
+    return since_surgery if since_surgery and is_surely_for_later(since_surgery.rule) else None
+
+
+def _begins_something(rule: str) -> bool:
+    """ "You may drive" and "Take off the sling"."""
+    return allows_an_activity(rule) or is_surely_for_later(rule)
 
 
 def follow_each_other(one: StageRule, other: StageRule, stages: Iterable[Stage]) -> bool:

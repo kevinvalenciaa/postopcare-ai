@@ -146,6 +146,7 @@ def test_lifting_limits_that_do_not_fit_together_are_a_contradiction(one: str, o
         ("Do not drive for 6 weeks.", "Week 6: You may drive."),
         ("Week 6: Do not drive.", "Week 6: You may drive."),
         ("Weeks 1 to 4: No driving.", "Week 3: Start driving."),
+        ("Weeks 1 to 4: Do not take off the sling.", "Take off the sling after 2 weeks."),
         ("Weeks 1 to 4: Do not shower or bathe.", "Week 3: You may shower."),
         ("Days 1 to 5: Do not shower.", "Day 5: You may shower."),
     ],
@@ -155,6 +156,7 @@ def test_lifting_limits_that_do_not_fit_together_are_a_contradiction(one: str, o
         "the last week of a length",
         "the same week",
         "start",
+        "removal",
         "two things banned",
         "the last day",
     ],
@@ -228,6 +230,27 @@ def test_weeks_counted_from_0_also_only_touch_later_on():
 )
 def test_rules_for_one_week_that_both_hold_are_no_contradiction(one: str, other: str):
     assert not contradict(one, other)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may lift up to 5 pounds until 2 weeks after surgery.",
+        "You may lift up to 5 pounds until after 2 weeks.",
+        "You may lift up to 5 pounds the first 2 weeks after surgery.",
+        "You may lift up to 5 pounds within 2 weeks after surgery.",
+        "You may lift up to 5 pounds 2 weeks after surgery.",
+    ],
+    ids=["until", "until after", "the first", "within", "maybe for 2 weeks"],
+)
+def test_permission_that_may_end_after_2_weeks_does_not_begin_then(text: str):
+    assert not contradict(text, "Weeks 3 to 6: Do not lift more than 10 pounds.")
+
+
+def test_days_counted_from_0_say_nothing_about_weeks():
+    assert contradict(
+        "Weeks 1 to 6: Do not drive.", "Week 6: You may drive.", "Days 0 to 42: Do not drive."
+    )
 
 
 def test_question_about_one_week_names_both_times():
