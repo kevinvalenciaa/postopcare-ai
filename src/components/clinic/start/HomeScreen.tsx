@@ -2,6 +2,7 @@
 
 import { ClipboardList } from 'lucide-react';
 import { createSampleGuide, loadStartOptions } from '@/lib/clinicApi';
+import { startGuidedExample } from '@/lib/guidedExample';
 import { keepTypedName, sourcePagePath } from '@/lib/typedName';
 import { Panel } from '../Panel';
 import { GuidesMadeHere } from './GuidesMadeHere';
@@ -51,11 +52,11 @@ export function HomeScreen() {
           </div>
           <h2 className="mt-6 text-lg font-semibold">Just looking?</h2>
           <p className="mt-1 text-gray-700">
-            See the check on a gallbladder surgery sheet with four problems in it. It uses no AI
-            model.
+            Follow a gallbladder surgery sheet with four problems in it, from the check to the
+            patient page. It uses no AI model.
           </p>
           <div className="mt-3">
-            <NewGuideButton create={createSampleGuide} failureTitle="We couldn’t open the sample">
+            <NewGuideButton create={startSample} failureTitle="We couldn’t open the sample">
               Try the sample sheet
             </NewGuideButton>
           </div>
@@ -64,6 +65,12 @@ export function HomeScreen() {
       <GuidesMadeHere />
     </>
   );
+}
+
+async function startSample() {
+  const guide = await createSampleGuide();
+  startGuidedExample(guide.id);
+  return guide;
 }
 
 function stepFor(choice: Choice, search: SurgerySearch, isModelOff: boolean) {
