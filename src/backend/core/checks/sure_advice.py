@@ -75,8 +75,28 @@ _TELLS_WHAT_TO_EXPECT = re.compile(
     r"|fall off|come off|ease|last|take)\b",
     re.IGNORECASE,
 )
+# "Pink fluid may leak for the first few days", unlike "Bleeding that may go on for the first days"
+_TELLS_HOW_IT_STARTS = re.compile(
+    r"(?!.*\b(?:that|which|if|but|unless|call|tell|only|more|longer)\b)"
+    r".+ (?:may|might|will) .+ (?:for|in|during) the first (?:few |\d+ )?(?:days?|weeks?)\W*",
+    re.IGNORECASE,
+)
 _HAS_TO = re.compile(
     r"\W*(?:your|the|this|these) (?:[\w-]+ ){1,4}(?:should|must|has to|have to|needs? to|can|may) ",
+    re.IGNORECASE,
+)
+_IN_SOME_TIME = (
+    r"(?:(?:in|after) (?:about )?\d+(?:(?: to |-|–| or )\d+)? (?:days?|weeks?)|on day \d+)"
+)
+_AT_A_VISIT = r"at (?:your|the) (?:\w+ )?(?:visit|appointment|check-?up)"
+_TELLS_WHEN_THEY_COME_OUT = re.compile(  # unlike "Stitches come out" and "in 2 places"
+    r"(?:(?:your|the) )?(?:stitches|sutures|staples) (?:will )?(?:come|(?:are|be) taken) out"
+    rf" (?:{_IN_SOME_TIME}|{_AT_A_VISIT})(?: after (?:your )?surgery)?\W*",
+    re.IGNORECASE,
+)
+_ALLOWS_LATER = re.compile(  # "Desk work: OK after 1 week."
+    r"(?P<activity>[\w ]+?)(?::| is) (?:ok|okay|fine|safe|allowed)"
+    r" (?:after|from|in) \d+ (?:days?|weeks?|months?)(?: after (?:your )?surgery)?\W*",
     re.IGNORECASE,
 )
 # "Have chills", "Get dizzy" and "Cough up blood" start like "Have someone drive you home".
@@ -90,6 +110,7 @@ _NAMES_A_CHANGE = re.compile(
     r"|stop\s+(?:being|breathing|going|making|moving|passing|responding))\b",
     re.IGNORECASE,
 )
+_TELLS_TO_KNOW = re.compile(r"\W*know (?:your|how|when|who|where)\b", re.IGNORECASE)
 _LABEL = re.compile(r"(?P<label>[^:.]{1,40}):\s+")
 
 
@@ -103,6 +124,10 @@ def is_surely_advice(text: str) -> bool:
     """ "Do not drink alcohol", "You may shower" and "Swelling is normal", unlike "No urine"."""
     plain = " ".join(straight_quotes(text).split())
     if tells_about_a_case(plain) or _TELLS_WHAT_TO_EXPECT.search(plain):
+        return True
+    if _TELLS_WHEN_THEY_COME_OUT.fullmatch(plain) or _TELLS_HOW_IT_STARTS.fullmatch(plain):
+        return True
+    if _allows_an_activity_later(plain) or _TELLS_TO_KNOW.match(plain):
         return True
     label = _LABEL.match(plain)
     plain = _FIRST_WORDS.sub("", plain[label.end() if label else 0 :], count=1)
@@ -118,6 +143,11 @@ def is_surely_advice(text: str) -> bool:
         return False
     has_a_topic = label is not None and is_heading(label["label"].upper())
     return has_a_topic or _is_about_care(plain)
+
+
+def _allows_an_activity_later(text: str) -> bool:
+    allowed = _ALLOWS_LATER.fullmatch(text)
+    return allowed is not None and names_an_activity(allowed["activity"])
 
 
 def _is_about_care(text: str) -> bool:

@@ -24,6 +24,13 @@ ADVICE = [
     "Your follow-up is on day 10",
     "Some swelling is normal",
     "Your stitches will dissolve",
+    "Stitches come out in 2 weeks.",
+    "Your staples will be taken out in 10 to 14 days",
+    "The stitches come out at your first visit",
+    "Clear or pink fluid may leak from your leg for the first few days.",
+    "Know your blood pressure",
+    "Desk work: OK after 1 week.",
+    "Desk work is fine after 2 weeks",
     "If you have a drain, empty it twice a day",
 ]
 MAY_BE_A_SIGN = [
@@ -42,6 +49,17 @@ MAY_BE_A_SIGN = [
     "Stop making sense",
     "Pain: worse than before",
     "If the pain gets worse",
+    "Stitches come out",
+    "Your stitches come out early",
+    "Stitches come out in 2 places",
+    "Stitches come out before 2 weeks",
+    "Stitches come out within 2 days",
+    "Stitches come out after you cough",
+    "Stitches come out in 1 week with pus",
+    "Bleeding that may go on for the first few days",
+    "Pus may leak for the first few days, but call us",
+    "Desk work: numb fingers after 1 week",
+    "Walking is not OK after 1 week",
 ]
 UNCLEAR = ["Small meals", "Plenty of fluids", "Loose cotton underwear"]
 
