@@ -8,13 +8,14 @@ from typing import Callable, TypeVar
 import openai
 from fastapi import HTTPException
 
-from core.llm_client import RefusedError, UnusableReplyError
+from core.llm_client import RefusedError, RequestTooLongError, UnusableReplyError
 
 logger = logging.getLogger(__name__)
 Answer = TypeVar("Answer")
 
 # The first match counts, so a kind of error comes before the kinds it belongs to.
 _FAILURES: tuple[tuple[type[Exception], int, str], ...] = (
+    (RequestTooLongError, 422, "This guide is too long for the AI in this public demo."),
     (RefusedError, 502, "The AI model refused to do this."),
     (UnusableReplyError, 502, "The AI model’s answer was empty, cut off or not usable."),
     (openai.APITimeoutError, 504, "The AI model took too long, so we stopped."),

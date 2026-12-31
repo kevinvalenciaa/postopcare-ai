@@ -44,6 +44,7 @@ postopcare-ai/
 │       ├── api/reviews.py         Review page and approval
 │       ├── api/patient_guides.py  What a patient link shows
 │       ├── api/patient_copies.py  Fits an approved guide to one patient
+│       ├── api/live_ai.py         Keeps the public demo within its daily limit
 │       ├── api/surgeries.py       List of surgeries, the search in it, and the pages on each
 │       ├── core/                  Model client, patient details, wording rules
 │       │   ├── sheets/            Recognizes a pasted sheet and sorts it into lines
@@ -65,4 +66,5 @@ postopcare-ai/
 ## Design choices worth noting
 
 - **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. Only the three example guides have fixed addresses, and nobody can change them. There is no login, so anyone with the address can open the page. The browser that made a guide lists it on the start page. Any other needs the address.
-- **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
+- **The public demo counts before it asks.** A live guide is stored in a short transaction of its own, before the model gets the request. So neither requests at the same moment nor a crash can go over the daily limit.
+- **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only, and in the public demo also from the address in `PUBLIC_BASE_URL`.

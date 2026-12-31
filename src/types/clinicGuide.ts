@@ -1,9 +1,18 @@
 // What the endpoints under /api/guides take and return. See src/backend/api/guides.py and reviews.py.
 
 export interface StartOptions {
-  /** False when the API has no OpenAI key. Pasting and drafting are off then. */
+  /** False without an OpenAI key, or at a limit. Pasting and drafting are off then. */
   canAskModel: boolean;
   maxSheetLength: number;
+  /** Set once the public demo has no live guide left for this visitor today. */
+  limit: DemoLimit | null;
+}
+
+export interface DemoLimit {
+  /** Which limit it is and when it ends, in words for the visitor. */
+  reason: string;
+  /** What to look at instead. */
+  examples: { operationName: string; patientSlug: string }[];
 }
 
 export interface NewGuide {
@@ -331,6 +340,8 @@ export interface DraftReview extends GuideVersion, Phones {
   /** Null when the lines come from a sheet. */
   drafting: Drafting | null;
   aiCheck: AiCheck;
+  /** In the public demo, where a check uses up a live guide. */
+  isLiveAiLimited: boolean;
   /** The topics of a drafted guide that have something to settle or confirm. */
   steps: TopicStep[];
   /** The ones left to settle, riskiest first. */
