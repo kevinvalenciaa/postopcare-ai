@@ -237,6 +237,8 @@ def word_stems(text: str) -> frozenset[str]:
 
 
 def _stem(word: str) -> str:
+    if word.endswith("ss"):  # "cross" has no ending, so "crossing" is the same word
+        return word
     for ending in _ENDINGS:
         if word.endswith(ending) and len(word) - len(ending) >= 3:
             word = word.removesuffix(ending)

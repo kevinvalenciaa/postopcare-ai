@@ -15,7 +15,7 @@ from db.models import ActionLevel
 
 _ONLY_NAMES_THEM = (
     "This line names things without saying whether they are OK. Say which it is, or write a line "
-    "for each of them."
+    "for each of them. If patients should do all of it, just start the line with “Please”."
 )
 
 

@@ -23,13 +23,16 @@ from db.models import ActionLevel
 _SAYS_NOTHING = re.compile(r"[\s.*_=~–—•●○◦▪·-]*")  # an empty row, "-----" or a bullet
 _BULLET = r"\W*(?:\d{1,2}[.)]\s+)?"
 _ONLY_SOME = r"(?:that|which|what|who|where|when|while|if|until|unless|before|after)"
-# "You may cook", "It's OK to cook" and "Cooking is fine", unlike "Pools that are safe for kids"
+# "Please cook", "You may cook", "It's OK to cook" and "Cooking is fine", unlike "Pools that are safe
+# for kids"
 _ALLOWS = re.compile(
-    rf"{_BULLET}(?:you\s+(?:may|can)\b|(?:(?:it\s+is|it's)\s+)?{FINE}\s+to\b"
+    rf"{_BULLET}(?:please\b|you\s+(?:may|can)\b|(?:(?:it\s+is|it's)\s+)?{FINE}\s+to\b"
     rf"|(?:(?!\b{_ONLY_SOME}\b).)*\b(?:is|are)\s+{FINE}\b)",
     re.IGNORECASE,
 )
-_SAYS_OK = re.compile(r"[^:]*\w: (?:yes|ok|okay|fine|allowed|permitted|safe)\b[^:]*", re.IGNORECASE)
+_SAYS_OK = re.compile(  # "Driving: OK after 2 weeks"
+    r"[^:\n]*\w: (?:yes|ok|okay|fine|allowed|permitted|safe)\b[^:\n]*", re.IGNORECASE
+)
 _SENDS_FOR_HELP = re.compile(rf"{_BULLET}{ASKS_FOR_HELP}", re.IGNORECASE)
 
 
@@ -42,8 +45,6 @@ def lines_written(text: str) -> list[str]:
     with_empty_cells = _joined(_with_empty_cells_named(rows))
     if has_columns(with_empty_cells):
         return [with_empty_cells]
-    if each_says_it_is_ok := _rows_that_say_ok(in_one_line):
-        return each_says_it_is_ok
     lines = _apart(rows)
     return [in_one_line] if _need_each_other(lines, in_one_line) else _with_unclear_joined(lines)
 
@@ -73,16 +74,9 @@ def _with_empty_cells_named(rows: Iterable[str]) -> Iterator[str]:
         yield ""
 
 
-def _rows_that_say_ok(in_one_line: str) -> list[str]:
-    """ "Walking: OK" above "Driving: OK after 2 weeks". Empty if any row says something else."""
-    rows = list(filter(None, in_one_line.split("\n")))
-    is_clear = all(map(_SAYS_OK.fullmatch, rows)) and not _is_asked_about(in_one_line)
-    return rows if is_clear else []
-
-
 def _need_each_other(lines: Sequence[str], in_one_line: str) -> bool:
     """Whether a row would lose what the rows around it say about it, or that nothing does."""
-    lost_its_items = any(map(_is_only_a_heading, lines))
+    lost_its_items = any("\n" not in line and heads for line, heads in _with_headings(lines))
     means_more_together = _is_asked_about(in_one_line) or is_avoid_line(in_one_line)
     return lost_its_items or (means_more_together and not all(map(_is_clear_alone, lines)))
 
@@ -104,7 +98,7 @@ def _is_clear_alone(line: str) -> bool:
 def says_whether_it_is_ok(line: str) -> bool:
     """ "Wear a brace" doesn't. It may come from below "Do not"."""
     heading = line.partition("\n")[0]
-    allows = _ALLOWS.match(straight_quotes(line)) is not None
+    allows = (_SAYS_OK.fullmatch(line) or _ALLOWS.match(straight_quotes(line))) is not None
     has_a_side = side_of_items_below(heading) is not None or is_avoid_line(line)
     return allows or sends_for_help(line) or has_a_side
 
@@ -135,15 +129,25 @@ def _lines_in(block: list[str]) -> list[str]:
 
 def _heading_in(block: Sequence[str]) -> int:
     """The place of the first heading, or the end."""
-    return next((index for index, row in enumerate(block) if _heads_a_list(row)), len(block))
+    headings = (index for index, (_, heads) in enumerate(_with_headings(block)) if heads)
+    return next(headings, len(block))
+
+
+def _with_headings(rows: Sequence[str]) -> Iterator[tuple[str, bool]]:
+    """Each row, and whether it heads what is below it."""
+    for row, below in zip(rows, [*rows[1:], ""]):
+        yield row, _heads_a_list(row) and not _says_ok_of_itself(row, below)
+
+
+def _says_ok_of_itself(row: str, below: str) -> bool:
+    """ "Walking: OK" above "Do not swim.", unlike "At home: OK" above "Driving"."""
+    next_row = below.partition("\n")[0]
+    speaks_for_itself = says_whether_it_is_ok(next_row) or _heads_a_list(next_row)
+    return _SAYS_OK.fullmatch(row) is not None and (speaks_for_itself or not next_row)
 
 
 def _says_something(row: str) -> bool:
     return _SAYS_NOTHING.fullmatch(row) is None
-
-
-def _is_only_a_heading(line: str) -> bool:
-    return "\n" not in line and _heads_a_list(line)
 
 
 def _heads_a_list(row: str) -> bool:
