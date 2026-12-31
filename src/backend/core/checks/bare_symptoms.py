@@ -22,6 +22,7 @@ from core.wording import sentences
 from db.models import ActionLevel
 
 _NAMES_A_CASE = re.compile(r"\b(?:if|when)\b", re.IGNORECASE)
+_WHAT_TO_EXPECT = re.compile(r"\bwhat to expect\b", re.IGNORECASE)
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
@@ -39,7 +40,7 @@ def _is_a_bare_symptom(line: Line) -> bool:
 def _items_of(text: str) -> list[str]:
     """ "Fainting" in "Side effects: Fainting", and each row below "Side effects:"."""
     heading, *items = re.split(r":\s", text)
-    if items and _says_what_to_do(heading):
+    if items and (_WHAT_TO_EXPECT.search(heading) or _says_what_to_do(heading)):
         return []
     return [row for item in items or [text] for row in item.split("\n")]
 

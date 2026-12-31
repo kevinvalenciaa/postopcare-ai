@@ -1,6 +1,7 @@
-"""A row of the pasted sheet that was taken for a page's header, and that may be advice.
+"""A row of the pasted sheet that was taken for a header or a heading, and that may be advice.
 
-"Racing Heart" can come back beside every page number because it stands in a list on each page.
+"Racing Heart" can come back beside every page number because it stands in a list on each page. And
+"Blurry Vision" above "Call us right away." is the reason to call.
 """
 
 from __future__ import annotations
