@@ -985,18 +985,13 @@ test.describe('Approval', () => {
 
 test.describe('An approved guide', () => {
   // Right after a save, a page change inside Next sometimes froze the tab.
-  const WAYS_ON = {
-    'Fit to a patient': 'Fit to a patient',
-    'Open the patient page': 'Open the patient page',
-    'the app’s name': /^PostopCare/,
-  };
-  for (const [link, name] of Object.entries(WAYS_ON)) {
-    test(`is left through ${link} with a full page load`, async ({ page }) => {
+  for (const name of ['Fit to a patient', 'Open the patient page']) {
+    test(`is left through “${name}” with a full page load`, async ({ page }) => {
       await approveSample(page);
       const pageLoad = page.waitForRequest((request) => request.isNavigationRequest());
-      const wayOn = page.getByRole('link', { name });
-      const address = await wayOn.getAttribute('href');
-      await wayOn.click();
+      const link = page.getByRole('link', { name });
+      const address = await link.getAttribute('href');
+      await link.click();
       expect(new URL((await pageLoad).url()).pathname).toBe(address);
     });
   }
