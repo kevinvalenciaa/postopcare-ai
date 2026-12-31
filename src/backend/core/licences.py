@@ -159,6 +159,10 @@ def covers_page(licence: str, url: str) -> bool:
     return pages is not None and re.fullmatch(pages, url) is not None
 
 
+def is_a_drug_label(source: LicensedSource) -> bool:
+    return source.licence == Licence.openfda
+
+
 def may_reword(licence: str) -> bool:
     return _terms(licence).rewording_credit is not None
 
