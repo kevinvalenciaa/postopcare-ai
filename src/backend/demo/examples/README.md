@@ -41,13 +41,12 @@ Two questions about [warning signs that no line says](../../../../docs/review.md
 
 ## What the AI check found
 
-It has read every line of all three guides as they are now. It found eight things and no line had to change. Each was kept as it is:
+It has read every line of all three guides as they are now. It found seven things and no line had to change. Each was kept as it is:
 
 | Guide | The line | What it asks | Why it stays |
 | --- | --- | --- | --- |
 | Gallbladder | "Your stitches need to come out at a follow-up visit." | The page says "You'll be told if you need" one. | The line is marked for patients with stitches to take out. |
 | Gallbladder | "Do NOT sit for long periods of time." | How long? | The page doesn't say. |
-| Gallbladder | "Do not drive to the emergency room." | Does it belong under "Avoid"? | It is about an emergency, so it stands with the reasons to call 911. |
 | Hernia | "Try to eat a healthy diet, and quit smoking if you smoke." | Does "try to" go with quitting too? | The words are the page's own, with one comma more. |
 | Knee | "Do not stand for long periods of time" | How long? | The page doesn't say. |
 | Knee | "Do not drive to the emergency room." | Does it belong under "Avoid"? | It is about an emergency, so it stands with the reasons to call 911. |

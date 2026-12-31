@@ -59,7 +59,10 @@ _SAYS_WHEN = (
     r"until|when|once|after|before|if|unless|from|start\w*|any ?time|now|soon|later|right away"
     r"|tonight|tomorrow|\w*days?|hours?|weeks?|months?|mornings?|evenings?|nights?|daily|every|each"
 )
-_SAYS_IT_IS_FINE = r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good"
+_SAYS_IT_IS_FINE = (
+    r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good|able to|feel free|go ahead"
+    r"|as usual"
+)
 # One part of the subject. A rule on it leaves the rest open.
 _ONE_CASE = {
     Subject.driving: (

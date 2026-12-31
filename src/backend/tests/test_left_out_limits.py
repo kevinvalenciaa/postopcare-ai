@@ -319,6 +319,10 @@ def test_draft_without_a_limit_of_the_surgeon_says_so(
         ("Shower with warm water once your bandage is off.", True),
         ("Showers with warm water are fine.", True),
         ("Shower every day with warm water.", True),
+        ("Feel free to shower with warm water.", True),
+        ("Go ahead and shower with warm water.", True),
+        ("You will be able to shower with warm water.", True),
+        ("Shower with warm water, as usual.", True),
     ],
 )
 def test_how_warm_the_water_is_does_not_say_when_a_shower_is_fine(line: str, says_when: bool):

@@ -138,6 +138,15 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[\w']+", straight_quotes(text).lower())
 
 
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_line_on_how_to_shower_sends_nobody_to_the_shower_too_early(
+    examples: dict[str, GuideVersion], surgery_id: str
+):
+    """Without a first day it stands under "Do" on the day of surgery."""
+    from_the_start = [line for line in examples[surgery_id].statements if line.first_day is None]
+    assert not [line.text for line in from_the_start if line.text.startswith("Shower")]
+
+
 @pytest.mark.parametrize("words", ["high-impact sports", "run or jog"])
 def test_sport_that_harms_a_new_knee_is_under_avoid(examples: dict[str, GuideVersion], words: str):
     [line] = [line for line in examples["knee-replacement"].statements if words in line.text]
