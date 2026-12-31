@@ -24,6 +24,14 @@ The backend reads these variables:
 
 The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
 
+## After an update
+
+You don't have to delete your database when you get a newer version of the app. The next start of the backend brings the examples up to date and keeps your own guides:
+
+- **An example guide that has changed** gets another version with the new lines, the settled problems and the AI check. Its patient page, such as `/h/knee-demo`, and its review page keep their addresses and show the newer version. If nothing has changed, the start writes nothing.
+- **What you made from an example stays the same.** That goes for each copy from **Change this guide**, for a guide you fitted to a patient, and for their links and QR codes. So an example that you fitted before the update still shows the older lines behind its own link. Fit it again to hand over the newer ones. If you handed it over without choosing anything, the link is the example's own address, which shows the newer version.
+- **All three examples are updated together or not at all.** If that fails, the backend doesn't start, says why, and the older ones are still in the database.
+
 ## Open a guide on a phone
 
 By default, the QR code on a printed guide holds `http://localhost:3000/h/...`. On a phone, `localhost` is the phone itself, so the code opens nothing. To try it, the phone has to be on the same Wi-Fi as your computer.

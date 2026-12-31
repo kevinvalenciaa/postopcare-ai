@@ -40,7 +40,8 @@ from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
 from db.guides import ExampleIsFixed
 from db.models import get_session, init_db
-from ingestion.example_guides import add_missing_examples
+from ingestion.example_guides import shipped_examples
+from ingestion.example_updater import update_examples
 
 logging.basicConfig(level=logging.INFO)
 
@@ -73,7 +74,7 @@ app.add_exception_handler(ExampleIsFixed, report_example_is_fixed)
 def _startup():
     init_db()
     with get_session() as session:
-        add_missing_examples(session)
+        update_examples(session, shipped_examples())
         session.commit()
 
 
