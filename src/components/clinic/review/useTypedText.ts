@@ -9,7 +9,7 @@ import {
   WrittenLine,
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
-import { numbered, PHONE_FORM } from './anchors';
+import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
 
 export const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
 
@@ -37,6 +37,8 @@ export interface TypedLine extends Typed<WrittenLine> {
 export function useTypedText() {
   const [lines, setLines] = useState<TypedLine[]>([]);
   const [phones, setPhones] = useState<Typed<Phones> | null>(null);
+  /** Whether the open problem has numbers filled in. Its form holds them, and goes with it. */
+  const [isFillInStarted, setFillInStarted] = useState(false);
   /** The form that kept the guide from being approved. */
   const [stoppedAt, setStoppedAt] = useState<string | null>(null);
 
@@ -82,6 +84,7 @@ export function useTypedText() {
   return {
     lines,
     phones,
+    isFillInStarted,
     stoppedAt,
     openLine,
     typeLine,
@@ -89,6 +92,7 @@ export function useTypedText() {
     typePhones,
     closePhones,
     closeUnchanged,
+    setFillInStarted,
     setStoppedAt,
   };
 }
@@ -150,12 +154,13 @@ export interface Unsaved {
 
 /** The first form with something in it that isn't saved. */
 export function findUnsaved(
-  { lines, phones }: Pick<TypedText, 'lines' | 'phones'>,
+  { lines, phones, isFillInStarted }: Pick<TypedText, 'lines' | 'phones' | 'isFillInStarted'>,
   review: GuideReview
 ): Unsaved | undefined {
   const form = lines.find(hasChanged);
   if (form) return { id: form.id, name: nameOf(form, review) };
   if (phones && hasChanged(phones)) return { id: PHONE_FORM, name: 'the phone numbers' };
+  if (isFillInStarted) return { id: FILL_IN_FORM, name: 'what you filled in' };
   return undefined;
 }
 

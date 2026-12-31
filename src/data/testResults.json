@@ -8,7 +8,7 @@
     },
     "guides": 6,
     "mistakes": 60,
-    "caughtByRules": 20,
+    "caughtByRules": 22,
     "caught": 56,
     "missed": [
       {
@@ -41,7 +41,7 @@
       }
     ],
     "falseAlarms": {
-      "byRules": 29,
+      "byRules": 32,
       "byAi": 10
     }
   },
@@ -53,7 +53,7 @@
     },
     "guides": 35,
     "mistakes": 61,
-    "caughtByRules": 20,
+    "caughtByRules": 24,
     "caught": 52,
     "missed": [
       {
@@ -325,7 +325,7 @@
       },
       "guides": 4,
       "mistakes": 26,
-      "caughtByRules": 11,
+      "caughtByRules": 14,
       "caught": 25,
       "missed": [
         {
@@ -349,7 +349,7 @@
       },
       "guides": 6,
       "mistakes": 45,
-      "caughtByRules": 21,
+      "caughtByRules": 27,
       "caught": 45,
       "missed": [],
       "falseAlarms": {
@@ -385,43 +385,6 @@
       "seriouslyWrong": 0
     },
     "differences": [
-      {
-        "mistake": "not_under_avoid",
-        "isSerious": false,
-        "times": 14,
-        "examples": [
-          {
-            "surgery": "Bunion surgery",
-            "advice": "Don't remove the bandage. We will change it.",
-            "standsUnder": "Do",
-            "times": 3
-          },
-          {
-            "surgery": "Heart bypass surgery",
-            "advice": "Keep your incisions out of the sun for 1 year.",
-            "standsUnder": "Do",
-            "times": 3
-          },
-          {
-            "surgery": "Heart bypass surgery",
-            "advice": "Do not smoke, and stay away from people who do.",
-            "standsUnder": "Do",
-            "times": 3
-          },
-          {
-            "surgery": "Heart bypass surgery",
-            "advice": "Do not feel that you have to entertain them.",
-            "standsUnder": "Do",
-            "times": 2
-          },
-          {
-            "surgery": "Tonsil removal",
-            "advice": "No gym class, swimming or contact sports for 2 weeks.",
-            "standsUnder": "Do",
-            "times": 3
-          }
-        ]
-      },
       {
         "mistake": "other_topic",
         "isSerious": false,
@@ -687,6 +650,25 @@
             "advice": "It is common to feel sad, cross or tearful for a few weeks after heart surgery.",
             "standsUnder": "Do",
             "times": 1
+          }
+        ]
+      },
+      {
+        "mistake": "not_under_avoid",
+        "isSerious": false,
+        "times": 5,
+        "examples": [
+          {
+            "surgery": "Heart bypass surgery",
+            "advice": "Do not feel that you have to entertain them.",
+            "standsUnder": "Do",
+            "times": 2
+          },
+          {
+            "surgery": "Tonsil removal",
+            "advice": "No gym class, swimming or contact sports for 2 weeks.",
+            "standsUnder": "Do",
+            "times": 3
           }
         ]
       }

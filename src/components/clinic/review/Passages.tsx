@@ -64,15 +64,16 @@ export function PassageCard({ passage, words = null }: PassageCardProps) {
           </blockquote>
         </details>
       )}
-      <Credit passage={passage} />
+      <PassageCredit passage={passage} />
     </div>
   );
 }
 
-function Credit({ passage }: { passage: Passage }) {
+/** Where a passage is from. */
+export function PassageCredit({ passage }: { passage: Passage }) {
   const { credit, title, link, lastReviewedOn, fetchedOn } = passage;
   return (
-    <p className="mt-2 text-gray-700 wrap-anywhere">
+    <p className="mt-2 text-sm text-gray-700 wrap-anywhere">
       {passage.isOverdue && (
         <>
           <Tag tone="amber">Past its review date</Tag>{' '}

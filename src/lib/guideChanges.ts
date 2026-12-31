@@ -23,6 +23,8 @@ export const changePhones = (phones: Phones) => put('/phones', phones);
 export const keepProblem = (key: string) => post('/problems/keep', { key });
 export const addSuggestion = (key: string) => post('/suggestions/add', { key });
 export const skipSuggestion = (key: string) => post('/suggestions/skip', { key });
+export const addLeftOut = (key: string) => post('/left-out/add', { key });
+export const leaveOut = (key: string) => post('/left-out/confirm', { key });
 export const confirmTopic = (topic: Topic) => post('/topics/confirm', { topic });
 export const undoEdit = (id: number) => undo(`/edits/${id}`);
 export const undoDecision = (id: number) => undo(`/decisions/${id}`);

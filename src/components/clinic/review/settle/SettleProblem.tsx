@@ -6,6 +6,7 @@ import { linesOf } from '../anchors';
 import { AiComparison } from './AiComparison';
 import { FillInForm } from './FillInForm';
 import { KeepButton } from './KeepButton';
+import { LeftOutPassages } from './LeftOutPassages';
 import { LineToSettle } from './LineToSettle';
 import { MissingLine } from './MissingLine';
 import { ReadingButtons } from './ReadingButtons';
@@ -14,6 +15,7 @@ import { ReadingButtons } from './ReadingButtons';
 export function SettleProblem({ problem }: { problem: Problem }) {
   const { focusOnNextProblem } = useDraft();
   if (problem.missing === 'phone_numbers') return <PhoneForm focusAfter={focusOnNextProblem} />;
+  if (problem.leftOut.length > 0) return <LeftOutPassages problem={problem} />;
   if (problem.missing) return <MissingLine problem={problem} topic={problem.missing} />;
   if (problem.aiFinding) return <AiComparison problem={problem} finding={problem.aiFinding} />;
   return <LinesToSettle problem={problem} />;

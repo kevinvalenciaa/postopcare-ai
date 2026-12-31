@@ -10,7 +10,8 @@ from typing import Optional
 
 import pytest
 
-from core.checks import Kind, Problem, check_guide
+from core.checks import Kind, Problem
+from core.checks.rules import check_guide
 from core.licences import Licence
 from core.sheets.page_breaks import on_one_page
 from db.models import (

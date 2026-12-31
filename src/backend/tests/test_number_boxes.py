@@ -5,7 +5,8 @@ from typing import Optional
 
 import pytest
 
-from core.checks import Amount, Kind, LineToFill, NumberBox, Problem, check_guide
+from core.checks import Amount, Kind, LineToFill, NumberBox, Problem
+from core.checks.rules import check_guide
 from core.guide_days import days_in
 from db.models import GuideVersion, Origin, Statement
 from ingestion.source_importer import Packet

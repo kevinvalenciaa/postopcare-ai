@@ -51,6 +51,7 @@ export type ProblemKind =
   | 'no_source'
   | 'wrong_country'
   | 'left_out_sign'
+  | 'left_out_limit'
   | 'other_meaning'
   | 'left_out_part'
   | 'wrong_heading';
@@ -165,6 +166,7 @@ export type Choice =
   | 'own_rule'
   | 'as_it_is'
   | 'skipped'
+  | 'left_out'
   | 'confirmed';
 
 /** The words that the AI check means, in each line and in what the line is based on. */
@@ -189,6 +191,15 @@ export interface Reading {
   text: string;
 }
 
+/** What a page forbids or gives a time, and no line says. */
+export interface LeftOutPassage {
+  key: string;
+  /** What patients would read. */
+  text: string;
+  /** The line would quote the first. The others say the same. */
+  passages: Passage[];
+}
+
 export interface Problem {
   /** The same after any edit that leaves the problem as it was. */
   key: string;
@@ -205,6 +216,8 @@ export interface Problem {
   sheetRows: string | null;
   /** The suggested lines that would settle it. */
   suggestionKeys: string[];
+  /** Each needs an answer: to add it as a line, or to leave it out. */
+  leftOut: LeftOutPassage[];
   fillIn: FillIn | null;
   /** The two things that an unclear list can mean, or one of them. Empty when neither is safe. */
   readings: Reading[];

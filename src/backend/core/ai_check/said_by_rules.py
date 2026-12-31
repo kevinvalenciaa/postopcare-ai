@@ -20,7 +20,7 @@ from db.models import Statement
 _DIFFERS_FROM_THE_SOURCE = {Kind.changed_number, Kind.dropped_dont}
 _SAID_BY_RULES = {
     FindingKind.other_meaning: _DIFFERS_FROM_THE_SOURCE,
-    FindingKind.left_out: _DIFFERS_FROM_THE_SOURCE,
+    FindingKind.left_out: {*_DIFFERS_FROM_THE_SOURCE, Kind.left_out_part},
     FindingKind.wrong_heading: {Kind.warning_level},
     FindingKind.contradiction: {Kind.contradiction},
     FindingKind.vague: {Kind.vague, Kind.blank, Kind.counts_from_today},
