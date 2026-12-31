@@ -23,11 +23,14 @@ The addresses are in `db/example_addresses.py`, so a link or a printed QR code s
 
 A "do not" or a time on the pages that no line has is asked about before approval ([docs/review.md](../../../../docs/review.md)). The answers in the examples follow these rules:
 
-- **Added:** what a patient can act on, in the page's own words. For the knee that is short sitting and walking, chairs with arms, no high-impact sports for good, asking when to jog or do low-impact sports again, caffeine, sex, and manicures. For the gallbladder it is no long sitting and no soda. For both of them it is no driving while taking opioids. In all three it is "do only as much as you feel able to" and "do not drive to the emergency room".
+- **Added:** what a patient can act on, in the page's own words. For the knee that is short sitting and walking, chairs with arms, caffeine, sex, and manicures. For the gallbladder it is no long sitting and no soda. For both of them it is no driving while taking opioids. In all three it is "do only as much as you feel able to" and "do not drive to the emergency room".
 - **Left out, because the guide has a stricter or clearer line:** normal activity "in about a week" and exercise "over the next 4 weeks" (gallbladder), stairs "in about a week", a cane "for several weeks", normal activities "within 3 to 6 weeks", and blood thinners with special socks (knee).
 - **Left out, because the page gives no number:** taking the bandage off "a few days" after gallbladder surgery. The guide says to ask us instead.
 
-The hernia guide also has every sign of a stuck hernia that its page lists, in one line of the reviewer's own.
+Some lines are the reviewer's own, without a source:
+
+- **Hernia:** every sign of a stuck hernia that the page lists, in one line.
+- **Knee:** no high-impact sports for good, no running until we say it's OK, and asking us when low-impact activities are all right. The page says the same, but its terms allow only whole passages, and with those both "don'ts" would stand under "Do".
 
 Two questions about [warning signs that no line says](../../../../docs/review.md#a-warning-sign-that-no-line-says) are answered with "not needed", because the guide says the same in other words:
 
@@ -38,7 +41,7 @@ Two questions about [warning signs that no line says](../../../../docs/review.md
 
 ## What the AI check found
 
-It has read every line of all three guides as they are now. It found nine things and no line had to change. Each was kept as it is:
+It has read every line of all three guides as they are now. It found eight things and no line had to change. Each was kept as it is:
 
 | Guide | The line | What it asks | Why it stays |
 | --- | --- | --- | --- |
@@ -50,7 +53,6 @@ It has read every line of all three guides as they are now. It found nine things
 | Knee | "Do not stand for long periods of time" | How long? | The page doesn't say. |
 | Knee | "sit for short periods of time and walk for short periods of time" | How long? | The page doesn't say. |
 | Knee | "Only drink a little coffee, tea or soda during the day." | How much? | The page doesn't say. |
-| Knee | High-impact sports "where you could fall or get hit are off limits for good", and "Talk with your surgeon about when it may be OK for you to start jogging again." | Do they contradict each other? | The page has both, one below the other. It leaves jogging to the surgeon. |
 
 A number that no page gives is for the surgeon to add. The examples don't make one up.
 
