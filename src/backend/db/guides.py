@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import chain
 from typing import Any, Optional
 
 from sqlalchemy import func, inspect, select, text
@@ -48,6 +49,28 @@ def begin_change(session: Session) -> None:
     SQLite would otherwise take it at the first write, after the reads that decided on it.
     """
     session.execute(text("BEGIN IMMEDIATE"))
+
+
+def begin_change_if_unchanged(session: Session, version: GuideVersion) -> bool:
+    """Take the write lock, and tell whether the version is still stored as this session read it.
+
+    Only then does what was worked out from it before the lock, such as its problems, still count.
+    """
+    as_read = _stored_state(version)
+    session.expire_all()
+    begin_change(session)
+    return _stored_state(version) == as_read
+
+
+def _stored_state(version: GuideVersion) -> list[tuple[Any, ...]]:
+    """All that the review page and its rules read from the database."""
+    guide = version.guide
+    parts = (guide.versions, version.sources, version.statements, version.edits, version.decisions)
+    return [_values(row) for row in chain([guide], *parts)]
+
+
+def _values(row: Any) -> tuple[Any, ...]:
+    return tuple(getattr(row, name) for name in _columns(row))
 
 
 def start_draft(
@@ -231,6 +254,9 @@ def _phones(version: GuideVersion) -> tuple[Optional[str], Optional[str]]:
 
 def _copy(row: Any, **links: Any) -> Any:
     not_copied = {"id", "version_id", "source_id"}
-    columns = inspect(type(row)).column_attrs.keys()
-    values = {name: getattr(row, name) for name in columns if name not in not_copied}
+    values = {name: getattr(row, name) for name in _columns(row) if name not in not_copied}
     return type(row)(**values, **links)
+
+
+def _columns(row: Any) -> list[str]:
+    return inspect(type(row)).column_attrs.keys()
