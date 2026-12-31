@@ -206,13 +206,10 @@ def test_deleted_line_of_the_app_is_asked_about_if_no_other_says_its_sign():
 
 # Deleting a line
 
-BY_FEVER = "“a fever of 101.5 °F or higher” and “feel hot, cold or shivery” say it"
 # The only lines for help that nobody misses, by their first row, and what says the same.
 SAID_BY_OTHERS = {
     "Call 911 if you have chest pain.": "the list under “Call 911 or go to the Emergency Room”",
     "Call 911 if you have trouble breathing.": "the same list",
-    "Call 911 or go to the Emergency Room:": "the lines on chest pain and trouble breathing."
-    " “Any other severe problems” names no sign",
     "Call us right away if your pain gets worse instead of better.": "“If your pain is WORSE”",
     "Call us right away if you keep throwing up.": "“throwing up”, or “continuous vomiting”",
     "Call us right away if you feel sick to your stomach or are throwing up.": "the line on a"
@@ -220,7 +217,7 @@ SAID_BY_OTHERS = {
     "Call us right away if you have severe or continuous vomiting.": "“keep throwing up”",
     "Call us right away if you have bleeding that soaks your bandage or doesn’t stop.": "any"
     " bleeding from the wound, or a bandage soaked with blood",
-    "Call us right away if you have a fever.": BY_FEVER,
+    "Call us right away if you have a fever.": "the line on a stuck hernia, with a fever",
     "Call us right away if you feel hot, cold or shivery.": "“a fever” and “chills”",
     "Call us right away if you have chills.": "“cold or shivery”",
     "Call us right away if your wound has pus, or gets more red, swollen or warm.": "the line on"
@@ -228,15 +225,10 @@ SAID_BY_OTHERS = {
     "Call us right away if your wound is oozing.": "“fluid or pus … is coming from your wound”",
     "Let us know if there’s any fluid or pus coming from the area.": "the same words",
     "Call us right away if you have new or worse pain or swelling in your leg.": "pain that gets"
-    " worse, and the lines on throbbing pain and on swelling in the leg",
+    " worse, and “pain or swelling in your foot, ankle, thigh, or calf”",
     "Call us right away if you have swelling, tenderness, throbbing or cramping pain in your"
     " leg.": "“new or worse pain or swelling in your leg”",
     "Call us right away if you have throbbing or cramping pain in your leg.": "the same line",
-    "If you take ibuprofen, stop and get medical help right away if you have an allergic reaction,"
-    " such as hives, swelling in your face, wheezing, a rash or blisters.": "nobody says it. It is"
-    " from a drug label, and the patient has a medicine list",
-    "If you take ibuprofen, stop and call us right away if you feel faint, vomit blood, have"
-    " bloody or black stools, or have stomach pain that doesn’t get better.": "as above",
 }
 
 
