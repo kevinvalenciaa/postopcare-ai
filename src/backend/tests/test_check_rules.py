@@ -468,6 +468,14 @@ def test_line_that_says_which_side_it_is_on_is_not_mixed(text: str):
         "555 0142",
         "5550142",
         "(402) 555-0142 ext. 3",
+        "1-800-GO-NURSE",
+        "1-800-Go-Nurse",
+        "1 800 GO NURSE",
+        "(800) GO-NURSE",
+        "800-GO-NURSE",
+        "1-800-466-NURSE",
+        "402-555-CARE",
+        "555-CARE",
     ],
 )
 def test_number_that_is_not_the_clinics_is_a_problem(number: str):
@@ -487,6 +495,21 @@ def test_other_number_is_named_with_its_line():
 def test_other_number_in_two_lines_is_one_problem():
     [problem] = problems(line("Call 555-0142."), line("Questions? Call (402) 555-0142."))
     assert len(problem.lines) == 2
+
+
+def test_letters_and_digits_of_one_number_are_one_problem():
+    [problem] = problems(line("Call 1-800-GO-NURSE."), line("Nurse line: 1-800-466-8773"))
+    assert len(problem.lines) == 2
+
+
+def test_letters_past_the_seventh_do_not_count():
+    [problem] = problems(line("Call 1-800-CONTACTS."), line("Call 1-800-266-8228."))
+    assert len(problem.lines) == 2
+
+
+def test_number_with_letters_is_named_as_written():
+    [problem] = problems(line("Call 1-800-GO-NURSE at night."))
+    assert "gives 1-800-GO-NURSE, which" in problem.message
 
 
 def test_two_other_numbers_are_two_problems():
@@ -513,6 +536,10 @@ def test_numbers_with_other_area_codes_are_two_problems():
         "Phone 555-0100, fax 555-0142",
         "Burn 500-1000 calories a day.",
         "Come to 300 4500 Main Street.",
+        "Phone 555-0100, fax 1-800-GO-NURSE",
+        "Eat a 500-calorie snack.",
+        "TAKE ONE 800-MILLIGRAM TABLET.",
+        "Come to SUITE 300-NORTHWEST.",
     ],
 )
 def test_number_patients_may_call_is_not_a_problem(text: str):
@@ -532,6 +559,24 @@ def test_area_codes_are_compared_when_both_numbers_have_one(number: str, is_a_pr
     }
     found = [problem.kind for problem in find_problems(guide)]
     assert (Kind.other_number in found) is is_a_problem
+
+
+@pytest.mark.parametrize(
+    "text", ["CALL US AT 555-0100 IF YOU HAVE A FEVER.", "CALL 911 IF YOU CANNOT BREATHE."]
+)
+def test_capitals_behind_a_number_are_no_part_of_it(text: str):
+    assert Kind.other_number not in kinds(line(text))
+
+
+@pytest.mark.parametrize("number", ["1-800-GO-NURSE", "(800) GO-NURSE", "1-800-GO-NURSES"])
+def test_clinics_own_number_can_be_written_with_letters(number: str):
+    guide = {
+        "packet": None,
+        "daytime_phone": "1-800-466-8773",
+        "after_hours_phone": "402-555-0199",
+        "lines": [line(f"Call {number}.")],
+    }
+    assert Kind.other_number not in [problem.kind for problem in find_problems(guide)]
 
 
 def test_other_number_waits_until_the_clinic_has_given_both_of_its_own():
