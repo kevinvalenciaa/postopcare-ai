@@ -179,7 +179,8 @@ test.describe('A list that changed after a click on “Delete”', () => {
       await save(otherTab).click();
       await expect(first).toContainText(NO_DRIVING);
     });
-    await line.getByRole('button', { name: 'Leave them out' }).click();
+    await writeLine(page, NEW_LINE);
+    await save(page).click();
     await expect(hasChanged(page)).toBeFocused();
     await expect(line).toContainText(NO_DRIVING);
     await expect(line).not.toContainText('We found no line about this');
