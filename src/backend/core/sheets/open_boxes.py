@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from itertools import groupby
 from typing import Iterator
 
 from core.sheets.block import Block
@@ -19,8 +18,8 @@ from core.tick_boxes import (
 def with_open_boxes_whole(blocks: list[Block]) -> list[Block]:
     """ "☑ Driving" and "☐ Walking" as one line. Each of them needs the other to be understood."""
     whole: list[Block] = []
-    for is_a_list, group in groupby(blocks, key=_is_an_item_with_a_box):
-        rows = list(group)
+    for rows in _lists_and_other_rows(blocks):
+        is_a_list = _is_an_item_with_a_box(rows[0])
         needs_its_question = is_a_list and is_an_answer_with_a_box(rows[0].text)
         if needs_its_question and whole and not whole[-1].table:
             rows.insert(0, whole.pop())
@@ -29,6 +28,26 @@ def with_open_boxes_whole(blocks: list[Block]) -> list[Block]:
         else:
             whole += _with_open_rows_whole(rows)
     return whole
+
+
+def _lists_and_other_rows(blocks: list[Block]) -> Iterator[list[Block]]:
+    """Each list with boxes, and with the items right below it that have none. Other rows alone."""
+    boxes: list[Block] = []
+    for block in blocks:
+        if _is_an_item_with_a_box(block) or _is_one_more_item(block, boxes):
+            boxes.append(block)
+            continue
+        if boxes:
+            yield boxes
+        yield [block]
+        boxes = []
+    if boxes:
+        yield boxes
+
+
+def _is_one_more_item(block: Block, boxes: list[Block]) -> bool:
+    is_right_below = bool(boxes) and block.is_item and not (block.follows_gap or block.table)
+    return is_right_below and ticks_only_some(_text_of(boxes))
 
 
 def _with_open_rows_whole(rows: list[Block]) -> Iterator[Block]:

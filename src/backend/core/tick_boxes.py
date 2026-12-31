@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import Iterator
 
+from core.avoid_rule import is_avoid_line
+from core.clear_questions import asks_if_it_is_ok, may_turn_answers
 from core.headings import TIME_WORDS
 from core.introductions import TICKS, WORD_CROSSES, WORD_TICKS
 
@@ -30,16 +32,14 @@ _ANSWERS = re.compile(
     rf"(?P<rest>{_REST})?{_SPACE}$",
     re.IGNORECASE | re.MULTILINE,
 )
-# "No" to "Avoid driving?" would allow it, and so may "Driving: No" below "Restrictions:".
-_TURNS_THE_ANSWER = re.compile(
-    r"\b(?:no|not|never|avoid|stop|without|restrict\w*|limit\w*|precaution\w*)\b|n['’]t\b",
-    re.IGNORECASE,
-)
+# In "Driving: Yes ☐ No ☑ N/A", the boxes belong to the words in front of them.
+_ENDS_WITH_AN_ANSWER = re.compile(rf"(?:[:?]\s*{_ANSWER}|\b(?:yes|no|n/a))$", re.IGNORECASE)
 _IS_A_HEADING = re.compile(
     rf".*:\s*|\W*(?:{TIME_WORDS}|(?:\w+\s+){{0,3}}(?:restriction|limit|limitation|precaution)s)\W*",
     re.IGNORECASE,
 )
 _ONE_ANSWER = re.compile(rf"{_IN_FRONT}|{_BEHIND}", re.IGNORECASE)
+_SAYS_NO = re.compile(r"no", re.IGNORECASE)  # "No", "not yet"
 _WORDS_OF_AN_ANSWER = re.compile(_ANSWER, re.IGNORECASE)
 _A_TICKED_BOX = re.compile(_TICKED)
 _AN_EMPTY_BOX = re.compile(_EMPTY)
@@ -52,7 +52,7 @@ _EMPTY_BOX_IN_BETWEEN = re.compile(rf"\w.*{_EMPTY_BOX}.*\w")
 
 
 def with_ticked_answers(sheet: str) -> str:
-    """ "Driving: No" for "Driving: ☐ Yes ☑ No". Without exactly one tick, the boxes stay."""
+    """ "Driving: No" for "Driving: ☐ Yes ☑ No". The boxes stay if that could say anything else."""
     return _ANSWERS.sub(_ticked_answer, sheet)
 
 
@@ -60,11 +60,15 @@ def _ticked_answer(row: re.Match[str]) -> str:
     answers = _ONE_ANSWER.findall(row["answers"])
     ticked = [answer for answer in answers if _A_TICKED_BOX.search(answer)]
     belongs_to_the_last = bool(row["rest"]) and ticked != answers[-1:]
-    may_be_turned = map(_TURNS_THE_ANSWER.search, [row["question"], *_headings_above(row)])
-    if len(ticked) != 1 or belongs_to_the_last or any(may_be_turned):
+    has_the_boxes_behind = _ENDS_WITH_AN_ANSWER.search(row["question"])
+    may_be_turned = any(map(may_turn_answers, _headings_above(row)))
+    is_clear = asks_if_it_is_ok(row["question"]) and not may_be_turned
+    if len(ticked) != 1 or belongs_to_the_last or has_the_boxes_behind or not is_clear:
         return row[0]
     answer = _WORDS_OF_AN_ANSWER.search(ticked[0])[0]
-    return f"{row['question']}{row['sign'] or ':'} {answer}{row['rest'] or ''}"
+    line = f"{row['question']}{row['sign'] or ':'} {answer}{row['rest'] or ''}"
+    loses_its_no = _SAYS_NO.match(answer) and not is_avoid_line(line)
+    return row[0] if loses_its_no else line
 
 
 def _headings_above(row: re.Match[str]) -> Iterator[str]:

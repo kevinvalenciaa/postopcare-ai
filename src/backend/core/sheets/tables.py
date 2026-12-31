@@ -181,8 +181,8 @@ def _is_next_heading(line: str, header: _Header, rows: list[str]) -> bool:
     text = _plain(line)
     if _header_on_one_line(line):
         return True
-    if "\t" in line:
-        return False
+    if "\t" in line:  # "Do not<tab>Do" below "Do<tab>Do not"
+        return set(map(side_of_heading, line.split("\t"))) == set(Side)
     is_new_style = text.isupper() and not any(map(str.isupper, rows))
     is_section = is_section_name(text) and (header.tabs > 0 or is_new_style)
     return text.endswith(":") or is_section or bool(side_of_heading(text)) or names_warnings(text)

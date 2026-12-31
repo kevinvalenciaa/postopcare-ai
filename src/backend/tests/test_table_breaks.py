@@ -88,3 +88,9 @@ def test_a_heading_with_a_time_starts_the_next_table():
 def test_a_table_of_medicines_ends_the_one_above_it():
     sheet = f"{FIRST_ROWS}\n\nMedicine\tHow much\nTylenol\t500 mg every 6 hours"
     assert lines_of(sheet)[-1] == "Tylenol: 500 mg every 6 hours"
+
+
+def test_a_table_with_its_columns_the_other_way_round_is_another_one():
+    page_break = "\n\nHarbor Joint Institute\nPage 2 of 3\n\n"
+    sheet = f"Do\tDo not\nWalk\tDrive{page_break}Do not\tDo\nPlay golf\tEat soup"
+    assert lines_of(sheet)[-2:] == ["Do not: Play golf", "Eat soup"]
