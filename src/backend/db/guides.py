@@ -18,6 +18,7 @@ from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from core.licences import RewordingNotAllowed, is_unchanged, may_reword
+from db.example_addresses import is_example
 from db.models import Approver, Guide, GuideVersion, Statement, VersionState, utc_now
 from db.random_ids import random_id
 
@@ -41,6 +42,10 @@ class WithdrawnGuide:
     after_hours_phone: str
     withdrawn_at: datetime
     was_demo: bool
+
+
+class ExampleIsFixed(Exception):
+    """Every visitor shares the examples, so nobody can change one or close its link."""
 
 
 def begin_change(session: Session) -> None:
@@ -97,11 +102,22 @@ def start_draft(
 
 
 def copy_to_draft(session: Session, version: GuideVersion) -> GuideVersion:
-    """Start a draft with a version's content. This is how a published guide is changed.
+    """Start a draft with a version's content. This is how a published guide is changed."""
+    _refuse_example(version.guide)
+    return _copy_into(session, version.guide, version)
 
-    What the reviewer decided comes along. Their edits don't: they are part of the content now.
-    """
-    draft = start_draft(session, version.guide, version.model_version, version.prompt_version)
+
+def copy_to_new_guide(session: Session, version: GuideVersion) -> GuideVersion:
+    """Start another guide with a version's content, at an address of its own."""
+    guide = Guide(
+        operation_name=version.guide.operation_name, surgery_id=version.guide.surgery_id
+    )
+    return _copy_into(session, guide, version)
+
+
+def _copy_into(session: Session, guide: Guide, version: GuideVersion) -> GuideVersion:
+    """What the reviewer decided comes along. Their edits don't: they are part of the content now."""
+    draft = start_draft(session, guide, version.model_version, version.prompt_version)
     draft.daytime_phone = version.daytime_phone
     draft.after_hours_phone = version.after_hours_phone
     draft.drafting = version.drafting
@@ -126,6 +142,20 @@ def publish_demo(
     """
     _publish(
         session, version, VersionState.demo, signed_by_name=DEMO_REVIEWER, utc_offset=utc_offset
+    )
+
+
+def publish_example(
+    session: Session, version: GuideVersion, patient_slug: str, signed_at: datetime
+) -> None:
+    """Publish a guide that ships with the app as it was signed, at its fixed address."""
+    _publish(
+        session,
+        version,
+        VersionState.demo,
+        signed_by_name=DEMO_REVIEWER,
+        patient_slug=patient_slug,
+        signed_at=signed_at,
     )
 
 
@@ -184,6 +214,7 @@ def require_allowed_wording(statement: Statement) -> None:
 
 def withdraw_guide(session: Session, guide: Guide, withdrawn_by: str) -> None:
     """Close every patient link the guide has, older versions included. Drafts stay."""
+    _refuse_example(guide)
     open_versions = session.scalars(
         select(GuideVersion).where(
             GuideVersion.guide_id == guide.id, GuideVersion.state.in_(OPEN_STATES)
@@ -229,19 +260,26 @@ def _publish(
     signed_by_role: Optional[str] = None,
     approver_id: Optional[int] = None,
     utc_offset: timedelta = timedelta(),
+    patient_slug: Optional[str] = None,
+    signed_at: Optional[datetime] = None,
 ) -> None:
     for statement in version.statements:
         require_allowed_wording(statement)
     # Unsaved statements and sources have to go in while the version is still a draft.
     session.flush()
     version.state = state
-    version.patient_slug = random_id()
+    version.patient_slug = patient_slug or random_id()
     version.approver_id = approver_id
     version.signed_by_name = signed_by_name
     version.signed_by_role = signed_by_role
-    version.signed_at = utc_now()
+    version.signed_at = signed_at or utc_now()
     version.signed_on = (version.signed_at + utc_offset).date()
     session.flush()
+
+
+def _refuse_example(guide: Guide) -> None:
+    if is_example(guide):
+        raise ExampleIsFixed(f"“{guide.operation_name}” is an example, so nobody can change it")
 
 
 def _number(version: GuideVersion) -> int:

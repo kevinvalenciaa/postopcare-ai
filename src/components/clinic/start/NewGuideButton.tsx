@@ -3,20 +3,27 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { createSampleGuide } from '@/lib/clinicApi';
+import { NewGuide } from '@/types/clinicGuide';
 import { FailureNotice } from '../FailureNotice';
 import { useOpenNewGuide } from './useOpenNewGuide';
 
-export function SampleSheetButton() {
+interface NewGuideButtonProps {
+  create: () => Promise<NewGuide>;
+  failureTitle: string;
+  children: React.ReactNode;
+}
+
+/** Makes a guide that needs no answers first, and opens its review page. */
+export function NewGuideButton({ create, failureTitle, children }: NewGuideButtonProps) {
   const openNewGuide = useOpenNewGuide();
   const [isOpening, setIsOpening] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  async function openSample() {
+  async function open() {
     setIsOpening(true);
     setFailure(null);
     try {
-      openNewGuide(await createSampleGuide());
+      openNewGuide(await create());
     } catch (error) {
       setFailure((error as Error).message);
       setIsOpening(false);
@@ -29,15 +36,15 @@ export function SampleSheetButton() {
         type="button"
         variant="outline"
         size="lg"
-        className="mt-3 h-12 text-base"
-        onClick={openSample}
+        className="h-12 text-base"
+        onClick={open}
         disabled={isOpening}
       >
         {isOpening && <Loader2 className="animate-spin" aria-hidden />}
-        Try the sample sheet
+        {children}
       </Button>
       {failure && (
-        <FailureNotice title="We couldn’t open the sample" onRetry={openSample}>
+        <FailureNotice title={failureTitle} onRetry={open}>
           {failure}
         </FailureNotice>
       )}

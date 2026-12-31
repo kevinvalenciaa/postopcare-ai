@@ -14,18 +14,39 @@ from core.checks.guide import CheckedGuide, Line
 
 _DASH = r"[-‐‑–.]"
 _BETWEEN = rf" ?(?:{_DASH}|/)? ?"
-_WITH_AN_AREA_CODE = (
-    rf"(?:\+?1{_BETWEEN})?(?:\([2-9]\d\d\)|[2-9]\d\d){_BETWEEN}[2-9]\d\d{_BETWEEN}\d{{4}}"
-)
+_AREA_CODE = r"(?:\([2-9]\d\d\)|[2-9]\d\d)"
+_WITH_AN_AREA_CODE = rf"(?:\+?1{_BETWEEN})?{_AREA_CODE}{_BETWEEN}[2-9]\d\d{_BETWEEN}\d{{4}}"
 # "500-1000 mg" is an amount.
 _ENDS = r"(?![\d-]|\s*(?:mg|mcg|ml|units?|steps?|calories)\b)"
 _NUMBER = rf"(?<![\d-])(?:{_WITH_AN_AREA_CODE}|[2-9]\d\d{_DASH}\d{{4}}){_ENDS}"
 # Without a dash, seven digits can be part of an address, unless the line says to call them.
 _TO_CALL = rf"\b(?:call|phone|dial|text)\b[^\d.;\n]*(?P<to_call>[2-9]\d\d ?\d{{4}}){_ENDS}"
+# "GO-NURSE" stands for seven digits. A phone ignores the last letter of "CONTACTS".
+_NO_DIGITS_ALONE = rf"(?!\d{{4}}|(?:\d{_DASH}?){{7}})"
+_SEVEN_KEYS = rf"{_NO_DIGITS_ALONE}(?:[a-z\d]{_DASH}?){{6}}[a-z\d][a-z]*\b"
+_SEVEN_CAPITALS = rf"(?-i:{_NO_DIGITS_ALONE}(?:[A-Z\d](?:{_DASH}| )?){{6}}[A-Z\d][A-Z]*\b)"
+# "800-CALORIE MEALS" are amounts.
+_NO_UNIT = r"(?!(?:mc?g|ml|units?|steps?|feet|foot|miles?|grams?|calories?|milli\w+|micro\w+)\b)"
+_TOLL_FREE = r"8(?:00|88|77|66|55|44|33|22)"
+_OPENS_WITH_CAPITALS = (
+    rf"(?:\+?1{_BETWEEN}{_AREA_CODE}{_BETWEEN}|\([2-9]\d\d\){_BETWEEN}|{_TOLL_FREE}{_DASH}"
+    rf"|[2-9]\d\d{_DASH}(?=[2-9]\d\d{_DASH}))"
+)
+_WITH_LETTERS = (
+    rf"(?<![\w-])(?:1{_DASH}{_AREA_CODE}{_DASH}{_NO_UNIT}{_SEVEN_KEYS}"
+    rf"|{_OPENS_WITH_CAPITALS}{_NO_UNIT}{_SEVEN_CAPITALS})"
+)
+_LETTERS_TO_CALL = (
+    r"\b(?:call|phone|dial|text)\b[^\d.;\n]*(?P<letters_to_call>"
+    rf"[2-9]\d\d{_DASH}{_NO_UNIT}(?:{_SEVEN_KEYS}|(?-i:[A-Z]{{4,6}})\b))"
+)
 # Nobody calls a fax, so its number is matched without a name.
 _PHONE_NUMBER = re.compile(
-    rf"\bfax\b[^\d.;\n]*{_NUMBER}|(?P<number>{_NUMBER})|{_TO_CALL}", re.IGNORECASE
+    rf"\bfax\b[^\d.;\n]*(?:{_NUMBER}|{_WITH_LETTERS})|(?P<number>{_NUMBER})|{_TO_CALL}"
+    rf"|(?P<with_letters>{_WITH_LETTERS})|{_LETTERS_TO_CALL}",
+    re.IGNORECASE,
 )
+_KEYPAD = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "22233344455566677778889999")
 _EXTENSION = re.compile(r"(?:ext|x|#).*", re.IGNORECASE)
 
 _WITH_AREA_CODE = 10
@@ -36,11 +57,8 @@ _POISON_CONTROL = "8002221222"
 class _Mention(NamedTuple):
     line: Line
     sentence: str
-    number: str
-
-    @property
-    def digits(self) -> str:
-        return _digits(self.number)
+    number: str  # as written
+    readings: tuple[str, ...]  # "555-CARDIAC" can be 555-227-3422 or 555-2273
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
@@ -53,7 +71,7 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     others = [
         mention
         for mention in _mentions(guide)
-        if not any(_is_same_number(mention.digits, number) for number in known)
+        if not any(_can_be(mention, number) for number in known)
     ]
     for number, mentions in _by_number(others).items():
         yield Problem(
@@ -70,23 +88,49 @@ def _mentions(guide: CheckedGuide) -> Iterator[_Mention]:
         for sentence in line.sentences:
             for match in _PHONE_NUMBER.finditer(sentence):
                 if number := match["number"] or match["to_call"]:
-                    yield _Mention(line, sentence, number)
+                    yield _Mention(line, sentence, number, (_digits(number),))
+                elif name := match["with_letters"]:
+                    yield _Mention(line, sentence, name, (_digits_on_keypad(name),))
+                elif name := match["letters_to_call"]:
+                    yield _Mention(line, sentence, name, _with_and_without_area_code(name))
 
 
 def _by_number(mentions: list[_Mention]) -> dict[str, list[_Mention]]:
     """Group "555-0142" with "(402) 555-0142", but not that one with "(712) 555-0142"."""
-    full_numbers = [m.digits for m in mentions if len(m.digits) == _WITH_AREA_CODE]
+    numbers = sorted((m.readings for m in mentions), key=_clearest_first)
     groups: dict[str, list[_Mention]] = {}
     for mention in mentions:
-        same = (number for number in full_numbers if _is_same_number(mention.digits, number))
-        groups.setdefault(next(same, mention.digits), []).append(mention)
+        same = next(number for number, *_ in numbers if _can_be(mention, number))
+        groups.setdefault(same, []).append(mention)
     return groups
+
+
+def _clearest_first(readings: tuple[str, ...]) -> tuple[int, int]:
+    """Numbers with one reading come first, and among them those with an area code."""
+    return len(readings), -len(readings[0])
 
 
 def _digits(phone: str) -> str:
     """The digits to compare, without an extension or the 1 in front of an area code."""
     digits = re.sub(r"\D", "", _EXTENSION.sub("", phone))
     return digits.removeprefix("1") if len(digits) > _WITH_AREA_CODE else digits
+
+
+def _digits_on_keypad(name: str) -> str:
+    """8004668773 for "1-800-GO-NURSE"."""
+    digits = re.sub(r"\D", "", name.upper().translate(_KEYPAD)).removeprefix("1")
+    has_area_code = len(digits) >= _WITH_AREA_CODE
+    return digits[: _WITH_AREA_CODE if has_area_code else _WITHOUT_AREA_CODE]
+
+
+def _with_and_without_area_code(name: str) -> tuple[str, ...]:
+    """The 402 of "402-GO-NURSE" is an area code. The 555 of "555-CARDIAC" need not be one."""
+    digits = _digits_on_keypad(name)
+    return tuple(dict.fromkeys((digits, digits[:_WITHOUT_AREA_CODE])))
+
+
+def _can_be(mention: _Mention, number: str) -> bool:
+    return any(_is_same_number(digits, number) for digits in mention.readings)
 
 
 def _is_same_number(one: str, other: str) -> bool:

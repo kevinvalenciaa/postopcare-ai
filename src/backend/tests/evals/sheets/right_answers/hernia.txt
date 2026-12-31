@@ -1,0 +1,25 @@
+activity|D|*|||Walk several times a day, starting today.
+lifting|A|0-27|||Do not lift anything heavier than 10 pounds for 4 weeks.
+driving|A|*|||Do not drive for 1 week or while taking narcotic pain medicine.
+activity|D|*|||You may climb stairs.
+work|D|7-|||You may return to desk work after 1 week.
+wound_care,showering|D|*|||Keep the dressing clean and dry for 48 hours, then you may remove it and shower.
+wound_care|D|*|||Leave the paper strips on. They will fall off on their own in 7 to 10 days.
+showering|A|0-13|||No tub baths, hot tubs or swimming for 2 weeks.
+bleeding,pain,wound_care,other|N|*|||Swelling and bruising of the groin, scrotum or penis is common.
+food|D|*|a||Resume your regular diet.
+food|D|*|a||Drink plenty of fluids.
+medicines,food|D|*|||Take a stool softener while you are taking narcotic pain medicine.
+medicines|D|*|||Take ibuprofen 600 mg every 6 hours with food for 3 days, then as needed.
+medicines|D|*|||Take oxycodone 5 mg only if ibuprofen does not control your pain.
+medicines|D|2-|||You may restart your blood thinner after 2 days.
+infection|H|*|||Fever over 101.5°F or chills
+infection,wound_care|H|*|||Redness, swelling or drainage from the incision
+bleeding|H|*|||Bleeding that soaks through the dressing
+pain,medicines|H|*|||Pain that is not controlled by your medicine
+nausea|H|*|||Vomiting that will not stop
+other|H|*|||Trouble passing urine
+clot_signs,pain|H|*|||Pain or swelling in one leg
+clot_signs|E|*|||Chest pain
+clot_signs|E|*|||Trouble breathing
+follow_up|D|*|||Your follow-up visit is 2 weeks after surgery.

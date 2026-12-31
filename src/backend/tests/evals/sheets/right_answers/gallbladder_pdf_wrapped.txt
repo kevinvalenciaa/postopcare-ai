@@ -1,0 +1,15 @@
+food|D|*|d||Start with clear liquids and light foods.
+food|D|2-|d||You may go back to your normal diet after 24 hours.
+food|A|0-13|||Avoid greasy or spicy food for 2 weeks.
+activity|D|*|||You may walk and climb stairs.
+lifting|A|0-13|||Do not lift anything heavier than 15 pounds for 2 weeks.
+driving|A|*|||Do not drive for 24 hours after anesthesia, or while taking narcotic pain medicine.
+wound_care|D|*|g||You have small cuts closed with glue.
+wound_care|D|*|g||The glue will peel off on its own in 1 to 2 weeks.
+showering|D|2-|s||You may shower after 24 hours.
+showering,wound_care|D|*|s||Pat the cuts dry.
+pain|N|*|||Pain in the shoulder is common for 1 to 2 days. It comes from the gas used during surgery.
+medicines|D|*|||Take ibuprofen with food every 6 hours as needed.
+medicines|A|*|||Do not take more than 4 doses in 24 hours.
+infection,pain,other|H|*|||Call us at (402) 555-0171 if you have a fever over 100.4°F, yellow skin or eyes, or pain that gets worse.
+clot_signs|E|*|||Call 911 for chest pain or trouble breathing.

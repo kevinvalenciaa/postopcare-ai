@@ -319,6 +319,8 @@ export interface PublishedReview extends GuideVersion {
   signedByName: string;
   signedOn: string;
   patientPath: string;
+  /** True for one that ships with the app. Only a copy of it can be changed. */
+  isExample: boolean;
 }
 
 export type GuideReview = DraftReview | PublishedReview;

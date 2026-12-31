@@ -70,6 +70,7 @@ class FinishedGuideOut(CamelModel):
     operation_name: str
     patient_slug: str
     is_example: bool
+    review_id: Optional[str]  # an example's only: anyone may see how it was settled
 
 
 class FoundSurgeryOut(CamelModel):
