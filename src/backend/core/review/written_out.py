@@ -29,6 +29,7 @@ _ALLOWS = re.compile(
     rf"|(?:(?!\b{_ONLY_SOME}\b).)*\b(?:is|are)\s+{FINE}\b)",
     re.IGNORECASE,
 )
+_SAYS_OK = re.compile(r"[^:]*\w: (?:yes|ok|okay|fine|allowed|permitted|safe)\b[^:]*", re.IGNORECASE)
 _SENDS_FOR_HELP = re.compile(rf"{_BULLET}{ASKS_FOR_HELP}", re.IGNORECASE)
 
 
@@ -41,6 +42,8 @@ def lines_written(text: str) -> list[str]:
     with_empty_cells = _joined(_with_empty_cells_named(rows))
     if has_columns(with_empty_cells):
         return [with_empty_cells]
+    if each_says_it_is_ok := _rows_that_say_ok(in_one_line):
+        return each_says_it_is_ok
     lines = _apart(rows)
     return [in_one_line] if _need_each_other(lines, in_one_line) else _with_unclear_joined(lines)
 
@@ -70,6 +73,13 @@ def _with_empty_cells_named(rows: Iterable[str]) -> Iterator[str]:
         yield ""
 
 
+def _rows_that_say_ok(in_one_line: str) -> list[str]:
+    """ "Walking: OK" above "Driving: OK after 2 weeks". Empty if any row says something else."""
+    rows = list(filter(None, in_one_line.split("\n")))
+    is_clear = all(map(_SAYS_OK.fullmatch, rows)) and not _is_asked_about(in_one_line)
+    return rows if is_clear else []
+
+
 def _need_each_other(lines: Sequence[str], in_one_line: str) -> bool:
     """Whether a row would lose what the rows around it say about it, or that nothing does."""
     lost_its_items = any(map(_is_only_a_heading, lines))
@@ -87,15 +97,20 @@ def _with_unclear_joined(lines: Sequence[str]) -> list[str]:
 
 
 def _is_clear_alone(line: str) -> bool:
-    """Whether it says itself what is OK, or the page asks about it anyway.
+    """Whether it says itself what is OK, or the page asks about it anyway."""
+    return says_whether_it_is_ok(line) or _is_asked_about(line)
 
-    "Wear a brace" doesn't. It may come from below "Do not".
-    """
+
+def says_whether_it_is_ok(line: str) -> bool:
+    """ "Wear a brace" doesn't. It may come from below "Do not"."""
     heading = line.partition("\n")[0]
     allows = _ALLOWS.match(straight_quotes(line)) is not None
-    sends_for_help = _SENDS_FOR_HELP.match(line) is not None
     has_a_side = side_of_items_below(heading) is not None or is_avoid_line(line)
-    return allows or sends_for_help or has_a_side or _is_asked_about(line)
+    return allows or sends_for_help(line) or has_a_side
+
+
+def sends_for_help(line: str) -> bool:
+    return _SENDS_FOR_HELP.match(line) is not None
 
 
 def _is_asked_about(line: str) -> bool:

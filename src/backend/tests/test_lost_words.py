@@ -162,9 +162,9 @@ def test_problem_on_a_line_can_be_kept_as_it_is():
 
 
 def edited(version: GuideVersion, before: str, after: Optional[str]) -> GuideVersion:
-    version.edits.append(
-        StatementEdit(before={"text": before}, after={"text": after} if after else None)
-    )
+    first = {"text": before, "action_level": "none"}
+    now = {**first, "text": after} if after else None
+    version.edits.append(StatementEdit(before=first, after=now))
     return version
 
 
