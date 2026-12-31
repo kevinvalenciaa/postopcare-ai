@@ -1,0 +1,11 @@
+pain|D|0-13|||Ice your knee for 20 minutes, 4 times a day.
+activity|D|*|||Walk with your walker every 2 hours
+driving|A|*||NOT OK|Drive until you see your surgeon
+showering|D|3-|||Shower after 3 days
+showering|A|0-27||NOT OK|Take a tub bath for 4 weeks
+activity,pain,other|D|*|||Sleep on your back
+activity,pain,other|A|*||NOT OK|Put a pillow under your knee
+activity|A|*||NOT OK|Kneel
+wound_care|D|*|||Keep the bandage clean and dry.
+clot_signs|E|*|||chest pain
+clot_signs|E|*|||trouble breathing

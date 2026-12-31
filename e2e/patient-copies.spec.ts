@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
 import { expectGoodPage } from './clinic';
+import { pressTabTo } from './keyboard';
 import { gallbladderGuide, group, guideWith, Line, publishGuide } from './patient';
 import { joined, printedPages, timesIn, withoutSpaces } from './printout';
 import { readQrCode } from './qrCode';
@@ -13,8 +14,6 @@ const STITCHES_LINE = 'Your stitches need to come out at a follow-up visit.';
 const ACETAMINOPHEN_LINE = 'do not take more than 6 caplets in 24 hours';
 const THINNER_LINE = 'Take your blood thinner at the same time each day.';
 const IF_STITCHES = 'If you have stitches to remove:';
-/** More than either screen has places to stop at. */
-const MOST_TABS = 40;
 const HELPER_TITLE = 'Caring for someone after Gallbladder removal (laparoscopic)';
 
 /** With a line for one more choice, which its sources don't have. */
@@ -69,15 +68,6 @@ async function approveNextVersion(request: APIRequestContext, guideId: string) {
   const headers = { 'If-Match': draft.revision };
   const approval = await request.post(`${guide}/approval`, { headers, data: {} });
   expect(approval.ok(), await approval.text()).toBe(true);
-}
-
-async function pressTabTo(page: Page, target: Locator) {
-  const isFocused = () => target.evaluate((element) => element === document.activeElement);
-  for (let presses = 0; presses < MOST_TABS; presses++) {
-    await page.keyboard.press('Tab');
-    if (await isFocused()) return;
-  }
-  throw new Error(`${MOST_TABS} presses of Tab don’t reach ${target}`);
 }
 
 async function expectFittedPage(page: Page) {

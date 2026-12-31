@@ -39,6 +39,14 @@ async function keepInBrowser(page: Page, guides: object[]) {
   );
 }
 
+/** As if a surgery with published pages had no example yet. */
+async function withoutExamples(page: Page) {
+  await page.route(SEARCH_API, async (route) => {
+    const found = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...found, result: 'can_be_drafted', guide: null } });
+  });
+}
+
 test.beforeEach(({ page }) => page.goto('/'));
 
 test.describe('An answer', () => {
@@ -52,17 +60,13 @@ test.describe('An answer', () => {
   });
 
   test('says so if no clinician has reviewed the guide that is ready', async ({ page }) => {
-    const guide = { operationName: 'Our knee guide', patientSlug: 'example', isExample: true };
-    await page.route(SEARCH_API, async (route) => {
-      const found = await (await route.fetch()).json();
-      await route.fulfill({ json: { ...found, result: 'ready', guide } });
-    });
     await search(page, 'tkr');
-    await expect(answer(page)).toContainText('Our knee guide');
+    await expect(answer(page)).toContainText('Ready');
     await expect(answer(page)).toContainText('No clinician has reviewed it.');
   });
 
   test('that it can be drafted names the publishers and leads to a draft', async ({ page }) => {
+    await withoutExamples(page);
     await search(page, 'lap chole');
     await expect(answer(page)).toContainText('Laparoscopic gallbladder removal');
     await expect(answer(page)).toContainText('NHS website; Agency for Healthcare Research');
@@ -110,7 +114,7 @@ test.describe('An answer', () => {
     await choices.getByRole('button', { name: 'Umbilical hernia repair' }).click();
     await expect(step(page, 'Paste your sheet')).toBeVisible();
     await choices.getByRole('button', { name: 'Inguinal hernia repair' }).click();
-    await step(page, 'Start this guide').click();
+    await step(page, 'Start your own guide').click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'New guide: Inguinal hernia repair' })
     ).toBeVisible();
@@ -153,7 +157,7 @@ test.describe('The search', () => {
   test('can start with an example', async ({ page }) => {
     await page.getByRole('button', { name: 'knee replacement' }).click();
     await expect(searchBox(page)).toHaveValue('knee replacement');
-    await expect(step(page, 'Start this guide')).toBeVisible();
+    await expect(step(page, 'Open the guide')).toBeVisible();
   });
 
   test('never shows the answer to an earlier name', async ({ page }) => {
@@ -165,7 +169,7 @@ test.describe('The search', () => {
 
   test('announces each answer', async ({ page }) => {
     await search(page, 'lap chole');
-    await expect(announced(page)).toHaveText(/^Laparoscopic gallbladder removal: Can be drafted\./);
+    await expect(announced(page)).toHaveText(/^Laparoscopic gallbladder removal: Ready\./);
     await search(page, 'hernia repair');
     await expect(announced(page)).toHaveText(/^Which one was it\? Inguinal hernia repair, /);
     await answer(page).getByRole('button', { name: 'Umbilical hernia repair' }).click();
@@ -179,7 +183,7 @@ test.describe('The search', () => {
     await searchBox(page).fill('lap chole');
     await expect(alert(page, 'We can’t search right now')).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(step(page, 'Start this guide')).toBeVisible();
+    await expect(step(page, 'Open the guide')).toBeVisible();
   });
 
   test('takes a surgery to a draft with the keyboard alone', async ({ page }) => {
@@ -196,7 +200,7 @@ test.describe('The search', () => {
     await expect(searchBox(page)).toBeFocused();
     await page.keyboard.type('hernia repair');
     await press('button', 'Inguinal hernia repair', 'Space');
-    await press('link', 'Start this guide', 'Enter');
+    await press('link', 'Start your own guide', 'Enter');
     await press('radio', 'Our own sheet', 'ArrowDown');
     await expect(page.getByRole('radio', { name: 'Published sources' })).toBeChecked();
     await press('button', 'Draft and check', 'Enter');
@@ -348,7 +352,7 @@ test.describe('Without an OpenAI key', () => {
 
   test('the search answers, but what needs the key is off', async ({ page }) => {
     await search(page, 'lap chole');
-    await expect(answer(page).getByRole('button', { name: 'Start this guide' })).toBeDisabled();
+    await expect(answer(page).getByRole('button', { name: 'Start your own guide' })).toBeDisabled();
     await search(page, 'carpal tunnel release');
     await expect(answer(page).getByRole('button', { name: 'Paste your sheet' })).toBeDisabled();
   });

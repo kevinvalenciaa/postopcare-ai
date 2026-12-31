@@ -66,6 +66,12 @@ export async function createSampleGuide(): Promise<NewGuide> {
   return response.json();
 }
 
+/** A draft with the content of an example, at an address of its own. */
+export async function copyExample(exampleId: string): Promise<NewGuide> {
+  const response = await post('/guides/example-copies', { exampleId });
+  return response.json();
+}
+
 /** `confirmed` holds the details that aren't about a patient. */
 export async function createGuide(
   pasted: PastedSheet,

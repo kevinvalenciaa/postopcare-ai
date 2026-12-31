@@ -9,6 +9,7 @@ import { GuideCopy } from '@/types/guideCopy';
 import { LineList } from '../../patient/LineList';
 import { Panel } from '../Panel';
 import { primaryButtonClass } from '../buttonStyles';
+import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
 import { CopyFailure } from './CopyFailure';
 import { CopyHeading } from './CopyHeading';
 import { OptionQuestion } from './OptionQuestion';
@@ -41,6 +42,7 @@ export function FitScreen({ id, copy }: { id: string; copy: GuideCopy }) {
 
   return (
     <>
+      <ClinicGuidedBar guideId={id} step="fit" patientPath={copy.patientPath} />
       <CopyHeading id={id} title="Fit to the patient" guide={copy.guide} />
       {copy.isCodeUnknown && <UnknownCodeNotice versionNumber={copy.guide.versionNumber} />}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">

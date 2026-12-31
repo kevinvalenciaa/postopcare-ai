@@ -12,7 +12,7 @@ from pathlib import Path
 import openai
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from core.llm_client import UnusableReplyError, generate_json
+from core.llm_client import ModelReply, UnusableReplyError, generate_json
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,11 @@ def recognize(text: str) -> TextKind:
         UnusableReplyError: The model refused, or its answer was empty, cut off or not usable.
         openai.OpenAIError: The request failed or took too long.
     """
-    reply = generate_json(
+    return kind_in(ask_what_it_is(text))
+
+
+def ask_what_it_is(text: str) -> ModelReply:
+    return generate_json(
         prompt=text,
         system=_PROMPT,
         schema_name="recognized_text",
@@ -60,6 +64,9 @@ def recognize(text: str) -> TextKind:
         timeout_seconds=TIMEOUT_SECONDS,
         default_model=DEFAULT_MODEL,
     )
+
+
+def kind_in(reply: ModelReply) -> TextKind:
     try:
         return RecognizedText.model_validate_json(reply.text).kind
     except ValidationError:

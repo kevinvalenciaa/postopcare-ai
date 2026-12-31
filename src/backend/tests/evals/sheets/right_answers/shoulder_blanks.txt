@@ -1,0 +1,17 @@
+activity|D|*|||Wear your sling for ____ weeks. You may take it off to shower and to do your exercises.
+pain|D|0-2|||20 minutes on, 40 minutes off, for the first 3 days.
+lifting|A|*||Lifting|Nothing heavier than a cup of coffee with the arm that had surgery until your visit.
+driving|A|*|||No driving while you wear the sling or take narcotics.
+wound_care|D|2-|q||Remove it after 2 days.
+wound_care|D|*|q||Leave the paper strips on.
+showering|D|2-|s||OK after 2 days.
+showering|A|*|s||Do not soak the shoulder.
+activity|A|*|||No physical therapy until your first visit
+activity,follow_up|D|*|||Start physical therapy on ____
+follow_up|D|*|||See Dr. ____ on ____ at ____.
+infection|H|*|||Fever greater than 101.5 F
+other,clot_signs,pain|H|*|||Numbness in your hand that lasts more than 24 hours
+infection,wound_care|H|*|||Drainage that is thick, yellow or bad smelling
+other,follow_up|D/H|*|||Phone: ____
+clot_signs|E|*|||Chest pain
+clot_signs|E|*|||Shortness of breath

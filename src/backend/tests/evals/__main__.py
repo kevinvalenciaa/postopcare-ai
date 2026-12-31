@@ -2,6 +2,7 @@
 
     python -m tests.evals                                  the blind set, checked as in the app
     python -m tests.evals real_guides --model gpt-6.2-sol --answers 1
+    python -m tests.evals real_guides --save               also keeps the result in results/
 
 Without --model and --answers, it uses the app's model and asks it as often as the app does.
 """
@@ -12,8 +13,8 @@ import argparse
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from functools import partial
-from typing import Optional
 
 from core.ai_check.checker import (
     ANSWERS_PER_CHECK,
@@ -24,19 +25,13 @@ from core.ai_check.checker import (
     joined,
 )
 from core.ai_check.shown import shown_guide
-from core.llm_client import ModelReply
+from tests.evals import results
 from tests.evals.cases import SET_NAMES, Case, read_cases
-from tests.evals.report import Checked, report_on
+from tests.evals.prices import dollars_for
+from tests.evals.report import Checked, record_of, report_on
 from tests.evals.score import score
 
 GUIDES_AT_A_TIME = 6
-# Dollars per million tokens sent and received, read in December 2026. They change:
-# https://developers.openai.com/api/docs/pricing
-PRICES = {
-    "gpt-6-luna": (0.10, 0.50),
-    "gpt-6.1-terra": (1.00, 5.00),
-    "gpt-6.2-sol": (2.00, 10.00),
-}
 
 
 def main() -> None:
@@ -47,6 +42,19 @@ def main() -> None:
         checked = list(pool.map(check, read_cases(chosen.set)))
     print(f"{chosen.set}, {chosen.model}, answers: {chosen.answers}, {PROMPT_VERSION}\n")
     print(report_on(checked))
+    if chosen.save:
+        print("\nSaved in", results.save(chosen.set, _with_its_setup(checked, chosen)))
+
+
+def _with_its_setup(checked: list[Checked], chosen: argparse.Namespace) -> dict:
+    return {
+        "command": f"python -m tests.evals {chosen.set}",
+        "date": date.today().isoformat(),
+        "model": chosen.model,
+        "answers": chosen.answers,
+        "prompt": PROMPT_VERSION,
+        "guides": [record_of(guide) for guide in checked],
+    }
 
 
 def _read_arguments() -> argparse.Namespace:
@@ -55,6 +63,7 @@ def _read_arguments() -> argparse.Namespace:
     parser.add_argument("set", nargs="?", default="blind", choices=SET_NAMES)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--answers", type=int, default=ANSWERS_PER_CHECK)
+    parser.add_argument("--save", action="store_true")
     return parser.parse_args()
 
 
@@ -66,17 +75,8 @@ def _check(case: Case, answers: int) -> Checked:
         replies = list(pool.map(ask_about, [guide] * answers))
     seconds = time.monotonic() - started
     check = joined([confirmed_check(reply, guide) for reply in replies])
-    return Checked(case, score(case, check), seconds, _dollars(replies))
-
-
-def _dollars(replies: list[ModelReply]) -> Optional[float]:
-    """None for a model whose price isn't in the list."""
-    price = PRICES.get(os.environ["OPENAI_MODEL"])
-    if price is None:
-        return None
-    sent, received = price
-    millionths = sum(reply.tokens_in * sent + reply.tokens_out * received for reply in replies)
-    return millionths / 1_000_000
+    dollars = dollars_for(os.environ["OPENAI_MODEL"], replies)
+    return Checked(case, score(case, check), seconds, dollars)
 
 
 if __name__ == "__main__":

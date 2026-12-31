@@ -28,7 +28,8 @@ const LINE_TEXT = 'What patients will read';
 const openProblem = (page: Page) => page.getByRole('article');
 const problems = (page: Page) =>
   page.getByRole('region', { name: /to settle$/ }).getByRole('heading', { level: 3 });
-const problemsLeft = (page: Page) => page.getByRole('status');
+const problemsLeft = (page: Page) =>
+  page.getByRole('region', { name: 'Approve' }).getByRole('status');
 const approveButton = (page: Page) => page.getByRole('button', { name: 'Approve', exact: true });
 const changes = (page: Page) => page.getByRole('region', { name: 'Your changes' });
 const suggestions = (page: Page) => page.getByRole('region', { name: /^Suggested lines/ });

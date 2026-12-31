@@ -1,0 +1,17 @@
+activity,pain|D|0-1|||Rest with your hand raised above your heart.
+driving|A|0-1|||Do not drive.
+pain,other,medicines|N|0-1|||Your fingers may feel numb from the numbing medicine. This is normal.
+wound_care,showering|D|2-9|||Keep the bandage clean and dry.
+activity|D|2-9|||Bend and straighten your fingers 10 times every hour.
+activity,lifting|A|2-9||AVOID|gripping hard
+lifting|A|2-9||AVOID|lifting more than 1 pound
+activity,work|A|2-9||AVOID|using vibrating tools
+wound_care,follow_up|D|14-|h||Your stitches will be taken out in the office.
+showering,wound_care|D|14-|h||Then you can wash your hand as usual.
+activity,work|D|2-||type|Yes, after 2 days if it does not hurt.
+work|D|*|k|work|Desk work: 3 days.
+work|D|*|k|work|Heavy work: 6 weeks.
+clot_signs,other,wound_care|H|*|||Fingers that are blue, white or cold
+pain|H|*|||Pain that pills do not help
+infection|H|*|||Fever or chills
+other,follow_up|D/H|*|||Office: 402-555-0190. Nights and weekends: 402-555-0191.
