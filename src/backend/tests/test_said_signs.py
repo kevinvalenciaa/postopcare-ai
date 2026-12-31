@@ -109,12 +109,100 @@ def test_other_or_broader_words_say_the_sign(passage: str, line: str):
     [
         ("pain that does not go away", "Call us if your pain is severe."),
         ("pain that does not go away", "Call us if severe pain does not go away."),
+        ("you feel faint", "Call us if you feel faint and it does not go away."),
         ("pain in your belly", "Call us if you have pain in your leg."),
         ("bleeding", "Call us if your nose bleeds and doesn’t stop."),
+        ("New pain in your leg", "Call us if you have throbbing or cramping pain in your leg."),
+        ("New pain in your leg", "Call us if your leg is tender."),
+        ("any other severe problems", "Call 911 for chest pain or any other severe pain."),
     ],
 )
 def test_narrower_line_does_not_say_the_sign(passage: str, line: str):
     assert unsaid(passage, line) == [passage]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Call us if there is blood in your stool.",
+        "Call us if you have bloody stools.",
+        "Call us if there is blood in your urine.",
+        "Call us if your gums bleed.",
+        "Call us if your ears are bleeding.",
+        "Call us if your breasts bleed.",
+        "Call us if your stomach is bleeding.",
+    ],
+)
+def test_bleeding_somewhere_else_is_not_bleeding_around_a_wound(line: str):
+    assert unsaid("bleeding around your wounds", line) == ["bleeding around your wounds"]
+
+
+@pytest.mark.parametrize(
+    ("passage", "line"),
+    [
+        ("blood in your stool", "Call us if you have bloody stools."),
+        ("bloody urine", "Call us if there is blood in your pee."),
+        ("your gums bleed", "Call us if you have any bleeding."),
+        ("black stools", "Call us if your poop is black."),
+        ("pain in your belly", "Call us if your stomach hurts."),
+        ("you feel faint", "Call us if you feel faint, or have pain in your belly."),
+    ],
+)
+def test_place_in_other_words_is_the_same_place(passage: str, line: str):
+    assert unsaid(passage, line) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Call 911 if you have any other severe problems.",
+        "Call 911 for any other serious symptoms.",
+        "Call 911 if you think something is wrong.",
+        "Call 911 in any emergency.",
+    ],
+)
+def test_line_for_everything_else_says_any_other_severe_problems(line: str):
+    assert unsaid("any other severe problems", line) == []
+
+
+# Fevers
+
+
+@pytest.mark.parametrize(
+    ("passage", "line"),
+    [
+        ("a fever", "Call us if you have a fever of 101.5 °F or higher."),
+        ("a high temperature", "Call us if your temperature is over 101."),
+        ("a fever of 100.4 °F or higher", "Call us if you have a fever over 103 °F."),
+        ("a fever of 100.4 °F or higher", "Call us if you have a fever (over 103 °F)."),
+        ("a temperature of 38 °C or above", "Call us for a fever above 101 °F."),
+        ("a fever of 101 °F", "Call us for a fever. A fever is 103 °F or higher."),
+        ("a fever", "Check your temperature twice a day. Call us if it is over 103 °F."),
+        ("a fever", "Call us if you feel hot, cold or shivery."),
+    ],
+)
+def test_line_for_a_higher_fever_does_not_say_a_lower_one(passage: str, line: str):
+    assert unsaid(passage, line) == [passage.removesuffix(" or higher").removesuffix(" or above")]
+
+
+@pytest.mark.parametrize(
+    ("passage", "line"),
+    [
+        ("a fever of 101.5 °F or higher", "Call us if you have a fever."),
+        ("a fever of 101.5 °F or higher", "Call us if you have a fever over 100.4 °F."),
+        ("a fever of 101.5 °F or higher", "Call us for a fever of 101.5 degrees F."),
+        ("a temperature of 38 °C or above", "Call us for a fever of 100.4 °F or higher."),
+        ("a fever of 100.4 °F or higher", "Call us if your temperature is above 38 °C."),
+        ("a fever", "Call us for a temperature of 100.4 °F or higher."),
+    ],
+)
+def test_line_for_a_lower_fever_says_a_higher_one(passage: str, line: str):
+    assert unsaid(passage, line) == []
+
+
+def test_line_that_says_what_counts_as_a_fever_says_a_fever():
+    line = "Call us right away if you have a fever. A fever is 101.5 °F or higher."
+    assert unsaid("a fever", line) == []
 
 
 def test_opening_of_a_list_says_more_about_each_sign():
