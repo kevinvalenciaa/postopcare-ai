@@ -67,7 +67,15 @@ def test_an_answer_that_forbids_nothing_is_no_problem(row: str):
 
 
 @pytest.mark.parametrize(
-    "sentence", ["Swimming is not OK.", "Driving is not allowed.", "Hot tubs are not safe."]
+    "sentence",
+    [
+        "Swimming is not OK.",
+        "Driving is not allowed.",
+        "Hot tubs are not safe.",
+        "Swimming is not OK for 2 weeks.",
+        "Swimming isn’t OK until your visit.",
+        "Chew gum isn't safe.",
+    ],
 )
 def test_a_no_to_an_activity_in_a_sentence_is_a_dont(sentence: str):
     assert is_avoid_line(sentence)
@@ -80,10 +88,24 @@ def test_a_no_to_an_activity_in_a_sentence_is_a_dont(sentence: str):
         "Driving is allowed and swimming is not OK.",
         "Pain with walking is not OK.",
         "Not walking is not OK.",
+        "Pain with walking isn’t OK.",
+        "Baths and swimming are not OK for 2 weeks.",
     ],
 )
 def test_a_no_behind_more_than_an_activity_is_still_a_problem(sentence: str):
     assert is_a_problem(sentence)
+
+
+@pytest.mark.parametrize("sentence", ["Use a walker if walking {} safe.", "Rest until it {} OK."])
+@pytest.mark.parametrize("no", ["is not", "isn't"])
+def test_a_no_in_a_condition_rules_nothing_out(sentence: str, no: str):
+    text = sentence.format(no)
+    assert not is_avoid_line(text)
+    assert not is_a_problem(text)
+
+
+def test_a_sentence_behind_a_clear_dont_does_not_make_it_unclear():
+    assert not is_a_problem("Alcohol isn't safe while you take opioids. Drink water instead.")
 
 
 def test_two_answers_in_one_row_are_a_table_that_lost_its_columns():

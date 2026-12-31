@@ -13,6 +13,7 @@ from core.answers import (
     has_two_answers,
     points_back,
     rules_something_out,
+    says_with_a_verb,
 )
 from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
@@ -123,9 +124,16 @@ def _has_an_unclear_no(text: str) -> bool:
     """ "Pets in bed: No", unlike the reason in "Do not drink alcohol. It’s not safe."."""
     in_order = sentences(text)
     return any(
-        rules_something_out(sentence) and not (is_avoid_line(before) and points_back(sentence))
+        rules_something_out(sentence)
+        and not _is_a_clear_sentence(sentence)
+        and not (is_avoid_line(before) and points_back(sentence))
         for before, sentence in zip(["", *in_order], in_order)
     )
+
+
+def _is_a_clear_sentence(sentence: str) -> bool:
+    """ "Alcohol is not safe", also in front of "Drink water instead"."""
+    return says_with_a_verb(sentence) and is_avoid_line(sentence)
 
 
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
