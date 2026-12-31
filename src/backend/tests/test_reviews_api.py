@@ -13,7 +13,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import object_session
 
 from core.checks import Kind
-from core.licences import Licence, RewordingNotAllowed, credit_for_line
+from core.licences import (
+    OPEN_GOVERNMENT_LICENCE,
+    Licence,
+    RewordingNotAllowed,
+    credit_for_line,
+)
 from core.review.decisions import suggestion_key
 from core.review.line_groups import group_for
 from db.guides import publish_demo
@@ -1574,6 +1579,73 @@ def test_edited_line_no_longer_credits_its_source(settled: ReviewScreen, client:
     settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
     settled.settle("POST", "/approval", {})
     assert str(credit) not in credits(client, settled)
+
+
+NHS_WORDS = "You should only do as much as you feel able to in the days after your operation."
+QUOTED_LINE = {
+    "topic": "activity",
+    "text": NHS_WORDS,
+    "origin": Origin.source,
+    "source": "page",
+    "quote": NHS_WORDS,
+}
+NHS_ADDRESS = "https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/"
+REWORDED_NHS_CREDIT = (
+    "Contains public sector information licensed under the Open Government Licence v3.0. "
+    + OPEN_GOVERNMENT_LICENCE
+)
+
+
+@pytest.fixture
+def quoting(client: TestClient) -> ReviewScreen:
+    """A draft with one line, in the words of the NHS."""
+    page = {
+        "publisher": "NHS website",
+        "title": "Recovery",
+        "url": NHS_ADDRESS,
+        "licence": Licence.nhs,
+        "credit": "Stored",
+        "text": NHS_WORDS,
+    }
+    return open_draft(client, QUOTED_LINE, sources={"page": page})
+
+
+def as_patients_see_it(client: TestClient, screen: ReviewScreen) -> dict[str, Any]:
+    with get_session() as session:
+        publish_demo(session, session.get_one(GuideVersion, stored_version(screen).id))
+        session.commit()
+    screen.reload()
+    return patient_guide(client, screen)
+
+
+def test_changed_quote_no_longer_says_whose_words_it_is(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    [line] = as_patients_see_it(client, quoting)["lines"]
+    assert line["quotedFrom"] is None
+
+
+def test_changed_quote_is_credited_as_reworded(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_quote_changed_twice_is_credited_as_reworded(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    quoting.reword("Do only what you feel able to.", "Do what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_changed_quote_is_the_clinicians_own_line(quoting: ReviewScreen):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    line = stored_line(quoting, "Do only what you feel able to.")
+    assert (line.origin, line.quote) == (Origin.clinician, None)
+
+
+def test_changed_quote_of_a_page_that_forbids_it_is_not_credited(client: TestClient):
+    words = QUOTED_ONLY["sources"]["page"]["text"]
+    screen = open_draft(client, REWORDED | {"text": words, "quote": words}, **QUOTED_ONLY)
+    screen.reword(words, "Do not lift over 5 pounds for 2 weeks.")
+    assert as_patients_see_it(client, screen)["credits"] == []
 
 
 # A new version
