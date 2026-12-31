@@ -48,6 +48,10 @@ _NAMES_IN_A_LIST = re.compile(
     rf"|(?<=^take\s)(?:any\s+)?{_MEDICINE}(?:,\s*{_NAME})+{_ENDS_HERE}",
     re.IGNORECASE,
 )
+_HARM = r"(?:falls|falling|hits|tackles|injur(?:y|ies)|infections?|bleeding|blood\s+clots)"
+_LIST_OF_RISKS = re.compile(
+    rf"(?<=\brisk\sof\s){_HARM}(?:,\s*{_HARM})*,?\s+and\s+{_HARM}(?=\W*$|,)", re.IGNORECASE
+)
 _ONLY_NAMES = re.compile(
     rf"{_MEDICINE}(?:(?:,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+){_MEDICINE})*", re.IGNORECASE
 )
@@ -69,6 +73,13 @@ _LENGTH_OR_AMOUNT = (
     r"(?:(?:for|about|around|usually|up\s+to|at\s+(?:least|most)|the\s+first)\s+)*"
     rf"{NUMBER}(?:\s*[a-z]+)?{ENDS_OR_GOES_ON}"
 )
+# "For the rest of your life". It has to end there: "for the first week sleep on your back".
+_TIME_IN_WORDS = (
+    r"for\s+(?:life|(?:(?:the|your|an?|at\s+least|another|several|few|first|next|whole|entire"
+    r"|rest\s+of)\s+)+(?:day|night|week|month|year|life)s?)"
+    r"(?:\s+after\s+(?:your\s+)?(?:surgery|operation))?"
+    r"(?=\W*$)"
+)
 _SAYS_WHEN_OR_WHY = (
     r"(?:(?:until|till)(?!\s+then\b)|unless|while|whether|because|since|in\s+case|even|not|nor"
     r"|as\s+(?:it|this|that|these|they|long|you)|so\s+(?:that\s+)?(?:it|you)\s+(?:don't|won't)"
@@ -83,7 +94,7 @@ _SOMEONE_MUST = (
 _ONE_WORD_MORE = r"(?:\w+ly|mg)(?=\W*$)"
 _GOES_ON = re.compile(
     rf"(?:or\s+)?(?:{_THINGS}|{_ONE_OF_THEM}|{_NEVER_ASKED}|{_LENGTH_OR_AMOUNT}"
-    rf"|{_SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE})|or\s+(?!{_SOMEONE_MUST})",
+    rf"|{_TIME_IN_WORDS}|{_SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE})|or\s+(?!{_SOMEONE_MUST})",
     re.IGNORECASE,
 )
 _OR_SOMEONE_MUST = re.compile(rf"\bor\s+{_SOMEONE_MUST}", re.IGNORECASE)
@@ -212,9 +223,10 @@ def _may_hold_a_step(opening: str, rest: str) -> bool:
     added = []
     while aside := _ASIDE.search(rest):  # the innermost one first
         if not _ONLY_NAMES.fullmatch(aside[1].strip()):
-            added += _JOINT.split(_OR_LIST.sub(" or ", aside[1]))
+            added += _JOINT.split(_with_or_lists_joined(aside[1]))
         rest = rest[: aside.start()] + rest[aside.end() :]
-    rest = _OR_LIST.sub(" or ", _NAMES_IN_A_LIST.sub("alcohol", rest))
+    rest = _LIST_OF_RISKS.sub("falls", _NAMES_IN_A_LIST.sub("alcohol", rest))
+    rest = _with_or_lists_joined(rest)
     if not added and not _A_WORD.search(rest):
         return False
     if (
@@ -225,6 +237,11 @@ def _may_hold_a_step(opening: str, rest: str) -> bool:
         return True
     added += _JOINT.split(rest)[1:]
     return not all(_goes_on(part, opening, rest) for part in added if part.strip(" .,"))
+
+
+def _with_or_lists_joined(text: str) -> str:
+    # Without an "or", the search would only try every comma of a long list in vain.
+    return _OR_LIST.sub(" or ", text) if _OR.search(text) else text
 
 
 def _without_shorthand(text: str) -> str:

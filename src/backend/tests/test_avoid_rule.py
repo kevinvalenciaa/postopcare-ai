@@ -443,6 +443,26 @@ KEEPING_AWAY_NEAR_A_SIGN = [
     "Drive ✗\nStay out of the pool.",
     "✓ Stay out of the pool.",
 ]
+DONTS_FOR_A_TIME_IN_WORDS = [
+    "Don’t go back to high-impact sports, for the rest of your life.",
+    "Do not smoke, or drink alcohol, for the rest of the day.",
+    "Do not swim, for the first few weeks after surgery.",
+    "Do not swim, for at least a week.",
+    "Do not play contact sports, for life.",
+]
+DONTS_WITH_A_LIST_OF_RISKS = [
+    "Do not do anything with a risk of falls and hits.",
+    "Avoid any sport with a risk of falls, hits and tackles.",
+]
+STEP_BESIDE_A_TIME_IN_WORDS = [
+    "Do not drive, for the rest of the day drink plenty of water.",
+    "Do not drive, for the first week after surgery sleep on your back.",
+    "Do not swim, for a week, and rest your arm.",
+]
+STEP_BESIDE_A_RISK = [
+    "Do not do anything with a risk of falls and rest often.",
+    "Do not do anything with a risk of falls, hits and use your walker.",
+]
 
 
 @pytest.mark.parametrize(
@@ -460,6 +480,8 @@ KEEPING_AWAY_NEAR_A_SIGN = [
         *DONTS_WITHOUT_A_COMMAND,
         *DONTS_AFTER_A_TIME,
         *DONTS_UNDER_A_HEADING,
+        *DONTS_FOR_A_TIME_IN_WORDS,
+        *DONTS_WITH_A_LIST_OF_RISKS,
     ],
 )
 def test_line_of_only_donts_is_an_avoid_line(text: str):
@@ -489,6 +511,8 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *REASONS_WITHOUT_A_DONT,
         *NOT_AWAY_FROM_ANYTHING_BAD,
         *KEEPING_AWAY_NEAR_A_SIGN,
+        *STEP_BESIDE_A_TIME_IN_WORDS,
+        *STEP_BESIDE_A_RISK,
     ],
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):
