@@ -65,7 +65,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   const typedText = useTypedText();
   const latest = useRef(initial);
   const lastSave = useRef(Promise.resolve());
-  const lastRefusal = useRef<GuideHasChanged | null>(null);
+  const lastFailure = useRef<Error | null>(null);
 
   useEffect(() => {
     if (focus) moveFocusTo(focus.id);
@@ -75,7 +75,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     const raised = raisedBetween(latest.current, review);
     latest.current = review;
     setShown({ review, raised, wasUndone: isUndo });
-    typedText.closeOutdated(review);
+    typedText.bringUpToDate(review);
     router.refresh(); // so that the browser's Back button returns to the guide as it is now
   }
 
@@ -96,7 +96,6 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     } catch (error) {
       if (error instanceof GroupMissing) onGroupMissing?.();
       if (error instanceof GuideHasChanged) {
-        lastRefusal.current = error;
         keepOpen(latest.current, error.review);
         show(error.review, {});
         setRefusal(error.message);
@@ -113,16 +112,19 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   }
 
   /**
-   * One at a time, since each change is made on what the one before it returned. If that one was
-   * refused, the others were made for a guide that is no longer there, and nobody has seen this one.
+   * One at a time, since each change is made on what the one before it returned. If that one fails
+   * after the click on this one, the guide isn't what the clinician thought it would be by now.
    */
   function save(change: GuideChange, options: SaveOptions) {
-    const refusalSeen = lastRefusal.current;
+    const failureSeen = lastFailure.current;
     const saved = lastSave.current.then(() => {
-      if (lastRefusal.current && lastRefusal.current !== refusalSeen) throw lastRefusal.current;
+      const failure = lastFailure.current;
+      if (failure && failure !== failureSeen) throw reasonNotSent(failure);
       return send(change, options);
     });
-    lastSave.current = saved.catch(() => {});
+    lastSave.current = saved.catch((error) => {
+      lastFailure.current = error;
+    });
     return saved;
   }
 
@@ -213,6 +215,12 @@ function moveFocusTo(id: string) {
 function bringIntoView(element: HTMLElement) {
   const isTall = element.offsetHeight > window.innerHeight / 2;
   element.scrollIntoView({ block: isTall ? 'start' : 'nearest' });
+}
+
+/** For a change that was waiting for the one that failed. */
+function reasonNotSent(failure: Error): Error {
+  if (failure instanceof GuideHasChanged) return failure;
+  return new Error('The change before this one wasn’t saved.');
 }
 
 function revisionOf(review: GuideReview): string {
