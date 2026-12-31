@@ -22,6 +22,8 @@ const OTHER_NUMBER =
 const DATED_LINE = 'Come back on March 3, 2027.';
 const PASS_OUT_LINE = 'Call 911 if you pass out or can’t wake up fully.';
 
+const UNCLEAR_FEVER = /not what temperature counts as one/;
+
 const LINE_TEXT = 'What patients will read';
 const LINE_GROUP_API = '**/api/guides/line-group';
 
@@ -42,6 +44,18 @@ async function openProblemAbout(page: Page, message: string | RegExp) {
     await problems(page).getByRole('button', { name: message }).click();
   }
   await expect(openProblem(page)).toBeFocused();
+}
+
+async function openAnotherProblem(page: Page) {
+  await problems(page).getByRole('button').first().click();
+  await expect(openProblem(page)).toBeFocused();
+}
+
+async function inAnotherTab(page: Page, act: (otherTab: Page) => Promise<void>) {
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  await act(otherTab);
+  await otherTab.close();
 }
 
 async function openProblemAboutStairs(page: Page) {
@@ -96,7 +110,7 @@ async function editLine(page: Page, number: number, text: string) {
 /** Every line of the sheet gets its own line in the guide, under "Other". */
 async function rewordFeverLimit(page: Page, text: string, limit = 'Call us if you have a fever.') {
   await openPasted(page, limit);
-  await openProblemAbout(page, /not what temperature counts as one/);
+  await openProblemAbout(page, UNCLEAR_FEVER);
   await openProblem(page).getByLabel('Temperature').fill('101');
   await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
   await openProblem(page).getByLabel('Patients will read').fill(text);
@@ -710,6 +724,35 @@ test.describe('The sheet', () => {
     await expect(sheetLines(page).first()).toContainText('Call 911');
   });
 
+  test('keeps the group chosen for a reworded limit while another problem is open', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Walk every day.');
+    await openProblem(page).getByRole('radio', { name: 'Call 911' }).check();
+    await openAnotherProblem(page);
+    await openProblemAbout(page, UNCLEAR_FEVER);
+    await expect(openProblem(page).getByLabel('Patients will read')).toHaveValue('Walk every day.');
+    await expect(openProblem(page).getByRole('radio', { name: 'Call 911' })).toBeChecked();
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).first()).toContainText('Walk every day.');
+    await expect(sheetLines(page).first()).toContainText('Call 911');
+  });
+
+  test('keeps the group chosen for a reworded limit when another tab deletes the line', async ({
+    page,
+  }) => {
+    await rewordFeverLimit(page, 'Walk every day.');
+    await openProblem(page).getByRole('radio', { name: 'Call 911' }).check();
+    await inAnotherTab(page, async (otherTab) => {
+      await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
+      await expect(sheetLines(otherTab)).toHaveCount(0);
+    });
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    const form = page.getByRole('form', { name: 'Add what you typed' });
+    await expect(form.getByLabel(LINE_TEXT)).toHaveValue('Walk every day.');
+    await expect(form.getByRole('radio', { name: 'Call 911' })).toBeChecked();
+  });
+
   test.describe('when the group of new words can’t be checked', () => {
     const CANNOT_CHECK = 'We couldn’t check which group these words fit. The line was under';
 
@@ -911,11 +954,10 @@ test.describe('What someone is still typing', () => {
   });
 
   async function deleteInAnotherTab(page: Page, number: number) {
-    const otherTab = await page.context().newPage();
-    await otherTab.goto(page.url());
-    await otherTab.getByRole('button', { name: `Delete line ${number}` }).first().click();
-    await expect(sheetLines(otherTab)).toHaveCount(9);
-    await otherTab.close();
+    await inAnotherTab(page, async (otherTab) => {
+      await otherTab.getByRole('button', { name: `Delete line ${number}` }).first().click();
+      await expect(sheetLines(otherTab)).toHaveCount(9);
+    });
   }
 
   async function addWhatWasTyped(page: Page, text: string) {
@@ -951,20 +993,193 @@ test.describe('What someone is still typing', () => {
     await addWhatWasTyped(page, NEW_LIMIT);
   });
 
-  test('is kept when another tab approves the guide', async ({ page, context }) => {
+  /** Someone types in line 6, and saves it after another tab has approved the guide. */
+  async function saveAfterApproval(page: Page) {
     await openSample(page);
     await settleSample(page);
     await editLine(page, 6, NEW_WORDING);
-    const otherTab = await context.newPage();
+    const otherTab = await page.context().newPage();
     await otherTab.goto(page.url());
     await approveButton(otherTab).click();
     await expect(otherTab.getByText('Version 1 is approved and locked')).toBeVisible();
-
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(alert(page, 'What you typed is kept.')).toBeVisible();
+  }
+
+  test('is kept when another tab approves the guide', async ({ page }) => {
+    await saveAfterApproval(page);
     await page.getByRole('button', { name: 'Change this guide' }).click();
     const form = page.getByRole('form', { name: 'Add what you typed' });
     await expect(form.getByLabel(LINE_TEXT)).toHaveValue(NEW_WORDING);
+  });
+
+  test('isn’t called a deleted line when another tab approves the guide', async ({ page }) => {
+    await saveAfterApproval(page);
+    await page.getByRole('link', { name: /^PostopCare/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('You haven’t saved the line you changed.');
+  });
+
+  test('is kept when another tab deletes the line of a limit that isn’t open', async ({ page }) => {
+    await openVagueLimit(page);
+    await openProblem(page).getByLabel('The most they may lift').fill('10');
+    await giveTime(page, '2', 'weeks');
+    await openProblemAbout(page, /bleeding/);
+    await deleteInAnotherTab(page, 2);
+    await openProblem(page).getByRole('button', { name: 'Add this line' }).click();
+    await addWhatWasTyped(page, NEW_LIMIT);
+  });
+
+  test('is kept in number boxes while another problem is open', async ({ page }) => {
+    await openVagueLimit(page);
+    await openProblem(page).getByLabel('The most they may lift').fill('10');
+    await giveTime(page, '2', 'weeks');
+    await openProblemAbout(page, /bleeding/);
+    await openProblemAbout(page, /No heavy lifting/);
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(sheetLines(page).nth(1)).toContainText(NEW_LIMIT);
+  });
+
+  test.describe('in the wording of a limit, when the line is corrected meanwhile', () => {
+    const CORRECTED = 'No heavy lifting. You may shower after 3 days.';
+    const mostTheyMayLift = (page: Page) => openProblem(page).getByLabel('The most they may lift');
+
+    async function correctLine(page: Page) {
+      await sheetLines(page).first().getByRole('button', { name: 'Edit line 1' }).click();
+      const form = page.getByRole('form', { name: 'Edit line 1' });
+      await form.getByLabel(LINE_TEXT).fill(CORRECTED);
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(sheetLines(page).first()).toContainText('3 days');
+    }
+
+    async function expectNewBoxes(page: Page) {
+      await expect(mostTheyMayLift(page)).toHaveValue('');
+      await mostTheyMayLift(page).fill('10');
+      await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+      await expect(sheetLines(page).first()).toContainText('10 lb');
+      await expect(sheetLines(page).first()).toContainText('3 days');
+    }
+
+    test.beforeEach(async ({ page }) => {
+      await openPasted(page, 'No heavy lifting.');
+      await openProblemAbout(page, /No heavy lifting/);
+      await mostTheyMayLift(page).fill('10');
+      await giveTime(page, '2', 'weeks');
+      await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+    });
+
+    test('doesn’t undo a correction in the sheet', async ({ page }) => {
+      await openAnotherProblem(page);
+      await correctLine(page);
+      await openProblemAbout(page, /No heavy lifting/);
+      await expectNewBoxes(page);
+    });
+
+    test('doesn’t undo a correction in another tab', async ({ page }) => {
+      await inAnotherTab(page, correctLine);
+      await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+      await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+      await expect(page.getByRole('form', { name: 'Edit line 1' })).toHaveCount(0);
+      await expectNewBoxes(page);
+    });
+  });
+
+  test('doesn’t turn up in the boxes for another line with the same problem', async ({ page }) => {
+    const [fever, babysFever] = ['Call us if you have a fever.', 'Call us if your baby has a fever.'];
+    await openPasted(page, fever);
+    await openProblemAbout(page, UNCLEAR_FEVER);
+    await openProblem(page).getByLabel('Temperature').fill('101');
+    await inAnotherTab(page, async (otherTab) => {
+      await writeLine(otherTab, babysFever);
+      await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(sheetLines(otherTab)).toHaveCount(2);
+      await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
+      await expect(sheetLines(otherTab)).toHaveCount(1);
+    });
+    await openProblem(page).getByRole('button', { name: 'Save this line' }).click();
+    await expect(openProblem(page)).toContainText(babysFever);
+    await expect(openProblem(page).getByLabel('Temperature')).toHaveValue('');
+    await expect(
+      page.getByRole('form', { name: 'Add what you typed' }).getByLabel(LINE_TEXT)
+    ).toHaveValue(/you have a fever.*101°F/);
+  });
+
+  test.describe('for one of two lines with the same problem', () => {
+    const [FEVER, BABYS_FEVER] = [
+      'Call us if you have a fever.',
+      'Call us if your baby has a fever.',
+    ];
+    const TYPED = 'Call us if your baby has a fever of 100.4°F or higher.';
+
+    /** Someone rewords the second line, and saves both after another tab has changed the guide. */
+    async function rewordTheSecond(page: Page, meanwhile: (otherTab: Page) => Promise<void>) {
+      await openPasted(page, `${FEVER}\n${BABYS_FEVER}`);
+      await openProblemAbout(page, UNCLEAR_FEVER);
+      await openProblem(page).getByLabel('Temperature').fill('101');
+      await openProblem(page).getByRole('button', { name: 'Change the wording' }).click();
+      await openProblem(page).getByLabel('Patients will read').last().fill(TYPED);
+      await inAnotherTab(page, meanwhile);
+      await openProblem(page).getByRole('button', { name: 'Save 2 lines' }).click();
+      await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    }
+
+    const typedFor = (page: Page, number: number) =>
+      page.getByRole('form', { name: `Edit line ${number}` }).getByLabel(LINE_TEXT);
+
+    test('is kept when another tab deletes the other line', async ({ page }) => {
+      await rewordTheSecond(page, async (otherTab) => {
+        await otherTab.getByRole('button', { name: 'Delete line 1' }).first().click();
+        await expect(sheetLines(otherTab)).toHaveCount(1);
+      });
+      await expect(typedFor(page, 1)).toHaveValue(TYPED);
+    });
+
+    test('is kept when another tab corrects the other line', async ({ page }) => {
+      const corrected = 'Call us if you have a high fever.';
+      await rewordTheSecond(page, async (otherTab) => {
+        await sheetLines(otherTab).first().getByRole('button', { name: 'Edit line 1' }).click();
+        await typedFor(otherTab, 1).fill(corrected);
+        await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(sheetLines(otherTab).first()).toContainText(corrected);
+      });
+      await expect(typedFor(page, 2)).toHaveValue(TYPED);
+      await expect(typedFor(page, 1)).toHaveCount(0);
+      await expect(sheetLines(page).first()).toContainText(corrected);
+    });
+
+    test('is kept when another tab adds a third line', async ({ page }) => {
+      await rewordTheSecond(page, async (otherTab) => {
+        await writeLine(otherTab, 'Call us if your child has a fever.');
+        await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(sheetLines(otherTab)).toHaveCount(3);
+      });
+      await expect(typedFor(page, 2)).toHaveValue(TYPED);
+    });
+  });
+
+  test('stays open when another tab brings up a riskier problem', async ({ page }) => {
+    await openSample(page);
+    await openProblem(page).getByRole('button', { name: 'Add this line' }).click();
+    await openProblem(page).getByRole('radio', { name: 'Another amount' }).check();
+    await giveTime(page, '3', 'days');
+    const otherTab = await page.context().newPage();
+    await otherTab.goto(page.url());
+    await changes(otherTab).getByRole('button', { name: /^Undo/ }).click();
+    await expect(problemsLeft(otherTab)).toContainText('4 problems left');
+
+    await openProblem(page).getByRole('button', { name: 'Save 2 lines' }).click();
+    await expect(alert(page, 'This guide has changed since you opened this page.')).toBeFocused();
+    await page.getByRole('button', { name: 'Go to what you typed' }).click();
+    await expect(openProblem(page).getByLabel('Number', { exact: true })).toHaveValue('3');
+    await openProblem(page).getByRole('button', { name: 'Save 2 lines' }).click();
+    await expect(problemsLeft(page)).toHaveText('3 problems left');
+  });
+
+  test('doesn’t come back in the boxes once it is saved and undone', async ({ page }) => {
+    await openVagueLimit(page);
+    await setLiftingLimit(page);
+    await changes(page).getByRole('button', { name: /^Undo/ }).click();
+    await expect(openProblem(page)).toContainText('No heavy lifting.');
+    await expect(openProblem(page).getByLabel('The most they may lift')).toHaveValue('');
   });
 
   test('is kept while another problem is open', async ({ page }) => {
