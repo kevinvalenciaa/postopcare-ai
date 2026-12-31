@@ -75,7 +75,7 @@
       "e3f6f6758386",
       "5251730fd24b",
       "2138af40ae38",
-      "da9ce65bee32",
+      "f5869124bdeb",
       "7ae6a3d7102a",
       "03a5cd543056",
       "004a3ecb9d30",
@@ -95,7 +95,7 @@
       "c403ade80f98",
       "df6f3f582b60",
       "d8fda1cce54c",
-      "3e8b3f5f3cf6",
+      "85cbc1800d50",
       "e3fe91df7496",
       "0561f0dd3adf",
       "e206baf5da2f"
@@ -106,7 +106,7 @@
         "lines": [
           {
             "key": "3663b24e1c9e",
-            "words": "Do not stand for long periods of time"
+            "words": "long periods of time"
           }
         ],
         "basis_words": null,
@@ -118,6 +118,17 @@
           {
             "key": "300e8c7b77e8",
             "words": "sit for short periods of time and walk for short periods of time"
+          }
+        ],
+        "basis_words": null,
+        "belongs_under": null
+      },
+      {
+        "kind": "vague",
+        "lines": [
+          {
+            "key": "3663b24e1c9e",
+            "words": "Do not stand for long periods of time"
           }
         ],
         "basis_words": null,
