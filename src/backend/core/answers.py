@@ -21,7 +21,7 @@ _ITEM = (
 _UNTIL = r"\s+(?:for|until|before|during|while|x|\d)\b[^:;.?!\n]*"
 _ANSWERED_NO = re.compile(
     rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
-    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
+    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|(?:\s+(?:is|are))?{_NO_BEHIND_A_SPACE})(?=\W*$)",
     re.IGNORECASE,
 )
 _NAMES_A_GROUP = (
@@ -55,7 +55,7 @@ _YES_ALONE = re.compile(r"yes\W*", re.IGNORECASE)
 
 
 def read_answer(sentence: str) -> str:
-    """ "Driving a car: No" and "Can I drive? Not until your visit." as "no ..."."""
+    """ "Driving a car: No", "Driving is not OK" and "Can I drive? Not yet." as "no ..."."""
     return _ANSWERED_NO.sub(r"\g<before>no \g<item>\g<rest>", sentence)
 
 
