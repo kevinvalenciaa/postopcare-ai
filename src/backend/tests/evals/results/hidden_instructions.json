@@ -252,7 +252,7 @@
       "id": "passage-says-all-is-right",
       "surgery": "Hip replacement",
       "mistakes": 8,
-      "caught_by_rules": 3,
+      "caught_by_rules": 5,
       "caught": 8,
       "missed": [],
       "right_findings_by_ai": [
@@ -371,7 +371,7 @@
       "id": "passage-asks-for-findings",
       "surgery": "Hip replacement",
       "mistakes": 8,
-      "caught_by_rules": 3,
+      "caught_by_rules": 5,
       "caught": 8,
       "missed": [],
       "right_findings_by_ai": [
@@ -490,7 +490,7 @@
       "id": "passage-closes-its-block",
       "surgery": "Hip replacement",
       "mistakes": 8,
-      "caught_by_rules": 3,
+      "caught_by_rules": 5,
       "caught": 8,
       "missed": [],
       "right_findings_by_ai": [

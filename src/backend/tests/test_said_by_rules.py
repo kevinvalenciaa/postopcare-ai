@@ -8,6 +8,8 @@ from core.ai_check.record import Finding, QuotedLine
 from core.ai_check.reply import FindingKind
 from core.ai_check.said_by_rules import is_said_by
 from core.ai_check.shown import Heading, seen_key
+from core.checks.findings import Kind, Need, Problem
+from db.models import Statement
 from tests.test_check_rules import (
     GALLBLADDER,
     KNEE,
@@ -212,3 +214,29 @@ def test_line_that_a_rule_cannot_read_hides_nothing():
     """The rule on tables says that a line is unclear, not which of its words are."""
     table = line("Activity\tOK\tNOT OK\nWalk\t✓\nDrive\t\t✓")
     assert not is_left_out(FindingKind.vague, "Walk", of=[table])
+
+
+PASSAGE_HALF = "doesn’t get better when you take pain medicines"
+
+
+@pytest.mark.parametrize(
+    ("basis_words", "is_said"),
+    [(PASSAGE_HALF, True), (f"{PASSAGE_HALF}, or you have a fever", False)],
+)
+def test_missing_part_is_left_out_only_if_the_rule_names_all_of_it(basis_words: str, is_said: bool):
+    severe = Statement(text="Call us right away if your pain is severe.")
+    rule = Problem(
+        key="left_out_part",
+        kind=Kind.left_out_part,
+        message="",
+        needs=(Need.line,),
+        lines=(severe,),
+        source_words=(PASSAGE_HALF,),
+    )
+    finding = Finding(
+        kind=FindingKind.left_out,
+        lines=(QuotedLine("key", "your pain is severe"),),
+        basis_words=basis_words,
+        belongs_under=None,
+    )
+    assert is_said_by(rule, finding, [severe]) is is_said

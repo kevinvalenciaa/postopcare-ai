@@ -30,7 +30,13 @@
         "Going back to work",
         "You may be able to return to work 1 to 2 weeks after having your gallbladder removed, depending on the type of work you do and the type of surgery you've had.",
         "If your job involves heavy lifting or standing for long periods, you might not be able to go back to work as soon."
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "Some types of stitches dissolve over time and do not need to be removed.",
+          "take painkillers to help ease the pain – your wounds will be painful for a few days"
+        ]
+      }
     },
     {
       "id": "nhs-gallbladder-complications",
@@ -170,7 +176,25 @@
         "- you have a very fast heartbeat",
         "- you have pain in your chest",
         "- you have severe difficulty breathing – you're gasping, choking or not able to get words out"
-      ]
+      ],
+      "not_asked": {
+        "other_surgery": [
+          "It usually takes up to 10 days if you had it to diagnose a condition, but it may be up to 3 weeks before you can return to work."
+        ],
+        "before_surgery": [
+          "not eating or drinking",
+          "stop taking certain medicines, such as anticoagulants",
+          "stop smoking"
+        ],
+        "in_hospital": [
+          "A laparoscopy is done under general anaesthetic, so you'll be asleep during the operation and will not feel any pain.",
+          "You'll spend some time in the recovery room and have medicine to help with pain and swelling."
+        ],
+        "no_rule": [
+          "It allows a surgeon to use only small cuts and a camera for procedures inside the tummy or pelvis.",
+          "If you've had surgery, it can take up to 6 to 8 weeks to fully recover."
+        ]
+      }
     },
     {
       "id": "nhs-after-surgery",
@@ -212,7 +236,12 @@
         "- arthroscopy (keyhole surgery for joints)",
         "- hysterectomy (removal of the womb)",
         "- gallbladder removal"
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "Do not be surprised if you feel very tired when you get home, especially if you have had a major operation or a general anaesthetic."
+        ]
+      }
     },
     {
       "id": "ahrq-gallbladder",
@@ -343,7 +372,21 @@
         "Have the emergency team call us when you are stable.",
         "- If you feel sick to your stomach or you are throwing up",
         "22 AHRQ Safety Program for Improving Surgical Care and Recovery"
-      ]
+      ],
+      "not_asked": {
+        "in_hospital": [
+          "You don’t burp a lot or feel sick to your stomach",
+          "Arrange for someone to take you home. If that’s not possible, let your healthcare team know so they can help you get home safely.",
+          "We’ll help you get up and walk. Do NOT get up on your own the first time."
+        ],
+        "no_rule": [
+          "You can get back to most activities soon after surgery. Do things you enjoy. It’s good for your mood and well-being.",
+          "It varies, but for the first few weeks, the scar may feel hard. It can be uncomfortable. Sometimes it takes months for the scar to “soften.”",
+          "The skin on one side of the scar may feel numb. This is normal and may not go away.",
+          "Pain is your body’s way of telling you it’s not ready to do something.",
+          "You may not feel like eating because food doesn’t taste or smell right to you."
+        ]
+      }
     },
     {
       "id": "niddk-gallstones",
@@ -382,7 +425,15 @@
       ],
       "for_others": [
         "Open cholecystectomy. A surgeon performs an open cholecystectomy when your gallbladder is severely inflamed, infected, or scarred from other operations. Your doctor may perform a cholecystectomy if problems occur during a laparoscopic cholecystectomy. After the surgery, you may need to stay in the hospital for up to a week. You will probably be able to return to normal physical activity after about a month."
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "If your gallstones are not causing symptoms, you probably don’t need treatment.",
+          "The gallbladder is not an essential organ, which means you can live normally without a gallbladder.",
+          "Doctors use nonsurgical treatments for gallstones only in special situations, like if you have cholesterol stones and you have a serious medical condition that prevents surgery.",
+          "Doctors use this procedure only rarely, and sometimes along with ursodiol."
+        ]
+      }
     }
   ],
   "passages": [

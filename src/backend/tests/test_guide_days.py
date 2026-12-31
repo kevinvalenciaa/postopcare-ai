@@ -682,6 +682,15 @@ def test_a_time_that_leaves_doubt_gives_every_day(text: str):
         "Return to the office after 2 weeks.",
         "Return to see your surgeon after 2 weeks.",
         "Go back to your surgeon after 2 weeks.",
+        "Come to our office after 2 weeks.",
+        "Go to the clinic after 2 weeks.",
+        "Stop by your surgeon’s office after 2 weeks.",
+        "Come in after 2 weeks.",
+        "Bring your brace in after 2 weeks.",
+        "We will check your cut after 2 weeks.",
+        "Have your staples taken out after 10 days.",
+        "Your stitches come out after 10 days.",
+        "Have an X-ray after 6 weeks.",
     ],
 )
 def test_warnings_and_visits_show_from_the_start(text: str):
@@ -696,9 +705,12 @@ def test_warnings_and_visits_show_from_the_start(text: str):
         "Return to office work after 2 weeks.",
         "Go back to your office after 2 weeks.",
         "You may return to the office after 2 weeks.",
+        "You may go to the office after 2 weeks.",
+        "Go to your office after 2 weeks.",
+        "You may take off the splint after 2 weeks.",
     ],
 )
-def test_going_back_to_work_or_sports_is_no_visit(text: str):
+def test_going_back_to_daily_life_is_no_visit(text: str):
     assert days_of(text) == (14, None)
 
 

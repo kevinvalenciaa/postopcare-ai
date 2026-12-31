@@ -229,6 +229,12 @@ def test_part_of_a_row_cannot_be_for_others(read_changed: ReadChanged, row: str)
         read_changed(lambda raw: raw["sources"][0].update(for_others=[row]))
 
 
+@pytest.mark.parametrize("text", ["do not run", "do not swim for 10 days"])
+def test_what_is_not_asked_has_to_be_a_whole_part_of_the_page(read_changed: ReadChanged, text: str):
+    with pytest.raises(BadPacket, match="not a whole sentence or row of “Toe surgery”"):
+        read_changed(lambda raw: raw["sources"][0].update(not_asked={"no_rule": [text]}))
+
+
 def test_misspelt_field_is_refused(read_changed: ReadChanged):
     with pytest.raises(BadPacket, match="Extra inputs are not permitted"):
         read_changed(lambda raw: raw["suggested_lines"][0].update(optoin="stitches"))

@@ -12,7 +12,6 @@ import re
 from typing import NamedTuple, Optional
 
 from core.action_words import asks_for_help
-from core.checks.subjects import Subject, mentions
 from core.known_activities import is_about_a_known_activity, starts_again_with_a_new_one
 from core.named_stages import Stage, stage_in_front
 from core.one_rule import (
@@ -32,6 +31,7 @@ from core.permissions import (
     without_alternatives,
 )
 from core.quantities import HOURS_IN_DAY, NUMBER, Bound, Quantity, quantities, vague_lengths
+from core.visits import is_about_a_visit
 from core.warning_headings import is_listed_as_a_warning
 from core.wording import sentences, straight_quotes
 from db.models import Topic
@@ -99,11 +99,7 @@ def is_timed_in_hours(text: str) -> bool:
 
 def _has_to_be_known_early(text: str) -> bool:
     """A warning or a visit that first shows on its own day comes too late."""
-    return (
-        asks_for_help(text)
-        or is_listed_as_a_warning(text)
-        or mentions(Subject.visit, text)
-    )
+    return asks_for_help(text) or is_listed_as_a_warning(text) or is_about_a_visit(text)
 
 
 def _days_in_sentence(sentence: str) -> Days:

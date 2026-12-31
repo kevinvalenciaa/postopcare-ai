@@ -39,7 +39,17 @@
         "- do not kneel on your new knee until your doctor says you can",
         "- do not stand for long periods of time as this could cause swelling in your ankles",
         "- do not do household tasks that involve lifting or moving anything heavy for the first 3 months, like vacuuming or carrying shopping"
-      ]
+      ],
+      "not_asked": {
+        "in_hospital": [
+          "After the operation, you'll spend some time in a recovery room where you may be given medicines to help with the pain.",
+          "You can usually go home if there are no signs of complications following your surgery and you are able to safely get around using crutches.",
+          "If this is the case, then you'll usually leave the hospital 1 to 4 days after the operation."
+        ],
+        "no_rule": [
+          "It may take several months or longer to fully recover from a knee replacement."
+        ]
+      }
     },
     {
       "id": "nhs-knee-complications",
@@ -89,7 +99,16 @@
         "This could be a blood clot in the lungs (pulmonary embolism), which needs to be treated immediately.",
         "Do not drive to A&E. Ask someone to drive you or call 999 and ask for an ambulance.",
         "Bring any medicines you take with you."
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "Most people who have a knee replacement have no complications.",
+          "This is often not serious.",
+          "This is not common and can either be repaired during surgery or will heal afterwards.",
+          "Most knee replacements last for about 25 years.",
+          "Depending on when you had the operation you may need another replacement later in life, but this is not common."
+        ]
+      }
     },
     {
       "id": "nhs-after-surgery",
@@ -131,7 +150,12 @@
         "- arthroscopy (keyhole surgery for joints)",
         "- hysterectomy (removal of the womb)",
         "- gallbladder removal"
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "Do not be surprised if you feel very tired when you get home, especially if you have had a major operation or a general anaesthetic."
+        ]
+      }
     },
     {
       "id": "ahrq-knee",
@@ -278,7 +302,16 @@
         "If you had hip pain before surgery, it may have made it hard or painful to have sex. A hip replacement usually makes it possible to have less pain or no pain during sex.",
         "- 6 to 12 weeks after a hip replacement. But you still need to be careful, so your new hip doesn’t move out of place.",
         "- If your hip comes out of the joint and dislocates"
-      ]
+      ],
+      "not_asked": {
+        "no_rule": [
+          "You can get back to most activities soon after surgery. Do things you enjoy. It’s good for your mood and well-being.",
+          "Use the handrail on the side you did NOT have surgery on.",
+          "Pain is your body’s way of telling you it’s not ready to do something.",
+          "Sometimes people don’t feel like eating after surgery.",
+          "Call as soon as you think something is wrong. Don’t wait!"
+        ]
+      }
     },
     {
       "id": "medlineplus-knee",
@@ -328,7 +361,19 @@
         "How long does a knee replacement last?",
         "A knee replacement doesn't last forever. After 15 to 20 years, the artificial knee parts may become loose or worn. If that happens, you may need another surgery on the same knee.",
         "If you're thinking about having knee replacement surgery, talk to your doctor about the risks and benefits. Together you can decide if a knee replacement is right for you."
-      ]
+      ],
+      "not_asked": {
+        "in_hospital": [
+          "Other people will stay in the hospital a few days."
+        ],
+        "no_rule": [
+          "It is usually done when other treatments for knee pain haven't helped enough.",
+          "Problems from knee joints that aren't formed correctly.",
+          "But having an artificial knee is not the same as having a normal, healthy knee.",
+          "A knee replacement doesn't last forever.",
+          "After 15 to 20 years, the artificial knee parts may become loose or worn."
+        ]
+      }
     }
   ],
   "passages": [
@@ -990,7 +1035,7 @@
       "topic": "driving",
       "passage": "ahrq-do-not-drive",
       "wording": null,
-      "covered_by": [["drive", "driving"], ["surgeon says", "doctor says", "we say", "we tell you", "again", "week", "weeks", "month", "months"]]
+      "covered_by": [["drive", "driving"], ["surgeon says", "doctor says", "we say", "we tell you"]]
     },
     {
       "topic": "work",

@@ -6,7 +6,8 @@ from datetime import date
 
 import pytest
 
-from core.checks import Kind, Problem, check_guide
+from core.checks import Kind, Problem
+from core.checks.rules import check_guide
 from core.drafting.assembly import NumberedPages, Proposal, assemble
 from core.drafting.drafter import pages_to_draft_from
 from core.licences import Licence

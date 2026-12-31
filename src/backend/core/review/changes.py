@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from core.checks.findings import LeftOut
 from core.guide_days import days_in
 from core.review.audiences import Audience, option_after_edit, option_for
 from core.review.line_groups import group_after_edit, group_for
@@ -59,6 +60,23 @@ def add_suggested_line(
         source=_source_in(draft, suggested.passage.source),
         quote=suggested.passage.text,
         option=suggested.option,
+    )
+    return _add(session, draft, line)
+
+
+def add_left_out(session: Session, draft: GuideVersion, left_out: LeftOut) -> Statement:
+    quoted = left_out.passages[0]
+    days = days_in(left_out.text, left_out.topic)
+    line = Statement(
+        topic=left_out.topic,
+        text=left_out.text,
+        action_level=group_for(left_out.text, chosen=None),
+        first_day=days.first,
+        last_day=days.last,
+        origin=Origin.source,
+        source=quoted.source,  # the draft's own copy of the page
+        quote=quoted.text,
+        option=option_for(left_out.text, chosen=None),
     )
     return _add(session, draft, line)
 
