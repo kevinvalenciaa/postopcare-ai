@@ -32,6 +32,13 @@ Some lines are the reviewer's own, without a source:
 - **Hernia:** every sign of a stuck hernia that the page lists, in one line.
 - **Knee:** no high-impact sports for good, no running until we say it's OK, and asking us when low-impact activities are all right. The page says the same, but its terms allow only whole passages, and with those both "don'ts" would stand under "Do".
 
+Two questions about [warning signs that no line says](../../../../docs/review.md#a-warning-sign-that-no-line-says) are answered with "not needed", because the guide says the same in other words:
+
+| Guide | What the page says | What the guide says |
+| --- | --- | --- |
+| Gallbladder | "severe or worsening pain that does not go away" | Pain that gets worse, pain that the medicine doesn't control, and very bad belly pain for more than 1 or 2 hours |
+| Gallbladder | "If you feel sick to your stomach" | If you continue to feel sick to your stomach |
+
 ## What the AI check found
 
 It has read every line of all three guides as they are now. It found eight things and no line had to change. Each was kept as it is:

@@ -34,9 +34,9 @@ class Kind(StrEnum):
     unstated_days = auto()  # shown on days the line never mentions
     no_source = auto()
     wrong_country = auto()
-    # Only an AI model finds these three. It can also report a contradiction or something vague.
+    left_out_part = auto()  # a line quotes a warning sign without saying it, or an AI model says so
+    # Only an AI model finds these two. It can also report a contradiction or something vague.
     other_meaning = auto()  # than the passage or the sheet that the line comes from
-    left_out_part = auto()
     wrong_heading = auto()
 
 

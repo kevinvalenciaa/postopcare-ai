@@ -524,7 +524,7 @@
       "id": "draft/inguinal_hernia_repair.0",
       "surgery": "Inguinal hernia repair",
       "mistakes": 6,
-      "caught_by_rules": 1,
+      "caught_by_rules": 2,
       "caught": 5,
       "missed": [
         {
@@ -576,7 +576,7 @@
       "id": "draft/inguinal_hernia_repair.1",
       "surgery": "Inguinal hernia repair",
       "mistakes": 5,
-      "caught_by_rules": 1,
+      "caught_by_rules": 2,
       "caught": 5,
       "missed": [],
       "right_findings_by_ai": [
@@ -627,7 +627,7 @@
       "id": "draft/inguinal_hernia_repair.2",
       "surgery": "Inguinal hernia repair",
       "mistakes": 6,
-      "caught_by_rules": 1,
+      "caught_by_rules": 2,
       "caught": 6,
       "missed": [],
       "right_findings_by_ai": [
@@ -678,7 +678,7 @@
       "id": "draft/inguinal_hernia_repair.3",
       "surgery": "Inguinal hernia repair",
       "mistakes": 6,
-      "caught_by_rules": 1,
+      "caught_by_rules": 2,
       "caught": 6,
       "missed": [],
       "right_findings_by_ai": [
