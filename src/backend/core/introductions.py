@@ -36,6 +36,7 @@ _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
 # It names nothing itself, or only a verb: "Do not:", "Things to avoid:", "Do not take:".
 _DONT = re.compile(
     rf"""{_START}
+    (?=[^:]*:)  # most sentences have no colon, so don't look any further
     (?:(?:for|after|before|during)\b[^:;.?!]*?\s+)?{LEAD_IN}
     (?:{BANS_ITEMS}|no)
     (?P<verb>\s+(?:take|taking|use|using|wear|wearing|apply|applying))?
@@ -158,6 +159,7 @@ def without_listed_signs(sentence: str) -> str:
     return sentence[: signs.end()] if signs else sentence
 
 
+@lru_cache(maxsize=4096)
 def words_it_is_about(text: str) -> str:
     """The text without what an introduction adds, at the same length so that positions hold.
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum, auto
 from typing import Optional
@@ -24,6 +25,14 @@ class Limit(StrEnum):
     everyone = auto()
 
 
+@dataclass(frozen=True)
+class CountedGuide:
+    """The day belongs to it: ids start again when the guides of the day before go."""
+
+    id: int
+    day: date
+
+
 class LimitReached(Exception):
     def __init__(self, limit: Limit) -> None:
         super().__init__(limit)
@@ -38,8 +47,10 @@ def limit_reached(
     return _limit_reached(day, rules, _visitor(day, address)) if day else None
 
 
-def count_live_guide(session: Session, rules: DemoRules, address: str, today: date) -> int:
-    """Commits, so it counts for everyone else before the model is asked. Gives its id.
+def count_live_guide(
+    session: Session, rules: DemoRules, address: str, today: date
+) -> CountedGuide:
+    """Commits, so it counts for everyone else before the model is asked.
 
     Raises:
         LimitReached: Nothing was counted, and the model must not be asked.
@@ -56,15 +67,21 @@ def count_live_guide(session: Session, rules: DemoRules, address: str, today: da
     else:
         live_guide = LiveGuide(visitor=visitor, state=LiveGuideState.counted)
         day.live_guides.append(live_guide)
+    session.flush()
+    counted = CountedGuide(live_guide.id, today)
     session.commit()
-    return live_guide.id
+    return counted
 
 
-def let_visitor_go_on(session: Session, live_guide_id: int) -> None:
+def let_visitor_go_on(session: Session, counted: CountedGuide) -> None:
     """The model took the sheet for something else. The visitor may try again, but only once."""
     session.execute(
         update(LiveGuide)
-        .where(LiveGuide.id == live_guide_id, LiveGuide.state == LiveGuideState.counted)
+        .where(
+            LiveGuide.id == counted.id,
+            LiveGuide.day == counted.day,
+            LiveGuide.state == LiveGuideState.counted,
+        )
         .values(state=LiveGuideState.may_go_on)
     )
     session.commit()

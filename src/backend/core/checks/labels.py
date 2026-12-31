@@ -10,6 +10,7 @@ import re
 from typing import Collection
 
 from core.checks.subjects import Subject, mentions
+from core.sides import side_of_heading
 
 # "Bathing:" at the start, or after another part, as in "Baths: 2 weeks, showers: 2 days".
 _LABEL = re.compile(r"(?:^|(?<=[:;,.]\s))[^\d:;.?!]{1,60}:\s")
@@ -26,9 +27,9 @@ _GOES_ON = re.compile(r"(?:then|after\s+(?:that|this)|afterwards?)\b", re.IGNORE
 def without_labels(sentence: str, subjects: Collection[Subject], next_sentence: str = "") -> str:
     """The sentence with a label blanked out if what comes after it names one of the subjects.
 
-    The length stays the same, so that positions hold.
+    "Do not:" is no such label. The length stays the same, so that positions hold.
     """
-    labels = list(_LABEL.finditer(sentence))
+    labels = [label for label in _LABEL.finditer(sentence) if side_of_heading(label[0]) is None]
     ends = [label.start() for label in labels[1:]] + [len(sentence)]
     for label, end in zip(labels, ends):
         named = _named_in(sentence[label.end() : end], subjects)

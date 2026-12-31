@@ -50,11 +50,15 @@ TIME_WORDS = (
 _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WORDS}"
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"
 
-_HEADING = rf"(?:(?:{_made_of(rf'(?:{ACTIVITIES}|{_OTHER_TOPICS})')}|{_TIME}){_ENDS_A_HEADING})"
-_HEADINGS = re.compile(rf"^{_HEADING}+", re.IGNORECASE)
+_TOPICS_OR_TIME = rf"(?:{_made_of(rf'(?:{ACTIVITIES}|{_OTHER_TOPICS})')}|{_TIME})"
+_HEADINGS = re.compile(rf"^(?:{_TOPICS_OR_TIME}{_ENDS_A_HEADING})+", re.IGNORECASE)
+# "(?>" keeps a heading once it is read. Trying each way to divide "days - days - days" takes
+# twice as long with every dash. In ": - - home", the first dash is no bullet.
+_ENDS_BEFORE_ANOTHER = r"(?:\s*:\s*(?:[*•]\s+|-\s+(?![-–—]\s))?|\s+[-–—]\s+)(?=\S)"
+_HEADING_IN_FRONT = rf"(?>{_TOPICS_OR_TIME}{_ENDS_BEFORE_ANOTHER})"
 # "Driving: not for 2 weeks" and "SMOKING: Don't" ban what the heading names.
 _BANS_ITS_HEADING = re.compile(
-    rf"^{_HEADING}*?(?P<activity>{_made_of(ACTIVITIES)}){_ENDS_A_HEADING}"
+    rf"^{_HEADING_IN_FRONT}*?(?P<activity>{_made_of(ACTIVITIES)}){_ENDS_A_HEADING}"
     r"(?:not|none|no|avoid|never|don't|do\s+not)"
     r"(?=\W*$|\s+(?:for|x|until|before|during|while|yet|allowed|permitted|recommended|safe)\b)",
     re.IGNORECASE,

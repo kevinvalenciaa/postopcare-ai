@@ -17,7 +17,7 @@ from api.shared import DatabaseSession
 from api.visitors import visitor_address
 from core.public_demo import PUBLIC_DEMO, DemoRules, demo_rules
 from db import live_guides
-from db.live_guides import Limit, LimitReached
+from db.live_guides import CountedGuide, Limit, LimitReached
 from db.models import utc_now
 
 REASONS = {
@@ -46,7 +46,7 @@ class LiveAi:
             return None
         return live_guides.limit_reached(self.session, self.rules, self.address, utc_now().date())
 
-    def count_one(self) -> Optional[int]:
+    def count_one(self) -> Optional[CountedGuide]:
         """Call this right before the model is asked, with no change waiting in the session."""
         if self.rules is None:
             return None
@@ -54,9 +54,9 @@ class LiveAi:
             self.session, self.rules, self.address, utc_now().date()
         )
 
-    def let_visitor_go_on(self, live_guide_id: Optional[int]) -> None:
-        if live_guide_id is not None:
-            live_guides.let_visitor_go_on(self.session, live_guide_id)
+    def let_visitor_go_on(self, counted: Optional[CountedGuide]) -> None:
+        if counted is not None:
+            live_guides.let_visitor_go_on(self.session, counted)
 
 
 def _live_ai(request: Request, session: DatabaseSession) -> LiveAi:

@@ -1,5 +1,6 @@
 import pytest
 
+from core.headings import read_without_heading
 from core.wording import (
     content_words,
     donts,
@@ -122,10 +123,15 @@ def test_reassurance_symptom_or_reason_is_not_a_dont(text: str):
         ("LIFTING: Nothing over 10 lb", ["over 10 lb"]),
         ("Driving: not for 2 weeks", ["Driving for 2 weeks"]),
         ("SMOKING: Don't.", ["SMOKING."]),
+        ("Week 1 - week 2 - driving: not yet", ["driving yet"]),
     ],
 )
 def test_introduction_is_read_with_its_item(text: str, banned: list[str]):
     assert list(donts(text)) == banned
+
+
+def test_dashes_in_front_of_a_heading_keep_its_ban():
+    assert read_without_heading("2 weeks: - - home exercises: avoid") == "no home exercises"
 
 
 @pytest.mark.parametrize(
