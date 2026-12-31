@@ -73,6 +73,9 @@ def test_question_shows_what_the_label_says():
         "Do not take ibuprofen on an empty stomach.",
         "Do not take ibuprofen if you have kidney disease.",
         "Ibuprofen 200 mg caplets: “do not exceed 6 caplets in 24 hours”",
+        "Do not take over 1200 mg of ibuprofen a day.",
+        "Do not take ibuprofen with aspirin.",
+        "Ibuprofen: avoid on an empty stomach.",
     ],
 )
 def test_guide_that_lets_patients_take_ibuprofen_is_asked_about_both(line: str):
@@ -92,6 +95,13 @@ def test_guide_that_lets_patients_take_ibuprofen_is_asked_about_both(line: str):
         "Take acetaminophen, not ibuprofen.",
         "Ibuprofen: do not take",
         "Avoid:\n- ibuprofen\n- alcohol",
+        "Ibuprofen: avoid.",
+        "Ibuprofen: avoid for 2 weeks.",
+        "Ibuprofen should be avoided.",
+        "Hold ibuprofen for 2 weeks.",
+        "Do not take ibuprofen, even if you have pain.",
+        "Do not take over-the-counter ibuprofen.",
+        "Do not take cold medicines with ibuprofen.",
     ],
 )
 def test_guide_that_lets_nobody_take_ibuprofen_is_not_asked(line: str):
@@ -122,10 +132,28 @@ def test_line_for_everyone_can_warn_of_an_allergic_reaction(line: str):
         "If you take oxycodone, call 911 if you have an allergic reaction to any medicine.",
         "Call us if you have an allergic reaction to the tape.",
         "Call us if you have a rash.",
+        "Call us if you have a mild allergic reaction, such as a rash.",
     ],
 )
 def test_line_on_less_does_not_warn_of_an_allergic_reaction(line: str):
     assert len(asked(TAKE_IT, BLEEDING, line)) == 1
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Call us before you take ibuprofen if you have ever had stomach bleeding or an allergic"
+        " reaction to ibuprofen.",
+        "Ibuprofen can cause stomach bleeding or an allergic reaction. Call us if you have"
+        " questions about it.",
+        "Call us if you have a history of stomach bleeding or an allergic reaction.",
+        "Call us with questions about stomach bleeding or an allergic reaction.",
+        "Ibuprofen can cause you to feel faint, vomit blood, have bloody or black stools, or have"
+        " stomach pain that doesn’t get better. Call us if you have questions.",
+    ],
+)
+def test_line_that_only_names_the_dangers_warns_of_neither(line: str):
+    assert len(asked(TAKE_IT, line)) == 2
 
 
 def test_label_that_only_explains_the_risk_does_not_say_to_call():

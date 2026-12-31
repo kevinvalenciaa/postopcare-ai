@@ -21,12 +21,14 @@ from db.models import ActionLevel, Topic
 _IBUPROFEN = r"\b(?:ibuprofen|advil|motrin)\b"
 _NAMES_IT = re.compile(_IBUPROFEN, re.IGNORECASE)
 # "Do not take ibuprofen on an empty stomach" lets patients take it.
-_LIMITS_HOW = re.compile(r"\b(?:more|longer|without|empty|if)\b", re.IGNORECASE)
+_HOW = rf"(?:\b(?:more|longer|without|empty|over \d+|(?<!even )if)\b|{_IBUPROFEN}[^.\n]* with\b)"
+_LIMITS_HOW = re.compile(_HOW, re.IGNORECASE)
 # "Tylenol instead of ibuprofen", "Ibuprofen: do not take" and "Avoid:" above a list
 _NOT_TO_TAKE = re.compile(
-    rf"\b(?:stop(?: taking)?|instead of|rather than|allergic to)(?: \w+,?){{0,3}}? {_IBUPROFEN}"
+    rf"\b(?:stop(?: taking)?|hold|instead of|rather than|allergic to)(?: \w+,?){{0,3}}? {_IBUPROFEN}"
     rf"|, not {_IBUPROFEN}"
     rf"|{_IBUPROFEN}[^:.\n]*: (?:do not|don't|never) (?:take|use)\b(?! more)"
+    rf"|{_IBUPROFEN}[^:.\n]*(?:: avoid| (?:should|must) be avoided)\b(?![^.\n]*{_HOW})"
     r"|^\W*(?:avoid|do not take|don't take|never take|stop taking)[^:.\n]*:\s*\n(?:.*\n?)*",
     re.IGNORECASE,
 )
@@ -43,11 +45,15 @@ _NAMES_EVERY_DRUG = re.compile(
 )
 _SWELLS = r"(?:swell\w*|swollen|wheez\w*|breath\w*)"
 _ALLERGIC_REACTION = re.compile(
-    r"\ballergic reactions?\b(?! to (?!(?:\w+ )?(?:medic|ibuprofen|advil|motrin)))|\banaphyla"
+    r"(?<!mild )\ballergic reactions?\b(?! to (?!(?:\w+ )?(?:medic|ibuprofen|advil|motrin)))|\banaphyla"
     rf"|\bhives\b.*\b{_SWELLS}\b|\b{_SWELLS}\b.*\bhives\b",
     re.IGNORECASE,
 )
 _STOMACH_BLEEDING = re.compile(r"\b(?:stomach|internal) bleeding\b", re.IGNORECASE)
+# "Ibuprofen can cause stomach bleeding" and "if you have ever had stomach bleeding" only name it.
+_NO_SIGN = re.compile(
+    r"\b(?:causes?|caused|had|ever|history|rare|about)\b|\bbefore (?:you )?tak\w+", re.IGNORECASE
+)
 _SIGNS_OF_STOMACH_BLEEDING = signs_in(
     "Feel faint, vomit blood, have bloody stools, black stools, or have stomach pain that does not"
     " get better"
@@ -126,7 +132,7 @@ def _read_with_it(line: Line) -> list[str]:
     if _is_on_another_drug(line.text):
         return []
     said = (_IF_YOU_TAKE_IT.sub("", straight_quotes(each)) for each in sentences(line.text))
-    return [each for each in said if not is_for_some(each)]
+    return [each for each in said if not (is_for_some(each) or _NO_SIGN.search(each))]
 
 
 def _is_on_another_drug(text: str) -> bool:
