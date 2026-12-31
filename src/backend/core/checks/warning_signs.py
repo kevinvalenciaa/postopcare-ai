@@ -73,6 +73,10 @@ def needs_911(text: str) -> bool:
     return any(mentions(sign.subject, text) for sign in SIGNS if sign.level is ActionLevel.call_911)
 
 
+def asks_about(line: Line, guide: CheckedGuide) -> bool:
+    return bool(_signs_with_the_wrong_action(line, guide))
+
+
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     too_weak = {
         line: signs for line in guide.lines if (signs := _signs_with_the_wrong_action(line, guide))

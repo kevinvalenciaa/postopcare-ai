@@ -39,6 +39,7 @@ from core.checks import (
     reading_level,
     source_rights,
     torn_donts,
+    unclear_help,
     unfilled_blanks,
     unstated_days,
     vague_words,
@@ -54,6 +55,7 @@ from ingestion.source_importer import Packet
 
 _RULES_FOR_EVERY_LINE = (
     warning_signs.check,
+    unclear_help.check,
     left_out_signs.check,
     loose_signs.check,
     left_out_limits.check,

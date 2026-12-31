@@ -70,7 +70,7 @@ def add_left_out(session: Session, draft: GuideVersion, left_out: LeftOut) -> St
     line = Statement(
         topic=left_out.topic,
         text=left_out.text,
-        action_level=group_for(left_out.text, ActionLevel.none),
+        action_level=group_for(left_out.text, chosen=None),
         first_day=days.first,
         last_day=days.last,
         origin=Origin.source,

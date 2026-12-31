@@ -29,6 +29,7 @@ from tests.fake_openai import FakeModel
 from tests.patient_links import draft_guide
 
 BLEEDING_LINE = "Call us right away if there is bleeding around your cuts."
+UNCLEAR_REASON = "The office will want to know about hives."
 PHONES = {"daytime_phone": "555-0100", "after_hours_phone": "555-0199"}
 
 
@@ -194,6 +195,19 @@ def test_contradiction_is_settled_by_one_answer_in_both_lines(sample: ReviewScre
     assert "You may shower after 48 hours." in sample.texts
     assert "Keep the cuts dry for 48 hours." in sample.texts
     assert Kind.contradiction not in sample.kinds()
+
+
+def test_unclear_reason_to_call_is_settled_by_moving_the_line(settled: ReviewScreen):
+    settled.settle("POST", "/lines", written(UNCLEAR_REASON))
+    assert settled.kinds() == [Kind.warning_level]
+    settled.reword(UNCLEAR_REASON, UNCLEAR_REASON, actionLevel="call_clinic")
+    assert settled.kinds() == []
+
+
+def test_unclear_reason_to_call_can_be_kept(settled: ReviewScreen):
+    settled.settle("POST", "/lines", written(UNCLEAR_REASON))
+    settled.keep(Kind.warning_level)
+    assert settled.kinds() == []
 
 
 def test_blank_is_settled_by_filling_it_in(client: TestClient):
@@ -467,6 +481,7 @@ SENDS_FOR_HELP = "Get help if you feel faint."
 SENDS_TO_THE_ER = "Have someone drive you to the emergency room if your belly gets hard."
 NAMES_AN_EMERGENCY = "A blue foot is a medical emergency."
 MAY_SEND_FOR_HELP = "Give us a ring if your bandage gets soaked."
+ALLERGIC_REACTION = "Call us if you have an allergic reaction."
 
 
 @pytest.mark.parametrize(
@@ -491,6 +506,8 @@ MAY_SEND_FOR_HELP = "Give us a ring if your bandage gets soaked."
         ("Come back to the hospital if your cut opens.", "normal", "call_clinic"),
         ("Report any numbness.", "none", "call_clinic"),
         ("Call us if you feel faint.", "none", "call_clinic"),
+        (ALLERGIC_REACTION, None, "call_clinic"),
+        (ALLERGIC_REACTION, "none", "call_clinic"),
         (QUESTIONS, None, "call_clinic"),
         (QUESTIONS, "none", "none"),
         ("Rest.", None, "none"),
@@ -514,6 +531,19 @@ def test_edited_line_moves_up_with_its_words(sample: ReviewScreen, chosen: Optio
 def test_edit_that_leaves_the_group_alone_follows_the_new_words(sample: ReviewScreen):
     sample.reword("Eat small meals at first.", DRESSING, actionLevel=None)
     assert sample.line(DRESSING)["actionLevel"] == "call_clinic"
+
+
+@pytest.mark.parametrize("text", [ALLERGIC_REACTION, MAY_SEND_FOR_HELP])
+def test_call_that_was_no_warning_moves_up_with_its_new_words(sample: ReviewScreen, text: str):
+    sample.write(QUESTIONS, "other", "none")
+    sample.reword(QUESTIONS, text, actionLevel=None)
+    assert sample.line(text)["actionLevel"] == "call_clinic"
+
+
+def test_line_that_a_reviewer_moved_to_plain_advice_stays_there(sample: ReviewScreen):
+    sample.write(MAY_SEND_FOR_HELP, "other", "none")
+    sample.reword(MAY_SEND_FOR_HELP, "Give us a ring if it gets soaked.", actionLevel=None)
+    assert sample.line("Give us a ring if it gets soaked.")["actionLevel"] == "none"
 
 
 def test_edit_that_leaves_the_group_alone_never_lowers_it(sample: ReviewScreen):

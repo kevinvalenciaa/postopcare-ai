@@ -105,6 +105,15 @@ def test_new_wording_of_a_page_with_exact_quotes_is_dropped():
     assert draft_from(GALLBLADDER, lines).dropped[Fault.exact_words] == 1
 
 
+def test_reason_to_call_that_the_model_takes_for_advice_is_filed_under_call_us():
+    row = "Call us if you have an allergic reaction."
+    advice = Proposal((1,), Topic.other, ActionLevel.none, row)
+    draft = assemble(NumberedPages([page_source([row])]), [advice])
+    assert [line.action_level for line in draft.lines if line.text == row] == [
+        ActionLevel.call_clinic
+    ]
+
+
 def test_label_alone_cannot_make_a_line_urgent_enough():
     """Labelled 911 as its passage says, but worded as a call to the clinic."""
     wording = "Call us if you have a very fast heartbeat."
