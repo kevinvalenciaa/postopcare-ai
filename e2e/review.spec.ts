@@ -983,6 +983,25 @@ test.describe('Approval', () => {
   });
 });
 
+test.describe('An approved guide', () => {
+  // Right after a save, a page change inside Next sometimes froze the tab.
+  const WAYS_ON = {
+    'Fit to a patient': 'Fit to a patient',
+    'Open the patient page': 'Open the patient page',
+    'the app’s name': /^PostopCare/,
+  };
+  for (const [link, name] of Object.entries(WAYS_ON)) {
+    test(`is left through ${link} with a full page load`, async ({ page }) => {
+      await approveSample(page);
+      const pageLoad = page.waitForRequest((request) => request.isNavigationRequest());
+      const wayOn = page.getByRole('link', { name });
+      const address = await wayOn.getAttribute('href');
+      await wayOn.click();
+      expect(new URL((await pageLoad).url()).pathname).toBe(address);
+    });
+  }
+});
+
 test.describe('A new version', () => {
   async function startSecondVersion(page: Page) {
     await approveSample(page);

@@ -1,9 +1,9 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { howToOpen } from '@/lib/howToOpen';
 import { GuideCopy } from '@/types/guideCopy';
+import { FullLoadLink } from '../FullLoadLink';
 import { Panel } from '../Panel';
 import { ClinicGuidedBar } from '../guided/ClinicGuidedBar';
 import { CopyHeading } from './CopyHeading';
@@ -40,10 +40,10 @@ export function HandOverScreen({ id, copy }: { id: string; copy: GuideCopy }) {
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <PrintCopyButton patientPath={patientPath} />
               <Button asChild variant="outline" size="lg" className="h-12 text-base">
-                <Link href={patientPath}>
+                <FullLoadLink href={patientPath}>
                   <Smartphone aria-hidden />
                   Open the patient page
-                </Link>
+                </FullLoadLink>
               </Button>
             </div>
             <div className="mt-5 border-t pt-4">

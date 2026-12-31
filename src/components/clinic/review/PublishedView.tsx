@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ArrowRight, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { fitPath } from '@/lib/copyAddress';
@@ -6,6 +5,7 @@ import { copyExample } from '@/lib/clinicApi';
 import { startNewDraft } from '@/lib/guideChanges';
 import { longDate } from '@/lib/longDate';
 import { PublishedReview } from '@/types/clinicGuide';
+import { FullLoadLink } from '../FullLoadLink';
 import { Panel } from '../Panel';
 import { primaryButtonClass } from '../buttonStyles';
 import { NewGuideButton } from '../start/NewGuideButton';
@@ -31,13 +31,13 @@ export function PublishedView({ id, review }: { id: string; review: PublishedRev
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild size="lg" className={`h-12 text-base ${primaryButtonClass}`}>
-            <Link href={fitPath(id)}>
+            <FullLoadLink href={fitPath(id)}>
               Fit to a patient
               <ArrowRight aria-hidden />
-            </Link>
+            </FullLoadLink>
           </Button>
           <Button asChild variant="outline" size="lg" className="h-12 text-base">
-            <Link href={patientPath}>Open the patient page</Link>
+            <FullLoadLink href={patientPath}>Open the patient page</FullLoadLink>
           </Button>
         </div>
         <div className="mt-6 border-t pt-4">
