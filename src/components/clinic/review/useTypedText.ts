@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActionLevel,
+  DraftReview,
   GuideReview,
   Phones,
   Problem,
@@ -9,7 +10,16 @@ import {
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
 import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
-import { FilledIn, finishedLine, isStarted, NOTHING_FILLED_IN } from './settle/finishedLine';
+import {
+  FilledIn,
+  filledInFor,
+  finishedLine,
+  isStarted,
+  LineTexts,
+  textsOf,
+} from './settle/finishedLine';
+
+type FilledInByProblem = Partial<Record<string, FilledIn>>;
 
 /** What a form held when it opened, and what it holds now. */
 interface Typed<Fields> {
@@ -34,7 +44,7 @@ export function useTypedText() {
   const [lines, setLines] = useState<TypedLine[]>([]);
   const [phones, setPhones] = useState<Typed<Phones> | null>(null);
   /** By the key of the problem that it settles. */
-  const [filledIn, setFilledIn] = useState<Record<string, FilledIn>>({});
+  const [filledIn, setFilledIn] = useState<FilledInByProblem>({});
   /** The form that kept the guide from being approved. */
   const [stoppedAt, setStoppedAt] = useState<string | null>(null);
 
@@ -72,15 +82,20 @@ export function useTypedText() {
     setStoppedAt(null);
   }
 
-  function fillIn(problemKey: string, change: (before: FilledIn) => Partial<FilledIn>) {
+  /** `lines` is what the lines of the problem say now. */
+  function fillIn(
+    problemKey: string,
+    lines: LineTexts,
+    change: (before: FilledIn) => Partial<FilledIn>
+  ) {
     setFilledIn((all) => {
-      const before = all[problemKey] ?? NOTHING_FILLED_IN;
+      const before = filledInFor(lines, all[problemKey]);
       return { ...all, [problemKey]: { ...before, ...change(before) } };
     });
   }
 
   function clearFilledIn(problemKey: string) {
-    fillIn(problemKey, () => NOTHING_FILLED_IN);
+    setFilledIn((all) => ({ ...all, [problemKey]: undefined }));
   }
 
   function closeUnchanged() {
@@ -115,25 +130,38 @@ export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
   return { id: `edit-${line.id}`, line, problemKey, initial, typed: initial };
 }
 
-/** The lines that someone filled in for a problem that is gone, such as with its line. */
-export function editsOfGoneProblems(
-  filledIn: Record<string, FilledIn>,
+/**
+ * What someone filled in, as text, for the lines that are gone or whose problem is. A line that says
+ * something else now gets none of it, because the old words would take the place of the new ones.
+ */
+export function finishedLinesToOffer(
+  filledIn: FilledInByProblem,
   before: GuideReview,
   now: GuideReview
 ): TypedLine[] {
   if (before.status !== 'draft') return [];
-  const left = now.status === 'draft' ? now.problems.map(({ key }) => key) : [];
-  const gone = before.problems.filter(({ key }) => !left.includes(key));
-  return gone.flatMap((problem) => {
-    const typed = filledIn[problem.key];
-    if (!problem.fillIn || !typed || !isStarted(typed)) return [];
-    return problem.fillIn.lines.map((line) => {
-      const form = editOf(before.lines.find(({ id }) => id === line.lineId)!, problem.key);
-      const text = finishedLine(line, typed);
-      const actionLevel = typed.groups[line.lineId] ?? null;
-      return { ...form, typed: { ...form.typed, text, actionLevel } };
-    });
+  return before.problems.flatMap(({ key, fillIn }) => {
+    if (!fillIn) return [];
+    const typed = filledInFor(textsOf(fillIn, before), filledIn[key]);
+    if (!isStarted(typed)) return [];
+    return fillIn.lines
+      .map((line) => ({ line, was: before.lines.find(({ id }) => id === line.lineId)! }))
+      .filter(({ was }) => isLeftOver(was, key, now))
+      .map(({ line, was }) => {
+        const form = editOf(was, null);
+        const text = finishedLine(line, typed);
+        const actionLevel = typed.groups[was.id] ?? null;
+        return { ...form, typed: { ...form.typed, text, actionLevel } };
+      });
   });
+}
+
+/** Whether no number box is left for what was filled in for this line. */
+function isLeftOver(was: SheetLine, problemKey: string, now: GuideReview): boolean {
+  if (now.status !== 'draft') return true;
+  const line = now.lines.find(({ id }) => id === was.id);
+  const isSettled = !now.problems.some(({ key }) => key === problemKey);
+  return !line || (isSettled && line.text === was.text);
 }
 
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
@@ -176,10 +204,16 @@ export function findUnsaved(
   const form = lines.find(hasChanged);
   if (form) return { id: form.id, name: nameOf(form, review) };
   if (phones && hasChanged(phones)) return { id: PHONE_FORM, name: 'the phone numbers' };
-  const problems = review.status === 'draft' ? review.problems : [];
-  const problem = problems.find(({ key }) => filledIn[key] && isStarted(filledIn[key]));
+  const problem = review.status === 'draft' && startedProblem(filledIn, review);
   if (!problem) return undefined;
   return { id: FILL_IN_FORM, name: 'what you filled in', problemKey: problem.key };
+}
+
+/** The first problem with something in its boxes. It may have had boxes before, and none now. */
+function startedProblem(filledIn: FilledInByProblem, review: DraftReview): Problem | undefined {
+  return review.problems.find(
+    ({ key, fillIn }) => fillIn && isStarted(filledInFor(textsOf(fillIn, review), filledIn[key]))
+  );
 }
 
 function nameOf({ line }: TypedLine, review: GuideReview): string {

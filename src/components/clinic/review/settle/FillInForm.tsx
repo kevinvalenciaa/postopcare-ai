@@ -16,12 +16,21 @@ import { useSave } from '../useSave';
 import { LEFT_ALONE, urgentOnly } from '../useTypedText';
 import { AmountField } from './AmountFields';
 import { ANOTHER_AMOUNT, EMPTY_AMOUNT, TypedAmount } from './amounts';
-import { amountsIn, answerTo, FilledIn, finishedLine, NOTHING_FILLED_IN } from './finishedLine';
+import {
+  amountsIn,
+  answerTo,
+  FilledIn,
+  filledInFor,
+  finishedLine,
+  LineTexts,
+  textsOf,
+} from './finishedLine';
 
 /** Asks for numbers, puts them into the lines' own words, and shows the lines before saving. */
 export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey: string }) {
   const { review, focusOnNextProblem, typedText } = useDraft();
-  const filledIn = typedText.filledIn[problemKey] ?? NOTHING_FILLED_IN;
+  const lineTexts = textsOf(fillIn, review);
+  const filledIn = filledInFor(lineTexts, typedText.filledIn[problemKey]);
   const { wording, groups, refused } = filledIn;
   const amounts = amountsIn(fillIn);
   const isAnswered = amounts.every((amount) => answerTo(amount, filledIn) !== null);
@@ -47,7 +56,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
   });
 
   function change(changes: (before: FilledIn) => Partial<FilledIn>) {
-    typedText.fillIn(problemKey, changes);
+    typedText.fillIn(problemKey, lineTexts, changes);
   }
 
   function typeAmount(asksFor: Amount, changes: Partial<TypedAmount>) {
@@ -56,7 +65,7 @@ export function FillInForm({ fillIn, problemKey }: { fillIn: FillIn; problemKey:
     }));
   }
 
-  function reword(changes: Record<number, string>) {
+  function reword(changes: LineTexts) {
     change((before) => ({ wording: { ...before.wording, ...changes } }));
   }
 

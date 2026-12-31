@@ -214,11 +214,39 @@ test.describe('Leaving while a guide is being made', () => {
     await expect(question(page)).toContainText('You haven’t saved your sheet.');
   });
 
-  test('says that the sheet is lost, if the person is changing the surgery', async ({ page }) => {
-    await sendSheet(page);
+  /** The guide is then in the browser's list, too. */
+  async function finish(page: Page, request: Route) {
+    await request.continue();
+    await page.waitForFunction(() => JSON.stringify(localStorage).includes('Knee replacement'));
+  }
+
+  test('says the same while the person looks for another surgery', async ({ page }) => {
+    const request = await sendSheet(page);
     await page.getByRole('button', { name: 'Change the surgery' }).click();
     await appName(page).click();
+    await expect(questionMeanwhile(page)).toBeVisible();
+    await questionMeanwhile(page).getByRole('button', { name: 'Stay on this page' }).click();
+    await finish(page, request);
+    await appName(page).click();
+    await expect(page).toHaveURL('/');
+  });
+
+  test('says that the sheet is lost if it was changed for another guide', async ({ page }) => {
+    const request = await sendSheet(page);
+    await page.getByRole('button', { name: 'Change the surgery' }).click();
+    await page.getByRole('button', { name: 'Keep Knee replacement' }).click();
+    await finish(page, request);
+    await sheetField(page).fill('Rest often.');
+    await appName(page).click();
     await expect(question(page)).toContainText('You haven’t saved your sheet.');
+  });
+
+  test('asks nothing once the guide is made, before its page opens', async ({ page }) => {
+    const request = await sendSheet(page);
+    await page.route(/\/guides\/\w{12}\/review/, () => {}); // never answers
+    await finish(page, request);
+    await appName(page).click();
+    await expect(page).toHaveURL('/');
   });
 
   test('speaks of no sheet if the guide is made from published pages', async ({ page }) => {
@@ -273,6 +301,19 @@ test.describe('Leaving a page without unsaved text', () => {
   test('asks nothing about a number box that is empty again', async ({ page }) => {
     await typeLiftingLimit(page);
     await mostTheyMayLift(page).fill('');
+    await leaveFreely(page);
+  });
+
+  test('asks nothing about numbers in a problem that has no boxes any more', async ({ page }) => {
+    await openSample(page);
+    await page.getByRole('button', { name: /24 hours/ }).click();
+    await page.getByRole('radio', { name: 'Another amount' }).check();
+    await numbers(page).getByLabel('Number', { exact: true }).fill('3');
+    await numbers(page).getByLabel('Unit').selectOption('days');
+    await sheetLines(page).first().getByRole('button', { name: 'Edit line 1' }).click();
+    await lineText(page).fill('You may shower on day 2.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(lineText(page)).toHaveCount(0);
     await leaveFreely(page);
   });
 

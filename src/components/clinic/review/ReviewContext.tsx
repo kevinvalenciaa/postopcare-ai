@@ -7,7 +7,7 @@ import { GuideChange, withConfirmed } from '@/lib/guideChanges';
 import { DraftReview, GuideReview, PatientDetail, Problem, Topic } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
 import { nextTask, topicOf } from './drafted/tasks';
-import { editsOfGoneProblems, TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
+import { finishedLinesToOffer, TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
 
 /** Picks the id of the element that takes the focus once a change is on the screen. */
 export type FocusAfter = (review: GuideReview) => string;
@@ -102,7 +102,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   function keepOpen(before: GuideReview, now: GuideReview) {
     setChosenKey((chosen) => openProblemOf(before, chosen)?.key ?? null);
     typedText.closeUnchanged();
-    editsOfGoneProblems(typedText.filledIn, before, now).forEach(typedText.openLine);
+    finishedLinesToOffer(typedText.filledIn, before, now).forEach(typedText.openLine);
   }
 
   /** One at a time, since each change is made on what the one before it returned. */

@@ -28,10 +28,18 @@ export const NOTHING_TYPED: Typed = {
   usesOwnName: false,
 };
 
-/** What isn't saved yet, as in "You haven't saved your sheet". */
-export function unsavedName({ sheet, daytimePhone, afterHoursPhone }: Typed): string | undefined {
-  if (sheet !== '') return 'your sheet';
-  return daytimePhone || afterHoursPhone ? 'the phone numbers' : undefined;
+/** What was typed that isn't in `saved`, as in "You haven't saved your sheet". */
+export function unsavedName(typed: Typed, saved: Typed): string | undefined {
+  const isUnsaved = (name: 'sheet' | keyof Phones) =>
+    typed[name] !== '' && typed[name] !== saved[name];
+  if (isUnsaved('sheet')) return 'your sheet';
+  const hasNewPhone = isUnsaved('daytimePhone') || isUnsaved('afterHoursPhone');
+  return hasNewPhone ? 'the phone numbers' : undefined;
+}
+
+/** A sheet stays behind if the guide is made from published pages. */
+export function sentWith(source: SourceName, typed: Typed): Typed {
+  return source === 'own-sheet' ? typed : { ...typed, sheet: '' };
 }
 
 /** What is sent to the API. */

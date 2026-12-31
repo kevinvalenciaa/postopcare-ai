@@ -9,19 +9,12 @@ import { keepTypedName, sourcePagePath, TypedName, useTypedName } from '@/lib/ty
 import { SurgeryWithPages } from '@/types/surgery';
 import { AskBeforeLeaving } from '../AskBeforeLeaving';
 import { FailureNotice } from '../FailureNotice';
-import { aboutGuideBeingMade, aboutUnsaved, LeaveQuestion } from '../leaveQuestion';
 import { ModelIsOff } from '../start/ModelIsOff';
 import { useLoaded } from '../start/useLoaded';
 import { ChooseSurgery } from './ChooseSurgery';
 import { NewGuideForm } from './NewGuideForm';
-import {
-  NOTHING_TYPED,
-  SOURCE_TEXTS,
-  SourceName,
-  SurgeryForGuide,
-  Typed,
-  unsavedName,
-} from './sources';
+import { NOTHING_TYPED, SurgeryForGuide, Typed } from './sources';
+import { OrderGuide, useGuideOrders } from './useGuideOrders';
 
 interface NewGuideScreenProps {
   /** From the address, so it may be missing or wrong. */
@@ -30,35 +23,27 @@ interface NewGuideScreenProps {
 
 export function NewGuideScreen({ surgeryId }: NewGuideScreenProps) {
   const [typed, setTyped] = useState(NOTHING_TYPED);
-  const [sourceInUse, setSourceInUse] = useState<SourceName | null>(null);
+  const { orderGuide, question } = useGuideOrders(typed);
   return (
     <>
       <NewGuide
         surgeryId={surgeryId}
         typed={typed}
         onChange={(changes) => setTyped((before) => ({ ...before, ...changes }))}
-        onSending={setSourceInUse}
+        orderGuide={orderGuide}
       />
-      <AskBeforeLeaving question={questionAbout(typed, sourceInUse)} />
+      <AskBeforeLeaving question={question} />
     </>
   );
-}
-
-function questionAbout(typed: Typed, sourceInUse: SourceName | null): LeaveQuestion | undefined {
-  const unsaved = unsavedName(typed);
-  if (!unsaved) return undefined;
-  return sourceInUse
-    ? aboutGuideBeingMade(SOURCE_TEXTS[sourceInUse].startOver)
-    : aboutUnsaved(unsaved);
 }
 
 interface NewGuideProps extends NewGuideScreenProps {
   typed: Typed;
   onChange: (changes: Partial<Typed>) => void;
-  onSending: (source: SourceName | null) => void;
+  orderGuide: OrderGuide;
 }
 
-function NewGuide({ surgeryId, typed, onChange, onSending }: NewGuideProps) {
+function NewGuide({ surgeryId, typed, onChange, orderGuide }: NewGuideProps) {
   const router = useRouter();
   const typedName = useTypedName();
   const [isChanging, setIsChanging] = useState(false);
@@ -118,7 +103,7 @@ function NewGuide({ surgeryId, typed, onChange, onSending }: NewGuideProps) {
         maxSheetLength={maxSheetLength}
         typed={typed}
         onChange={onChange}
-        onSending={onSending}
+        orderGuide={orderGuide}
       />
     </>
   );
