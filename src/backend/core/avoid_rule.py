@@ -16,7 +16,7 @@ from typing import NamedTuple
 from core.dont_lists import read_dont_list
 from core.dont_parts import Part
 from core.headings import TIME_WORDS, is_heading
-from core.hidden_bans import may_forbid_something
+from core.hidden_bans import may_forbid_something, orders_none
 from core.introductions import CROSSES, NOT_A_LAST_MARK, TICKS
 from core.known_steps import asks_for_something
 from core.names_to_avoid import is_often_done
@@ -66,14 +66,17 @@ def is_clear_dont(text: str) -> bool:
 def read_line(text: str) -> Reading:
     """The one place that decides if a line goes under Do or Avoid, and if anybody has to be asked.
 
-    A line with a "don't" is sure to be right under Do only with a known step beside it, and under
-    Avoid only if each part of it is a known don't.
+    A line with a "don't" is sure to be right under Do only with a known step in another part of it,
+    and under Avoid only if each part of it is a known don't.
     """
-    found = _parts_of(text)
+    parts = _parts_of(text)
+    found = set().union(*parts)
     if not found & {Part.dont, Part.step} and _may_hide_a_ban(text):
         found = {Part.dont, Part.unclear}
     has_a_dont, has_a_step = Part.dont in found, Part.step in found
-    is_sure = not has_a_dont or has_a_step or Part.unclear not in found
+    has_both_in_one = any({Part.dont, Part.step} <= part for part in parts)
+    is_clear = not has_a_dont or has_a_step or Part.unclear not in found
+    is_sure = is_clear and not has_both_in_one
     return Reading(is_avoid=has_a_dont and not has_a_step, is_sure=is_sure)
 
 
@@ -81,15 +84,14 @@ def _may_hide_a_ban(text: str) -> bool:
     return any(map(may_forbid_something, _advice_in(_ONLY_AN_ANSWER.sub("", text))))
 
 
-def _parts_of(text: str) -> set[Part]:
+def _parts_of(text: str) -> list[set[Part]]:
+    """What each instruction of a text says."""
     dont_list = read_dont_list(text)
     is_plain = dont_list is None and not _has_a_sign(text)
     read = _read_in_plain_text if is_plain else _read_beside_signs
     rows = dont_list.single_donts if dont_list and dont_list.is_clear else [text]
-    found = set().union(*(read(part) for row in rows for part in _advice_in(row)))
-    if _DOES_THIS_INSTEAD.search(text):
-        found.add(Part.step)
-    return found
+    found = [read(part) for row in rows for part in _advice_in(row)]
+    return [*found, {Part.step}] if _DOES_THIS_INSTEAD.search(text) else found
 
 
 def _read_in_plain_text(instruction: str) -> set[Part]:
@@ -105,7 +107,7 @@ def _read_beside_signs(instruction: str) -> set[Part]:
     if parts is not None:
         return parts
     if asks_for_something(instruction):
-        return {Part.step}
+        return {Part.step, Part.dont} if orders_none(instruction) else {Part.step}
     return {Part.unclear}
 
 

@@ -315,6 +315,7 @@ def test_line_with_a_tick_and_a_cross_is_a_problem(text: str):
 def test_dont_that_may_add_a_step_is_a_problem(text: str):
     [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
     assert problem.message.startswith("It isn’t clear whether all of this line says what not to do")
+    assert "Join a reason to its don’t with “because”." in problem.message
 
 
 @pytest.mark.parametrize("text", ["Cannot pee", "Bleeding won't stop", "Not able to drink"])
@@ -457,7 +458,6 @@ def test_crosses_can_mark_the_signs_of_an_emergency():
         "✗ Stop smoking",
         "Do not:\nSmoke\nKneel",
         "Do not: drive for 6 weeks. We will talk about it at your visit.",
-        "Do not: lift a child, and ask a neighbor to help.",
         "DON'T DO\nLift a child",
         "✗ Lift a child",
         "OK to do:\n✓ Rest\n✓ Walk",

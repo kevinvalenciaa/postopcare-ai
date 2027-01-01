@@ -137,7 +137,9 @@ ADVICE = (
     rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
     r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
-    r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
+    r"\b(?:try|best|important|sure|careful|care|remember)\s+(?:not\s+to|to\s+not)\s+"
+    r"|\b(?:make|be)\s+sure\s+(?:that\s+)?you\s+(?:do\s+not|don't|never)\s+"
+    rf"(?!{REASSURANCE}|{_HOW_IT_FEELS})"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+(?:not|never)|n't)\s+(?!{_HOW_IT_FEELS})"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that

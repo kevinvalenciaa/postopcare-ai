@@ -86,8 +86,9 @@ _UNREAD_MARK = (
     "what is OK and what isn’t in lines of their own."
 )
 _MAY_ADD_A_STEP = (
-    "It isn’t clear whether all of this line says what not to do. Write what not to do, what to do "
-    "and the reasons in lines of their own. In a list of don’ts, write “or” before the last one."
+    "It isn’t clear whether all of this line says what not to do. Write what to do in a line of "
+    "its own. Join a reason to its don’t with “because”. In a list of don’ts, write “or” before "
+    "the last one."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _BREAK = rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))"
@@ -141,8 +142,10 @@ def _has_an_unclear_no(text: str) -> bool:
 
 def _is_sure(text: str, level: ActionLevel) -> bool:
     """Whether its side is clear. Below "Call us", "Cannot pee" is a symptom and no don't."""
-    parts = [text] if level is ActionLevel.none else filter(donts, sentences(text))
-    return all(read_line(part).is_sure for part in parts)
+    if level is ActionLevel.none:
+        return read_line(text).is_sure
+    readings = map(read_line, filter(donts, sentences(text)))
+    return all(reading.is_sure or not reading.is_avoid for reading in readings)
 
 
 def _says_when_to_get_help(sentence: str) -> bool:

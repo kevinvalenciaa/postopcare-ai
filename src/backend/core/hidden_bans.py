@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from core.headings import ACTIVITY_VERBS
 from core.wording import ADVICE, CAN_BE_FORBIDDEN, NO_WITHOUT_A_BAN, REASSURANCE
 
 # "Stitches do not dissolve" and "you don't feel it" state a fact.
@@ -21,6 +22,12 @@ _COMMAND = re.compile(
     rf"\b(?:do\s+not|don't|dont|never)\b(?!\s+{REASSURANCE})"
     rf"|(?<!\bcan\s)(?<!\bcould\s)(?:{ADVICE})"
     r"|\b(?:advise|ask|beg|need|prefer|want)\b[^.]*\byou\s+not\b",
+    re.IGNORECASE,
+)
+# "Lift nothing heavier than 10 lb" and "take no baths"
+_ORDERS_NONE = re.compile(
+    rf"(?:(?:for|until|after|before)\b[^,]+,\s*)?{ACTIVITY_VERBS}(?:\s+or\s+\w+)?"
+    rf"\s+(?:nothing|no\s+(?!{NO_WITHOUT_A_BAN}))",
     re.IGNORECASE,
 )
 _NEGATION = re.compile(
@@ -47,12 +54,19 @@ _HOW_IT_IS = (
     r"(?:better|common|dangerous|enough|essential|infected|needed|necessary|normal|ready|required"
     r"|serious|sure|under\s+control|unusual|working|an?\s+(?:emergency|infection|problem|sign))\b"
 )
+# "You can't feel your toes", unlike "you can't wear makeup"
+_MAY_FAIL = (
+    r"(?:always|bend|breathe|burp|catch|close|control|drink|eat|empty|feel|find|focus|fully|get|hear"
+    r"|hold|keep|lift|make|move|open|pass|pee|poop|raise|reach|relax|remember|see|sleep|smell|speak"
+    r"|stand|stop|straighten|swallow|take\s+(?:a\s+)?deep|talk|taste|tell|think|turn|urinate|wake"
+    r"|walk)\b"
+)
 _DESCRIBES = (
     rf"(?:may|might|will|would|could|should|do|does|did|can){_NOT}\s+(?:\w+ly\s+)?{_FEELS}"
     rf"|(?:does|did|has|have|had|was|were|would|could){_NOT}\s+(?!{_FORBIDS})\w+"
     rf"|(?:is|are|'s|'re){_NOT}\s+(?:\w+ly\s+)?{_HOW_IT_IS}"
     rf"|\bwe\s+(?:{_CANNOT}|do{_NOT})\s+(?!{_FORBIDS})\w+"
-    rf"|\byou\s+{_CANNOT}\s+(?:be\s+able\s+to\s+)?(?!{CAN_BE_FORBIDDEN}|be\b)\w+"
+    rf"|\byou\s+{_CANNOT}\s+(?:be\s+able\s+to\s+)?(?!{CAN_BE_FORBIDDEN}){_MAY_FAIL}"
     rf"|\bnot\s+(?:get|(?:being\s+)?able\s+to(?!\s+{CAN_BE_FORBIDDEN}))\b"
 )
 _SAYS_NOTHING_ELSE = (
@@ -64,7 +78,12 @@ _SAYS_NOTHING_ELSE = (
 _KNOWN = re.compile(rf"{_DESCRIBES}|{_SAYS_NOTHING_ELSE}|{_CLAUSE}", re.IGNORECASE)
 
 
+def orders_none(instruction: str) -> bool:
+    """ "Take no baths" looks like a step and is a don't, unlike "take no more than 8 pills"."""
+    return _ORDERS_NONE.match(instruction) is not None
+
+
 def may_forbid_something(instruction: str) -> bool:
     """ "Ice should never touch bare skin" and "Work is on hold", unlike "It may not hurt"."""
-    is_told_to = _COMMAND.search(instruction) is not None
+    is_told_to = _COMMAND.search(instruction) is not None or orders_none(instruction)
     return is_told_to or _NEGATION.search(_KNOWN.sub(" ", instruction)) is not None

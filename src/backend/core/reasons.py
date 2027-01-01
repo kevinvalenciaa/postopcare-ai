@@ -14,10 +14,10 @@ from core.names_to_avoid import is_often_done
 from core.next_rows import may_go_on_in_the_next_row
 from core.quantities import NUMBER
 
-_ADVERB = r"(?:(?:also|often|usually|normally|only|still|just|even|really|very|then)\s+)*"
+_ADVERB = r"(?:(?:also|often|usually|normally|only|still|just|even|really|very)\s+)*"
 _MAY = rf"(?:(?:can|could|may|might|will|would|should)\s+)?{_ADVERB}"
 _IT = r"(?:it|this|that|these|those|they|both|doing\s+(?:so|this|that))"
-_WHAT = rf"(?:{_IT}|(?:(?:the|your|too\s+much)\s+)?(?!(?:you|we)\b)[\w-]+)"
+_WHAT = rf"(?:{_IT}|(?:(?:the|your|too\s+much)\s+)?(?!(?:you|we|so|then|otherwise)\b)[\w-]+)"
 
 _SOMETHING_BAD = (
     r"(?:bleed(?:ing)?|infections?|pain|swelling|bruis(?:es|ing)|scar(?:s|ring)|gas|cramps"
@@ -123,28 +123,67 @@ _IS_DANGEROUS = (
     r"[\w\s]+\bcan\s+be\s+(?:dangerous|harmful|deadly)"
     r"(?:\s+when\s+you\s+(?:mix|take|combine|use)\b)?"
 )
+# "You could bleed", "your cast can fall apart" and "they can scratch your throat"
+_HARM = (
+    r"(?:bleed|choke|fall(?:\s+apart)?(?!\s+(?:off|asleep)\b)|reopen|rip|swell|tear(?!\s+off\b)"
+    r"|turn\s+dark|get\s+(?:dizzy|hurt|infected|sick|soft|stiff|weak"
+    r"|an?\s+(?:hernia|infection|rash|(?:blood\s+)?clot))"
+    r"|(?:burn|damage|hurt|injure|scratch|tear)\s+(?:it|them|yourself|(?:your|the)\s+\w+))\b"
+)
+_PART_OF_YOU = r"(?:an?|the|their|your)\s+(?:[\w-]+\s+)?[\w-]+"
+_CAN_BE_HARMED = (
+    rf"(?:(?:{_IT}|{_PART_OF_YOU})\s+(?:can|could|may|might|will)|you\s+(?:could|might|will))"
+    rf"\s+{_HARM}"
+)
+_IS_NOT_READY = (
+    rf"{_PART_OF_YOU}\s+(?:(?:is|are)\s+still\s+(?:healing|numb|sore|weak)"
+    r"|(?:has|have)\s+not\s+(?:fully\s+)?healed"
+    rf"|needs?\s+(?:time|{NUMBER}\s+\w+)\s+to\s+(?:close|heal|mend))\b"
+    r"|(?:you|your\s+\w+)\s+(?:may|might|will)\s+(?:still\s+)?be"
+    r"\s+(?:dizzy|drowsy|numb|sleepy|slower|sore|tired|upset|weak)\b"
+)
+_AND_A_TIME = (
+    r"(?:\s+(?:again|easily|more|than\s+usual|yet))?"
+    r"(?:\s+(?:after|for|in|within)\s+(?:(?:about|at\s+least)\s+)?"
+    rf"{NUMBER}(?:\s+to\s+{NUMBER})?\s+\w+)?"
+)
+_FALLS_OFF = rf"{_IT}\s+(?:should|will)\s+(?:fall|peel)\s+off\b"
 _YOU_HAVE_TO_BE_ABLE = r"you\s+(?:also\s+)?(?:need|have)\s+to\s+be\s+able\s+to\b"
 _ONLY_SAYS_WHY = re.compile(
     rf"{_LEADS_IN}(?:(?:{_WHAT}(?:\s+|(?=')){_SAYS_WHY}|{_IT}\s+{_MAY}{_TAKES_TIME}){_NOTHING_ELSE}{_AND_MORE}"
     rf"|{_WE_HELP}|{_WE_DO_IT}{_NO_STEP}|(?:{_YOU_NEED_NOT}|{_DO_NOT_WORRY}|{_YOU_CANT}|{_YOU_FEEL}){_NOTHING_ELSE}"
-    rf"|{_IS_TOO_MUCH}|{_HOW_MUCH_IT_IS}|(?:{_IS_DANGEROUS}|{_YOU_HAVE_TO_BE_ABLE}){_NOTHING_ELSE})\W*",
+    rf"|{_IS_TOO_MUCH}|{_HOW_MUCH_IT_IS}|(?:{_IS_DANGEROUS}|{_YOU_HAVE_TO_BE_ABLE}){_NOTHING_ELSE}"
+    rf"|(?:{_CAN_BE_HARMED}|{_IS_NOT_READY}|{_FALLS_OFF}){_AND_A_TIME})\W*",
     re.IGNORECASE,
 )
 # "Cabin pressure can make it expand, and that can tear the graft", unlike "Loosen the wrap"
 _WARNS = re.compile(
     r"(?<=\w\s)(?<!ly\s)(?:bleed|burn|choke|clot|crack|cut\s+into|damage|delay|dislocate|dislodge"
-    r"|drop\s+your|expand|fail|faint|infect|irritate|kill|loosen|pop|pull\s+on|rip|rub|ruin|scald"
-    r"|scrape|slow|sting|strain|swell|tear|throw\s+up|vomit|weaken)s?\b"
+    r"|drop\s+your|expand|fail|faint|infect|irritate|kill(?!\s+(?:germs|bacteria))|loosen|pop"
+    r"|pull\s+on|rip|rub|ruin|scald|scrape|slow|sting|strain|swell|tear|throw\s+up|vomit"
+    r"|weaken)s?\b"
     r"|\b(?:dangerous|deadly|fatal|risky|too\s+\w+|unsafe|worse|wrong)\b"
-    r"|\b(?:can|could|may|might|will|would|is|are|causes?|carry|leads?\s+to|starts?)\b.*"
+    r"|\b(?:carr(?:y|ies)|causes?|get|ha(?:s|ve)|holds?|increases?|invites?|leads?\s+to|leaves?"
+    r"|raises?|spreads?|starts?|traps?|triggers?|full\s+of|(?:cause|risk|source)\s+of)\b.*"
     r"\b(?:bleeding|germs|bacteria|infections?|injur\w+|scars?|swelling|ulcers?|vomiting)\b",
     re.IGNORECASE,
 )
+# "You can loosen the wrap" and "your partner can rub your feet", unlike "it can rub your skin"
+_ON_PURPOSE = re.compile(
+    r"\b(?:you|we|someone|(?:an?|the|your)\s+(?:friend|nurse|partner))\s+(?:can|may|will)"
+    r"\s+(?:\w+ly\s+)?(?:crack|cut|delay|drop|loosen|pop|pull|rip|rub|scrape|slow|strain|tear)\b",
+    re.IGNORECASE,
+)
 _EASES = re.compile(
-    r"\b(?:better|call|check|cure\w*|eas(?:e|es|ier|ing)|emergency|er|faster|fights?|goal|heals?|helps?"
-    r"|if|instead|keeps?|less|lowers?|needs?|never|no|normal|not|nothing|only|prevents?|protects?"
-    r"|reduces?|relie\w+|soothes?|speeds?|stops?|unless|until|visit|when|while|without|911"
-    r"|[a-z]+n't)\b",
+    r"\b(?:away|better|by\s+itself|call|check|cure\w*|eas(?:e|es|ier|ing)|emergency|er|faster"
+    r"|fights?|goal|heals?|helps?|if|instead|keeps?|less|lowers?|needs?|never|no|normal|not"
+    r"|nothing|only|prevents?|protects?|reduces?|relie\w+|soothes?|speeds?|stops?|unless|until"
+    r"|visit|when|while|without|911|[a-z]+n't)\b",
+    re.IGNORECASE,
+)
+# "So restart your pills" and "otherwise loosen the wrap", unlike "so the cut can tear"
+_GOES_ON_WITH_A_STEP = re.compile(
+    r"\b(?:so|then|otherwise),?\s+(?!(?:an?|it|that|the|these|they|this|those|your)\b)",
     re.IGNORECASE,
 )
 _CLAUSES = re.compile(r"[,;:()]|\b(?:and|so|then|or)\b", re.IGNORECASE)
@@ -152,9 +191,11 @@ _CLAUSES = re.compile(r"[,;:()]|\b(?:and|so|then|or)\b", re.IGNORECASE)
 
 def _only_warns(sentence: str) -> bool:
     """A statement about harm, with nothing in it that could ease it or ask for something."""
-    warns = _WARNS.search(sentence) is not None and _EASES.search(sentence) is None
+    has_a_harm = _WARNS.search(sentence) is not None
+    may_ask = any(each.search(sentence) for each in (_EASES, _ON_PURPOSE, _GOES_ON_WITH_A_STEP))
     clauses = map(str.strip, _CLAUSES.split(sentence))
-    return warns and not is_often_done(sentence) and not any(map(opens_like_an_order, clauses))
+    asks = may_ask or is_often_done(sentence) or any(map(opens_like_an_order, clauses))
+    return has_a_harm and not asks
 
 
 def only_says_why(instruction: str) -> bool:

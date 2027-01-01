@@ -560,6 +560,71 @@ BANS_IN_OTHER_WORDS = [
     "If you feel dizzy do not drive or climb stairs.",
     "Aspirin: None for 1 week.",
 ]
+# Unlike "You can't feel your toes", which describes
+BANS_THAT_SAY_YOU_CANT = [
+    "You can't wear makeup for a week.",
+    "You cannot use a hot tub for 6 weeks.",
+    "You can't have anything to eat after midnight.",
+    "You cannot pick up your toddler.",
+    "You can't put weight on that leg.",
+]
+DONTS_THAT_OPEN_LIKE_AN_ORDER = [
+    "Make sure you don't drive.",
+    "Make sure that you do not lift anything heavy.",
+    "Be sure you don't bend at the waist.",
+    "Remember not to drive.",
+    "Try to not cough hard.",
+]
+# The patient would miss the "don't" under Do, and the step under Avoid.
+DONTS_AND_STEPS_IN_ONE = [
+    "Do not smoke, drink 8 glasses of water a day.",
+    "No heavy lifting, light chores OK.",
+    "Do not go to urgent care, go to the ER.",
+    "Do not: lift a child, and ask a neighbor to help.",
+    "Lift nothing heavier than a gallon of milk.",
+    "Eat or drink nothing after midnight.",
+    "Take no baths until day 10.",
+]
+STEPS_WITH_A_CLEAR_NO = [
+    "Rest often, and do not lift a child.",
+    "When you shower, use warm water, not hot.",
+    "Use pads, not tampons, for the first 6 weeks.",
+    "To pick up something light, bend your knees, not your back.",
+    "Do not soak the cut. Use a washcloth.",
+    "Take no more than 8 pills a day.",
+]
+DONTS_WITH_WHAT_COULD_HAPPEN = [
+    "Do not lift more than 10 lb. You could get a hernia.",
+    "Do not get your cast wet. A wet cast can fall apart.",
+    "Do not walk barefoot. You could hurt your toes.",
+    "Do not put a pillow under your knee. Your knee may get stiff.",
+    "Do not bear weight on your foot. The bone has not healed yet.",
+    "Do not use your arm to push yourself up. Your breastbone is still healing.",
+    "No driving for 24 hours. You will be sleepy.",
+    "Do not pick at the glue. It will peel off in about 2 weeks.",
+]
+# In a line of its own, such a reason would stand under Do, apart from its don't.
+DONTS_JOINED_TO_AN_UNKNOWN_REASON = [
+    "Do not drive while you wear the sling, because you need both hands on the wheel.",
+    "Do not rub your eye, because you could move the lens.",
+    "No driving for 24 hours, because you had sedation.",
+]
+# These have words of a danger, or of the reasons above, and allow or ask for something.
+STEPS_WITH_WORDS_OF_A_DANGER = [
+    "Do not remove the splint. You can loosen the wrap.",
+    "Do not take the sling off. You can loosen it to eat.",
+    "Do not crush the pill. You can tear it in half.",
+    "Do not scratch. You can rub around the cut.",
+    "Do not get up. Your partner can rub your feet.",
+    "Do not use heat. Cold packs can bring down swelling.",
+    "Do not touch the cut. Gel can kill germs on your hands.",
+    "Do not stop the antibiotic. It will clear the infection.",
+    "Do not drive. You could get a ride from a friend.",
+    "Do not get up. You could fall without your walker.",
+    "Do not take ibuprofen. It can cause bleeding, so restart your blood thinner on day 3.",
+    "Do not get the bandage wet. Otherwise loosen the splint.",
+    "Do not drive. You will be sleepy and need a ride.",
+]
 REASONS_IN_OTHER_WORDS = [
     "Do not wear your garment wrinkled: folds press a groove in the fat.",
     "Do not drive in the brace. The car is automatic.",
@@ -687,6 +752,8 @@ def test_any_other_line_is_not_an_avoid_line(text: str):
         *ORDERS_LIKE_A_DANGER,
         *BANS_IN_OTHER_WORDS,
         *REASONS_IN_OTHER_WORDS,
+        *BANS_THAT_SAY_YOU_CANT,
+        *STEPS_WITH_WORDS_OF_A_DANGER,
     ],
 )
 def test_dont_beside_unknown_words_is_asked_about(text: str):
@@ -718,6 +785,28 @@ def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
 )
 def test_plain_dont_is_no_unsure_one(text: str):
     assert read_line(text).is_sure
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *DONTS_THAT_OPEN_LIKE_AN_ORDER,
+        *DONTS_WITH_WHAT_COULD_HAPPEN,
+        *DONTS_JOINED_TO_AN_UNKNOWN_REASON,
+    ],
+)
+def test_dont_in_a_known_form_needs_no_question(text: str):
+    assert read_line(text) == Reading(is_avoid=True, is_sure=True)
+
+
+@pytest.mark.parametrize("text", DONTS_AND_STEPS_IN_ONE)
+def test_dont_and_step_in_one_instruction_are_asked_about(text: str):
+    assert read_line(text) == Reading(is_avoid=False, is_sure=False)
+
+
+@pytest.mark.parametrize("text", STEPS_WITH_A_CLEAR_NO)
+def test_step_with_a_clear_no_needs_no_question(text: str):
+    assert read_line(text) == Reading(is_avoid=False, is_sure=True)
 
 
 def test_reads_a_very_long_list_in_no_time():
