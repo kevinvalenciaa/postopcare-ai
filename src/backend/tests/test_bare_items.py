@@ -207,6 +207,7 @@ def test_rows_that_each_say_ok_are_lines():
         ("Walk: OK", "not allowed:\ndrive\nswim"),
         ("Walking: OK", "Driving: OK once you feel well"),
         ("Walk: OK", "Drive: not OK"),
+        ("Walk: OK", "Drive: not OK yet"),
         ("Drive: not allowed", "Walk: OK"),
         ("Walk: OK", "Drive: not OK", "Swim: not safe for 2 weeks"),
         ("Drive: not OK", "Swim: not OK"),
@@ -233,7 +234,6 @@ def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: t
         "Walking: OK\nKneel: OK, but later",
         "Cook: Yes\nCalls: OK\n- drive",
         "Drive: not OK\nSwim",
-        "Walk: OK\nDrive: not OK yet",
         "Walk: OK\nAt home: not OK",
     ],
 )

@@ -33,6 +33,7 @@ from core.sides import (
     side_of_heading,
 )
 from core.unclear_times import leaves_the_time_open
+from core.unread_answers import has_an_unread_answer
 from core.wording import donts, sentences
 from db.models import ActionLevel
 
@@ -73,6 +74,7 @@ _UNCLEAR_TIME = (
     "This line gives an activity and a time, but not whether it is OK until then or from then on. "
     "Write that out."
 )
+_UNREAD_ANSWER = "This line names an activity, but it isn’t clear whether it is OK. Write that out."
 _UNCLEAR_CROSS = (
     "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
     "in lines of their own."
@@ -204,6 +206,8 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _UNCLEAR_NO
     if any(map(leaves_the_time_open, sentences(text))):
         return _UNCLEAR_TIME
+    if any(map(has_an_unread_answer, sentences(text))):
+        return _UNREAD_ANSWER
     has_unclear_cross = any(map(crosses_out_something, sentences(text)))
     if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED:
         return _UNCLEAR_CROSS

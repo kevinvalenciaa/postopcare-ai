@@ -30,9 +30,15 @@ _ORDERS_NONE = re.compile(
     rf"\s+(?:nothing|no\s+(?!{NO_WITHOUT_A_BAN}))",
     re.IGNORECASE,
 )
+# "Hot yoga has to wait", unlike "you may have to wait for your ride"
+_ITS_TIME_HAS_NOT_COME = (
+    r"(?<![\w'-])(?!(?:you|we|they|i)(?:'ll|'d)?\b|(?:will|may|might|would|also|still)\b)[\w'-]+"
+    r"\s+(?:will\s+)?ha(?:s|ve)\s+to\s+wait"
+)
 _NEGATION = re.compile(
     r"\b(?:no|not|never|none|nothing|neither|nor|cannot|\w+n't|dont|off[\s-]limits"
     r"|on\s+(?:hold|pause)|too\s+(?:soon|early|many)|forbidden|prohibited"
+    rf"|{_ITS_TIME_HAS_NOT_COME}"
     r"|(?:is|are)\s+(?:all\s+)?out(?=\s+for\b|\W*$)"  # "until your visit" is taken out before
     r"|banned|illegal|unsafe)\b",
     re.IGNORECASE,
