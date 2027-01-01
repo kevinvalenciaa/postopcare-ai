@@ -12,19 +12,26 @@ from core.checks.subjects import CARE, Subject, mentions
 from core.help_sentences import CLINICIAN
 from core.wording import straight_quotes
 
-_NOT_ALLOWED = r"(?<!may )(?<!can )"  # "You may return to the office" is about work
+_ALLOWED = (
+    *("may", "can", "could", "allowed to", "able to"),
+    *("ok to", "okay to", "all right to", "fine to", "safe to"),
+)
+# "You may return to the office" is about work.
+_NOT_ALLOWED = "".join(rf"(?<!{words} )" for words in _ALLOWED)
 _NOT_AT_HOME = r"(?<!temperature )(?<!sugar )"  # which patients check on their own
 _STARTS = (
     r"(?:^|(?<=[.!;] ))(?:please |plan to |you(?:'ll| (?:should|must|need to|have to|will)) )?"
 )
 _TIME_FOLLOWS = r"(?=:? (?:after |in |\d))"
+# "You are due back at work" and "Bring your child back to school" are about daily life.
+_BACK = rf"back\b(?! (?:to|at) (?!(?:us|have|get|see|be|let|the lab|Dr|\d+|{CARE})\b))"
 
 _GOES_THERE = re.compile(
     rf"{_NOT_ALLOWED}\b(?:"
     r"(?:go|come|get|head|report|return|be|stop|drop|swing)(?: (?:back|in|by|over|straight))*"
     rf" (?:(?:to|at|by) )?(?:{CARE}|the lab)\b"
     r"|(?:come|stop) in\b|(?:come|stop|drop|swing) by\b|bring \w+(?: \w+)? in\b"
-    r"|bring (?:him|her|(?:your|the) (?:child|baby|son|daughter)) back\b"
+    rf"|bring (?:him|her|(?:your|the) (?:child|baby|son|daughter)) {_BACK}"
     rf"|bring (?:[\w'-]+ ){{1,4}}to (?:us\b|{CARE}\b)"
     rf"|(?:see|meet(?: with)?|check in with) (?:us|(?:a|our|your|the) (?:[\w'-]+ ){{0,3}}"
     rf"(?:{CLINICIAN}|GP|PCP|therapist|\w+ologist))\b)",
@@ -38,7 +45,7 @@ _COMES_BACK = re.compile(
     r"|(?:return|come)(?: back| again)? (?:here\b|to us\b|for (?:an?|your) )"
     rf"|come again\b|(?:be|get) seen\b"
     rf"|(?:back to )?(?:the |our )?(?:clinic|{CLINICIAN}){_TIME_FOLLOWS})"
-    r"|\b(?:due|expect you) back\b",
+    rf"|\b(?:due|expect you) {_BACK}",
     re.IGNORECASE,
 )
 
@@ -51,7 +58,8 @@ _IS_TAKEN_OUT = re.compile(
     rf"\b(?:have|get) (?:[\w'-]+ ){{0,2}}{_FITTED} {_OUT}\b"
     rf"|\b{_FITTED} (?:(?:will |must |can |should |need to |has to |have to |needs to |to )?"
     rf"(?:be|come)|comes|is|are|(?:will )?gets?) {_OUT}\b"
-    rf"|{_STARTS}(?:(?:your|the) )?{_FITTED}:? {_OUT}\b"
+    # "Splint off" is up to the patient.
+    rf"|{_STARTS}(?:(?:your|the) )?(?!splint:? off\b){_FITTED}:? {_OUT}\b"
     rf"|\b{_FITTED} (?:needs? )?(?:removal|change)\b|\bremoval of (?:\w+ ){{0,2}}{_FITTED}\b"
     r"|\bget a new (?:cast|splint)\b",
     re.IGNORECASE,
@@ -74,7 +82,9 @@ _IS_DONE_THERE = re.compile(
     rf"|\b(?:changed?|removed|checked|taken (?:off|out)) (?:at|in|by) (?:us\b|{CARE}\b)",
     re.IGNORECASE,
 )
-_NAMED_TEST = r"(?:MRI|CT|echo|EKG|lab (?:work|tests?)|labs|blood draw|\w+ (?:exam|test))"
+_NAMED_TEST = (
+    r"(?:MRI|CT|echo|EKG|lab (?:work|tests?)|labs|blood draw|(?!driving\b)\w+ (?:exam|test))"
+)
 _TEST = re.compile(
     r"\b(?:x-?ray(?:s|ed)?|scans?|ultrasounds?|blood tests?)\b"
     rf"|{_STARTS}{_NAMED_TEST}{_TIME_FOLLOWS}"
