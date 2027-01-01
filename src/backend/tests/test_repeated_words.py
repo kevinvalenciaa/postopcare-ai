@@ -30,7 +30,7 @@ MAX_SECONDS = 10
 MAX_LENGTH_OF_A_NAME = 200
 PIECES = [
     *("week 2 - ", "- days ", "Week 1: ", "tub bath ", "First,", "heavy/"),
-    *("☐ Yes ☒ No ", "[x] Yes "),
+    *("☐ Yes ☒ No ", "☑ Yes ", "[x] Yes "),
     *("no ", "and ", "if ", "a, ", "1. ", "• ", "(", "7", "'", "-", " ", "\t", "\n"),
 ]
 PAIRS = ["".join(pair) for pair in combinations(PIECES, 2)]
