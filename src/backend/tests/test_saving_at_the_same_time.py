@@ -1,7 +1,8 @@
 """What others can do while a change is being saved.
 
 The rules read a whole guide, which takes longer with every new rule. Nobody else may have to wait
-for them, and still an approval must not cover a line that they haven't seen.
+for them, and still an approval must not cover a line that they haven't seen. An answer about a
+guide takes several reads, and what is saved between two of them must not end up in half of it.
 """
 
 from __future__ import annotations
@@ -10,21 +11,25 @@ import os
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from threading import Barrier
 from typing import Any, Callable, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
+from sqlalchemy import event
 from sqlalchemy.exc import OperationalError
 
 from core.review import state
 from db import models
 from db.locks import keep_trying_while_locked
-from db.models import VersionState, make_engine, migrate
+from db.models import VersionState, get_engine, make_engine, migrate
 from tests.test_reviews_api import (  # noqa: F401  fixtures
+    NEW_PHONES,
     ReviewScreen,
+    approve_second_version,
     approved,
     patient_guide,
     sample,
@@ -36,6 +41,8 @@ SECONDS_TO_MEET = 3
 SECONDS_TO_SAVE = 0.3
 NEW_LINE = "Walk to the mailbox twice a day."
 RISKY_LINE = "Drive home."
+VAGUE_LINE = "No heavy lifting."
+CORRECTED_LINE = "No heavy lifting or pushing."
 
 CHANGES: dict[str, Callable[[ReviewScreen], Any]] = {
     "adding a line": lambda screen: screen.write(NEW_LINE),
@@ -67,6 +74,31 @@ def once(act: Callable[[], Any]) -> Callable[[], None]:
     """The rules run again for every answer, also for what is done while they run."""
     left = [act]
     return lambda: left.pop()() if left else None
+
+
+@contextmanager
+def right_after_reading(table: str, act: Callable[[], Any]) -> Iterator[None]:
+    """Somebody does this once the app has read from this table, and before it reads on."""
+    act_once = once(act)
+
+    def watch(_connection: Any, _cursor: Any, statement: str, *_rest: Any) -> None:
+        if f"\nFROM {table} " in statement:
+            act_once()
+
+    event.listen(get_engine(), "after_cursor_execute", watch)
+    try:
+        yield
+    finally:
+        event.remove(get_engine(), "after_cursor_execute", watch)
+
+
+def colleague_of(screen: ReviewScreen) -> ReviewScreen:
+    """Someone else with the same guide open."""
+    return ReviewScreen(screen.client, screen.address.rsplit("/", 1)[1])
+
+
+def correction_by(colleague: ReviewScreen) -> Callable[[], Response]:
+    return lambda: colleague.reword(VAGUE_LINE, CORRECTED_LINE)
 
 
 @every_change
@@ -108,11 +140,10 @@ def test_patient_page_opens_while_someone_saves(
 
 
 def test_approval_never_covers_a_line_that_the_rules_have_not_seen(
-    client: TestClient,
     settled: ReviewScreen,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ):
-    colleague = ReviewScreen(client, settled.address.rsplit("/", 1)[1])
+    colleague = colleague_of(settled)
     while_the_rules_run(monkeypatch, once(lambda: colleague.write(RISKY_LINE)))
 
     answer = settled.approve()
@@ -123,11 +154,10 @@ def test_approval_never_covers_a_line_that_the_rules_have_not_seen(
 
 
 def test_a_guide_approved_in_the_meantime_cannot_be_changed(
-    client: TestClient,
     settled: ReviewScreen,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ):
-    colleague = ReviewScreen(client, settled.address.rsplit("/", 1)[1])
+    colleague = colleague_of(settled)
     while_the_rules_run(monkeypatch, once(colleague.approve))
 
     answer = settled.write(RISKY_LINE)
@@ -144,6 +174,56 @@ def test_a_change_to_another_guide_refuses_nothing(
     other = ReviewScreen(client, client.post("/api/guides/sample").json()["id"])
     while_the_rules_run(monkeypatch, once(lambda: other.write(NEW_LINE)))
     assert sample.write(NEW_LINE).status_code == 200
+
+
+def test_review_page_never_mixes_two_states(sample: ReviewScreen):  # noqa: F811
+    colleague, before = colleague_of(sample), sample.shown
+    with right_after_reading("statements", correction_by(colleague)):
+        sample.reload()
+    assert sample.shown == before
+
+
+def test_refused_change_shows_the_guide_as_it_is_now(sample: ReviewScreen):  # noqa: F811
+    colleague = colleague_of(sample)
+    with right_after_reading("statements", correction_by(colleague)):
+        answer = sample.reword(VAGUE_LINE, NEW_LINE)
+    assert answer.status_code == 412
+    assert answer.json()["review"] == colleague.shown
+
+
+def test_answer_after_a_save_never_mixes_two_states(sample: ReviewScreen):  # noqa: F811
+    colleague, before = colleague_of(sample), sample.shown
+    with right_after_reading("statements", correction_by(colleague)):
+        sample.settle("POST", "/draft")  # it is one already, so this saves nothing new
+    assert sample.shown == before
+
+
+def test_hand_over_page_opens_while_the_next_version_replaces_this_one(
+    client: TestClient,
+    approved: ReviewScreen,  # noqa: F811
+):
+    hand_over = f"{approved.address}/copy"
+    before = client.get(hand_over).json()
+    approved.settle("POST", "/draft")
+    with right_after_reading("guide_versions", lambda: approved.approve(closeOlderLinks=True)):
+        answer = client.get(hand_over)
+    assert answer.json() == before
+
+
+def test_closed_link_shows_one_state_while_a_version_with_other_phone_numbers_is_approved(
+    client: TestClient,
+    approved: ReviewScreen,  # noqa: F811
+):
+    closed_link = approve_second_version(approved, closeOlderLinks=True).replace(
+        "/h/", "/api/patient-guides/"
+    )
+    before = client.get(closed_link).json()
+    approved.settle("POST", "/draft")
+    approved.settle("PUT", "/phones", NEW_PHONES)
+    with right_after_reading("guide_versions", approved.approve):
+        answer = client.get(closed_link)
+    assert answer.json() == before
+    assert client.get(closed_link).json() == {**before, **NEW_PHONES}
 
 
 # Switching a database from before

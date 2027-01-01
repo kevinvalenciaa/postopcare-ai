@@ -66,5 +66,6 @@ postopcare-ai/
 ## Design choices worth noting
 
 - **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. Only the three example guides have fixed addresses, and nobody can change them. There is no login, so anyone with the address can open the page. The browser that made a guide lists it on the start page. Any other needs the address.
+- **Each answer about a guide shows one state of it.** The API reads the guide in one transaction. So what someone else saves in the meantime is in all of the answer or in none of it.
 - **When many people come at once, they wait in a queue.** The API works on 40 requests at a time, one for each of its threads and database connections. The others wait for up to 7 seconds. After that, they get a 503, and the page asks them to try again. Without the queue, 60 requests at once could block each other until some failed.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.
