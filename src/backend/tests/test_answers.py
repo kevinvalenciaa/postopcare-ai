@@ -140,6 +140,25 @@ def test_a_no_beside_a_request_for_help_is_still_a_problem(text: str):
 
 
 @pytest.mark.parametrize("no", ["is not", "isn't"])
+@pytest.mark.parametrize(
+    "request_and_dont",
+    [
+        "Call us if you feel sick and driving {} allowed.",
+        "Call us if you feel sick but alcohol {} safe.",
+        "Call us if bleeding and driving {} allowed.",
+        "Call if fever but alcohol {} safe.",
+        "Call us if bleeding driving {} allowed.",
+        "Call us if walking {} safe and driving {} allowed.",
+        "Driving {} allowed so call us if walking {} safe.",
+    ],
+)
+def test_a_dont_in_one_sentence_with_a_request_for_help_is_a_problem(
+    request_and_dont: str, no: str
+):
+    assert is_a_problem(request_and_dont.replace("{}", no))
+
+
+@pytest.mark.parametrize("no", ["is not", "isn't"])
 def test_a_reason_is_only_clear_behind_a_dont(no: str):
     assert not is_a_problem(f"Do not drink alcohol. It {no} safe.")
     assert is_a_problem(f"Take your pills with food. It {no} safe.")

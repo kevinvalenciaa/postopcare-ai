@@ -89,8 +89,13 @@ _UNREAD_MARK = (
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _BREAK = rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))"
-_REQUEST_WITH_A_CONDITION = re.compile(
-    rf"(?P<asks>.*?)\b(?:if|when|whenever)\b(?:(?!{_BREAK})[^:,?])*", re.IGNORECASE | re.DOTALL
+# "Call us if walking is not safe". With more words, another part can hide among them, as in
+# "Call us if you feel sick and driving is not allowed" and "Call us if bleeding driving is not OK".
+_REQUEST_IF_ONE_THING_IS_NOT_OK = re.compile(
+    r"(?P<asks>(?:(?!\b(?:and|but|or|so|then|not?|never)\b|n['’]t\b)[^:;,?])*?)"
+    r"\b(?:if|when|whenever)\s+(?:(?:your|the)\s+)?[\w'’-]+"
+    r"\s+(?:is|are)(?:\s+not|n['’]t)\s+\w+(?:\s+yet)?\W*",
+    re.IGNORECASE,
 )
 # "Driving is not safe – use a taxi", unlike "– it can hurt you"
 _ANOTHER_PART = re.compile(
@@ -148,7 +153,7 @@ def _has_an_unclear_no(text: str) -> bool:
 
 def _says_when_to_get_help(sentence: str) -> bool:
     """ "Call us if walking is not safe", unlike "Call us if you feel sick, pets in bed: No"."""
-    request = _REQUEST_WITH_A_CONDITION.fullmatch(sentence)
+    request = _REQUEST_IF_ONE_THING_IS_NOT_OK.fullmatch(sentence)
     return request is not None and asks_for_help(request["asks"])
 
 
