@@ -40,6 +40,7 @@ postopcare-ai/
 │   ├── types/                     Shared TS types
 │   └── backend/
 │       ├── api/main.py            FastAPI composition root
+│       ├── api/request_queue.py   Lets in as many requests at once as it can work on
 │       ├── api/guides.py          Makes a guide from a sheet, a draft or the sample
 │       ├── api/reviews.py         Review page and approval
 │       ├── api/patient_guides.py  What a patient link shows
@@ -65,4 +66,5 @@ postopcare-ai/
 ## Design choices worth noting
 
 - **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. Only the three example guides have fixed addresses, and nobody can change them. There is no login, so anyone with the address can open the page. The browser that made a guide lists it on the start page. Any other needs the address.
+- **When many people come at once, they wait in a queue.** The API works on 40 requests at a time, one for each of its threads and database connections. The others wait for up to 7 seconds. After that, they get a 503, and the page asks them to try again. Without the queue, 60 requests at once could block each other until some failed.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only.

@@ -1,6 +1,6 @@
 # API reference
 
-All endpoints are JSON unless noted.
+All endpoints are JSON unless noted. Any of them can answer 503 with a `Retry-After` header when too many requests come at the same moment.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

@@ -18,6 +18,9 @@ const LINK_THAT_FAILS = '/h/api-failure';
 
 const NOT_LOADED =
   'We can’t load your guide. Call the number on your printed copy. In an emergency, call 911.';
+const NOT_LOADED_NOW =
+  'We can’t load your guide right now. Wait a few seconds, then try again. ' +
+  'If you need help now, call the number on your printed copy. In an emergency, call 911.';
 const TWO_DAYS_AGO = '2026-03-08';
 const THREE_DAYS_AGO = '2026-03-07';
 const ONE_WEEK_AGO = '2026-03-03';
@@ -474,18 +477,26 @@ test.describe('Withdrawn guide', () => {
   });
 });
 
-for (const [reason, path] of [
-  ['an unknown link', '/h/no-such-link'],
-  ['an API failure', LINK_THAT_FAILS],
+for (const [reason, path, message] of [
+  ['an unknown link', '/h/no-such-link', NOT_LOADED],
+  ['an API failure', LINK_THAT_FAILS, NOT_LOADED_NOW],
 ]) {
   test(`${reason} shows whom to call and no way to the clinician tool`, async ({ page }) => {
     await page.goto(path);
 
-    await expect(page.getByRole('heading')).toHaveText(NOT_LOADED);
+    await expect(page.getByRole('heading')).toHaveText(message);
     await expect(page.locator('a')).toHaveCount(0);
     expect(`${await page.title()} ${await page.innerText('body')}`).not.toMatch(/not found/i);
   });
 }
+
+test('a patient can try again after an API failure', async ({ page }) => {
+  await page.goto(LINK_THAT_FAILS);
+
+  const loadedAgain = page.waitForEvent('load');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await loadedAgain;
+});
 
 test('text that contains a script shows as plain text', async ({ page, request }) => {
   const script = `<script>document.title = 'ran'</script><img src="x" onerror="document.title = 'ran'">`;

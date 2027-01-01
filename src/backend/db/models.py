@@ -44,6 +44,9 @@ load_dotenv()
 DEFAULT_DATABASE_URL = "sqlite:///./postopcare.db"
 # For the write lock, which only one connection can hold. The review page gives up after 20 seconds.
 LOCK_TIMEOUT_SECONDS = 15
+# One for each of the 40 threads that the API works in. Each keeps two files open, and two more are
+# shared: a Mac allows a process 256 files, and every visitor who waits for an answer needs one too.
+MOST_CONNECTIONS = 40
 ALEMBIC_INI = Path(__file__).parent.parent / "alembic.ini"
 
 
@@ -297,7 +300,11 @@ class ReviewDecision(Base):
 def make_engine(database_url: str) -> Engine:
     # An error would otherwise quote the row it failed on, and put a pasted sheet in the log.
     engine = create_engine(
-        database_url, hide_parameters=True, connect_args={"timeout": LOCK_TIMEOUT_SECONDS}
+        database_url,
+        hide_parameters=True,
+        connect_args={"timeout": LOCK_TIMEOUT_SECONDS},
+        pool_size=MOST_CONNECTIONS,
+        max_overflow=0,
     )
     event.listen(engine, "connect", _enforce_rules)
     return engine

@@ -28,6 +28,7 @@ from api.line_groups import router as line_groups_router
 from api.patient_copies import OtherVersionOpen, report_other_version
 from api.patient_copies import router as patient_copies_router
 from api.patient_guides import router as patient_guides_router
+from api.request_queue import RequestQueue
 from api.reviews import (
     ChangeRefused,
     report_example_is_fixed,
@@ -43,16 +44,22 @@ from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
 from core.review.listed_items import ItemsInNoLine
 from db.guides import ExampleIsFixed
-from db.models import get_session, init_db
+from db.models import MOST_CONNECTIONS, get_session, init_db
 from ingestion.example_guides import shipped_examples
 from ingestion.example_updater import update_examples
 
 logging.basicConfig(level=logging.INFO)
 
 ONLY_THIS_COMPUTER = "127.0.0.1"
+# Our pages wait ten seconds for a guide. That leaves three to read it after the longest wait.
+LONGEST_WAIT_SECONDS = 7
 
 app = FastAPI(title="PostOpCare API", version="0.1.0")
 
+app.add_middleware(
+    RequestQueue, at_once=MOST_CONNECTIONS, longest_wait_seconds=LONGEST_WAIT_SECONDS
+)
+# Added last, so it is the outer one: the browser may then also read that the queue is full.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],

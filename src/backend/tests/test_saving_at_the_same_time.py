@@ -201,12 +201,12 @@ def test_a_start_gives_up_on_a_save_that_does_not_end(
         start_on(older_database)
 
 
-def test_only_a_lock_is_worth_another_try():
+def test_only_a_lock_is_worth_another_try(tmp_path: Path):
     tries = []
 
     def read_what_is_not_there() -> None:
         tries.append("one more")
-        with make_engine("sqlite://").connect() as empty:
+        with make_engine(f"sqlite:///{tmp_path}/empty.db").connect() as empty:
             empty.exec_driver_sql("SELECT * FROM notes")
 
     with pytest.raises(OperationalError, match="no such table"):
