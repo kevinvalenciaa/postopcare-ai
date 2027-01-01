@@ -19,7 +19,7 @@ _EMPTY = rf"(?:{_EMPTY_BOX}|\[ \]|(?<!\S)\[\](?=\s*\w)|\( \))"
 _TICKED_BOX = r"(?:[☑☒]\ufe0f?|\[[xX]\]|\([xX]\))"
 _TICKED = rf"(?:{_TICKED_BOX}|[{TICKS}✗✘✕✖❌■◼⬛{WORD_TICKS}{WORD_CROSSES}]\ufe0f?)"
 _BOX = rf"(?:{_EMPTY}|{_TICKED})"
-_SPACE = r"[^\S\n\t]*"
+_SPACE = r"[^\S\n\t]*+"  # two of these can stand side by side, so each keeps what it has
 _NEXT_ROW = rf"{_SPACE}(?:\n{_SPACE})?"
 _ANSWER = r"(?:yes|no|n/a|not\s+(?:yet|now)|(?:not\s+)?(?:ok|okay|allowed|permitted|safe))\b"
 _IN_FRONT = rf"{_BOX}{_SPACE}{_ANSWER}"
