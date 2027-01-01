@@ -75,16 +75,22 @@ _ALSO_WAITS_FOR = re.compile(
     re.IGNORECASE,
 )
 
+# "Do not swim until it heals, it is fine to shower", but also "until we see you and it is safe to"
+_MAY_ALLOW = re.compile(r"it(?:'s|\s+is)\s+(?:ok|okay|fine|safe|good|best)\s+to\b", re.IGNORECASE)
+
 _AS_TOLERATED = re.compile(
     r"\bas\s+(?:tolerated|able|comfortable|desired|you\s+like)\b", re.IGNORECASE
 )
 _IS_ALLOWED = (
     r"(?:(?<!not\s)\b(?:ok|okay|fine|safe|allowed|permitted|encouraged|recommended)\b"
-    r"|\b(?:is|are)\s+(?:a\s+)?(?:good|better|best)\b|\bhelps?\b|\bwon't\s+hurt\b"
+    r"|\b(?:is|are)\s+(?:a\s+)?(?:good|better|best)\b|(?<!\bto\s)\bhelps?\b|\bwon't\s+hurt\b"
     r"|\bcan\s+(?:start|begin|resume)\b"
     r"|\b(?:should|must|needs?\s+to|ha(?:s|ve)\s+to|you\s+(?:can|may))\b(?!\s+not\b))"
 )
-_SAYS_IT_IS_ALLOWED = re.compile(rf"(?:(?!{NEXT_CLAUSE}).)*{_IS_ALLOWED}", re.IGNORECASE)
+# "Walking without help" allows nothing.
+_SAYS_IT_IS_ALLOWED = re.compile(
+    rf"(?:(?!{NEXT_CLAUSE}|\bwithout\b).)*{_IS_ALLOWED}", re.IGNORECASE
+)
 
 
 def _any_of(words: str) -> str:
@@ -94,9 +100,9 @@ def _any_of(words: str) -> str:
 # No sheet tells a patient not to do these.
 _ALWAYS_GOOD = _any_of(
     """
-    always alternate blot check choose consider continue dab empty encourage finish follow gargle
+    always alternate blot check choose consider continue dab empty encourage finish follow
     hydrate increase limit log moisturize monitor notify prop reapply record reduce relax remember
-    report rinse schedule sip sponge swallow swish switch tell wait wiggle
+    report schedule sip sponge swallow switch tell wait wiggle
     """
 )
 _GOOD_WITH_MORE_WORDS = (
@@ -107,7 +113,8 @@ _GOOD_WITH_MORE_WORDS = (
     r"|get\s+(?:up\s+slowly|plenty|enough|lots|help|some|extra)|go\s+to\s+the\s+(?:er|emergency)"
     r"|go\s+for\s+(?:an?\s+)?(?:\w+\s+)?walks?|have\s+(?:your|the)\s+\w+\s+\w+ed"
     r"|leave\s+(?:it|them|(?:the|your)\s+\w+)\s+(?:on|alone|open|in)"
-    r"|lift\s+with\s+your\s+(?:legs|knees)|see\s+(?:your|us|a|the)|watch\s+(?:for|out)"
+    r"|(?:gargle|rinse|swish)\s+(?!(?:for|until)\b)\w+|lift\s+with\s+your\s+(?:legs|knees)"
+    r"|see\s+(?:your|us|a|the)|watch\s+(?:for|out)"
 )
 _PLACE = r"(?:call|change|rest|shower|sleep|walk)\s+(?:area|center|home|room|stall|stop|trail)s?\b"
 _GOOD_ORDER = rf"(?:{_ALWAYS_GOOD}|{_GOOD_WITH_MORE_WORDS})\b"
@@ -204,7 +211,7 @@ _USUALLY_BANNED = re.compile(
 def read_part(part: str, opening: str, rest: str) -> Part:
     """What a part says behind an opening like "do not ". The rest is all that follows it."""
     if _goes_on(part, rest):
-        return Part.dont
+        return Part.unclear if _MAY_ALLOW.match(part) else Part.dont
     first_item = _first_item_of(part)
     if _NAMES_WHAT_TO_AVOID.search(opening):
         is_a_step, is_one_more = gives_an_order(part), _names_one_more(first_item)

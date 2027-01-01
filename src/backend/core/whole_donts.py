@@ -17,6 +17,7 @@ from core.dont_words import (
     NEVER_ASKED,
     NEXT_CLAUSE,
     SAYS_WHEN_OR_WHY,
+    SO_THAT,
     SOMEONE_MUST,
     THING,
     THINGS,
@@ -75,13 +76,22 @@ _BY_DOING = re.compile(r"\bby\s+\w+ing\b", re.IGNORECASE)
 # What stands between two parts: "gum, fish oil", "golf/tennis", "salt & sugar", "beer plus wine"
 _ALSO = (
     r"(?:and|plus|also|(?<!\buntil\s)(?<!\bbefore\s)then"
-    r"|(?<!\bsay\s)(?<!\bsays\s)(?<!\bdo\s)so(?!\s+(?:that\s+)?(?:it|you)\s+(?:don't|won't)\b))"
+    rf"|(?<!\bsay\s)(?<!\bsays\s)(?<!\bdo\s)(?!{SO_THAT})so)"
 )
-_SIGN = r"(?:[()\[\]]|,(?!\d{3}\b)|(?<!\w)&|&(?!\w)|(?<=[a-z])/(?=[a-z])|\.\.+|…)"
+_SLASH = r"(?<=[a-z])(?:/(?=[a-z])|\s[/+]\s(?=(?-i:[a-z])))"
+_SIGN = rf"(?:[()\[\]]|,(?!\d{{3}}\b)|(?<!\w)&|&(?!\w)|{_SLASH}|\.\.+|…)"
+# "Do not lift so you can heal", unlike "do not drive so take a cab" and "..., so you can walk"
+_TO_THIS_END = (
+    r"so\s+(?:you|we|it|they|the|your)\b(?!\s+(?:\w+\s+)?(?:should|must|needs?|ha(?:s|ve))\b)"
+)
 _JOINT = re.compile(
-    rf"\s*{_SIGN}\s*(?:(?:{_ALSO}|please)\s+)*|\s+{_ALSO}\s+(?:(?:{_ALSO}|please)\s+)*",
+    rf"\s*{_SIGN}\s*(?:(?:{_ALSO}|just|please)\s+)*"
+    rf"|\s+(?!{_TO_THIS_END}){_ALSO}\s+(?:(?:{_ALSO}|just|please)\s+)*",
     re.IGNORECASE,
 )
+_MEANS_OR = re.compile(r"\s*[/+]\s*")  # "golf/tennis" and "push / pull"
+# "No solid food for 24 hours, then toast" and "Avoid baths, just take showers"
+_TURNS_AROUND = re.compile(r"\b(?:then|just)\b", re.IGNORECASE)
 _ASIDE = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
 _AND_OR = re.compile(r"\band/or\b", re.IGNORECASE)
 _CROSS_BEHIND = re.compile(rf"\s*[{CROSSES}]\ufe0f?\W*$")
@@ -158,23 +168,37 @@ def _parts_behind(dont: _Dont) -> set[Part]:
         return {Part.step}
     rest, asides = _without_asides(rest)
     rest = _with_lists_joined(rest)
-    first, *parts = _JOINT.split(rest)
+    (_, first), *parts = _parts_in(rest)
     for aside in asides:
-        parts += _JOINT.split(_with_or_lists_joined(aside))
+        parts += _parts_in(_with_or_lists_joined(aside))
     found = set()
     rows = rows_in(first)[1:]
-    for part in parts:
+    for joint, part in parts:
         beside_the_dont, *below = rows_in(part)
-        found.add(_read(beside_the_dont, dont.opening, rest))
+        found.add(_read(joint, beside_the_dont, dont.opening, rest))
         rows += below
     return found.union(map(_read_row, rows))
 
 
-def _read(part: str, opening: str, rest: str) -> Part:
+def _parts_in(text: str) -> list[tuple[str, str]]:
+    """Each part, with what joins it to the one before."""
+    joints = list(_JOINT.finditer(text))
+    starts = [0, *(joint.end() for joint in joints)]
+    ends = [*(joint.start() for joint in joints), len(text)]
+    signs = ["", *(joint[0] for joint in joints)]
+    return [(sign, text[start:end]) for sign, start, end in zip(signs, starts, ends)]
+
+
+def _read(joint: str, part: str, opening: str, rest: str) -> Part:
     says_nothing = _A_WORD.search(part) is None
     if says_nothing or split_dont(part):
         return Part.dont
-    return read_part(part.rstrip(" .,!"), opening, rest)
+    found = read_part(part.rstrip(" .,!"), opening, rest)
+    if found is Part.step and _MEANS_OR.fullmatch(joint):
+        return Part.unclear
+    if found is Part.dont and _TURNS_AROUND.search(joint):
+        return Part.unclear
+    return found
 
 
 def _read_row(row: str) -> Part:

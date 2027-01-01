@@ -60,7 +60,8 @@ _SAYS_WHY = rf"(?:{_MAY}(?:{_HARMS}|{_COMES_OFF})|{_WILL_BE_DONE}|{_ADVERB}{_IS_
 _WE = r"(?:we|your\s+(?:surgeon|doctor|nurse|dentist|therapist|(?:care\s+)?team))"
 _TELL_YOU = (
     r"(?:tell\s+you|let\s+you\s+know)\s+(?:when|if|whether)\b"
-    r"(?:\s+you\s+(?:can|may)\s+(?!(?:and|or|so|then|also|plus)\b)\w+)?"
+    r"(?:\s+you\s+(?:can|may|should|need(?:\s+to)?)\b"
+    r"(?:\s+(?!(?:and|or|so|then|also|plus)\b)\w+)?)?"
 )
 _THE_BANDAGE = r"(?:it|them|this|that|(?:the|your)\s+\w+)\b"
 _TAKE_CARE_OF_IT = (
@@ -85,15 +86,16 @@ _LEADS_IN = (
 # Behind the reason itself: "at your visit" and "in 1 to 2 weeks", but nothing to do.
 _MAY_ASK = (
     r"[,:()&]|\.\.|\b(?:and|plus|also|then|so|by|using)\b"
-    r"|\b(?:a\s+day|daily|each|every|times|once|twice)\b"
-    r"|(?<!\bbefore\s)(?<!\blike\s)\byou\s+(?!(?:are|have\s+had|had)\b)\w+"
+    r"|(?<!\bbefore\s)(?<!\blike\s)\byou\s+(?!(?:are|come|have\s+had|had|wake)\b)\w+"
     rf"|{STEP}"
 )
-_NOTHING_ELSE = rf"(?:(?!{_MAY_ASK}).)*"
+_HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice)\b"
+_NO_STEP = rf"(?:(?!{_MAY_ASK}).)*"
+_NOTHING_ELSE = rf"(?:(?!{_MAY_ASK}|{_HOW_OFTEN}).)*"
 _AND_MORE = rf"(?:(?:,|,?\s+(?:and|or))\s+(?:{_SAYS_WHY}{_NOTHING_ELSE}|{_SOMETHING_BAD}\b))*"
 _ONLY_SAYS_WHY = re.compile(
     rf"{_LEADS_IN}(?:(?:{_WHAT}(?:\s+|(?=')){_SAYS_WHY}|{_IT}\s+{_MAY}{_TAKES_TIME}){_NOTHING_ELSE}{_AND_MORE}"
-    rf"|{_WE_DO_IT}{_NOTHING_ELSE}|(?:{_YOU_NEED_NOT}|{_YOU_FEEL}){_NOTHING_ELSE})\W*",
+    rf"|{_WE_DO_IT}{_NO_STEP}|(?:{_YOU_NEED_NOT}|{_YOU_FEEL}){_NOTHING_ELSE})\W*",
     re.IGNORECASE,
 )
 

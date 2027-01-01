@@ -4,7 +4,7 @@ from __future__ import annotations
 
 _NEVER_AT_THE_END = (
     r"(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)(?<!\b[Vv]s\.)(?<!\b[Ee]\.g\.)(?<!\b[Ii]\.e\.)"
-    r"(?<!\b[Aa]pprox\.)(?<!\bM[rs]\.)(?<!\bMrs\.)"
+    r"(?<!\bM[rs]\.)(?<!\bMrs\.)"
 )
 # "5 Main St. Take the elevator" are two sentences.
 _SAINT = (
@@ -16,7 +16,9 @@ _GOES_ON = (
     r"(?-i:(?:after|and|at|before|during|each|every|for|from|if|in|on|or|the|to|unless|until|while"
     r"|with|without)\b)"
 )
+# "Nothing over 10 lb approx. Walk every day" are two sentences.
+_BEFORE_A_NUMBER = r"(?:(?<!\b[Aa]pprox\.)|(?=\s+(?-i:[A-Z])))"
 ENDS_NO_SHORT_FORM = (
-    rf"{_NEVER_AT_THE_END}(?:(?<!\b[Ss][Tt]\.)|(?!\s+{_SAINT}))"
+    rf"{_NEVER_AT_THE_END}{_BEFORE_A_NUMBER}(?:(?<!\b[Ss][Tt]\.)|(?!\s+{_SAINT}))"
     rf"(?:(?<!\b[AaPp]\.[Mm]\.)(?<!\blb\.)(?<!\blbs\.)(?<!\boz\.)|(?!\s+{_GOES_ON}))"
 )

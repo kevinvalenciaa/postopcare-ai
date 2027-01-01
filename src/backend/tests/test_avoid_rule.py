@@ -205,6 +205,46 @@ DONTS_THAT_MAY_ADD_A_STEP = [
     "Do not lift, take ibuprofen.",
 ]
 
+DONTS_WITH_A_WARNING = [
+    "Do not lift anything heavy, or you may bleed.",
+    "Do not drive or you can hurt someone.",
+    "Do not eat after midnight, or your surgery must be canceled.",
+    "Do not eat after midnight or we have to cancel your surgery.",
+]
+DONTS_JOINED_BY_A_SLASH = [
+    "Do not lift / push / pull for 6 weeks.",
+    "Do not smoke / vape.",
+    "Do not take aspirin / ibuprofen.",
+]
+DONTS_WITH_A_PURPOSE = [
+    "Do not lift so you can heal.",
+    "Do not drive so that the cut can heal.",
+    "Do not smoke, so that your bones can heal.",
+    "Avoid stairs, as much as you can.",
+    "Do not drive, for any reason.",
+]
+DONTS_WITHOUT_HELP = [
+    "No bending and lifting without help.",
+    "Do not walk, climb stairs without help.",
+]
+DONTS_UNTIL_WE_SAY_SO = [
+    "Do not drive. Your surgeon will tell you when you can.",
+    "Do not drive. We will let you know if you need to come back.",
+    "Do not remove the bandage. We will change it when you come in.",
+    "Do not pull on the drain. We will remove it when it drains less than 30 mL a day.",
+]
+# On each side of these words can stand something else.
+DONTS_THAT_MAY_TURN_AROUND = [
+    "Do not eat / drink after midnight.",
+    "Do not remove / change the bandage.",
+    "Do not use a straw, rinse, spit for 24 hours.",
+    "No solid food for 24 hours, then toast and soup.",
+    "Nothing by mouth for 6 hours, then sips of water.",
+    "Avoid baths, just take showers.",
+    "Do not swim until the cut heals, it is fine to shower.",
+    "Do not soak the cut. This means no baths, short showers only.",
+]
+
 OFF_LIMITS = [
     "Contact sports are off limits.",
     "High-impact sports are off limits.",
@@ -315,6 +355,7 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
     "Do not strain (avoid constipation by drinking plenty of water).",
     "Do not take baths, you may shower.",
     "LIFTING: Nothing over 10 lb. Walk every day.",
+    "Do not lift more than 10 lb approx. Walk every day.",
     "Showers only: no baths.",
     "Clear liquids only: no solid food.",
     "Week 1: Rest. No driving.",
@@ -532,6 +573,12 @@ STEP_BESIDE_A_RISK = [
         *DONTS_JOINED_BY_COMMAS,
         *DONTS_WITH_A_SHORT_FORM,
         *DONTS_THAT_MAY_ADD_A_STEP,
+        *DONTS_THAT_MAY_TURN_AROUND,
+        *DONTS_WITH_A_WARNING,
+        *DONTS_JOINED_BY_A_SLASH,
+        *DONTS_WITH_A_PURPOSE,
+        *DONTS_WITHOUT_HELP,
+        *DONTS_UNTIL_WE_SAY_SO,
         *DONTS_ABOUT_MEDICINES,
         *OFF_LIMITS,
         *KEEPING_AWAY,
@@ -578,7 +625,7 @@ def test_any_other_line_is_not_an_avoid_line(text: str):
     assert not is_avoid_line(text)
 
 
-@pytest.mark.parametrize("text", DONTS_THAT_MAY_ADD_A_STEP)
+@pytest.mark.parametrize("text", [*DONTS_THAT_MAY_ADD_A_STEP, *DONTS_THAT_MAY_TURN_AROUND])
 def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
     assert may_add_a_step(text)
 
@@ -592,6 +639,11 @@ def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
         *DONTS_JOINED_BY_COMMAS,
         *DONTS_WITH_A_SHORT_FORM,
         *DONTS_WITH_A_REASON,
+        *DONTS_WITH_A_WARNING,
+        *DONTS_JOINED_BY_A_SLASH,
+        *DONTS_WITH_A_PURPOSE,
+        *DONTS_WITHOUT_HELP,
+        *DONTS_UNTIL_WE_SAY_SO,
         *DONTS_AFTER_AN_INTRODUCTION,
     ],
 )

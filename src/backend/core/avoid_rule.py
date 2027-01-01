@@ -51,7 +51,8 @@ def may_add_a_step(text: str) -> bool:
     """For an "avoid" line: whether a part of it could also be something to do."""
     dont_list = read_dont_list(text)
     rows = dont_list.single_donts if dont_list and dont_list.is_clear else [text]
-    return any(may_go_on_to_a_step(part) for row in rows for part in _advice_in(row))
+    advice = [_MEANS.sub("", part) for row in rows for part in _advice_in(row)]
+    return any(map(may_go_on_to_a_step, advice))
 
 
 def _only_says_donts(text: str) -> bool:
