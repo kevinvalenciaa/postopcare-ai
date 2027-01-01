@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.avoid_rule import is_avoid_line
+from core.avoid_rule import is_avoid_line, is_clear_dont
 from core.introductions import has_a_null_sign
 from tests.test_sheet_introductions import lines_from
 from tests.test_sheet_tables import lines_of
@@ -53,7 +53,7 @@ def test_list_with_the_same_number_in_front_of_each_item_is_one_list():
 
 def test_numbered_steps_are_no_clear_donts():
     lines = lines_of("Do not:\n• Step 1: Drive\n• Step 2: Swim")
-    assert not any(map(is_avoid_line, lines))
+    assert not any(map(is_clear_dont, lines))
 
 
 @pytest.mark.parametrize("indent", ["", "    "])

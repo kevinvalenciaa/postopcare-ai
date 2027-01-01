@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Iterator, Optional
 
-from core.avoid_rule import is_avoid_line
+from core.avoid_rule import is_clear_dont
 from core.checks.subjects import subjects_in
 from core.harmless_words import has_only_harmless_words
 from core.headings import ACTIVITIES, ACTIVITY_VERBS
@@ -191,7 +191,7 @@ def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
     if not (label and rest) or (len(rest) < len(others) and _drops_an_empty_cell(row, headings)):
         return False
     if len(row) == 2 and (has_its_own_ban(rest[0]) or _NOT.match(rest[0])):
-        return len(rest[0].split()) > 1 and is_avoid_line(f"{label}: {rest[0]}")
+        return len(rest[0].split()) > 1 and is_clear_dont(f"{label}: {rest[0]}")
     if not _is_a_name(label) or any(map(_is_an_answer, rest)):
         return False
     if _says_when(label) or _is_a_number_of(label, headings):

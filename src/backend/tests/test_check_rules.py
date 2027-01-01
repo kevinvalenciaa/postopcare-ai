@@ -311,6 +311,24 @@ def test_line_with_a_tick_and_a_cross_is_a_problem(text: str):
     assert problem.message.startswith("This line has both a ✓ and a ✗")
 
 
+@pytest.mark.parametrize("text", ["Avoid lifting, walking 3 times a day.", "Do not smoke, nap."])
+def test_dont_that_may_add_a_step_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("It isn’t clear whether all of this line says what not to do")
+    assert "Join a reason to its don’t with “because”." in problem.message
+
+
+@pytest.mark.parametrize("text", ["Cannot pee", "Bleeding won't stop", "Not able to drink"])
+def test_symptom_below_a_reason_to_call_is_no_unclear_dont(text: str):
+    found = problems(line(text, action_level=ActionLevel.call_clinic))
+    assert Kind.mixed_sides not in [each.kind for each in found]
+
+
+@pytest.mark.parametrize("text", ["Avoid gum, fish oil.", "Do not smoke or nap."])
+def test_dont_that_adds_no_step_is_not_unclear(text: str):
+    assert Kind.mixed_sides not in [each.kind for each in problems(line(text))]
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -440,7 +458,6 @@ def test_crosses_can_mark_the_signs_of_an_emergency():
         "✗ Stop smoking",
         "Do not:\nSmoke\nKneel",
         "Do not: drive for 6 weeks. We will talk about it at your visit.",
-        "Do not: lift a child, and ask a neighbor to help.",
         "DON'T DO\nLift a child",
         "✗ Lift a child",
         "OK to do:\n✓ Rest\n✓ Walk",

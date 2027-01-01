@@ -496,6 +496,24 @@ def test_line_that_was_on_the_sheet_beside_the_table_is_not_asked_about(client: 
     assert Kind.mixed_sides not in screen.kinds()
 
 
+MAY_ADD_A_STEP = {
+    "topic": "showering",
+    "text": "Avoid baths, just take showers.",
+    "option": "drain",
+}
+
+
+def test_dont_that_may_add_a_step_can_be_written_out(client: TestClient):
+    screen = open_draft(client, MAY_ADD_A_STEP)
+    assert screen.problem(Kind.mixed_sides)["isTable"]
+
+
+def test_dont_that_may_add_a_step_is_settled_by_writing_it_out(client: TestClient):
+    screen = open_draft(client, MAY_ADD_A_STEP)
+    screen.write_out(MAY_ADD_A_STEP["text"], "Do not take baths.\nYou may take showers.")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
 def test_items_of_a_deleted_table_are_asked_about(client: TestClient):
     screen = open_draft(client, THINGS)
     screen.write(BARE_ITEMS)
