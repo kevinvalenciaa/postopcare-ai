@@ -9,12 +9,11 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
-from core.headings import ACTIVITIES, ACTIVITY_VERBS, DASH_BEFORE_A_DONT
+from core.headings import ACTIVITIES, ACTIVITY_VERBS, DASH_BEFORE_A_DONT, POLITE
 from core.introductions import (
     CROSSES,
     LEAD_IN,
     NOT_A_LAST_MARK,
-    POLITE,
     STEP,
     TICKS,
     read_through_introduction,

@@ -21,8 +21,8 @@ from core.dont_words import (
     THING,
     THINGS,
 )
-from core.headings import ACTIVITY_VERBS
-from core.introductions import CROSSES, LEAD_IN, POLITE, STEP
+from core.headings import ACTIVITY_VERBS, POLITE
+from core.introductions import CROSSES, LEAD_IN, STEP
 from core.next_rows import rows_in
 from core.plain_donts import ASKS_TO, in_plain_words
 from core.wording import split_dont

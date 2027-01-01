@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+POLITE = r"(?:please|kindly)"
 ACTIVITIES = (
     r"(?:driving|lifting|(?:tub\s+)?bath(?:s|ing)?|(?:hot\s+|bath)?tubs?|pools?|swimming|soaking"
     r"|shower(?:s|ing)?|work(?:ing)?|school|jobs?|activit(?:y|ies)|exercises?|exercising|sports?"
@@ -51,7 +52,9 @@ _TIME = rf"(?=[^:]*\b(?:{_UNIT}|today|tonight|tomorrow|home|surgery)\b){TIME_WOR
 _ENDS_A_HEADING = r"(?:\s*:\s*(?:[-*•]\s+)?|\s+[-–—]\s+)(?=\S)"
 # With or without spaces, but not in "no-no" and "yes-no".
 _ANY_DASH = r"\s?(?:--|[‒–—―]|(?<!\bno)(?<!\byes)[-‐‑−])\s?"
-DASH_BEFORE_A_DONT = rf"{_ANY_DASH}(?=(?:do\s+not|don't|no|never|avoid|nothing)\b)"
+DASH_BEFORE_A_DONT = (
+    rf"{_ANY_DASH}(?=(?:{POLITE},?\s+)?(?:do\s+not|don't|no|never|avoid|nothing)\b)"
+)
 # "Shower—do not bathe" can ask for the shower.
 _MAY_ASK_FOR_IT = (
     r"(?:walking|shower|baths?\b|exercis|work|school|travel|eating|drinking|food|ice|sleep)"
@@ -59,14 +62,18 @@ _MAY_ASK_FOR_IT = (
 
 _ANY_TOPIC = _made_of(rf"(?:{ACTIVITIES}|{_OTHER_TOPICS})")
 _ONLY_NAMES_IT = _made_of(rf"(?!{_MAY_ASK_FOR_IT})(?:{ACTIVITIES}|{_OTHER_TOPICS})")
-_HEADING = (
-    rf"(?:(?:{_ANY_TOPIC}|{_TIME}){_ENDS_A_HEADING}"
-    rf"|(?:{_ONLY_NAMES_IT}|{_TIME}){DASH_BEFORE_A_DONT})"
+_BEFORE_A_DONT = rf"(?:{_ONLY_NAMES_IT}|{_TIME}){DASH_BEFORE_A_DONT}"
+_TOPICS_OR_TIME = rf"(?:{_ANY_TOPIC}|{_TIME})"
+_HEADINGS = re.compile(
+    rf"^(?:{_TOPICS_OR_TIME}{_ENDS_A_HEADING}|{_BEFORE_A_DONT})+", re.IGNORECASE
 )
-_HEADINGS = re.compile(rf"^{_HEADING}+", re.IGNORECASE)
+# "(?>" keeps a heading once it is read. Trying each way to divide "days - days - days" takes
+# twice as long with every dash. In ": - - home", the first dash is no bullet.
+_ENDS_BEFORE_ANOTHER = r"(?:\s*:\s*(?:[*•]\s+|-\s+(?![-–—]\s))?|\s+[-–—]\s+)(?=\S)"
+_HEADING_IN_FRONT = rf"(?>{_TOPICS_OR_TIME}{_ENDS_BEFORE_ANOTHER}|{_BEFORE_A_DONT})"
 # "Driving: not for 2 weeks" and "SMOKING: Don't" ban what the heading names.
 _BANS_ITS_HEADING = re.compile(
-    rf"^{_HEADING}*?(?P<activity>{_made_of(ACTIVITIES)})(?:{_ENDS_A_HEADING}|{_ANY_DASH})"
+    rf"^{_HEADING_IN_FRONT}*?(?P<activity>{_made_of(ACTIVITIES)})(?:{_ENDS_A_HEADING}|{_ANY_DASH})"
     r"(?:not|none|no|avoid|never|don't|do\s+not)"
     r"(?=\W*$|\s+(?:for|x|until|before|during|while|yet|allowed|permitted|recommended|safe)\b)",
     re.IGNORECASE,

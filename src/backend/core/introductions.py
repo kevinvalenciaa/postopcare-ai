@@ -10,7 +10,7 @@ import re
 
 from core.answers import read_answer
 from core.heading_words import AFTER_A_BAN, ASKS_FOR_HELP, BANS_ITEMS, TIME_TAIL
-from core.headings import ACTIVITIES, TIME_WORDS, read_without_heading
+from core.headings import ACTIVITIES, POLITE, TIME_WORDS, read_without_heading
 
 # What a patient is asked to do, unless "you", "to" or "the" comes first: "while you rest".
 STEP = (
@@ -21,7 +21,6 @@ STEP = (
     r"|drink\s+(?:plenty|lots|water|fluids)|you\s+(?:may|should|must))\b(?!\s+not\b)"
 )
 _DRUGS_TAKEN = r"(?:(?!(?:that|which|who|and|or|but|you)\b)[\w-]+\s+){1,4}?"
-POLITE = r"(?:please|kindly)"
 # What can come before a "don't" and leave it one: "For 2 weeks, don't lift". Without a comma,
 # only a time or a medicine can. "If your cuts do not hurt" bans nothing.
 LEAD_IN = (

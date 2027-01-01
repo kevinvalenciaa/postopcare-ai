@@ -531,6 +531,9 @@ DONTS_THAT_SAY_NOT_OK = [
     "Contact sports are still not OK yet.",
 ]
 DONTS_BEHIND_A_DASH = [
+    "Weeks 1 to 5—Please do not drive.",
+    "Driving—please, no driving for 2 weeks.",
+    "Day 1 - Kindly avoid alcohol.",
     "Weeks 1 to 5—Do not drive.",
     "Weeks 1 to 5–no driving.",
     "Weeks 1 to 5--Do not drive.",
@@ -578,6 +581,7 @@ NOT_OK_BUT_NOTHING_TO_AVOID = [
 ]
 # "Shower—do not bathe" can ask for the shower.
 DONT_BEHIND_WHAT_MAY_BE_A_STEP = [
+    "Rest—please do not drive.",
     "Shower—do not bathe.",
     "Rest—do not drive.",
     "Do not drive—take a taxi.",
