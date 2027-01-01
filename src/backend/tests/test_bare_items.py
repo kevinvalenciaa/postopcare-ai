@@ -206,6 +206,10 @@ def test_rows_that_each_say_ok_are_lines():
         ("Cook: Yes", "Showering: Yes\n- time: 10 minutes", "Do not swim."),
         ("Walk: OK", "not allowed:\ndrive\nswim"),
         ("Walking: OK", "Driving: OK once you feel well"),
+        ("Walk: OK", "Drive: not OK"),
+        ("Drive: not allowed", "Walk: OK"),
+        ("Walk: OK", "Drive: not OK", "Swim: not safe for 2 weeks"),
+        ("Drive: not OK", "Swim: not OK"),
     ],
 )
 def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: tuple[str, ...]):
@@ -227,6 +231,10 @@ def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: t
         "Walking: OK\nKneel: OK not",
         "Walking: OK\nKneel: fine later",
         "Walking: OK\nKneel: OK, but later",
+        "Cook: Yes\nCalls: OK\n- drive",
+        "Drive: not OK\nSwim",
+        "Walk: OK\nDrive: not OK yet",
+        "Walk: OK\nAt home: not OK",
     ],
 )
 def test_rows_stay_together_if_one_does_not_say_ok(rows: str):
@@ -239,12 +247,34 @@ LIMITED = [
     "- Showering: OK\n- after 2 days",
     "Eating: fine\nsoft foods only\nno nuts",
     "Driving: OK\n- not before day 14\n- do not drive on opioids",
+    "Driving: OK\n- do not drive for 2 weeks",
+    "Baths: OK\n- never take hot baths",
+    "Walk: OK\n- do not take long walks",
 ]
 
 
-@pytest.mark.parametrize("rows", [*LIMITED, "At home: OK\n- Driving\n- no swimming"])
+@pytest.mark.parametrize(
+    "rows",
+    [
+        *LIMITED,
+        "Lifting: OK\n- do not lift more than 10 lb",
+        "At home: OK\n- Driving\n- no swimming",
+    ],
+)
 def test_row_that_says_ok_keeps_the_rows_that_limit_it(rows: str):
     assert lines_written(rows) == [rows]
+
+
+@pytest.mark.parametrize(
+    "dont", ["do not take aspirin", "do not take Eliquis", "- do not drive", "2. Never drive"]
+)
+def test_dont_about_something_else_is_a_line_of_its_own(dont: str):
+    assert lines_written(f"Walk: Yes\n{dont}") == ["Walk: Yes", dont]
+
+
+def test_reason_to_get_help_is_a_line_of_its_own():
+    rows = "Shower: Yes\n- call us if it bleeds\n- no soap"
+    assert lines_written(rows) == ["Shower: Yes\n- no soap", "- call us if it bleeds"]
 
 
 def test_empty_row_does_not_cut_off_a_limit():
@@ -266,6 +296,16 @@ def test_empty_row_does_not_cut_off_a_limit():
         "Drive\nWalk: OK",
         "Walk: OK\nFish oil: OK?",
         "At home: OK\nDrive\nDo not swim.",
+        "1. Walking outside: Yes\n2. Drive",
+        "1. Walking outside: fine with help\n2. Drive",
+        "Walking outside: OK\n- drive",
+        "1. Dog: Yes\n2. Drive",
+        "Calls: OK\nDrive",
+        "Showering with a chair: OK\nDrive",
+        "Cooking dinner: OK\nDrive",
+        "At home: OK\nSwim: OK?",
+        "After 2 weeks: OK\nSwim: OK?",
+        "After 2 weeks: OK\nSwim: fine later",
     ],
 )
 def test_ok_for_one_item_leaves_the_others_open(rows: str):
@@ -280,6 +320,7 @@ def test_ok_for_one_item_leaves_the_others_open(rows: str):
         "Walk: OK\nFish oil: OK after 2 weeks\nYou may cook.",
         "At home: OK\nDrive\nWalk",
         "At home: OK\n- Drive\n- no swimming",
+        "After 2 weeks: OK\nDrive\nSwim",
         "Do not:\nDrive\nSwim",
         "At home:\n- Walk: OK\n- Fish oil: OK after 2 weeks",
         "Walking: OK\nKeep your cut dry.",
@@ -291,6 +332,10 @@ def test_line_that_reads_in_one_way_leaves_no_row_open(rows: str):
 
 def test_item_that_only_the_table_names_is_no_heading():
     assert leaves_a_row_open("Tummy time: OK\nDrive", [with_an_item("Tummy time")])
+
+
+def test_place_that_the_table_names_is_no_heading():
+    assert leaves_a_row_open("At work: OK\nDrive", [with_an_item("Go to work")])
 
 
 def test_item_made_only_of_common_words_is_found():

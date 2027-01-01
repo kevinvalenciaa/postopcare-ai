@@ -18,7 +18,9 @@ from core.review.plain_items import only_names_something
 from core.review.sure_dos import BETWEEN_ITEMS, is_never_a_dont
 from core.review.written_out import (
     allows,
+    answers_unclearly,
     goes_on_from,
+    names_a_time_or_place,
     says_ok,
     says_whether_it_is_ok,
     sends_for_help,
@@ -32,6 +34,10 @@ _LIST_MARK = re.compile(r"\W*(?:\d{1,2}[.)]\s+)?")
 # Unlike "Driving: ask your surgeon" and "Driving (with help)", which say something about an item
 _NEXT_ITEM = re.compile(BETWEEN_ITEMS, re.IGNORECASE)
 _FILLERS = word_stems("a an the your go going use using do doing have having")
+_SAYS_WHEN_OR_WHERE = word_stems(
+    "after around at before during for from if in of on once to until when while with without"
+    " hour hours day days week weeks month months first next"
+)
 _TIME_OF_DAY = re.compile(
     r"(?:(?:in|at|the)\s+)*(?:mornings?|noon|afternoons?|evenings?|nights?|bedtime)", re.IGNORECASE
 )
@@ -60,10 +66,19 @@ def leaves_a_row_open(text: str, replaced: Iterable[str]) -> bool:
     if not says_ok(first):
         return True
     items = _names_of_items(replaced)
-    if _is_one_of(items, _name_of(first)) or only_names_something(_name_of(first)):
+    if not _is_a_heading(first, items):
         return not all(_only_limits(row, first, items) for row in below)
-    # "At home: OK" is a heading, unless a row below it speaks for itself
-    return any(says_whether_it_is_ok(row) and not goes_on_from(first, row) for row in below)
+    return any(
+        answers_unclearly(row) or (says_whether_it_is_ok(row) and not goes_on_from(first, row))
+        for row in below
+    )
+
+
+def _is_a_heading(row: str, items: Sequence[Words]) -> bool:
+    """ "At home: OK", unlike "Walk: OK" and "At work: OK" for the "Go to work" of the table."""
+    what_it_names = _words_of(_name_of(row)) - _SAYS_WHEN_OR_WHERE
+    names_an_item = any(what_it_names & item for item in items)
+    return names_a_time_or_place(row) and not names_an_item
 
 
 def _only_limits(row: str, first: str, items: Sequence[Words]) -> bool:
