@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { isStillAsShown } from '@/lib/shownLine';
 import {
   ActionLevel,
   DraftReview,
@@ -10,6 +11,9 @@ import {
 } from '@/types/clinicGuide';
 import { audienceOf } from '../audiences';
 import { FILL_IN_FORM, numbered, PHONE_FORM } from './anchors';
+import { FilledIn, filledInFor, isStarted, LineTexts, textsOf } from './settle/finishedLine';
+
+export type FilledInByProblem = Partial<Record<string, FilledIn>>;
 
 export const MAX_LINE_LENGTH = 12_000; // MAX_TEXT_LENGTH in src/backend/api/typed_text.py
 
@@ -37,17 +41,36 @@ export interface TypedLine extends Typed<WrittenLine> {
 export function useTypedText() {
   const [lines, setLines] = useState<TypedLine[]>([]);
   const [phones, setPhones] = useState<Typed<Phones> | null>(null);
-  /** Whether the open problem has numbers filled in. Its form holds them, and goes with it. */
-  const [isFillInStarted, setFillInStarted] = useState(false);
+  /** By the key of the problem that it settles. */
+  const [filledIn, setFilledIn] = useState<FilledInByProblem>({});
   /** The form that kept the guide from being approved. */
   const [stoppedAt, setStoppedAt] = useState<string | null>(null);
+  const movedToNewLines = useRef(0);
 
-  /** Moves the form if it is already open elsewhere. */
+  /** Moves the form if it is already open elsewhere. It stays a form for the line as it was then. */
   function openLine(form: TypedLine) {
     setLines((before) => {
-      const { typed } = before.find(({ id }) => id === form.id) ?? form;
-      return [...before.filter(({ id }) => id !== form.id), { ...form, typed }];
+      const open = before.find(({ id }) => id === form.id);
+      const moved = open && hasChanged(open) ? { ...open, problemKey: form.problemKey } : form;
+      return [...before.filter(({ id }) => id !== form.id), moved];
     });
+  }
+
+  function replaceLine(id: string, form: TypedLine) {
+    setLines((before) => before.map((each) => (each.id === id ? form : each)));
+  }
+
+  /** Makes what was typed a change to the line as it is now. */
+  function carryOver(form: TypedLine, now: SheetLine) {
+    replaceLine(form.id, carriedOver(form, now));
+  }
+
+  /** Leaves the line alone, and returns the id of the form for the new one. */
+  function moveToNewLine(form: TypedLine): string {
+    movedToNewLines.current += 1;
+    const id = `new-line-${movedToNewLines.current}`;
+    replaceLine(form.id, { ...asNewLine(form), id, problemKey: null });
+    return id;
   }
 
   function typeLine(id: string, changes: Partial<WrittenLine>) {
@@ -76,23 +99,50 @@ export function useTypedText() {
     setStoppedAt(null);
   }
 
+  /** `lines` is what the lines of the problem say now. */
+  function fillIn(
+    problemKey: string,
+    lines: LineTexts,
+    change: (before: FilledIn) => Partial<FilledIn>
+  ) {
+    setFilledIn((all) => {
+      const before = filledInFor(lines, all[problemKey]);
+      return { ...all, [problemKey]: { ...before, ...change(before) } };
+    });
+  }
+
+  function clearFilledIn(problemKey: string) {
+    setFilledIn((all) => ({ ...all, [problemKey]: undefined }));
+  }
+
   function closeUnchanged() {
     setLines((before) => before.filter(hasChanged));
     setPhones((before) => (before && hasChanged(before) ? before : null));
   }
 
+  /** The guide can change under a form. One for a line stays only if it has something to add. */
+  function bringUpToDate(review: GuideReview) {
+    setLines((before) => before.filter((form) => !isDoneWith(form, review)));
+    if (review.status !== 'draft') return;
+    setPhones((before) => before && onTopOf(phonesOf(review), before));
+  }
+
   return {
     lines,
     phones,
-    isFillInStarted,
+    filledIn,
     stoppedAt,
     openLine,
+    carryOver,
+    moveToNewLine,
     typeLine,
     closeLine,
     typePhones,
     closePhones,
+    fillIn,
+    clearFilledIn,
     closeUnchanged,
-    setFillInStarted,
+    bringUpToDate,
     setStoppedAt,
   };
 }
@@ -110,7 +160,10 @@ export function formFor(
 ): TypedLine {
   const form = editOf(line, problemKey);
   const isTable = problems.some((each) => each.isTable && each.lineIds.includes(line.id));
-  if (!isTable) return form;
+  return isTable ? asWrittenOut(form) : form;
+}
+
+function asWrittenOut(form: TypedLine): TypedLine {
   const initial = { ...form.initial, text: '' };
   return { ...form, initial, typed: initial, isWrittenOut: true };
 }
@@ -121,19 +174,58 @@ export function editOf(line: SheetLine, problemKey: string | null): TypedLine {
   return { id, line, problemKey, initial, typed: initial, isWrittenOut: false };
 }
 
+/** Whether the guide has something else by now under the id of the line that a form is for. */
+export function isOutdated({ line }: TypedLine, now: SheetLine): boolean {
+  return line !== null && !isStillAsShown(now, line);
+}
+
+/** The same form for the line as it is now. */
+export function carriedOver(form: TypedLine, now: SheetLine): TypedLine {
+  const edit = editOf(now, form.problemKey);
+  const opened = form.isWrittenOut ? asWrittenOut(edit) : edit;
+  return { ...opened, ...onTopOf(opened.initial, form) };
+}
+
+/** What was typed, on top of what the guide says now. What was left alone follows the guide. */
+function onTopOf<Fields extends object>(now: Fields, form: Typed<Fields>): Typed<Fields> {
+  return { initial: now, typed: { ...now, ...changesIn(form) } };
+}
+
+export function phonesOf({ daytimePhone, afterHoursPhone }: DraftReview): Phones {
+  return { daytimePhone, afterHoursPhone };
+}
+
+export function isUpToDate(form: TypedLine, review: GuideReview): boolean {
+  const now = form.line && lineIn(review, form.line.id);
+  return Boolean(now) && !isOutdated(form, now!);
+}
+
+function isDoneWith(form: TypedLine, review: GuideReview): boolean {
+  if (form.line === null) return false;
+  const now = lineIn(review, form.line.id);
+  if (!now) return !hasChanged(form);
+  return isOutdated(form, now) && !hasChanged(carriedOver(form, now));
+}
+
+export function lineIn(review: GuideReview, lineId: number): SheetLine | undefined {
+  if (review.status !== 'draft') return undefined;
+  return review.lines.find(({ id }) => id === lineId);
+}
+
 export function newLine(initial: WrittenLine, problemKey: string | null): TypedLine {
   const id = `new-line-${problemKey ?? 'sheet'}`;
   return { id, line: null, problemKey, initial, typed: initial, isWrittenOut: false };
 }
 
 /**
- * For a line that is gone. Its group stays, unless it was plain advice, which nobody chose. It is
- * still for the same patients.
+ * For a line that is gone, or that stays as somebody else wrote it. Its group stays, unless it was
+ * plain advice, which nobody chose. It is still for the same patients.
  */
 export function asNewLine(form: TypedLine): TypedLine {
   const actionLevel = form.typed.actionLevel ?? urgentOnly(form.line?.actionLevel ?? 'none');
   const audience = form.typed.audience ?? (form.line && audienceOf(form.line.option));
-  return { ...form, line: null, typed: { ...form.typed, actionLevel, audience } };
+  const typed = { ...form.typed, actionLevel, audience };
+  return { ...form, line: null, typed, isWrittenOut: false };
 }
 
 export function urgentOnly(actionLevel: ActionLevel): ActionLevel | null {
@@ -150,28 +242,47 @@ export interface Unsaved {
   id: string;
   /** As in "Save or cancel line 6 first". */
   name: string;
+  /** The problem that has to be open to show it. */
+  problemKey?: string;
 }
 
 /** The first form with something in it that isn't saved. */
 export function findUnsaved(
-  { lines, phones, isFillInStarted }: Pick<TypedText, 'lines' | 'phones' | 'isFillInStarted'>,
+  { lines, phones, filledIn }: Pick<TypedText, 'lines' | 'phones' | 'filledIn'>,
   review: GuideReview
 ): Unsaved | undefined {
   const form = lines.find(hasChanged);
   if (form) return { id: form.id, name: nameOf(form, review) };
   if (phones && hasChanged(phones)) return { id: PHONE_FORM, name: 'the phone numbers' };
-  if (isFillInStarted) return { id: FILL_IN_FORM, name: 'what you filled in' };
-  return undefined;
+  const problem = review.status === 'draft' && startedProblem(filledIn, review);
+  if (!problem) return undefined;
+  return { id: FILL_IN_FORM, name: 'what you filled in', problemKey: problem.key };
+}
+
+/** The first problem with something in its boxes. It may have had boxes before, and none now. */
+function startedProblem(filledIn: FilledInByProblem, review: DraftReview): Problem | undefined {
+  return review.problems.find(
+    ({ key, fillIn }) => fillIn && isStarted(filledInFor(textsOf(fillIn, review), filledIn[key]))
+  );
 }
 
 function nameOf({ line }: TypedLine, review: GuideReview): string {
   if (line === null) return 'the new line';
-  const lines = review.status === 'draft' ? numbered(review) : [];
-  const edited = lines.find(({ id }) => id === line.id);
+  if (review.status !== 'draft') return 'the line you changed';
+  const edited = numbered(review).find(({ id }) => id === line.id);
   return edited ? `line ${edited.number}` : 'the line that was deleted';
 }
 
-function hasChanged<Fields extends object>({ initial, typed }: Typed<Fields>): boolean {
+export function hasChanged<Fields extends object>(form: Typed<Fields>): boolean {
+  return Object.keys(changesIn(form)).length > 0;
+}
+
+/** The fields that hold something else than when the form opened. */
+export function changesIn<Fields extends object>({
+  initial,
+  typed,
+}: Typed<Fields>): Partial<Fields> {
   const names = Object.keys(initial) as (keyof Fields)[];
-  return names.some((name) => typed[name] !== initial[name]);
+  const changed = names.filter((name) => typed[name] !== initial[name]);
+  return Object.fromEntries(changed.map((name) => [name, typed[name]])) as Partial<Fields>;
 }

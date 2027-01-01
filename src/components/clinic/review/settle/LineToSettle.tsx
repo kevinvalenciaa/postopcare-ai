@@ -46,7 +46,7 @@ export function LineToSettle({ line, problemKey, words }: LineToSettleProps) {
         </Button>
         <ChangeButton
           aria-label={`Delete line ${line.number}`}
-          change={deleteLine(line.id)}
+          change={deleteLine(line)}
           focusAfter={focusOnNextProblem}
         >
           Delete

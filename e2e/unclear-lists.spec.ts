@@ -14,6 +14,10 @@ const UNREADABLE = /Patients can’t read this table as it is/;
 const LINES = ['You may walk and use stairs.', 'Do not drive.', 'Do not swim.'];
 const QUESTION = 'We found no line about this';
 
+const THINGS_TABLE = 'Item\tYes\tNo\nChew gum\t\t✓\nFish oil\t\t✓\nMop floors\t\t✓';
+const ONLY_THINGS = 'Chew gum, fish oil, mop floors';
+const ONLY_NAMES = /names things without saying whether they are OK/;
+
 const openProblem = (page: Page) => page.getByRole('article');
 const button = (page: Page, name: string) => openProblem(page).getByRole('button', { name });
 const changes = (page: Page) => page.getByRole('region', { name: 'Your changes' });
@@ -238,12 +242,60 @@ test.describe('Rows copied from a table that patients can’t read', () => {
   }
 });
 
+test.describe('A line that only names items of a table', () => {
+  test.beforeEach(async ({ page }) => {
+    await openPasted(page, THINGS_TABLE, UNREADABLE);
+    await writeOut(page, ONLY_THINGS);
+    await openProblemAbout(page, ONLY_NAMES);
+  });
+
+  for (const [name, opening] of [
+    ['These are OK', 'These are OK:'],
+    ['These are don’ts', 'Avoid these:'],
+  ]) {
+    test(`is settled with “${name}”`, async ({ page }) => {
+      await button(page, name).click();
+      await expect(sheetLines(page).first()).toContainText(`${opening}\n${ONLY_THINGS}`);
+      await expect(messages(page, ONLY_NAMES)).toHaveCount(0);
+    });
+  }
+
+  test('is settled with the keyboard', async ({ page }) => {
+    await page.keyboard.press('Tab');
+    await expect(button(page, 'These are OK')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(sheetLines(page).first()).toContainText('Avoid these:');
+  });
+
+  test('can become a line for each item', async ({ page }) => {
+    await writeOut(page, 'You may take fish oil.\nDo not chew gum or mop floors.');
+    await expect(sheetLines(page)).toHaveCount(2);
+    await expect(messages(page, ONLY_NAMES)).toHaveCount(0);
+  });
+});
+
+test('A single item of a table is asked about, too', async ({ page }) => {
+  await openPasted(page, THINGS_TABLE, UNREADABLE);
+  await writeOut(page, 'Do not mop floors or take fish oil.\n\nChew gum');
+  await openProblemAbout(page, ONLY_NAMES);
+  await button(page, 'These are don’ts').click();
+  await expect(sheetLines(page).nth(1)).toContainText('Avoid these:\nChew gum');
+});
+
 for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`On a ${device}`, () => {
     test.use({ viewport });
 
     test('the buttons for an unclear list are accessible', async ({ page }) => {
       await openPasted(page, LIST, UNCLEAR);
+      await expectGoodPage(page);
+    });
+
+    test('the buttons for the items of a table are accessible', async ({ page }) => {
+      await openPasted(page, THINGS_TABLE, UNREADABLE);
+      await writeOut(page, ONLY_THINGS);
+      await openProblemAbout(page, ONLY_NAMES);
       await expectGoodPage(page);
     });
 

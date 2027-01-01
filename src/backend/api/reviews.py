@@ -22,6 +22,9 @@ POST   /api/guides/{id}/draft              start a draft from the approved versi
 
 Every change names the revision it was made on, in If-Match, and answers with the new review. It
 is refused if the guide has changed since, so nobody changes or approves what they haven't seen.
+A change to a line that is there also says what the page showed of it, and so does undoing one. An
+id isn't enough: the page can hold a form for longer than the line stays as it was, and SQLite gives
+the id of a deleted last line to the next new one.
 A change to an unclear table or list is also refused if some of its items are then in no line, until
 the reviewer says to leave them out.
 """
@@ -37,8 +40,17 @@ from pydantic import ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from api.model_answers import answer_from_the_model
-from api.review_shown import ReviewOut, VersionShown, draft_shown, version_shown
-from api.shared import CamelModel, DatabaseSession
+from api.review_shown import (
+    EditOut,
+    LineShown,
+    ReviewOut,
+    VersionShown,
+    draft_shown,
+    edit_shown,
+    line_shown,
+    version_shown,
+)
+from api.shared import CamelModel, DatabaseSession, ReadingSession
 from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
 from core.ai_check.checker import check_lines, with_earlier_findings
 from core.ai_check.record import ai_check_of
@@ -59,13 +71,21 @@ from db.guides import (
     ExampleIsFixed,
     begin_change,
     begin_change_if_unchanged,
+    begin_reading,
     copy_to_draft,
     latest_version,
     newest_open_version,
     publish_demo,
     withdraw_guide,
 )
-from db.models import ActionLevel, GuideVersion, Statement, Topic, VersionState
+from db.models import (
+    ActionLevel,
+    GuideVersion,
+    Statement,
+    StatementEdit,
+    Topic,
+    VersionState,
+)
 
 router = APIRouter(prefix="/api/guides/{public_id}")
 
@@ -92,10 +112,15 @@ class NewLineIn(LineIn):
 
 class ChangedLineIn(LineIn):
     id: int
+    was: LineShown  # when the reviewer started on it
 
 
 class LeavingOutIn(_In):
     left_out: tuple[str, ...] = ()  # items that the reviewer said to leave out
+
+
+class DeletedLineIn(LeavingOutIn):
+    was: LineShown
 
 
 class ChangedLinesIn(LeavingOutIn):
@@ -104,9 +129,17 @@ class ChangedLinesIn(LeavingOutIn):
 
 
 class WrittenOutIn(LeavingOutIn):
+    was: LineShown
     text: TypedText  # a tab at an end is an empty cell of a table
     topic: Topic
     confirmed_details: ConfirmedDetails = ()
+
+
+class UndoneIn(_In):
+    """The change to undo, as the page showed it."""
+
+    before: Optional[LineShown]
+    after: Optional[LineShown]
 
 
 class PhonesIn(_In):
@@ -182,11 +215,15 @@ def report_items_in_no_line(_request: Request, found: ItemsInNoLine) -> JSONResp
     return JSONResponse(status_code=409, content=content.model_dump(mode="json", by_alias=True))
 
 
-def _latest(public_id: str, session: DatabaseSession) -> GuideVersion:
+def _latest(public_id: str, session: Session) -> GuideVersion:
     version = latest_version(session, public_id)
     if version is None:
         raise HTTPException(status_code=404, detail="No guide has this address")
     return version
+
+
+def _latest_to_show(public_id: str, session: ReadingSession) -> GuideVersion:
+    return _latest(public_id, session)
 
 
 def _draft(public_id: str, session: Session) -> GuideVersion:
@@ -207,6 +244,7 @@ def _review_on_screen(
     """
     today = date.today()
     while True:
+        begin_reading(session)
         review = review_of(_draft(public_id, session), today)
         shown = draft_shown(review, today)
         if shown.revision != if_match:
@@ -216,7 +254,7 @@ def _review_on_screen(
         session.rollback()
 
 
-LatestVersion = Annotated[GuideVersion, Depends(_latest)]
+LatestVersion = Annotated[GuideVersion, Depends(_latest_to_show)]
 ReviewOnScreen = Annotated[Review, Depends(_review_on_screen)]
 
 
@@ -257,7 +295,7 @@ def add_line(line: NewLineIn, review: ReviewOnScreen, session: DatabaseSession) 
 def change_lines(
     changed: ChangedLinesIn, review: ReviewOnScreen, session: DatabaseSession
 ) -> VersionShown:
-    rows = [(_row(review.draft.statements, line.id), line) for line in changed.lines]
+    rows = [(_line_as_shown(review, line.id, line.was), line) for line in changed.lines]
     _refuse_new_patient_details(
         [line.text for line in changed.lines],
         [row.text for row, _ in rows],
@@ -272,15 +310,12 @@ def change_lines(
 
 @router.delete("/lines/{line_id}", response_model=ReviewOut)
 def delete_line(
-    line_id: int,
-    review: ReviewOnScreen,
-    session: DatabaseSession,
-    leaving_out: LeavingOutIn = LeavingOutIn(),
+    line_id: int, deleted: DeletedLineIn, review: ReviewOnScreen, session: DatabaseSession
 ) -> VersionShown:
-    row = _row(review.draft.statements, line_id)
+    row = _line_as_shown(review, line_id, deleted.was)
     items = _items_to_keep(review, [row])
     changes.delete_line(session, row)
-    _refuse_to_lose(items, review.draft, leaving_out.left_out)
+    _refuse_to_lose(items, review.draft, deleted.left_out)
     return _saved(session, review.draft)
 
 
@@ -288,7 +323,7 @@ def delete_line(
 def write_out_line(
     line_id: int, written: WrittenOutIn, review: ReviewOnScreen, session: DatabaseSession
 ) -> VersionShown:
-    row = _row(review.draft.statements, line_id)
+    row = _line_as_shown(review, line_id, written.was)
     _refuse_new_patient_details([written.text], [row.text], written.confirmed_details)
     items = _items_to_keep(review, [row])
     changes.write_out(session, row, lines_written(written.text), written.topic)
@@ -351,8 +386,10 @@ def confirm_topic(
 
 
 @router.delete("/edits/{edit_id}", response_model=ReviewOut)
-def undo_edit(edit_id: int, review: ReviewOnScreen, session: DatabaseSession) -> VersionShown:
-    changes.undo(session, _row(review.draft.edits, edit_id))
+def undo_edit(
+    edit_id: int, undone: UndoneIn, review: ReviewOnScreen, session: DatabaseSession
+) -> VersionShown:
+    changes.undo(session, _edit_as_shown(review, edit_id, undone))
     return _saved(session, review.draft)
 
 
@@ -360,7 +397,7 @@ def undo_edit(edit_id: int, review: ReviewOnScreen, session: DatabaseSession) ->
 def undo_decision(
     decision_id: int, review: ReviewOnScreen, session: DatabaseSession
 ) -> VersionShown:
-    review.draft.decisions.remove(_row(review.draft.decisions, decision_id))
+    review.draft.decisions.remove(_found(_with_id(review.draft.decisions, decision_id)))
     return _saved(session, review.draft)
 
 
@@ -410,6 +447,7 @@ def start_new_draft(public_id: str, session: DatabaseSession) -> VersionShown:
 
 def _saved(session: Session, version: GuideVersion) -> VersionShown:
     session.commit()
+    begin_reading(session)
     return version_shown(version, date.today())
 
 
@@ -423,17 +461,13 @@ def _refuse_new_patient_details(
 
 def _items_to_keep(review: Review, rows: list[Statement]) -> list[ListedItem]:
     """What the unclear tables and lists in these lines name."""
-    unclear = [
-        line
-        for problem in review.open_problems
-        if problem.kind is Kind.mixed_sides
-        for line in problem.lines
-    ]
     return [
         ListedItem(item, row.option)
-        for row in rows
-        if row in unclear
-        for item in items_of(row.text)
+        for problem in review.open_problems
+        if problem.kind is Kind.mixed_sides
+        for row in problem.lines
+        if row in rows
+        for item in problem.bare_items or items_of(row.text)
     ]
 
 
@@ -451,8 +485,28 @@ def _left_out(review: Review, key: str) -> LeftOut:
     return _found(next((each for each in asked if decisions.left_out_key(each) == key), None))
 
 
-def _row(rows: Iterable, id: int):
-    return _found(next((row for row in rows if row.id == id), None))
+def _line_as_shown(review: Review, line_id: int, was: LineShown) -> Statement:
+    line = _with_id(review.draft.statements, line_id)
+    if line is None or line_shown(line) != was:
+        detail = "This line has changed or was deleted since you started on it."
+        raise ChangeRefused(412, detail, draft_shown(review, date.today()))
+    return line
+
+
+def _edit_as_shown(review: Review, edit_id: int, undone: UndoneIn) -> StatementEdit:
+    edit = _with_id(review.draft.edits, edit_id)
+    if edit is None or not _is_same_edit(edit_shown(edit), undone):
+        detail = "This change isn’t what it was when you opened this page."
+        raise ChangeRefused(412, detail, draft_shown(review, date.today()))
+    return edit
+
+
+def _is_same_edit(edit: EditOut, undone: UndoneIn) -> bool:
+    return (edit.before, edit.after) == (undone.before, undone.after)
+
+
+def _with_id(rows: Iterable, id: int):
+    return next((row for row in rows if row.id == id), None)
 
 
 def _with_key(items: Iterable, key: str):

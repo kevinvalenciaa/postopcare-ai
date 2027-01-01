@@ -17,6 +17,8 @@ from core.checks import Kind
 from core.checks.left_out_limits import limits_of
 from core.checks.rules import check_guide
 from core.checks.said_limits import limits_in
+from core.checks.subjects import Subject
+from core.checks.surgeons_limits import sets_the_limit
 from core.drafting.drafter import pages_to_draft_from
 from core.drafting.pieces import cut
 from core.licences import Licence
@@ -306,6 +308,27 @@ def test_draft_without_a_limit_of_the_surgeon_says_so(
     assert message in [problem.message for problem in problems]
 
 
+@pytest.mark.parametrize(
+    ("line", "says_when"),
+    [
+        ("Shower with warm water, not hot.", False),
+        ("Never shower in hot water.", False),
+        ("You may shower with warm water.", True),
+        ("Shower with warm water after 2 days.", True),
+        ("Shower with warm water after two days.", True),
+        ("Shower with warm water once your bandage is off.", True),
+        ("Showers with warm water are fine.", True),
+        ("Shower every day with warm water.", True),
+        ("Feel free to shower with warm water.", True),
+        ("Go ahead and shower with warm water.", True),
+        ("You will be able to shower with warm water.", True),
+        ("Shower with warm water, as usual.", True),
+    ],
+)
+def test_how_warm_the_water_is_does_not_say_when_a_shower_is_fine(line: str, says_when: bool):
+    assert sets_the_limit(Subject.getting_wet, line) is says_when
+
+
 OFF_LIMITS = (
     "Any high-impact sports or activities where you could fall or get hit are off limits for good "
     "(permanently)."
@@ -331,8 +354,30 @@ def test_a_line_on_half_of_the_sports_leaves_the_rest_open(line: str):
     assert is_silent_on_sports(line)
 
 
-def test_low_impact_sports_need_a_when():
-    assert is_silent_on_sports(OFF_LIMITS, "You can try low-impact activities, such as walking.")
+@pytest.mark.parametrize(
+    "line",
+    [
+        "You can try low-impact activities, such as walking.",
+        "Do low-impact exercise, such as walking, until you feel tired.",
+        "Do low-impact exercise, such as walking, unless it hurts.",
+        "Do low-impact exercise, such as walking, when you can.",
+    ],
+)
+def test_low_impact_sports_need_a_when(line: str):
+    assert is_silent_on_sports("Avoid high-impact sports.", line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "You can do low-impact sports after 6 weeks.",
+        "Don’t do low-impact sports until you can walk without a limp.",
+        "Do only low-impact exercise until your surgeon says other sports are OK.",
+        "We’ll tell you when you may do low-impact sports.",
+    ],
+)
+def test_time_or_go_ahead_for_low_impact_sports_is_a_when(line: str):
+    assert not is_silent_on_sports("Avoid high-impact sports.", line)
 
 
 # Answering

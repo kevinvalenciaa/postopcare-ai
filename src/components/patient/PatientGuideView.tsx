@@ -8,7 +8,14 @@ import { PrintedGuide } from './PrintedGuide';
 import { TodayScreen } from './TodayScreen';
 import './patient-guide.css';
 
-export function PatientGuideView({ slug, guide }: { slug: string; guide: OpenGuide }) {
+interface PatientGuideViewProps {
+  slug: string;
+  guide: OpenGuide;
+  /** Whether this browser prints a heading again on each page that its list goes on on. */
+  headingsRepeat: boolean;
+}
+
+export function PatientGuideView({ slug, guide, headingsRepeat }: PatientGuideViewProps) {
   return (
     <div className="min-h-screen bg-gray-50 print:bg-white">
       <GuidedBar place={{ patientPath: `/h/${slug}` }} step="read">
@@ -24,7 +31,7 @@ export function PatientGuideView({ slug, guide }: { slug: string; guide: OpenGui
           <FullGuideScreen guide={guide} />
         </div>
       </main>
-      <PrintedGuide guide={guide} />
+      <PrintedGuide guide={guide} headingsRepeat={headingsRepeat} />
     </div>
   );
 }

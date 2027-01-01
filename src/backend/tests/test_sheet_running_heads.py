@@ -215,3 +215,36 @@ def test_a_line_with_another_amount_does_not_answer_the_question(line: str):
 def test_a_line_for_some_patients_does_not_answer_the_question():
     line = own_line("Opioids raise your risk of a fall.", Option.opioid)
     assert is_asked_beside(line, "Fall Risk")
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Lakeshore Orthopedics, knee replacement",
+        "Cedar Valley Heart Center booklet HB-12,",
+        "Harbor Pain Center - hip replacement",
+        "Lakeshore Orthopedics, left knee replacement, form 118",
+        "knee replacement",
+        "booklet HB-12",
+    ],
+)
+def test_name_of_the_clinic_the_surgery_or_the_booklet_is_no_question(row: str):
+    assert not is_asked_beside(own_line("Rest at home."), row)
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Lakeshore Orthopedics, fall risk",
+        "Lakeshore Orthopedics, racing heart",
+        "Lakeshore Orthopedics, knee precautions",
+        "Lakeshore Orthopedics, up to 2 pillows",
+        "Lakeshore Orthopedics, latex allergy",
+        "High-Risk Medical Group, knee replacement",
+        "knee replacement, left leg",
+        "booklet HB-12, two pillows",
+        "Sore joint, knee replacement",
+    ],
+)
+def test_name_with_anything_else_is_a_question(row: str):
+    assert is_asked_beside(own_line("Rest at home."), row)
