@@ -209,3 +209,12 @@ def test_line_without_the_name_settles_the_question():
 )
 def test_name_that_belongs_to_the_sentence_is_no_problem(sheet: str):
     assert not any(questions_about_a_name(sheet))
+
+
+@pytest.mark.parametrize(
+    "nearest", ["Gabapentin 300 mg", "Xarelto 10 Mg", "Lisinopril 10 Mg", "Insulin"]
+)
+def test_limit_is_about_the_nearest_medicine(nearest: str):
+    sheet = f"Take Tylenol for pain\n{nearest}\n\nPage 1 of 2\n\nNot more than 3 a day"
+    [asked] = questions(sheet, "Take Tylenol for pain", nearest, "Not more than 3 a day")
+    assert f"“{nearest}” may go on with" in asked

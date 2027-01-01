@@ -10,6 +10,7 @@ import re
 from typing import Iterator, Optional
 
 from core.checks.harmless_numbers import is_of_a_list, is_of_a_page
+from core.checks.medicines import is_about_a_medicine
 from core.checks.sentence_ends import (
     ENDS_A_SENTENCE,
     could_stand_in_between,
@@ -121,6 +122,9 @@ def _row_that_goes_on(rows: list[str], below: int) -> Optional[int]:
 
 
 def _row_that_is_limited(rows: list[str], below: int) -> Optional[int]:
+    for row in _open_rows_above(rows, below):  # "Gabapentin 300 mg" is nearer than "Take Tylenol"
+        if _gives_advice(row.text) or is_about_a_medicine(row.text):
+            return row.index
     open_row = _row_that_goes_on(rows, below)
     is_about_a_sentence = _takes_back(cells_of(rows, below)[0].text)
     return _sentence_above(rows, below) if open_row is None and is_about_a_sentence else open_row

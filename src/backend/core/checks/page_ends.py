@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines
+from core.checks.medicines import is_about_a_medicine
 from core.checks.sheet_rows import Row, starts_something_new
+from core.limiting_headings import names_a_clinic
 from core.list_headings import names_an_activity
 from core.page_details import is_a_name
+from core.sheets.page_rows import is_letterhead
+from core.sheets.wording import reads_like_advice
 
 
 def is_at_a_page_break(index: int, sheet: LaidLines) -> bool:
@@ -14,10 +18,14 @@ def is_at_a_page_break(index: int, sheet: LaidLines) -> bool:
 
 
 def is_part_of_the_page(row: Row, sheet: LaidLines) -> bool:
-    """ "Page 1 of 2", and "Rivertown Ortho" beside it or with nothing around it."""
-    return is_of_a_page(sheet.rows, row.index) or (
-        could_be_a_clinic(row) and _stands_apart(row.index, sheet)
+    """ "Page 1 of 2", and "Rivertown Ortho" beside it, unlike "Ice Packs" and "FOR DIABETICS"."""
+    if is_of_a_page(sheet.rows, row.index):
+        return True
+    is_a_clinic = is_letterhead(row.text) or (
+        names_a_clinic(row.text) and is_a_name_at_a_page_break(row, sheet)
     )
+    says_something = not could_be_a_clinic(row) or reads_like_advice(row.text)
+    return is_a_clinic and not says_something and _stands_apart(row.index, sheet)
 
 
 def is_a_name_at_a_page_break(row: Row, sheet: LaidLines) -> bool:
@@ -27,7 +35,7 @@ def is_a_name_at_a_page_break(row: Row, sheet: LaidLines) -> bool:
 
 def could_be_a_clinic(row: Row) -> bool:
     says_something = row.mark or names_an_activity(row.text) or starts_something_new(row)
-    return is_a_name(row.text) and not says_something
+    return is_a_name(row.text) and not (says_something or is_about_a_medicine(row.text))
 
 
 def _stands_apart(index: int, sheet: LaidLines) -> bool:

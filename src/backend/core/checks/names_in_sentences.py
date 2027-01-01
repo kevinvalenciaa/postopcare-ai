@@ -14,7 +14,6 @@ from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines
-from core.checks.medicines import names_a_medicine
 from core.checks.page_ends import could_be_a_clinic
 from core.checks.sheet_rows import cells_of
 
@@ -54,8 +53,7 @@ def _cuts(sheet: LaidLines) -> Iterator[_Cut]:
 
 
 def _is_a_name(index: int, sheet: LaidLines) -> bool:
-    row = cells_of(sheet.rows, index)[0]
-    return could_be_a_clinic(row) and not names_a_medicine(row.text)
+    return could_be_a_clinic(cells_of(sheet.rows, index)[0])
 
 
 def _go_together(above: int, below: int, rows: list[str]) -> bool:

@@ -293,6 +293,23 @@ def test_title_of_the_sheet_is_no_limit(title: str):
     assert not lost(f"{title}\n• Eat slowly.", "Eat slowly.")
 
 
+@pytest.mark.parametrize("item", ["No Brace", "Ice Packs", "Xarelto 10 Mg"])
+def test_item_with_nothing_around_it_is_no_clinic(item: str):
+    sheet = f"SECOND WEEK\n\nRest\n\n{item}\n\nDrive"
+    assert lost(sheet, "SECOND WEEK: Rest", item, "SECOND WEEK: Drive")
+
+
+def test_advice_in_capitals_below_a_page_number_is_no_clinic():
+    sheet = "IF YOU HAVE A DRAIN\nNO HOT TUBS\nPage 1 of 2\nSTOP THE BLOOD THINNER\n\nREST"
+    assert lost(sheet, "IF YOU HAVE A DRAIN: NO HOT TUBS", "STOP THE BLOOD THINNER", "REST")
+
+
+@pytest.mark.parametrize("heading", ["FOR DIABETICS", "COLD PACKS"])
+def test_heading_of_the_next_section_is_no_clinic(heading: str):
+    sheet = f"SECOND WEEK\n• Drive\n\n{heading}\n\n• Drink water"
+    assert not lost(sheet, "SECOND WEEK: Drive", f"{heading}: Drink water")
+
+
 # What a reviewer does about it
 
 
