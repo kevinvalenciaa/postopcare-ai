@@ -9,7 +9,6 @@ from typing import Iterator, Optional
 from core.ai_check.problems import problems_found_by_ai
 from core.checks import Findings, Problem
 from core.checks.ranking import riskiest_first
-from core.checks.rules import check_guide
 from core.review.confirmations import TopicStep, steps_of
 from core.review.decisions import (
     decision_on,
@@ -19,6 +18,7 @@ from core.review.decisions import (
     suggestion_key,
     with_the_unanswered,
 )
+from core.review.kept_checks import check_guide
 from core.wording import same_words
 from db.models import Choice, GuideVersion, ReviewDecision, Statement
 from ingestion.source_importer import Packet, SuggestedLine, packet_for

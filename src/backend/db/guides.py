@@ -48,6 +48,15 @@ class ExampleIsFixed(Exception):
     """Every visitor shares the examples, so nobody can change one or close its link."""
 
 
+def begin_reading(session: Session) -> None:
+    """Read one state of the database from here on, whatever others save in the meantime.
+
+    SQLite would otherwise give each query the newest state, so an answer could mix two of them.
+    It refuses to save from a state that is no longer the newest, so roll back before a change.
+    """
+    session.execute(text("BEGIN"))
+
+
 def begin_change(session: Session) -> None:
     """Take the database's write lock now, so nothing read from here on changes before the commit.
 
@@ -62,7 +71,7 @@ def begin_change_if_unchanged(session: Session, version: GuideVersion) -> bool:
     Only then does what was worked out from it before the lock, such as its problems, still count.
     """
     as_read = _stored_state(version)
-    session.expire_all()
+    session.rollback()  # ends the reading, so that all of it is read again under the lock
     begin_change(session)
     return _stored_state(version) == as_read
 
@@ -75,7 +84,7 @@ def _stored_state(version: GuideVersion) -> list[tuple[Any, ...]]:
 
 
 def _values(row: Any) -> tuple[Any, ...]:
-    return tuple(getattr(row, name) for name in _columns(row))
+    return tuple(getattr(row, name) for name in columns_of(row))
 
 
 def start_draft(
@@ -314,9 +323,9 @@ def _phones(version: GuideVersion) -> tuple[Optional[str], Optional[str]]:
 
 def _copy(row: Any, **links: Any) -> Any:
     not_copied = {"id", "version_id", "source_id"}
-    values = {name: getattr(row, name) for name in _columns(row) if name not in not_copied}
+    values = {name: getattr(row, name) for name in columns_of(row) if name not in not_copied}
     return type(row)(**values, **links)
 
 
-def _columns(row: Any) -> list[str]:
+def columns_of(row: Any) -> list[str]:
     return inspect(type(row)).column_attrs.keys()
