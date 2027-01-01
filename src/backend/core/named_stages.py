@@ -30,6 +30,8 @@ _HOURS_IN = {
     "week": (HOURS_IN_WEEK, HOURS_IN_WEEK),
     "month": tuple(days * HOURS_IN_DAY for days in DAYS_IN_MONTH),
 }
+# Characters. Reading the rest of a long line behind each of its dashes takes seconds.
+_MAX_LENGTH_OF_A_TIME = 100
 _ONLY_A_TIME = re.compile(rf"\W*(?:(?:for|in|during|by)\s+)?{TIME_WORDS}\W*", re.IGNORECASE)
 _AFTER_SURGERY = r"(?:\s*after\s+(?:your\s+|the\s+)?(?:surgery|operation|procedure))?\s*"
 # "Week 1 – No driving", "Week 1—no driving" and "Week 1-No driving".
@@ -103,8 +105,9 @@ def stage_in_front(sentence: str) -> Optional[Stage]:
 
 def is_only_a_time(text: str) -> bool:
     """ "Weeks 1 to 5", "for 48 hours" and "2 weeks after surgery", without a rule."""
-    names_a_time = any(amount.is_time_limit for amount in quantities(text))
-    return names_a_time and _ONLY_A_TIME.fullmatch(text) is not None
+    if len(text) > _MAX_LENGTH_OF_A_TIME or _ONLY_A_TIME.fullmatch(text) is None:
+        return False
+    return any(amount.is_time_limit for amount in quantities(text))
 
 
 def stage_from_surgery(sentence: str) -> Optional[Stage]:

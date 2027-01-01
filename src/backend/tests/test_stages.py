@@ -4,6 +4,7 @@ import pytest
 
 from core.checks import Kind
 from core.guide_days import EVERY_DAY, days_in
+from core.named_stages import is_only_a_time
 from db.models import Topic
 from tests.test_check_rules import kinds, line, problems
 
@@ -86,6 +87,12 @@ def test_time_behind_a_dash_belongs_to_the_weight_before_it(dash: str):
     limit = f"Do not lift more than 10 pounds{dash}for 2 weeks."
     assert contradict(limit, "Do not lift anything for 6 weeks.")
     assert not contradict(limit, "You may lift 20 pounds after 2 weeks.")
+
+
+def test_a_long_row_of_times_is_not_one_time():
+    """Reading it again behind each of its dashes kept the server busy for seconds."""
+    assert is_only_a_time("week 2 - ")
+    assert not is_only_a_time("week 2 - " * 160)
 
 
 @pytest.mark.parametrize("dash", DASHES)
