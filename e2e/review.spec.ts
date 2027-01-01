@@ -7,6 +7,7 @@ import {
   editLine,
   expectGoodPage,
   fillIn,
+  holdRequest,
   inAnotherTab,
   LINE_TEXT,
   openSample,
@@ -1085,6 +1086,7 @@ test.describe('What someone is still typing', () => {
       const form = page.getByRole('form', { name: 'Edit line 1' });
       await form.getByLabel(LINE_TEXT).fill(CORRECTED);
       await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toBeHidden();
       await expect(sheetLines(page).first()).toContainText('3 days');
     }
 
@@ -1241,6 +1243,56 @@ test.describe('What someone is still typing', () => {
     await openProblemAbout(page, /No heavy lifting/);
     await openProblemAbout(page, /bleeding/);
     await expect(openProblem(page).getByLabel(LINE_TEXT)).toHaveValue('Call us if your cuts bleed.');
+  });
+});
+
+test.describe('A save that is still running', () => {
+  const CORRECTED = 'Eat small meals for 2 days.';
+  const typedFor = (page: Page, number: number) =>
+    page.getByRole('form', { name: `Edit line ${number}` }).getByLabel(LINE_TEXT);
+
+  async function saveLine6(page: Page) {
+    await openSample(page);
+    await editLine(page, 6, CORRECTED);
+    const request = holdRequest(page, '**/lines');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    return request;
+  }
+
+  async function finish(page: Page, request: Route) {
+    await request.continue();
+    await expect(changes(page)).toContainText(CORRECTED);
+  }
+
+  test('moves the focus to its line once it is done', async ({ page }) => {
+    await finish(page, await saveLine6(page));
+    await expect(sheetLines(page).nth(5)).toBeFocused();
+  });
+
+  test('leaves the focus in another line that someone went on to', async ({ page }) => {
+    const request = await saveLine6(page);
+    await editLine(page, 5, 'Walk a little');
+    await finish(page, request);
+    await page.keyboard.type(' every day.');
+    await expect(typedFor(page, 5)).toHaveValue('Walk a little every day.');
+  });
+
+  test('leaves the focus on a problem that someone opened', async ({ page }) => {
+    const request = await saveLine6(page);
+    await openProblemAbout(page, /No heavy lifting/);
+    await finish(page, request);
+    await expect(openProblem(page)).toBeFocused();
+  });
+
+  test('moves the focus if what someone went on to is gone', async ({ page }) => {
+    await openSample(page);
+    const request = holdRequest(page, '**/lines/*');
+    await page.getByRole('button', { name: 'Delete line 6' }).click();
+    await page.getByRole('button', { name: 'Edit line 6' }).click();
+    await expect(typedFor(page, 6)).toBeFocused();
+    await (await request).continue();
+    await expect(typedFor(page, 6)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Your sheet, line by line' })).toBeFocused();
   });
 });
 

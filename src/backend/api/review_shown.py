@@ -454,8 +454,8 @@ def _is_table(problem: Problem) -> bool:
     if problem.kind is not Kind.mixed_sides:
         return False
     line, *_same_words = problem.lines
-    has_several_rows = len(problem.bare_items) > 1 or is_a_table(line.text)
-    return line.action_level is ActionLevel.none and has_several_rows
+    has_several_items = len(problem.bare_items) > 1 or problem.has_open_rows
+    return line.action_level is ActionLevel.none and (has_several_items or is_a_table(line.text))
 
 
 def _left_out(left_out: LeftOut, today: date) -> LeftOutOut:

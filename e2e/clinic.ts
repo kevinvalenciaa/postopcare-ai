@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, Page } from '@playwright/test';
+import { APIRequestContext, expect, Page, Route } from '@playwright/test';
 import { expectNoViolations } from './accessibility';
 
 export const GUIDES_API = '**/api/guides';
@@ -53,6 +53,11 @@ export function answer(page: Page) {
 
 export async function check(page: Page) {
   await page.getByRole('button', { name: 'Check this sheet' }).click();
+}
+
+/** The test then lets the request go on, or fail. */
+export function holdRequest(page: Page, api: string) {
+  return new Promise<Route>((resolve) => page.route(api, resolve, { times: 1 }));
 }
 
 export async function openSample(page: Page) {
