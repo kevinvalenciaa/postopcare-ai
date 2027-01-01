@@ -161,8 +161,8 @@ def _subjects_with_an_end(lines: list[Line]) -> frozenset[Subject]:
     return frozenset(
         subject
         for line in lines
-        for sentence in line.sentences
         if line.level is ActionLevel.none and _has_an_end(line)
+        for sentence in line.sentences
         for subject in subjects_in(without_labels(sentence, _PAUSED)) & _PAUSED
     )
 

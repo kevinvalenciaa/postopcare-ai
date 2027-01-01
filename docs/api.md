@@ -12,7 +12,7 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/guides/{id}/review` | A draft with its open problems, suggested lines and changes, or the approved version. |
 | `GET` | `/api/guides/{id}/status` | Only whether a guide is a draft or approved. |
 | `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
-| `POST` | `/api/guides/{id}/lines` | Add a line. Without an `audience`, its first words decide whom it is for. |
+| `POST` | `/api/guides/{id}/lines` | Add a line. Without an `audience`, its first words decide whom it is for. Like every endpoint that takes the words of a line, it answers 422 if they have too many rows or go on too long without a break. |
 | `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. Without a group, answers 409 with `isGroupMissing` if an urgent line's new words don't clearly send patients for help. |
 | `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. This, changing a line and writing one out take `was`: the text, topic, group and option that the page showed for it. |
 | `POST` | `/api/guides/{id}/lines/{line}/write-out` | Put several lines in the place of a table. This, changing a line and deleting one answer 409 with `itemsInNoLine` if a part of an unclear table or list would be in no line. `leftOut` names the items to leave out. |
