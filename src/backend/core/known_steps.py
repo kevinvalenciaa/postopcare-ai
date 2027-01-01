@@ -104,6 +104,7 @@ _ONLY_A_NAME = (  # "Contact sports", "Heat packs" and "Work and school are on h
     r"(?:contact\s+sports?\b|(?:dry|exercise|heat|ice|light|rest|sleep|work)\s+\w+s\b"
     r"|(?:(?!\b(?:if|when|while|until|that)\b)[^.;:])*\b(?:is|are)\s+(?:(?:all|both|still)\s+)?"
     r"(?:on\s+(?:hold|pause)|off[\s-]limits|forbidden|prohibited|banned|too\s+(?:soon|early))\b"
+    r"|(?:(?!\b(?:if|when|while|until|that|you|we)\b)[^.;:])*\bha(?:s|ve)\s+to\s+wait\b"
     r"|[^.;:]*,[^.;:]*\band\s+\w+\s+(?:is|are)\b)"
 )
 _ORDER = (
