@@ -37,6 +37,8 @@ _IS_A_NO = re.compile(
     rf"(?P<rest>{_UNTIL})?(?=\W*$)",
     re.IGNORECASE,
 )
+_IT_IS_NOT_OK_TO = re.compile(rf"(?:.*:\s)?it\s+is{_NOT_OK}\s+to\s+\w.*", re.IGNORECASE)
+_IS_NOT_OK = re.compile(rf"\b(?:is|are){_NOT_OK}\b", re.IGNORECASE)
 _ISNT = re.compile(rf"\b(is|are)n['’]t(?=\s+{_OK}\b)", re.IGNORECASE)
 # "Chew gum isn't safe", unlike "Use a walker if walking isn't safe"
 _ONE_THING_ISNT = re.compile(
@@ -122,9 +124,17 @@ def is_only_a_yes(row: str) -> bool:
 
 
 def rules_something_out(sentence: str) -> bool:
-    """ "Pets in bed: No", unlike "Drain: No"."""
-    answer = _ENDS_WITH_A_NO.fullmatch(_without_contraction(sentence))
+    """ "Pets in bed: No" and "It isn't safe to drive", unlike "Drain: No"."""
+    sentence = _without_contraction(sentence)
+    if _IT_IS_NOT_OK_TO.fullmatch(sentence):
+        return True
+    answer = _ENDS_WITH_A_NO.fullmatch(sentence)
     return answer is not None and not _is_asked_on_a_form(answer["label"])
+
+
+def is_not_ok(sentence: str) -> bool:
+    """ "Alcohol isn't safe with opioids", unlike "Alcohol: No"."""
+    return _IS_NOT_OK.search(_without_contraction(sentence)) is not None
 
 
 def points_back(sentence: str) -> bool:

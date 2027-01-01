@@ -182,6 +182,21 @@ def test_a_dont_with_a_time_or_a_case_beside_a_step_is_a_problem(no: str, rest: 
     assert is_a_problem(f"Alcohol {no} safe {rest}—drink water instead.")
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Day 1 - alcohol isn't safe—take your pills with food.",
+        "Week 2: Driving isn't OK; week 3: You may drive.",
+        "It isn't safe to drive. Use a taxi.",
+        "It is not safe to drive -- you may walk.",
+        "Alcohol isn't safe with opioids—drink water instead.",
+        "Call us if you have a fever – driving is not allowed.",
+    ],
+)
+def test_a_dont_in_any_place_beside_a_step_is_a_problem(text: str):
+    assert is_a_problem(text)
+
+
 @pytest.mark.parametrize("no", ["is not", "isn't"])
 @pytest.mark.parametrize(
     "rest",

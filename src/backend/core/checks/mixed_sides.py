@@ -12,6 +12,7 @@ from core.action_words import asks_for_help
 from core.answers import (
     has_a_yes_and_a_no_in_front,
     has_two_answers,
+    is_not_ok,
     points_back,
     rules_something_out,
 )
@@ -24,7 +25,8 @@ from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import heading_and_items, unclear_heading_of
-from core.quantities import DASH, LONG_DASH, NUMBER
+from core.named_stages import is_only_a_time
+from core.quantities import DASH, LONG_DASH
 from core.sides import (
     has_a_tick_in_between,
     has_both_marks,
@@ -86,16 +88,17 @@ _UNREAD_MARK = (
     "what is OK and what isn’t in lines of their own."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
+_BREAK = rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))"
 _REQUEST_WITH_A_CONDITION = re.compile(
-    r"(?P<asks>.*?)\b(?:if|when|whenever)\b[^:;,]*", re.IGNORECASE | re.DOTALL
+    rf"(?P<asks>.*?)\b(?:if|when|whenever)\b(?:(?!{_BREAK})[^:,?])*", re.IGNORECASE | re.DOTALL
 )
-# "Driving is not safe – use a taxi", unlike "– it can hurt you" and "– for 2 weeks"
+# "Driving is not safe – use a taxi", unlike "– it can hurt you"
 _ANOTHER_PART = re.compile(
-    rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))\s*(?=[^\W\d])"
+    rf"{_BREAK}\s*(?=[^\W\d])"
     r"(?!(?:it|this|that|these|those|they|you(?!\s+(?:can|may|should|must)\b)|your|we|our|the|an?"
     r"|there|because|since|as|due|so|until|till|unless|if|when|while|for|from|after|before|during"
     r"|in|at|on|by|with|without|not|nor?|or|and|but|even|only|also|especially|including|except"
-    rf"|up|{NUMBER}|days?|weeks?|months?)\b)",
+    r"|up)\b)",
     re.IGNORECASE,
 )
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
@@ -152,8 +155,16 @@ def _says_when_to_get_help(sentence: str) -> bool:
 
 def _goes_on_behind_a_no(sentence: str) -> bool:
     """ "Driving is not safe – use a taxi", unlike "Driving is not safe – no biking"."""
-    answer, *others = _ANOTHER_PART.split(sentence)
-    return _has_an_unclear_no(answer) and not all(map(is_avoid_line, others))
+    parts = [part.strip() for part in _ANOTHER_PART.split(sentence)]
+    return any(
+        (_has_an_unclear_no(part) or is_not_ok(part) and is_avoid_line(part))
+        and any(map(_may_be_a_step, parts[place:]))
+        for place, part in enumerate(parts, start=1)
+    )
+
+
+def _may_be_a_step(part: str) -> bool:
+    return not (is_avoid_line(part) or is_only_a_time(part))
 
 
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
