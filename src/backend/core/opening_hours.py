@@ -21,10 +21,18 @@ _WHO = (
 )
 _OPENING_HOURS = re.compile(rf"{_WHO} (?:is|are|stays?) (?:\w+ )?open\b", re.IGNORECASE)
 
+# "The ER at Mercy is always open", unlike "The ER at Mercy if you faint is always open". A capital
+# letter only shows a name if the words around it are in small ones.
+_NAME = r"(?-i:[A-Z][\w'.-]*|\d[\w-]*)"
+_NAMED_PLACE = (
+    rf"(?:(?:{_NAME} ){{0,3}}?{_NAME}|you|town"
+    r"|(?:the|our) (?:hospital|lobby|(?:first|second|third|ground|main) floor))"
+    r"(?= (?-i:is|are|stays?|never|does|doesn't)\b)"
+)
 # For a line with nothing else in it, more names of places are safe to know.
 _WHERE = (
     rf"(?:{_WHO}|(?:the|our|your|[\w.]+'s) (?:[\w'-]+ )?call (?:center|line)|emergency rooms|ERs)"
-    r"(?: (?:center|clinic))?(?: (?:at|on|in|near) (?:(?!for\b)[\w'-]+ ){0,3}?[\w'-]+)?"
+    rf"(?: (?:center|clinic))?(?: (?-i:at|on|in|near) {_NAMED_PLACE})?"
 )
 _IS_OPEN = r"(?:(?:is|are|stays?) (?:\w+ )?(?:open|closed)|(?:never|does not|doesn't) closes?)\b"
 _WHEN = (

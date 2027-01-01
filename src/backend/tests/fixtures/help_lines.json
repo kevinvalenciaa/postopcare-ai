@@ -122,7 +122,12 @@
     "For chest pain the emergency room is always open.",
     "Go to the hospital if you have chest pain. The emergency room is always open.",
     "For chest pain, don’t wait. The ER is open day and night.",
-    "The emergency room at Mercy for chest pain is always open."
+    "The emergency room at Mercy for chest pain is always open.",
+    "The ER in case of chest pain is always open.",
+    "The emergency room at Mercy if you faint is always open.",
+    "The ER at Mercy should you faint is always open.",
+    "The ER at Mercy after a fall is always open.",
+    "THE ER AT MERCY WITH CHEST PAIN IS ALWAYS OPEN."
   ],
   "call_clinic": [
     "Reach out to our office if you have a fever over 101.",
@@ -380,6 +385,7 @@
     "Leave us a message if your cut smells, and the nurse will call you back.",
     "If your cut opens, the walk-in clinic at 5th Street is open until 9.",
     "Your cast may rub. The walk-in clinic is open until 9.",
+    "Our clinic in case of bleeding is open until 8.",
     "Take your pills on time. Do not wait until the pain is bad. The nurse can help."
   ],
   "unclear": [
@@ -774,6 +780,8 @@
     "The walk-in clinic at 5th Street is open until 9.",
     "Our walk-in clinic on Main Street is open Monday to Friday.",
     "The urgent care on Main Street is open late.",
+    "The ER near you is always open.",
+    "The pharmacy in the lobby is open until 9.",
     "Take pain medicine before the block wears off. Don’t wait until the pain is bad.",
     "Contact your doctor when your leave form is ready.",
     "If you feel the urge to go, don’t wait.",
