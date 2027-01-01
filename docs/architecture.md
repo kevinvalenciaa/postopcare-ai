@@ -66,5 +66,6 @@ postopcare-ai/
 ## Design choices worth noting
 
 - **Addresses are hard to guess.** Patient links and review pages use 12 random letters and digits. Only the three example guides have fixed addresses, and nobody can change them. There is no login, so anyone with the address can open the page. The browser that made a guide lists it on the start page. Any other needs the address.
+- **Each answer about a guide shows one state of it.** The API reads the guide in one transaction. So what someone else saves in the meantime is in all of the answer or in none of it.
 - **The public demo counts before it asks.** A live guide is stored in a short transaction of its own, before the model gets the request. So neither requests at the same moment nor a crash can go over the daily limit.
 - **The frontend and backend are separate.** The Next.js app talks to FastAPI over JSON. The API accepts browser calls from port 3000 on the same machine only, and in the public demo also from the address in `PUBLIC_BASE_URL`.

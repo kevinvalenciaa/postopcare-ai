@@ -36,7 +36,7 @@ from core.llm_client import has_api_key
 from core.public_demo import demo_rules
 from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, left_out_key, suggestion_key
-from core.review.list_readings import readings_of
+from core.review.list_readings import readings_of, readings_of_bare_items
 from core.review.state import Review, Suggestion, review_of
 from core.sides import Side
 from core.wording import quoted_parts
@@ -150,7 +150,7 @@ class ProblemOut(CamelModel):
     left_out: list[LeftOutOut]  # each needs an answer
     fill_in: Optional[FillInOut]
     readings: list[ReadingOut]
-    is_table: bool  # of plain advice, to be written out as a line for each row
+    is_table: bool  # or the items of one, in plain advice, to be written out as several lines
     disagreement: Optional[str]
     ai_finding: Optional[AiFindingOut]  # empty: a rule found it
     keep_as: Optional[Choice]  # empty: only a change settles it
@@ -415,7 +415,8 @@ def _step(step: TopicStep) -> TopicStepOut:
 
 def _problem(problem: Problem, today: date) -> ProblemOut:
     readings = _readings(problem)
-    message = message_with_a_choice(problem.lines[0].text) if readings else problem.message
+    has_a_choice = readings and not problem.bare_items  # those have a message of their own
+    message = message_with_a_choice(problem.lines[0].text) if has_a_choice else problem.message
     return ProblemOut(
         key=problem.key,
         kind=problem.kind,
@@ -440,15 +441,21 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
 def _readings(problem: Problem) -> list[ReadingOut]:
     if problem.kind is not Kind.mixed_sides:
         return []
-    [line] = problem.lines
-    return [ReadingOut(side=side, text=text) for side, text in readings_of(line)]
+    line, *_same_words = problem.lines
+    readings = (
+        readings_of_bare_items(line.text, problem.bare_items)
+        if problem.bare_items
+        else readings_of(line)
+    )
+    return [ReadingOut(side=side, text=text) for side, text in readings]
 
 
 def _is_table(problem: Problem) -> bool:
     if problem.kind is not Kind.mixed_sides:
         return False
-    [line] = problem.lines
-    return line.action_level is ActionLevel.none and is_a_table(line.text)
+    line, *_same_words = problem.lines
+    has_several_rows = len(problem.bare_items) > 1 or is_a_table(line.text)
+    return line.action_level is ActionLevel.none and has_several_rows
 
 
 def _left_out(left_out: LeftOut, today: date) -> LeftOutOut:

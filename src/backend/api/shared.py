@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from core.guide_days import is_timed_in_hours
 from db.ended_guides import GuideHasEnded
+from db.guides import begin_reading
 from db.models import get_session
 
 
@@ -53,4 +54,12 @@ def _open_session() -> Iterator[Session]:
         yield session
 
 
+def _open_reading_session() -> Iterator[Session]:
+    with get_session() as session:
+        begin_reading(session)
+        yield session
+
+
 DatabaseSession = Annotated[Session, Depends(_open_session)]
+# For an answer that saves nothing. All of it comes from one state of the database.
+ReadingSession = Annotated[Session, Depends(_open_reading_session)]

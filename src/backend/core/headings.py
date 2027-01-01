@@ -33,7 +33,8 @@ _WORD_BEFORE = rf"(?:{_QUALIFIERS}\s+)*"
 
 
 def _made_of(names: str) -> str:
-    name = rf"{_WORD_BEFORE}{names}\b"
+    # "tub bath" is one name. Reading it also as two takes twice as long with every pair.
+    name = rf"{_WORD_BEFORE}(?>{names}\b)"
     return rf"{name}(?:{_BETWEEN_NAMES}{name})*"
 
 

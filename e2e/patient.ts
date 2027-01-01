@@ -46,6 +46,25 @@ export async function openGuide(request: APIRequestContext, path: string) {
   return (await response.json()) as OpenGuide;
 }
 
+export const NHS_PAGE = 'https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/';
+
+/** A line in the words of the NHS, unless it gets a text of its own. */
+export function quoteOfTheNhs(quote: string, fields: Partial<Line> = {}): Line {
+  return { topic: 'activity', text: quote, quote, origin: 'source', source: 'nhs', ...fields };
+}
+
+export function guideQuotingTheNhs(...lines: Line[]) {
+  const nhs = {
+    publisher: 'NHS website',
+    title: 'Recovery',
+    url: NHS_PAGE,
+    licence: 'Open Government Licence v3.0, NHS website terms',
+    credit: 'Stored credit',
+    text: lines.map(({ quote }) => quote).join('\n'),
+  };
+  return { ...gallbladderSheet, sources: { nhs }, lines };
+}
+
 export function guideWith(...lines: Line[]) {
   return { ...gallbladderSheet, lines };
 }

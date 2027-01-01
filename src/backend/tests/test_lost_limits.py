@@ -168,6 +168,58 @@ def test_item_that_says_more_than_when_is_no_heading(items: tuple[str, ...]):
     assert not lost(sheet, *items)
 
 
+def lost_by_all(rows: list[str]) -> list[Problem]:
+    """What a flat list loses if each of its bullets becomes a line."""
+    items = [row.removeprefix("• ") for row in rows if row.startswith("• ")]
+    return lost("\n".join(rows), *items)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        ["• Constipation", "• Take a stool softener"],
+        ["• Constipation", "• Take a stool softener twice a day", "• Do not drive for 2 weeks"],
+        ["• Rest", "• Constipation", "• Use a stool softener", "• You may shower after 2 days"],
+        ["• With food", "• Do not take ibuprofen"],
+        ["• Take Tylenol", "• With food", "• Do not take Advil or Motrin", "• Walk every day"],
+        ["Take your pills:", "• With food", "• At bedtime", "• Do not drink alcohol"],
+        ["When to take your medicine", "• In the morning", "• Do not drive"],
+    ],
+)
+def test_item_of_a_flat_list_that_no_row_below_can_need_is_no_heading(rows: list[str]):
+    assert not lost_by_all(rows)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        ["• Constipation", "• Take Miralax"],
+        ["• Constipation", "• Do not strain"],
+        ["• Constipation", "• Take a stool softener", "• Take Miralax"],
+        ["• Constipation", "• Take a stool softener", "• Drink prune juice"],
+        ["• Constipation", "• Take a stool softener only if you need it"],
+        ["• Constipation", "• Do not take a stool softener"],
+        ["• Constipation:", "• Take a stool softener", "• Take Miralax"],
+        ["• Diarrhea", "• Take a stool softener"],
+        ["• With food", "• Take ibuprofen"],
+        ["• With food", "• Do not take your antibiotic"],
+        ["• With food", "• Do not take ibuprofen", "• Take Tylenol"],
+        ["• With meals", "• Do not drink water"],
+        ["• With a drain", "• Do not take ibuprofen"],
+        ["• At night", "• Do not take ibuprofen"],
+        ["Take your pills:", "• In the morning", "• Take metformin"],
+        ["Take your pills:", "• With a drain", "• Do not shower"],
+        ["Take your pills:", "• Second week", "• Do not drive"],
+        ["Rest at home.", "• In the morning", "• Do not drive"],
+        ["Take all your pills.", "• At bedtime", "• Remove your sling"],
+        ["Take your medicine", "• At night", "• Loosen your brace", "• Wear a sling"],
+        ["Take your pills.", "• In the morning", "• You may remove the bandage"],
+    ],
+)
+def test_item_of_a_flat_list_that_a_row_below_may_need_is_a_problem(rows: list[str]):
+    assert lost_by_all(rows)
+
+
 def test_heading_with_the_same_mark_ends_the_list():
     sheet = "1. Second week:\n- Take a bath\n2. Third week:\n- Drive"
     assert not lost(sheet, "Second week: Take a bath", "Third week: Drive")

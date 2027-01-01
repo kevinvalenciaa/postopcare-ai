@@ -40,6 +40,9 @@ _ANSWER_ROW = re.compile(
     rf"|{_ITEM}(?:{_NO_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))",
     re.IGNORECASE,
 )
+_LONGEST_END = 100  # characters
+# Or there are fewer than three words, and the answer may start further in front.
+_MAY_END_WITH_AN_ANSWER = re.compile(rf"(?:{_NO}|{_WAIT}|{_YES})\W*$|^\w*\W*\w*\W*$", re.IGNORECASE)
 _ENDS_WITH_A_NO = re.compile(
     rf"(?:.*:\s)?(?P<label>[^:?=(]*\w)(?:{_BETWEEN}(?:{_NO}|{_WAIT})|{_NO_BEHIND_A_SPACE})"
     r"[).]?",
@@ -68,7 +71,8 @@ def read_answer(sentence: str) -> str:
 
 def is_an_answer(row: str) -> bool:
     """Whether a row holds its own answer, unlike "Activity: No" above a list."""
-    return _ANSWER_ROW.fullmatch(row) is not None
+    may_be_one = _MAY_END_WITH_AN_ANSWER.search(row[-_LONGEST_END:]) is not None
+    return may_be_one and _ANSWER_ROW.fullmatch(row) is not None
 
 
 def has_an_answer(row: str) -> bool:

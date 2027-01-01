@@ -49,6 +49,15 @@ class ExampleIsFixed(Exception):
     """Every visitor shares the examples, so nobody can change one or close its link."""
 
 
+def begin_reading(session: Session) -> None:
+    """Read one state of the database from here on, whatever others save in the meantime.
+
+    SQLite would otherwise give each query the newest state, so an answer could mix two of them.
+    It refuses to save from a state that is no longer the newest, so roll back before a change.
+    """
+    session.execute(text("BEGIN"))
+
+
 def begin_change(session: Session) -> None:
     """Take the database's write lock now, so nothing read from here on changes before the commit.
 
@@ -63,7 +72,7 @@ def begin_change_if_unchanged(session: Session, version: GuideVersion) -> bool:
     Only then does what was worked out from it before the lock, such as its problems, still count.
     """
     as_read = _stored_state(version)
-    session.expire_all()
+    session.rollback()  # ends the reading, so that all of it is read again under the lock
     begin_change(session)
     return _stored_state(version) == as_read
 
