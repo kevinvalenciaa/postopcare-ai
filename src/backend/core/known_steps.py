@@ -100,8 +100,10 @@ _SAYS_WHAT_IT_DOES = (
     r"(?:can|may|might|could|will|would|should|must|is|are|was|has|helps?|makes?|causes?|hurts|opens"
     r"|burns|dries|slows|raises|feels|gets|keeps|leads|pulls|irritates|brings|takes)\b"
 )
-_ONLY_A_NAME = (  # "Contact sports", "Heat packs" and "Work, school and sports are on hold"
+_ONLY_A_NAME = (  # "Contact sports", "Heat packs" and "Work and school are on hold"
     r"(?:contact\s+sports?\b|(?:dry|exercise|heat|ice|light|rest|sleep|work)\s+\w+s\b"
+    r"|(?:(?!\b(?:if|when|while|until|that)\b)[^.;:])*\b(?:is|are)\s+(?:(?:all|both|still)\s+)?"
+    r"(?:on\s+(?:hold|pause)|off[\s-]limits|forbidden|prohibited|banned|too\s+(?:soon|early))\b"
     r"|[^.;:]*,[^.;:]*\band\s+\w+\s+(?:is|are)\b)"
 )
 _ORDER = (

@@ -24,8 +24,9 @@ _COMMAND = re.compile(
     re.IGNORECASE,
 )
 _NEGATION = re.compile(
-    r"\b(?:no|not|never|none|nothing|neither|nor|cannot|\w+n't|dont|off[\s-]limits|on\s+hold"
-    r"|too\s+(?:soon|early|many)|(?:is|are)\s+(?:all\s+)?out\s+(?:for|until)|forbidden|prohibited"
+    r"\b(?:no|not|never|none|nothing|neither|nor|cannot|\w+n't|dont|off[\s-]limits"
+    r"|on\s+(?:hold|pause)|too\s+(?:soon|early|many)|forbidden|prohibited"
+    r"|(?:is|are)\s+(?:all\s+)?out(?=\s+for\b|\W*$)"  # "until your visit" is taken out before
     r"|banned|illegal|unsafe)\b",
     re.IGNORECASE,
 )

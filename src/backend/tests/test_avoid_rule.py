@@ -551,6 +551,8 @@ BANS_IN_OTHER_WORDS = [
     "Aspirin and ginger tea: we ask you not to have them.",
     "Contact sports, PE and recess are off limits for 6 weeks.",
     "Work, school and sports are all on hold until Dr. Nguyen sees you.",
+    "Work and school are on hold until your visit.",
+    "Work is out until your visit.",
     "Hot tubs, saunas & steam rooms are out for at least 6 weeks.",
     "Nicotine patches, gum and vapes are not OK either.",
     "Neither driving nor drinking is safe while you take Norco.",
