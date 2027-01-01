@@ -51,7 +51,7 @@ from api.review_shown import (
     line_shown,
     version_shown,
 )
-from api.shared import CamelModel, DatabaseSession
+from api.shared import CamelModel, DatabaseSession, ReadingSession
 from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
 from core.ai_check.checker import check_lines, with_earlier_findings
 from core.ai_check.record import ai_check_of
@@ -72,6 +72,7 @@ from db.guides import (
     ExampleIsFixed,
     begin_change,
     begin_change_if_unchanged,
+    begin_reading,
     copy_to_draft,
     latest_version,
     newest_open_version,
@@ -215,11 +216,15 @@ def report_items_in_no_line(_request: Request, found: ItemsInNoLine) -> JSONResp
     return JSONResponse(status_code=409, content=content.model_dump(mode="json", by_alias=True))
 
 
-def _latest(public_id: str, session: DatabaseSession) -> GuideVersion:
+def _latest(public_id: str, session: Session) -> GuideVersion:
     version = latest_version(session, public_id)
     if version is None:
         raise HTTPException(status_code=404, detail="No guide has this address")
     return version
+
+
+def _latest_to_show(public_id: str, session: ReadingSession) -> GuideVersion:
+    return _latest(public_id, session)
 
 
 def _draft(public_id: str, session: Session) -> GuideVersion:
@@ -240,6 +245,7 @@ def _review_on_screen(
     """
     today = date.today()
     while True:
+        begin_reading(session)
         review = review_of(_draft(public_id, session), today)
         shown = draft_shown(review, today)
         if shown.revision != if_match:
@@ -249,7 +255,7 @@ def _review_on_screen(
         session.rollback()
 
 
-LatestVersion = Annotated[GuideVersion, Depends(_latest)]
+LatestVersion = Annotated[GuideVersion, Depends(_latest_to_show)]
 ReviewOnScreen = Annotated[Review, Depends(_review_on_screen)]
 
 
@@ -443,6 +449,7 @@ def start_new_draft(public_id: str, session: DatabaseSession) -> VersionShown:
 
 def _saved(session: Session, version: GuideVersion) -> VersionShown:
     session.commit()
+    begin_reading(session)
     return version_shown(version, date.today())
 
 
@@ -456,17 +463,13 @@ def _refuse_new_patient_details(
 
 def _items_to_keep(review: Review, rows: list[Statement]) -> list[ListedItem]:
     """What the unclear tables and lists in these lines name."""
-    unclear = [
-        line
-        for problem in review.open_problems
-        if problem.kind is Kind.mixed_sides
-        for line in problem.lines
-    ]
     return [
         ListedItem(item, row.option)
-        for row in rows
-        if row in unclear
-        for item in items_of(row.text)
+        for problem in review.open_problems
+        if problem.kind is Kind.mixed_sides
+        for row in problem.lines
+        if row in rows
+        for item in problem.bare_items or items_of(row.text)
     ]
 
 

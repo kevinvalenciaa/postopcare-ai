@@ -6,6 +6,7 @@ import { pressTabTo } from './keyboard';
 import { gallbladderGuide, group, guideWith, Line, publishGuide } from './patient';
 import { joined, printedPages, timesIn, withoutSpaces } from './printout';
 import { readQrCode } from './qrCode';
+import { MAY_FREEZE } from './tags';
 
 const API_URL = 'http://127.0.0.1:8000';
 const APP_URL = 'http://localhost:3000';
@@ -305,7 +306,7 @@ test.describe('Fit to the patient', () => {
     }
   });
 
-  test('changes only the title for someone who helps', async ({ page, request }) => {
+  test('changes only the title for someone who helps', MAY_FREEZE, async ({ page, request }) => {
     await openFit(page, request);
     await page.getByRole('radio', { name: 'Someone who helps them' }).check();
     await expect(change(page, 'New title')).toContainText(HELPER_TITLE);
@@ -530,7 +531,7 @@ test.describe('An address without a known code', () => {
   });
 });
 
-test('no AI model is asked on either screen, and nothing leaves the app', async ({
+test('no AI model is asked on either screen, and nothing leaves the app', MAY_FREEZE, async ({
   page,
   request,
 }) => {

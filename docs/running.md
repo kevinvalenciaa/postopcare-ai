@@ -20,6 +20,7 @@ The backend reads these variables:
 | `OPENAI_MODEL` | no | One model for all of these. Without it, `gpt-6-luna` recognizes and sorts a sheet, and `gpt-6.1-terra` drafts a guide and checks one |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
+| `API_HOST` | no | The address that `python -m api.main` listens on. Without it, only this computer can reach the API. The `uvicorn` command takes `--host` instead. There is no sign-in, so with any other address, whoever reaches the API can spend money with your key |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
 | `PUBLIC_DEMO` | before anyone else can reach the app | `1` limits live AI. Off by default: see [Run it in public](#run-it-in-public) |
 | `VISITOR_ADDRESS_HEADER` | in public, behind a proxy | The header in which the host's proxy gives the visitor's address |
