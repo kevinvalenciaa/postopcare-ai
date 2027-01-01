@@ -13,60 +13,61 @@ from core.next_rows import ENDS_OR_GOES_ON
 
 _FOODS = """
     bacon bagel bean beef berry bran bread brie broccoli burger butter cabbage cake candy
-    cauliflower caviar cereal cheese chicken chili chip chocolate cob coleslaw cookie corn
-    cracker curry dessert dressing egg fish fruit garlic gluten grain granola gravy green
-    guacamole ham honey hotdog hummus jam jelly jerky ketchup kimchi lentil lettuce licorice
-    meat mint mustard nut oatmeal olive onion pasta peanut pepper pickle pie pizza popcorn pork
-    potato pretzel raisin rice salad salsa salt sauce sauerkraut sausage seed shellfish shrimp
-    soup spice sprout steak stuffing sugar sushi syrup taco toast toffee tofu tomato tortilla
-    turkey vegetable vinegar wheat yogurt
+    cauliflower caviar cereal cheese chicken chili chip chocolate cob coleslaw cookie corn cracker
+    curry dessert dressing egg fish fruit garlic gluten grain granola gravy green guacamole ham
+    honey hotdog hummus jam jelly jerky ketchup kimchi lentil lettuce licorice meat mint mustard
+    nut oatmeal olive onion pasta peanut pepper pickle pie pizza popcorn pork potato pretzel
+    raisin rice salad salsa salt sauce sauerkraut sausage seed shellfish shrimp soup spice sprout
+    steak stuffing sugar sushi syrup taco toast toffee tofu tomato tortilla turkey vegetable
+    vinegar wheat yogurt
 """
 _DRINKS = """
     ale beer beverage brandy brew champagne cider cocktail cocoa coffee cola decaf espresso
-    gatorade gin juice kombucha lemonade liquor matcha milk milkshake punch rum seltzer
-    smoothie soda tea vodka water whiskey wine
+    gatorade gin juice kombucha lemonade liquor matcha milk milkshake punch rum seltzer smoothie
+    soda tea vodka water whiskey wine
 """
 _MEDICINES = """
-    advil aleve alka-seltzer ambien ativan antacid antihistamine aspirin benadryl calcium capsule celebrex coumadin cream drop
-    drug echinacea excedrin extract gel ginger ginkgo ginseng herb ibuprofen iron laxative
-    lotion medication medicine melatonin mobic motrin naproxen norco oxycodone percocet plavix narcotic nsaid nyquil oil ointment
-    opioid patch pepto-bismol peroxide pill powder relaxer remedy sedative steroid sudafed
-    supplement testosterone thinner turmeric tylenol valium viagra vicodin vitamin warfarin wort
-    xanax xarelto zinc
+    advil aleve alka-seltzer ambien antacid antihistamine aspirin ativan benadryl calcium capsule
+    celebrex coumadin cream drop drug echinacea excedrin extract gel ginger ginkgo ginseng herb
+    ibuprofen iron laxative lotion medication medicine melatonin mobic motrin naproxen narcotic
+    norco nsaid nyquil oil ointment opioid oxycodone patch pepto-bismol percocet peroxide pill
+    plavix powder relaxer remedy sedative steroid sudafed supplement testosterone thinner turmeric
+    tylenol valium viagra vicodin vitamin warfarin wort xanax xarelto zinc
 """
 _RISKS = """
     bleeding clot fall hit infection injuries injury tackle
 """
 _ACTIVITIES = """
     acupuncture aerobics argument barre baseball basketball boxing class cycling dance diving
-    fishing football game golf gym hockey hunting jack judo karate massage pickleball rope
-    skating skiing soccer softball sport squat surfing tennis training trip volleyball workout
-    yoga
+    fishing football game golf gym hockey hunting jack judo karate massage pickleball rope skating
+    skiing soccer softball sport squat surfing tennis training trip volleyball workout yoga
 """
 _PLACES_AND_THINGS = """
-    airport altitude area attic bar barn basement bath beach bed bike boat building casino
-    center church club concert dust elevator escalator farm festival hairspray hall hill lake
-    machine mall market ocean park party perfume place plane pollen pool restaurant restroom
-    room salon sauna school sea site slope spa stadium street theater traffic trail tub
+    airport altitude area attic bar barn basement bath beach bed bike boat building casino center
+    church club concert dust elevator escalator farm festival hairspray hall hill lake machine
+    mall market ocean park party perfume place plane pollen pool restaurant restroom room salon
+    sauna school sea site slope spa stadium street theater traffic trail tub
 """
 _PEOPLE = """
-    baby boxer cat child children coworker crowd dog friend grandchild grandchildren group
-    guest infant kid neighbor people person pet relative roommate smoker staff stranger student
-    teammate toddler visitor
+    baby boxer cat child children coworker crowd dog friend grandchild grandchildren group guest
+    infant kid neighbor people person pet relative roommate smoker staff stranger student teammate
+    toddler visitor
 """
 # "Energy drinks" and "sick people", unlike "apply lotion"
 _BEFORE_A_NAME = """
-    air any alcoholic any-size bar big black blue bubble bulky busy canned car carbonated chewing
-    citrus contact cow crowded deep-fried dried dusty electric energy fast fatty fizzy frozen green
-    hair hard harsh herbal high junk large leafy long long-distance muddy nail nasal new other
-    peanut power processed public red refined rough scented smoky smoked steep strong sugary tall
-    tanning tobacco uncooked unwashed video water-based whole wild young
+    air alcoholic any any-size bar big black blue bubble bulky busy canned car carbonated chewing
+    citrus contact cow crowded deep-fried dried dusty electric energy fast fatty fizzy frozen
+    green hair hard harsh herbal high junk large leafy long long-distance loud
+    low(?=\\s+(?:chair|couch|seat|sofa|toilet)) muddy nail nasal new other peanut power processed
+    public red refined rough scented smoked smoky steep strong sugary tall tanning tobacco
+    uncooked unwashed video water-based whole wild young
 """
 # Patients are told to have or to do these as often as not.
 _OFTEN_HAD = """
-    applesauce bananas? boots? brace broth cane cereal crackers crutches fiber fluids? gauze gelatin
-    ice(?!\\s+cream|[\\s-]+skat) jell-?o lip liquids? moisturizer oatmeal pillows? popsicles? prunes?
-    rice sling slippers? soups? sponge stockings? sunscreen toast vaseline walker water yogurt
+    applesauce bananas? boots? brace broth cane cereal crackers crutches fiber fluids? gauze
+    gelatin ice(?!\\s+cream|[\\s-]+skat) jell-?o juice lip liquids? moisturizer oatmeal pillows?
+    popsicles? prunes? rice sling slippers? soups? sponge stockings? sunscreen toast vaseline
+    walker water yogurt
 """
 _OFTEN_DONE = """
     breath(?:s|ing)? exercises? icing naps? rest(?:ing)? showers? showering sleep(?:ing)? steps?
@@ -93,6 +94,11 @@ _IS_OFTEN_TAKEN = re.compile(rf"\b(?:{_any_of(_MEDICINES_OFTEN_GIVEN)})\b", re.I
 _NAMES_A_MEDICINE = re.compile(
     rf"\b(?:{_any_of(_MEDICINES, _MEDICINES_OFTEN_GIVEN)})s?\b", re.IGNORECASE
 )
+# Nobody tells a patient to take these after surgery.
+_NEVER_GIVEN = re.compile(
+    r"\b(?:fish\s+oil|herb(?:s|al)|ginkgo|ginseng|sleeping\s+pills?|(?:st\.?\s+)?john's\s+wort)\b",
+    re.IGNORECASE,
+)
 _IS_TOO_MUCH = re.compile(rf"\b{QUALITY}\s", re.IGNORECASE)
 
 
@@ -112,7 +118,8 @@ def is_often_had(text: str) -> bool:
 
 
 def names_a_medicine(text: str) -> bool:
-    return _NAMES_A_MEDICINE.search(text) is not None
+    """One that some patients are told to take: "ibuprofen", unlike "fish oil"."""
+    return _NAMES_A_MEDICINE.search(text) is not None and _NEVER_GIVEN.search(text) is None
 
 
 def is_often_taken(text: str) -> bool:

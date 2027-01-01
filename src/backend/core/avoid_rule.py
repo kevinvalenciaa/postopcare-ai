@@ -14,8 +14,8 @@ from functools import lru_cache
 from typing import NamedTuple
 
 from core.dont_lists import read_dont_list
-from core.headings import TIME_WORDS, is_heading
 from core.dont_parts import Part
+from core.headings import TIME_WORDS, is_heading
 from core.introductions import CROSSES, NOT_A_LAST_MARK, TICKS
 from core.known_steps import asks_for_something
 from core.names_to_avoid import is_often_done
@@ -36,9 +36,12 @@ _MARK = re.compile(rf"[{TICKS}{CROSSES}]")
 _TIME_ABOVE = re.compile(rf"^\W*(?:(?:in|for|during)\s+)?{TIME_WORDS}:?[^\S\n]*\n", re.IGNORECASE)
 # "Do not run, swim instead"
 _DOES_THIS_INSTEAD = re.compile(r"(?:,|\(|\band\b)[^.!?;:\n]*\binstead\b(?!\s+of\b)", re.IGNORECASE)
-_ASKS = re.compile(r"\b(?:can|may|should|must|will|do|am)\s+I\b", re.IGNORECASE)  # "When can I drive"
+_ASKS = re.compile(
+    r"\b(?:can|may|should|must|will|do|am)\s+I\b", re.IGNORECASE
+)  # "When can I drive"
 # "This means no swimming"
 _MEANS = re.compile(r"(?:this|that)\s+means\s+", re.IGNORECASE)
+_WORDS_OF_A_SUBJECT = 8
 
 
 class Reading(NamedTuple):
@@ -107,7 +110,7 @@ def _is_a_subject(part: str, sentence: str) -> bool:
     text = straight_quotes(sentence)
     if f"{part}?" in text:
         return True
-    has_a_colon = f"{part}:" in text
+    has_a_colon = f"{part}:" in text and len(part.split()) <= _WORDS_OF_A_SUBJECT
     return has_a_colon and not (
         split_dont(part) or may_turn_around(part) or is_often_done(part) or asks_for_something(part)
     )

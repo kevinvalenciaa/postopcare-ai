@@ -303,7 +303,9 @@ def test_unclear_list_with_buttons_offers_them_first(client: TestClient):
 
 
 def test_unclear_list_without_buttons_has_to_be_written_out(client: TestClient):
-    screen = open_draft(client, {"topic": "activity", "text": "At home:\nDriving\nStairs with help"})
+    screen = open_draft(
+        client, {"topic": "activity", "text": "At home:\nDriving\nStairs with help"}
+    )
     assert "Choose below" not in screen.problem(Kind.mixed_sides)["message"]
 
 
@@ -460,6 +462,24 @@ def test_line_that_was_on_the_sheet_beside_the_table_is_not_asked_about(client: 
     assert Kind.mixed_sides not in screen.kinds()
 
 
+MAY_ADD_A_STEP = {
+    "topic": "showering",
+    "text": "Avoid baths, just take showers.",
+    "option": "drain",
+}
+
+
+def test_dont_that_may_add_a_step_can_be_written_out(client: TestClient):
+    screen = open_draft(client, MAY_ADD_A_STEP)
+    assert screen.problem(Kind.mixed_sides)["isTable"]
+
+
+def test_dont_that_may_add_a_step_is_settled_by_writing_it_out(client: TestClient):
+    screen = open_draft(client, MAY_ADD_A_STEP)
+    screen.write_out(MAY_ADD_A_STEP["text"], "Do not take baths.\nYou may take showers.")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
 def test_items_of_a_deleted_table_are_asked_about(client: TestClient):
     screen = open_draft(client, THINGS)
     screen.write(BARE_ITEMS)
@@ -474,9 +494,7 @@ def problems_about_sides(screen: ReviewScreen) -> list[dict[str, Any]]:
 def test_rows_that_say_from_when_are_lines_with_a_first_day(client: TestClient):
     table = "Activity\tWhen\nWalking\tToday\nDriving\t2 weeks\nSwimming\t6 weeks"
     screen = open_draft(client, {"topic": "activity", "text": table})
-    screen.write_out(
-        table, "Walking: OK\nDriving: OK after 2 weeks\nSwimming: OK after 6 weeks"
-    )
+    screen.write_out(table, "Walking: OK\nDriving: OK after 2 weeks\nSwimming: OK after 6 weeks")
     assert [(line["text"], line["firstDay"]) for line in screen.shown["lines"]] == [
         ("Walking: OK", None),
         ("Driving: OK after 2 weeks", 14),
@@ -955,7 +973,8 @@ def test_line_that_stops_sending_for_help_needs_a_choice(
 
 
 @pytest.mark.parametrize(
-    ("chosen", "group"), [("none", "call_911"), ("normal", "call_911"), ("call_clinic", "call_clinic")]
+    ("chosen", "group"),
+    [("none", "call_911"), ("normal", "call_911"), ("call_clinic", "call_clinic")],
 )
 def test_group_that_the_new_words_rule_out_was_not_chosen_for_them(
     sample: ReviewScreen, chosen: str, group: str

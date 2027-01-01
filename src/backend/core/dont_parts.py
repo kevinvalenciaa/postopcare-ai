@@ -16,7 +16,6 @@ from core.dont_words import (
     OR_ELSE,
     QUALITY,
     SAYS_WHEN_OR_WHY,
-    THING,
     THINGS,
 )
 from core.headings import ACTIVITY_VERBS
@@ -68,7 +67,9 @@ _ALSO_WAITS_FOR = re.compile(
     r"|can|feel\s+(?:alert|better|well|strong)|(?:healed|closed|dry)(?=\W*$))\b",
     re.IGNORECASE,
 )
-_IT_IS = re.compile(r"it(?:'s|\s+is)\b", re.IGNORECASE)  # "until the cut heals, it is fine to shower"
+_IT_IS = re.compile(
+    r"it(?:'s|\s+is)\b", re.IGNORECASE
+)  # "until the cut heals, it is fine to shower"
 _HAS_AN_AND = re.compile(r"\band\b|^$", re.IGNORECASE)
 
 _VERBS_OF_DONTS = """
@@ -77,7 +78,7 @@ _VERBS_OF_DONTS = """
     submerge swim tan touch twist vacuum vape wax
 """
 _USUALLY_BANNED = re.compile(
-    rf"(?:(?:{'|'.join(_VERBS_OF_DONTS.split())})(?!\s+(?:up|with)\b)|blow\s+(?:out|up|your)"
+    rf"(?:(?:{'|'.join(_VERBS_OF_DONTS.split())})(?!\s+(?:up|with)\b)|blow\s+(?:up|your)"
     r"|do\s+(?:pull|push|sit)-ups|get\s+an?\s+(?:massage|piercing|tattoo)|go\s+(?!walking)\w+ing"
     r"|hold\s+your\s+breath|lean\s+forward|(?:lie|sleep)\s+on\s+your\s+(?:belly|front|stomach)"
     r"|make\s+(?:any|big|important|legal)|pick\s+(?:at|your|up\s+(?!(?:the|your)\b))"
@@ -86,10 +87,10 @@ _USUALLY_BANNED = re.compile(
     re.IGNORECASE,
 )
 _BANNED_ING = """
-    bath bend bik blow box carry chew climb cough crawl cross crouch cycl danc dig div douch driv fly
-    gardn golf jogg jump kick kneel leap lift lung mopp mow pick pluck pull push rak reach rid row rubb
-    runn scratch scrubb shav shovel skat ski smok soak spitt squatt stoop strain submerg sunbath
-    swimm swing tann twist vacuum vap weightlift wrestl
+    bath bend bik blow box carry chew climb cough crawl cross crouch cycl danc dig div douch driv
+    fly gardn golf jogg jump kick kneel leap lift lung mopp mow pick pluck pull push rak reach rid
+    row rubb runn scratch scrubb shav shovel skat ski smok soak spitt squatt stoop strain submerg
+    sunbath swimm swing tann twist vacuum vap weightlift wrestl
 """
 _DOES_ONE_MORE_THING = re.compile(
     rf"(?:{QUALITY}\s+)*(?:{'|'.join(_BANNED_ING.split())})ing\b", re.IGNORECASE
@@ -112,12 +113,17 @@ MAY_BE_GOOD = re.compile(
     r"\b(?:light|short|gentle|gently|soft(?!\s+drinks)|loose|warm|cool|clear|regular|normal|plenty|lots"
     r"|more(?!\s+than)|extra|fresh|healthy|bland|slow|slowly|deep|plain|clean|small|good|proper"
     r"|frequent|daily|saline|high-fiber|mild|low-fat|again|later|one\s+at\s+a\s+time)\b"
-    rf"|{HOW_OFTEN}|\bafter\s+(?:{NUMBER}|(?:an?|that|this|each|every|meals|eating|you|\w+day)\b)",
+    rf"|{HOW_OFTEN}|\bafter\s+(?:{NUMBER}|(?:an?|that|this|each|every|meals|eating|you|\w+day|your\s+(?:visit|checkup))\b)",
     re.IGNORECASE,
 )
 _WITH_SOMETHING = re.compile(  # "Carry with the other arm", unlike "lift with the sore one"
     r"\bwith\s+(?!an?\s+open\b|(?:the|your)\s+(?:affected|operated|bad|sore)\b|or\s+without\b)",
     re.IGNORECASE,
+)
+
+# "Water and other clear fluids"
+_ANOTHER_GOOD_ONE = re.compile(
+    rf"(?:another|other|similar|these|those)\b.*(?:{MAY_BE_GOOD.pattern})", re.IGNORECASE
 )
 
 
@@ -141,7 +147,7 @@ def _also_waits(part: str, joint: str, rest: str) -> bool:
 
 def _is_one_more(part: str, joint: str, opening: str, rest: str) -> bool:
     if _GOES_ON.match(part):
-        return True
+        return _ANOTHER_GOOD_ONE.match(part) is None
     item = part.split(" or ")[0]  # "take a bath" from "take a bath or turn your toes in"
     is_given = is_often_done(item) or (is_often_taken(item) and not _HAS_AN_AND.search(joint))
     if MAY_BE_GOOD.search(item) or _WITH_SOMETHING.search(item) or is_given:

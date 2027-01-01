@@ -79,8 +79,14 @@ _WE_DO_IT = (
     rf"|\s+(?:wants?|needs?|would\s+like|has|have)\s+to\s+{_TAKE_CARE_OF_IT})"
 )
 # "You can't steer safely in a sling"
-_YOU_CANT = r"you\s+(?:can't|cannot|won't\s+be\s+able\s+to)\s+\w+(?:\s+\w+)?\s+(?:safely|well|properly)\b"
+_YOU_CANT = (
+    r"you\s+(?:can't|cannot|won't\s+be\s+able\s+to)\s+\w+(?:\s+\w+)?\s+(?:safely|well|properly)\b"
+)
 _YOU_NEED_NOT = r"you\s+(?:do\s+not|don't)\s+(?:need|have)\s+to\b"
+_DO_NOT_WORRY = (
+    r"(?:do\s+not|don't)\s+(?:worry|panic"
+    r"|be\s+(?:afraid|alarmed|concerned|scared|surprised|worried))\b"
+)
 # "You may feel tired", unlike "Feel free to walk" and "You may feel better if you walk".
 _YOU_FEEL = (
     r"you\s+(?:may|might|will|could)\s+(?:(?:also|still|not)\s+)*"
@@ -106,28 +112,30 @@ _IS_TOO_MUCH = (
     rf"(?:(?!{STEP}|(?:you|we|until|but|than)\b)[\w',]+\s+){{1,14}}?(?:is|are)\s+(?:all\s+)?"
     r"(?:(?:also|still|just|far)\s+)?too\s+(?:heavy|much|hot|hard|strong|rough)"
 )
+_NOT_EVEN = r"not\s+(?:from|to|even|until|for)\b[^,;:]*"
 _HOW_MUCH_IT_IS = (
     rf"(?:for\s+comparison,\s+)?an?\s+[\w\s]+\bweighs\b[\w\s]+|you\s+have\s+an?\s+{NUMBER}[\s-]pound\s+limit\b[\w\s]*"
     r"|[\w\s]+\b(?:already|also)\s+(?:has|have|contains?)\s+(?:it|acetaminophen|tylenol)\b(?:\s+in\s+\w+)?"
     rf"|none(?:\s+at\s+all(?:\s+for\s+{NUMBER}\s+\w+)?)?"
-    r"|not\s+(?:from|to|even|until|for)\b[^,;:]*(?:,\s*(?:and\s+)?not\s+(?:from|to|even|until|for)\b[^,;:]*)*"
+    rf"|{_NOT_EVEN}(?:,\s*(?:and\s+)?{_NOT_EVEN})*"
 )
 _IS_DANGEROUS = (
-    r"[\w\s]+\bcan\s+be\s+(?:dangerous|harmful|deadly)(?:\s+when\s+you\s+(?:mix|take|combine|use)\b)?"
+    r"[\w\s]+\bcan\s+be\s+(?:dangerous|harmful|deadly)"
+    r"(?:\s+when\s+you\s+(?:mix|take|combine|use)\b)?"
 )
 _YOU_HAVE_TO_BE_ABLE = r"you\s+(?:also\s+)?(?:need|have)\s+to\s+be\s+able\s+to\b"
 _ONLY_SAYS_WHY = re.compile(
     rf"{_LEADS_IN}(?:(?:{_WHAT}(?:\s+|(?=')){_SAYS_WHY}|{_IT}\s+{_MAY}{_TAKES_TIME}){_NOTHING_ELSE}{_AND_MORE}"
-    rf"|{_WE_HELP}|{_WE_DO_IT}{_NO_STEP}|(?:{_YOU_NEED_NOT}|{_YOU_CANT}|{_YOU_FEEL}){_NOTHING_ELSE}"
+    rf"|{_WE_HELP}|{_WE_DO_IT}{_NO_STEP}|(?:{_YOU_NEED_NOT}|{_DO_NOT_WORRY}|{_YOU_CANT}|{_YOU_FEEL}){_NOTHING_ELSE}"
     rf"|{_IS_TOO_MUCH}|{_HOW_MUCH_IT_IS}|(?:{_IS_DANGEROUS}|{_YOU_HAVE_TO_BE_ABLE}){_NOTHING_ELSE})\W*",
     re.IGNORECASE,
 )
-# "Cabin pressure can make it expand, and that can tear the graft"
+# "Cabin pressure can make it expand, and that can tear the graft", unlike "Loosen the wrap"
 _WARNS = re.compile(
-    r"\b(?:bleeds?|burns?|chok(?:e|es)|clots?|cracks?|cuts?\s+into|damages?|dangerous|deadly|delays?"
-    r"|dislocates?|drops?\s+your|dislodges?|expand|fails?|fatal|faint|infects?|irritates?|kills?"
-    r"|loosens?|pops?|pulls?\s+on|rips?|risky|ruins?|rubs?|scalds?|scrapes?|slows?|stings?|strains?"
-    r"|swells?|tears?|throw\s+up|too\s+\w+|unsafe|vomit|weakens?|worse|wrong)\b"
+    r"(?<=\w\s)(?<!ly\s)(?:bleed|burn|choke|clot|crack|cut\s+into|damage|delay|dislocate|dislodge"
+    r"|drop\s+your|expand|fail|faint|infect|irritate|kill|loosen|pop|pull\s+on|rip|rub|ruin|scald"
+    r"|scrape|slow|sting|strain|swell|tear|throw\s+up|vomit|weaken)s?\b"
+    r"|\b(?:dangerous|deadly|fatal|risky|too\s+\w+|unsafe|worse|wrong)\b"
     r"|\b(?:can|could|may|might|will|would|is|are|causes?|carry|leads?\s+to|starts?)\b.*"
     r"\b(?:bleeding|germs|bacteria|infections?|injur\w+|scars?|swelling|ulcers?|vomiting)\b",
     re.IGNORECASE,

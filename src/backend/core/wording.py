@@ -93,7 +93,7 @@ _REASSURANCE = (
 )
 # "No stitches are used" states a fact. "No driving while you are sore" doesn't.
 _STATES_A_FACT = (
-    r"(?:(?!\b(?:until|if|while|when|where|that|who|which|unless|after|before|for)\b)[^.])*"
+    r"(?:(?!\b(?:until|if|while|when|where|that|who|which|unless|after|before|for|because|since)\b)[^.])*"
     r"\b(?:is|are|was|were)\b(?!\s+(?:allowed|permitted|recommended|safe)\b)"
 )
 _NO_WITHOUT_A_BAN = (
@@ -123,7 +123,7 @@ _NOTHING = (
 # What tells the patient not to do something, wherever a command can start.
 _COMMAND = (
     rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
-    r"|under\s+no\s+circumstances\s+(?:should|may|must|can)\s+you\s+"
+    r"|under\s+no\s+circumstances\s+(?:(?:should|may|must|can)\s+you\s+)?"
     rf"|{_FORBIDDEN}|{_NOTHING}|you(?:'re|\s+are)\s+not\s+to\s+(?!blame\b)"
 )
 # "You should not feel pain" describes.
@@ -138,7 +138,7 @@ _ADVICE = (
     r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
     r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
-    rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
+    rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+(?:not|never)|n't)\s+(?!{_HOW_IT_FEELS})"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that
 # says "Avoid", "Skip a dose" or "Stay off your feet" could be read as the opposite.
@@ -157,7 +157,7 @@ _COMMAND_START = (
 _DONT = re.compile(
     rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
 )
-# "Driving is not allowed for 2 days", "Any sports or activities where you could fall are off limits"
+# "Driving is not allowed for 2 days", "Any sports where you could fall are off limits"
 _IS_NOT_ALLOWED = (
     r"(?:(?:(?!(?:and|or|but|is|are|if|when|whether|that|until)\b)[\w'/-]+\s+){1,4}"
     rf"|\w+ing\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?\s"
@@ -167,12 +167,19 @@ _IS_NOT_ALLOWED = (
 _OPENS_WITH_A_DONT = re.compile(
     rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
 )
-# Somewhere in an instruction: "If you take opioids or a sedative, or drink, do not drive". "You don't
-# feel it" and "you can avoid a clot" ban nothing.
+# Somewhere in an instruction: "If you take opioids or a sedative, or drink, do not drive".
+_SAYS_A_FACT = (  # "You don't feel it" and "stitches that do not dissolve" ban nothing
+    r"(?<!\byou\s)(?<!\bwe\s)(?<!\bthey\s)(?<!\bI\s)(?<!\bwho\s)(?<!\bthat\s)(?<!\bwhich\s)(?<!s\s)"
+    r"(?<!\bpeople\s)(?<!\bis\s)(?<!\bare\s)(?<!\bhas\s)(?<!\bhave\s)(?<!\bwas\s)"
+)
 _HOLDS_A_BAN = re.compile(
-    r"(?:^|[,;(]\s*|\b(?:and|or|so|please|then|also|just|always|days?|weeks?|months?|hours?|night)\s+)"
-    rf"(?:(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})\w+ing\b)"
-    rf"|\b(?:ask|advise|recommend|want|prefer)\s+(?:that\s+)?you\s+not\s+|\bnot\s+(?:allowed|permitted)\s+\w|(?<!\bcan\s)(?<!\bcould\s)(?:{_ADVICE})",
+    rf"(?:{_SAYS_A_FACT}|^(?:after|at|before|during|for|in|on|until)\b[^,]+\s)"
+    rf"\b(?:do\s+not|don't|dont|never)\b(?!\s+{_REASSURANCE})"
+    rf"|(?:^|[,;(]\s*|\b(?:and|or|so|still|days?|weeks?|months?|hours?|night|a\.m\.|p\.m\.)\s+)"
+    rf"no\s+(?:more\s+(?!than\b|pain\b)|(?!{_NO_WITHOUT_A_BAN}))\w"
+    r"|\b(?:do\s+not|does\s+not|don't|doesn't)\s+(?:allow|permit|want\s+you)\b"
+    r"|\b(?:ask|advise|recommend|want|prefer)\s+(?:that\s+)?you\s+not\s+"
+    rf"|\bnot\s+(?:allowed|permitted)\s+\w|(?<!\bcan\s)(?<!\bcould\s)(?:{_ADVICE})",
     re.IGNORECASE,
 )
 # "Call us if you can't stop vomiting" describes a symptom.
@@ -246,7 +253,9 @@ def content_words(text: str) -> frozenset[str]:
 @lru_cache(maxsize=4096)
 def word_stems(text: str) -> frozenset[str]:
     """All the words of a text, without their endings."""
-    return frozenset(map(_stem, re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", ""))))
+    return frozenset(
+        map(_stem, re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", "")))
+    )
 
 
 def _stem(word: str) -> str:

@@ -53,7 +53,9 @@ _HELP = (
     r"(?:us|911|999|an\s+ambulance|(?:your|the|our)\s+(?:surgeon|doctor|nurse|clinic|office|team"
     r"|pharmacist))\b"
 )
-_MEDICINE = r"(?:(?:pain|blood\s+pressure)\s+)?(?:pills?|medicines?|medications?|tablets?|antibiotics?)"
+_MEDICINE = (
+    r"(?:(?:pain|blood\s+pressure)\s+)?(?:pills?|medicines?|medications?|tablets?|antibiotics?)"
+)
 _WOUND = (
     r"(?:cuts?|incisions?|wounds?|bandages?|dressings?|splint|cast|stitches|skin|area|arms?|legs?"
     r"|foot|feet|hand|head|knee|sling|brace)"
@@ -80,16 +82,18 @@ _WHEN = (
 )
 _MORE_VERBS = _any_of(
     """
-    add adjust alternate avoid begin blend blot breathe bring buy care check choose clean close come
-    consider contact continue cook cough cover cut dab do dry empty expect feed fill find finish flex
-    follow gargle give ice increase keep lean leave limit listen log look make massage measure mix
-    moisturize monitor move offer open order pack place plan prepare press prop protect pump raise
-    read record reduce relax remember report rinse roll rotate schedule see serve set sip slowly
-    soak sponge spray spread squeeze step stretch suck support swallow switch talk tell think trim
-    tuck turn visit wait warm watch wear weigh wiggle wrap
+    add adjust alternate avoid begin blend blot breathe bring buy care check choose clean close
+    come consider contact continue cook cough cover cut dab do dry empty expect feed fill find
+    finish flex follow gargle give ice increase keep lean leave limit listen log look make massage
+    measure mix moisturize monitor move offer open order pack place plan prepare press prop
+    protect pump raise read record reduce relax remember report rinse roll rotate schedule serve
+    set sip slowly soak sponge spray spread squeeze step stretch suck support swallow switch talk
+    tell trim tuck turn visit wait warm watch wear weigh wiggle wrap
     """
 )
-_VERB = rf"(?:{STEP}|(?:{ACTIVITY_VERBS}|{_MORE_VERBS})\b)"
+_VERB = (
+    rf"(?!do\s+not\b)(?:{STEP}|see\s+(?:your|us|a|the|dr)\b|(?:{ACTIVITY_VERBS}|{_MORE_VERBS})\b)"
+)
 # "Ice the knee", unlike "ice can burn your skin" and "dry socket hurts"
 _SAYS_WHAT_IT_DOES = (
     r"(?:can|may|might|could|will|would|is|are|was|has|helps?|makes?|causes?|hurts|opens|burns|dries"
@@ -97,7 +101,7 @@ _SAYS_WHAT_IT_DOES = (
 )
 _ORDER = (
     rf"{_WHEN}{_POLITE}(?!\w+(?:\s+(?!(?:if|when|until|that|you|and)\b)\w+){{0,2}}\s+{_SAYS_WHAT_IT_DOES})"
-    rf"{_VERB}(?!-|\s+of\b)"
+    rf"(?!(?:dry|exercise|heat|ice|light|rest|sleep|work)\s+\w+s\b){_VERB}(?!-|\s+of\b)"
 )
 _DOSE = (
     rf"(?:\w+\s+)?{NUMBER}\s*(?:mg|ml|tablets?|pills?|capsules?|caplets?|drops?)\b"
@@ -118,14 +122,34 @@ _GIVES = re.compile(
     rf"{_POLITE}(?:{STEP}|(?:"
     + _any_of(
         """
-        apply ask bring call change chew choose clean come cover do drink eat empty feel get give go
-        have hold ice keep leave let make offer opt pat phone pick put raise report serve sip stick
-        substitute swap switch take tear tell try turn use walk wash wear
+        apply ask bring call change chew choose clean come cover do drink eat empty feel get give
+        go have hold ice keep leave let make offer opt pat phone pick put raise report serve sip
+        stick substitute swap switch take tear tell try turn use walk wash wear
         """
     )
     + r")\b(?=\s+\w))",
     re.IGNORECASE,
 )
+
+
+_IS_ALWAYS_GOOD = re.compile(
+    rf"{_POLITE}(?:"
+    + _any_of(
+        """
+        apply blot brace button check continue cushion dab dry elevate fasten fill follow hydrate
+        ice irrigate keep limit loosen massage moisturize monitor pat prop reapply remember
+        replace request rinse schedule sip splint sponge steady support switch tilt towel tuck
+        wiggle
+        """
+    )
+    + r")\b(?=\s+\w|\W*$)",
+    re.IGNORECASE,
+)
+
+
+def is_always_good(item: str) -> bool:
+    """ "Splint your cough", which makes no sense behind "do not", not even behind an "or"."""
+    return _IS_ALWAYS_GOOD.match(item) is not None
 
 
 def is_a_known_step(part: str) -> bool:
@@ -146,4 +170,5 @@ def may_give_something(item: str) -> bool:
 
 
 def opens_like_an_order(text: str) -> bool:
-    return _ASKS.match(text) is not None or may_give_something(text)
+    readers = (_ASKS, _GIVES, _IS_ALWAYS_GOOD)
+    return any(reader.match(text) for reader in readers)

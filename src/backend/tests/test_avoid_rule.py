@@ -1,6 +1,6 @@
 import pytest
 
-from core.avoid_rule import is_avoid_line, read_line
+from core.avoid_rule import Reading, is_avoid_line, read_line
 
 AVOID_LINES = [
     "Don't lift more than 10 lb for 2 weeks.",
@@ -151,6 +151,7 @@ DONTS_IN_A_LIST = [
     "Avoid perfume and hairspray.",
     "Avoid dust, smoke and pollen for 2 weeks.",
     "No golf, tennis and rough sports.",
+    "Avoid chips, toast and anything with sharp edges.",
 ]
 
 # Nothing in them can be a step, whatever joins them.
@@ -189,6 +190,10 @@ DONTS_WITH_A_SHORT_FORM = [
 
 # "Do not bend, raise your arm" can mean both. Under "Avoid" it is still a don't.
 DONTS_THAT_MAY_ADD_A_STEP = [
+    "No gum, water and other clear fluids.",
+    "Do not drive, splint your cough or lift.",
+    "Do not ride a bike and drink juice.",
+    "Avoid aspirin unless it is for your heart, which you should stay on.",
     "Do not drive, raise your leg, and stay away from stairs.",
     "Do not lie flat, propping yourself up on pillows.",
     "Do not drive, massage the scar.",
@@ -214,6 +219,7 @@ DONTS_WITH_A_WARNING = [
 DONTS_JOINED_BY_A_SLASH = [
     "Do not lift / push / pull for 6 weeks.",
     "Do not smoke / vape.",
+    "Do not eat / drink after midnight.",
     "Do not take aspirin / ibuprofen.",
 ]
 DONTS_WITH_A_PURPOSE = [
@@ -222,6 +228,19 @@ DONTS_WITH_A_PURPOSE = [
     "Do not smoke, so that your bones can heal.",
     "Avoid stairs, as much as you can.",
     "Do not drive, for any reason.",
+]
+DONTS_WITH_A_DANGER = [
+    "Do not fly for 2 weeks. Cabin pressure can make the bubble expand.",
+    "Do not use a heating pad. The sore skin burns in minutes.",
+    "Do not take extra Tylenol, because your pain pill has it too.",
+    "Do not drive, to let the cut heal.",
+    "Do not drive. Do not worry.",
+]
+# A danger has the same words as these orders: "it loosens the wrap".
+ORDERS_LIKE_A_DANGER = [
+    "No dust, loosen the wrap.",
+    "No ladders and tampons, loosen your belt.",
+    "Do not sneeze. Pop a mint.",
 ]
 DONTS_WITHOUT_HELP = [
     "No bending and lifting without help.",
@@ -235,7 +254,6 @@ DONTS_UNTIL_WE_SAY_SO = [
 ]
 # On each side of these words can stand something else.
 DONTS_THAT_MAY_TURN_AROUND = [
-    "Do not eat / drink after midnight.",
     "Do not remove / change the bandage.",
     "Do not use a straw, rinse, spit for 24 hours.",
     "No solid food for 24 hours, then toast and soup.",
@@ -340,17 +358,14 @@ WHAT_THE_PATIENT_CANT_DO_YET = [
 ]
 
 LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
-    "For pain take acetaminophen, do not take ibuprofen.",
     "After 2 days you may shower, do not soak.",
     "For 2 days rest and do not drive.",
     "Do not soak the cut, pat it dry.",
     "Do not drive and take your pills with food.",
     "No baths, showers are fine.",
-    "No shower for 2 days, then shower every day.",
     "You can't drive, so have someone take you home.",
     "Avoid constipation by drinking plenty of water.",
     "No baths (showers are OK).",
-    "No baths (showers are fine, but no tubs).",
     "Do not smoke (wash your hands often and stay away from people who are sick).",
     "Do not strain (avoid constipation by drinking plenty of water).",
     "Do not take baths, you may shower.",
@@ -368,37 +383,26 @@ LINES_THAT_ALSO_SAY_WHAT_TO_DO = [
 ]
 
 WHAT_WE_DO_AND_A_STEP = [
-    "Do not drive. We will tell you when you can and bring your sling.",
     "Do not drive. Take your pain medicine.",
     "Do not eat after 10 p.m. take your pills with water.",
     "Do not park at 5 Main St. Take the elevator.",
     "We will change it.",
     "Don't remove the bandage. We will change it. Keep it dry.",
-    "Don't remove the bandage. We will change it and you can shower then.",
     "Don't remove the bandage. We will change it, so come in tomorrow.",
-    "Do not drive. We will see you in 2 weeks.",
-    "Do not eat. We will tell you to drink.",
 ]
 
 KEEPING_AWAY_AND_A_STEP = [
     "Keep your incisions out of the sun. Use sunscreen.",
     "Keep your incisions out of the sun and wear a hat.",
     "Keep your incisions out of the sun, or cover them.",
-    "Keep your incisions out of the sun for 1 year and cover them.",
     "Keep your incisions out of the sun with clothing.",
     "Wash your hands often and stay away from people who are sick.",
     "Stay away from people who are sick, and wash your hands.",
     "Stay away from smoke Take your pills.",
-    "Stay away from smoke and your dressing should be changed daily.",
-    "Stay away from smoke and have your dressing changed daily.",
-    "Do not smoke, and stay in bed.",
 ]
 
 STEP_IN_THE_MIDDLE = [
     "Do not smoke, drink 8 glasses of water a day, and stay away from alcohol.",
-    "Do not lift, do your leg exercises 3 times a day, and stay away from stairs.",
-    "Do not lie flat, prop yourself up on pillows, and stay away from spicy food.",
-    "Do not take baths, clean the cut with soap each day, and keep it out of the sun.",
 ]
 
 STEP_BESIDE_ANOTHER_SENTENCE = [
@@ -408,25 +412,17 @@ STEP_BESIDE_ANOTHER_SENTENCE = [
 ]
 
 STEP_BEHIND_A_MARK = [
-    "Stay out of the pool for 4 weeks (continue your blood thinner).",
-    "Stay out of the pool for 4 weeks… continue your blood thinner.",
     "Stay out of the pool for 4 weeks – continue your blood thinner.",
-    "Stay out of the pool for 4 weeks plus raise your leg.",
 ]
 
 # "•" starts a line of its own. Any other sign can be the bullet of a next row too.
 STEP_IN_THE_NEXT_ROW = [
     "► Stay out of the pool for 4 weeks ► Drink 8 glasses of water a day",
-    "Do not smoke. Stay away from alcohol ◦ Raise your leg when you sit",
     "‣ Stay out of the pool for 4 weeks ‣ Drink 8 glasses of water a day",
-    "» Stay away from alcohol » Raise your leg when you sit",
     "Stay out of the pool for 4 weeks ➔ Drink 8 glasses of water a day",
     "Stay out of the pool for 4 weeks § Drink 8 glasses of water a day",
     "o Stay out of the pool for 4 weeks o Drink 8 glasses of water a day",
-    "Do not remove the bandage ► Raise your leg. We will change it.",
-    "Do not remove the bandage. We will change it ► Raise your leg",
     "Stay out of the pool for 4 weeks Drink 8 glasses of water a day",
-    "Do not remove the bandage  Raise your leg. We will change it.",
 ]
 
 # Whatever its verb is: no list of verbs has all of them.
@@ -434,31 +430,18 @@ STEP_BEHIND_A_DONT = [
     "Do not smoke, drink 8 glasses of water a day.",
     "Do not smoke ► Drink 8 glasses of water a day",
     "Do not smoke Drink 8 glasses of water a day",
-    "Do not smoke, sip water or juice.",
     "Do not smoke, drink 8 glasses of water or juice a day.",
-    "Do not lie flat and prop yourself up on pillows.",
-    "Do not drive for 2 weeks, after that drive slowly.",
     "Do not take baths (sponge yourself instead).",
-    "Do not take baths (sponge yourself).",
     "Baths are not allowed (showers are okay).",
     "Swimming is not allowed (walking is fine).",
-    "Do not take aspirin, for pain swallow acetaminophen.",
     "Do not go to urgent care, go to the ER.",
-    "Do not remove the bandage and come in on Monday.",
-    "Do not smoke and your dressing should be changed daily.",
     "Avoid alcohol and rest.",
-    "Avoid alcohol, bring your sling.",
-    "No heavy lifting, activity as tolerated.",
 ]
 
 STEP_IN_A_LIST = [
-    "Do not lie flat, wear your sling or call us.",
     "Do not take aspirin, Tylenol or Advil is fine.",
-    "Avoid salt and hydrate.",
     "Avoid salt and drink more water.",
     "Avoid stairs, elevators and ramps are fine.",
-    "Avoid sugar and salt, squeeze a ball.",
-    "Avoid stairs and use the handrail every time.",
 ]
 
 # A capital can begin a step that lost its full stop, or stand in a title.
@@ -466,9 +449,6 @@ ALLOWED_BESIDE_WHAT_TO_AVOID = [
     "Avoid bending (walking is okay).",
     "Avoid lifting, walking is fine.",
     "Avoid lifting, walking OK",
-    "Avoid lifting, showering can start tomorrow.",
-    "Avoid lifting, walking won't hurt.",
-    "Avoid lifting, walk 3 times a day.",
     "Do not run, swim instead.",
     "Do not drive, call us if you have chest pain or trouble breathing.",
 ]
@@ -494,15 +474,10 @@ DONTS_ABOUT_MEDICINES = [
 ]
 
 STEP_IN_A_REASON = [
-    "Do not drive. Your nurse will check the drain after you empty it twice a day.",
     "Do not cut your stitches. They will be removed at your visit, so come in on Monday.",
-    "Do not cut your stitches. They need to be rinsed twice a day.",
-    "Do not pull at the bandage. It should be changed tomorrow.",
-    "Do not pull at the bandage. It can be removed after 2 days.",
     "Do not take baths. It can help to raise your leg.",
     "Do not take baths. It can cause bleeding, so raise your leg.",
     "Do not take baths. It is best to sponge yourself.",
-    "Do not remove the bandage. Your surgeon wants you to rinse it daily.",
     "Do not smoke. Use gum. It can make you very drowsy.",
     "Avoid caffeine. It will keep you up.\n"
     "- Only drink a little coffee, tea or soda during the day.\n"
@@ -558,6 +533,67 @@ STEP_BESIDE_A_TIME_IN_WORDS = [
 ]
 STEP_BESIDE_A_RISK = [
     "Do not do anything with a risk of falls and rest often.",
+]
+# A line with a don't in it isn't under "Do" without a question either.
+BANS_IN_OTHER_WORDS = [
+    "Do not, and we can't say this often enough, put your finger in your belly button.",
+    "We don't allow smoking anywhere on campus.",
+    "It's 2 a.m. and the socket is throbbing: still no aspirin, it makes you bleed.",
+    "Gallbladder out on Monday, chili on Saturday? Please don't.",
+    "During thunderstorms do not recharge the implant; the charger isn't surge protected.",
+    "Corneal graft patients must never use leftover drops.",
+    "Aspirin and ginger tea: we ask you not to have them.",
+]
+REASONS_IN_OTHER_WORDS = [
+    "Do not wear your garment wrinkled: folds press a groove in the fat.",
+    "Do not drive in the brace. The car is automatic.",
+    "No driving for six months after a seizure, state law.",
+]
+# No list has every way to ask for something, so the page asks about these.
+STEPS_IN_OTHER_WORDS = [
+    "For pain take acetaminophen, do not take ibuprofen.",
+    "No shower for 2 days, then shower every day.",
+    "No baths (showers are fine, but no tubs).",
+    "Do not drive. We will tell you when you can and bring your sling.",
+    "Don't remove the bandage. We will change it and you can shower then.",
+    "Do not drive. We will see you in 2 weeks.",
+    "Do not eat. We will tell you to drink.",
+    "Keep your incisions out of the sun for 1 year and cover them.",
+    "Stay away from smoke and your dressing should be changed daily.",
+    "Stay away from smoke and have your dressing changed daily.",
+    "Do not smoke, and stay in bed.",
+    "Do not lift, do your leg exercises 3 times a day, and stay away from stairs.",
+    "Do not lie flat, prop yourself up on pillows, and stay away from spicy food.",
+    "Do not take baths, clean the cut with soap each day, and keep it out of the sun.",
+    "Stay out of the pool for 4 weeks (continue your blood thinner).",
+    "Stay out of the pool for 4 weeks… continue your blood thinner.",
+    "Stay out of the pool for 4 weeks plus raise your leg.",
+    "Do not smoke. Stay away from alcohol ◦ Raise your leg when you sit",
+    "» Stay away from alcohol » Raise your leg when you sit",
+    "Do not remove the bandage ► Raise your leg. We will change it.",
+    "Do not remove the bandage. We will change it ► Raise your leg",
+    "Do not remove the bandage  Raise your leg. We will change it.",
+    "Do not smoke, sip water or juice.",
+    "Do not lie flat and prop yourself up on pillows.",
+    "Do not drive for 2 weeks, after that drive slowly.",
+    "Do not take baths (sponge yourself).",
+    "Do not take aspirin, for pain swallow acetaminophen.",
+    "Do not remove the bandage and come in on Monday.",
+    "Do not smoke and your dressing should be changed daily.",
+    "Avoid alcohol, bring your sling.",
+    "No heavy lifting, activity as tolerated.",
+    "Do not lie flat, wear your sling or call us.",
+    "Avoid salt and hydrate.",
+    "Avoid sugar and salt, squeeze a ball.",
+    "Avoid stairs and use the handrail every time.",
+    "Avoid lifting, showering can start tomorrow.",
+    "Avoid lifting, walking won't hurt.",
+    "Avoid lifting, walk 3 times a day.",
+    "Do not drive. Your nurse will check the drain after you empty it twice a day.",
+    "Do not cut your stitches. They need to be rinsed twice a day.",
+    "Do not pull at the bandage. It should be changed tomorrow.",
+    "Do not pull at the bandage. It can be removed after 2 days.",
+    "Do not remove the bandage. Your surgeon wants you to rinse it daily.",
     "Do not do anything with a risk of falls, hits and use your walker.",
 ]
 
@@ -578,6 +614,7 @@ STEP_BESIDE_A_RISK = [
         *DONTS_JOINED_BY_A_SLASH,
         *DONTS_WITH_A_PURPOSE,
         *DONTS_WITHOUT_HELP,
+        *DONTS_WITH_A_DANGER,
         *DONTS_UNTIL_WE_SAY_SO,
         *DONTS_ABOUT_MEDICINES,
         *OFF_LIMITS,
@@ -604,25 +641,38 @@ def test_line_of_only_donts_is_an_avoid_line(text: str):
         *WHAT_WE_DO_AND_A_STEP,
         *KEEPING_AWAY_AND_A_STEP,
         *STEP_IN_THE_MIDDLE,
-        *STEP_BESIDE_ANOTHER_SENTENCE,
         *STEP_BEHIND_A_MARK,
         *STEP_IN_THE_NEXT_ROW,
         *STEP_BEHIND_A_DONT,
         *ALLOWED_BESIDE_WHAT_TO_AVOID,
-        *CAPITAL_THAT_IS_NO_NAME,
-        *STEP_BEHIND_AN_OR,
         *STEP_IN_A_LIST,
         *STEP_IN_A_REASON,
-        *STEP_THAT_READS_LIKE_A_REASON,
         *REASONS_WITHOUT_A_DONT,
         *NOT_AWAY_FROM_ANYTHING_BAD,
         *KEEPING_AWAY_NEAR_A_SIGN,
-        *STEP_BESIDE_A_TIME_IN_WORDS,
         *STEP_BESIDE_A_RISK,
     ],
 )
 def test_any_other_line_is_not_an_avoid_line(text: str):
     assert not is_avoid_line(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *STEP_BESIDE_ANOTHER_SENTENCE,
+        *CAPITAL_THAT_IS_NO_NAME,
+        *STEP_BEHIND_AN_OR,
+        *STEP_THAT_READS_LIKE_A_REASON,
+        *STEP_BESIDE_A_TIME_IN_WORDS,
+        *STEPS_IN_OTHER_WORDS,
+        *ORDERS_LIKE_A_DANGER,
+        *BANS_IN_OTHER_WORDS,
+        *REASONS_IN_OTHER_WORDS,
+    ],
+)
+def test_dont_beside_unknown_words_is_asked_about(text: str):
+    assert read_line(text) == Reading(is_avoid=True, is_sure=False)
 
 
 @pytest.mark.parametrize("text", [*DONTS_THAT_MAY_ADD_A_STEP, *DONTS_THAT_MAY_TURN_AROUND])
@@ -643,6 +693,7 @@ def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
         *DONTS_JOINED_BY_A_SLASH,
         *DONTS_WITH_A_PURPOSE,
         *DONTS_WITHOUT_HELP,
+        *DONTS_WITH_A_DANGER,
         *DONTS_UNTIL_WE_SAY_SO,
         *DONTS_AFTER_AN_INTRODUCTION,
     ],

@@ -1,4 +1,4 @@
-"""Find what may turn a "don't" around: "no baths, short showers only", or a step that lost its comma.
+"""Find what may turn a "don't" around: "baths, short showers only", or a step without its comma.
 
 "Until you can walk" and "unless we say it's fine" have the same words, but belong to the don't.
 """
@@ -41,7 +41,8 @@ _BELONGS_TO_IT = re.compile(
 )
 _TRIES_TO = re.compile(r"^\W*try\s+to\b", re.IGNORECASE)  # "Do not try to drive"
 _TURNS = re.compile(
-    rf"\b(?:only|instead|rather|just|please|try|stick\s+(?:to|with)|in\s+favou?r\s+of|by\s+\w+ing|as\s+(?:tolerated|able|desired|needed)|(?:is|are)(?!\s+(?:not|illegal|unsafe|bad|dangerous|risky|harmful|too|often|all\s+too)\b)|{_OK}|{_MAY})\b", re.IGNORECASE
+    rf"\b(?:only|instead|rather|just|please|try|stick\s+(?:to|with)|in\s+favou?r\s+of|by\s+\w+ing|as\s+(?:tolerated|able|desired|needed)|(?:is|are)(?!\s+(?:not|illegal|unsafe|bad|dangerous|risky|harmful|too|often|all\s+too)\b)|{_OK}|{_MAY})\b",
+    re.IGNORECASE,
 )
 _OPENS_A_STEP = re.compile(
     rf"(?<=\w\s)(?<!\bor\s)(?<!\bnor\s)(?<!\bcan\s)(?<!\bthat\s)(?<!\bwill\s)(?<!\bhelp\s)"
@@ -50,7 +51,13 @@ _OPENS_A_STEP = re.compile(
 )
 
 
+# "Aspirin, which you should stay on"
+_ASKS_FOR_IT = re.compile(rf"\bwhich\s+(?:you|we)\s+(?:\w+\s+)?{_MAY}\b", re.IGNORECASE)
+
+
 def may_turn_around(text: str) -> bool:
     """For the words behind a "do not ", without the parts that come after them."""
+    if _ASKS_FOR_IT.search(text):
+        return True
     rest = _BELONGS_TO_IT.sub(" that", _TRIES_TO.sub("", text))
     return _TURNS.search(rest) is not None or _OPENS_A_STEP.search(rest) is not None

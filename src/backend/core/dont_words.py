@@ -24,17 +24,19 @@ THINGS = (
     rf"(?:(?:{QUALITY}\s+)+{THING}|(?!exercise\b|weights\b){THING})(?:\s+{THING})*"
     rf"{ENDS_OR_GOES_ON}|{QUALITY}(?=\W*$)"  # "Spicy" in "raw, spicy and fried foods"
 )
-NEXT_CLAUSE = (
-    r"\b(?:until|unless|while|when|if|before|after|that|who|where|which|because|since|so)\b"
-)
 NEVER_ASKED = r"(?:drive|smoke|vape|drink\s+alcohol|use\s+e-cigarettes)(?=\W*$|\s+(?:while|or)\b)"
 # "So that the cut can heal", unlike "so take a cab"
 SO_THAT = (
     r"so\s+(?:that\b|(?:it|you)\s+(?:don't|won't)\b"
     r"|(?:it|(?:the|your)\s+\w+)\s+(?:can\s+)?heals?\b)"
 )
+# "To let the cut heal" and "to help your body recover"
+TO_LET_IT_HEAL = (
+    r"(?:to|in\s+order\s+to)\s+(?:let|help|allow)\s+(?:it|you|(?:the|your)\s+\w+)"
+    r"\s+(?:to\s+)?(?:heal|recover)\b"
+)
 SAYS_WHEN_OR_WHY = (
-    rf"(?:{SO_THAT}|(?:until|till)(?!\s+then\b)|unless|while|whether|because|since|in\s+case"
+    rf"(?:{SO_THAT}|{TO_LET_IT_HEAL}|(?:until|till)(?!\s+then\b)|unless|while|whether|because|since|in\s+case"
     r"|even|not|nor|as\s+(?:it|this|that|these|they|long|much|you)"
     r"|for\s+(?:as\s+long\s+as|now\b|good\b|example|instance|any\s+reason|your\s+safety)"
     r"|under\s+any|if\s+(?:possible|you\s+can)|at\s+any\s+time|with\s+or\s+without"
@@ -57,5 +59,4 @@ OR_ELSE = (
     r"or\s+(?:you|we|it|they|(?:your|the)\s+(?:\w+\s+)?\w+)(?:'ll|\s+both)?"
     rf"\s+{_AN_OUTCOME}"
 )
-DOING_SOMETHING = r"(?!(?:bring|ring|sing|swing|cling|sting|string|sling|wring)\b)\w+ing\b"
 HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice|slowly|gently)\b"

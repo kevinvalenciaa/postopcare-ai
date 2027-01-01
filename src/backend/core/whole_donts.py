@@ -14,7 +14,7 @@ from core.blanks import blanks
 from core.dont_parts import MAY_BE_GOOD, Part, read_part
 from core.dont_words import SO_THAT, THING
 from core.introductions import CROSSES, LEAD_IN, STEP
-from core.known_steps import is_a_known_step, may_give_something
+from core.known_steps import is_a_known_step, is_always_good, may_give_something
 from core.names_to_avoid import is_often_done, is_often_had
 from core.next_rows import rows_in
 from core.quantities import NUMBER
@@ -30,11 +30,16 @@ _ONLY_NAMES = re.compile(
 _ONLY_A_COMMA = re.compile(r"\s*,\s*")
 _HAS_AN_OR = re.compile(r"\bor\b", re.IGNORECASE)
 _BEFORE_AN_OR = re.compile(r"(?<=\w)\s+(?=or\b)", re.IGNORECASE)
+_AN_OR = re.compile(r"^or\s+", re.IGNORECASE)
 _OR_OTHERS = re.compile(r"or\s+(?:any|other)", re.IGNORECASE)
+# "Chips, toast and anything with sharp edges"
+_SUMS_THEM_UP = re.compile(r"\band\s+(?:anything|other|all\s+other|similar)\b", re.IGNORECASE)
 _MANY = 3  # so many short things in brackets are examples
 _WORDS_OF_AN_EXAMPLE = 4
 _AND_ANYTHING = re.compile(r",?\s*and\s+(?:any|other|all\s+other|similar)", re.IGNORECASE)
-_GIVES_EXAMPLES = re.compile(r"\b(?:such\s+as|like|including|for\s+example|e\.g|i\.e|that\s+means)\b", re.IGNORECASE)
+_GIVES_EXAMPLES = re.compile(
+    r"\b(?:such\s+as|like|including|for\s+example|e\.g|i\.e|that\s+means)\b", re.IGNORECASE
+)
 # "No alcohol tonight, drink juice or tea" is no list of three.
 _ENDS_WITH_A_TIME = re.compile(
     rf"\b(?:(?:for|until|till|after|before|during)\s+(?:(?!\b(?:that|you|we|it)\b)[\w'-]+\s*){{1,6}}|today|tonight|tomorrow|{NUMBER}\s+\w+)$",
@@ -71,6 +76,7 @@ _ASIDE = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
 _AND_OR = re.compile(r"\band/or\b", re.IGNORECASE)
 _CROSS_BEHIND = re.compile(rf"\s*[{CROSSES}]\ufe0f?\W*$")
 _A_WORD = re.compile(r"\w")
+_EAT_OR_DRINK = re.compile(r"\b(eat|drink|food)\s*/\s*(?=(?:eat|drinks?)\b)", re.IGNORECASE)
 _WITH = re.compile(r"\bw/\s*", re.IGNORECASE)
 _X_TIMES = re.compile(r"\sx\s(?=\d)", re.IGNORECASE)  # "None x 2 weeks"
 
@@ -101,7 +107,7 @@ class _Dont(NamedTuple):
 
 
 def read_dont(instruction: str) -> Optional[set[Part]]:
-    """What a "don't" says, and the parts behind it. None if the instruction opens with no "don't"."""
+    """What a "don't" and the parts behind it say. None if the instruction opens with no "don't"."""
     dont = _dont_in(instruction)
     return _parts_of(dont) if dont else None
 
@@ -160,7 +166,9 @@ def _read_together(opening: str, parts: Sequence[_Joined]) -> set[Part]:
     listed = _count_listed(first, others)
     readers = [_read_listed] * listed + [_read] * (len(others) - listed)
     found = {Part.unclear if may_turn_around(what_to_leave) else Part.dont, *map(_read_row, rows)}
-    return found.union(*(_read_rows(read, each, opening, rest) for read, each in zip(readers, others)))
+    return found.union(
+        *(_read_rows(read, each, opening, rest) for read, each in zip(readers, others))
+    )
 
 
 def _read_aside(parts: Sequence[_Joined], opening: str, rest: str) -> set[Part]:
@@ -213,9 +221,13 @@ def _read(joint: str, part: str, opening: str, rest: str) -> Part:
 def _read_listed(joint: str, part: str, opening: str, rest: str) -> Part:
     """The "or" in "drive, rub your eyes or swim" bans all of them, so nobody has to know each."""
     item, *others = items = _BEFORE_AN_OR.split(part)
-    names_something_good = is_often_had(part) and not any(map(_OR_OTHERS.match, others))
+    is_one_of_them = any(map(_OR_OTHERS.match, others)) or _SUMS_THEM_UP.search(rest) is not None
+    names_something_good = is_often_had(part) and not is_one_of_them
     may_turn = any(may_turn_around(each) or MAY_BE_GOOD.search(each) for each in items)
-    is_open = names_something_good or may_turn or may_give_something(item)
+    is_good = may_give_something(item) or any(
+        is_always_good(_AN_OR.sub("", each)) for each in items
+    )
+    is_open = names_something_good or may_turn or is_good
     return _read(joint, part, opening, rest) if is_open else Part.dont
 
 
@@ -246,5 +258,5 @@ def _without_shorthand(text: str) -> str:
     """ "With" for "w/", "for" for "x", and a word for a blank to fill in."""
     for blank in blanks(text):
         text = text.replace(blank, "some", 1)
-    text = _AND_OR.sub("or", _WITH.sub("with ", text))
+    text = _AND_OR.sub("or", _WITH.sub("with ", _EAT_OR_DRINK.sub(r"\1 or ", text)))
     return _CROSS_BEHIND.sub("", _X_TIMES.sub(" for ", text))

@@ -82,8 +82,8 @@ _UNREAD_MARK = (
     "what is OK and what isn’t in lines of their own."
 )
 _MAY_ADD_A_STEP = (
-    "It isn’t clear whether all of this line says what not to do. If it does, write “or” between "
-    "its parts. If not, write out what to do in a line of its own."
+    "It isn’t clear whether all of this line says what not to do. Write what not to do, what to do "
+    "and the reasons in lines of their own. In a list of don’ts, write “or” before the last one."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
