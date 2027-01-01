@@ -221,6 +221,11 @@ def has_only_harmless_words(heading: str) -> bool:
     return HINTS_AT_A_LIMIT.search(plain) is None and _has_only_known_words(plain)
 
 
+def without_harmless_phrases(heading: str) -> str:
+    """ "Common mistakes" from "Common mistakes after surgery"."""
+    return _HARMLESS_PHRASES.sub("", straight_quotes(heading).lower())
+
+
 def _has_only_known_words(heading: str) -> bool:
-    plain = _HARMLESS_PHRASES.sub("", heading)
+    plain = without_harmless_phrases(heading)
     return _HARMLESS_WORDS.issuperset(_WORD.findall(_ENDING.sub("", plain)))

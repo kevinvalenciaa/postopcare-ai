@@ -132,16 +132,17 @@ test.describe('Print', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
-  test('keeps a list on one page if it fits', async ({ page, request }) => {
-    const fill = Array.from({ length: 25 }, (_, i) => ({ topic: 'food', text: `Meal tip ${i}.` }));
+  test('starts a list on the page that still has room for it', async ({ page, request }) => {
+    const fill = Array.from({ length: 20 }, (_, i) => ({ topic: 'food', text: `Meal tip ${i}.` }));
     const bans = Array.from({ length: 20 }, (_, i) => `ban number ${i}.`);
     await page.goto(await publish(request, guideWith(...fill, ...itemsOf(DO_NOT, bans, {}))));
 
-    const pages = await printedPages(page);
+    const [first, second] = await printedPages(page);
 
-    const withBans = pages.filter((text) => text.includes('bannumber'));
-    expect(pages.length).toBeGreaterThan(1);
-    expect(withBans).toHaveLength(1);
+    for (const text of [first, second]) {
+      expect(text).toContain('bannumber');
+      expect(timesIn(text, DO_NOT)).toBe(1);
+    }
   });
 
   test('repeats an introduction on every page of a longer list', async ({ page, request }) => {

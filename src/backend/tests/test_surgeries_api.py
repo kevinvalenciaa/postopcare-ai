@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from db import finished_guides
 from db.guides import copy_to_draft, publish_demo
 from db.models import GuideVersion, get_session
-from ingestion.example_guides import add_missing_examples
+from ingestion.example_guides import shipped_examples
+from ingestion.example_updater import update_examples
 from tests.patient_links import GALLBLADDER_GUIDE, approved_guide, demo_guide, withdraw
 
 # No other test makes a guide for these, and the whole run shares one database.
@@ -230,7 +231,7 @@ def test_example_guide_that_ships_with_the_app_is_ready(client: TestClient):
 
 def test_approved_guide_comes_before_an_example(session: Session):
     knee = {"surgery_id": "knee-replacement"}
-    add_missing_examples(session)
+    update_examples(session, shipped_examples())
     approved = publish(session, approved_guide, knee)
     finished = finished_guides.finished_guide_for(session, knee["surgery_id"])
     assert (finished.patient_slug, finished.is_example) == (approved.patient_slug, False)

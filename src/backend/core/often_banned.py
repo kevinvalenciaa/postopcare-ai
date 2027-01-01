@@ -39,7 +39,7 @@ _EFFORTS = (
     r"|strain(?:ing)?|heavy|strenuous"
     rf"|(?:lift|carry)(?:ing)?(?!\s+(?:(?:your|the|one|both|each)\s+)?(?:\w+\s+)?{_PART_OF_THE_BODY}\b))"
 )
-_ACTIVITY = rf"(?:{_SPORTS}|{_CHORES}|{_WATER}|{_HABITS}|{_EFFORTS})"
+ACTIVITY = rf"(?:{_SPORTS}|{_CHORES}|{_WATER}|{_HABITS}|{_EFFORTS})"
 _BEFORE_IT = (
     r"(?:(?:any|all|hot|long|contact|high-impact|using|use|taking|take|playing|play|riding|ride"
     r"|having|have|wearing|wear|drinking|drink|going|go|getting|get|returning|return|back|soaking|soak|sitting"
@@ -51,7 +51,7 @@ _SAYS_WHEN_OR_HOW = (
     r"|slowly|gently|safely|carefully)"
 )
 _NAMES_ONE = re.compile(
-    rf"\W*{_BEFORE_IT}{_ACTIVITY}\b(?!.*(?::\s|\b{_SAYS_WHEN_OR_HOW}\b))", re.IGNORECASE
+    rf"\W*{_BEFORE_IT}{ACTIVITY}\b(?!.*(?::\s|\b{_SAYS_WHEN_OR_HOW}\b))", re.IGNORECASE
 )
 _SETS_A_GOAL = re.compile(r"\b(?:goals?|milestones?)\b", re.IGNORECASE)
 

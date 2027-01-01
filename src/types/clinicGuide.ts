@@ -101,7 +101,8 @@ export interface LineGroup {
   audience: Audience;
 }
 
-interface GuideLine {
+/** What a change to a line has to name, so that it can't change another one. */
+export interface GuideLine {
   text: string;
   topic: Topic;
   actionLevel: ActionLevel;
@@ -187,6 +188,12 @@ export interface MarkedLine {
   words: string;
 }
 
+export interface Reading {
+  side: 'do' | 'dont';
+  /** What patients will read. */
+  text: string;
+}
+
 /** What a page forbids or gives a time, and no line says. */
 export interface LeftOutPassage {
   key: string;
@@ -215,6 +222,10 @@ export interface Problem {
   /** Each needs an answer: to add it as a line, or to leave it out. */
   leftOut: LeftOutPassage[];
   fillIn: FillIn | null;
+  /** The two things that an unclear list can mean, or one of them. Empty when neither is safe. */
+  readings: Reading[];
+  /** The line is a table of plain advice, which needs a line for each of its rows. */
+  isTable: boolean;
   /** The question that published sources answer differently. */
   disagreement: string | null;
   /** Null when a rule found it. */

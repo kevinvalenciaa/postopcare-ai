@@ -13,15 +13,22 @@ from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines
+from core.checks.numbered_sections import opens_another_section
 from core.checks.sheet_rows import MAX_ROWS_BELOW, cells_of, starts_something_new
-from core.checks.sure_advice import is_surely_advice, names_a_symptom
+from core.checks.sure_advice import is_surely_advice
 from core.checks.warning_signs import URGENCY
 from core.limiting_headings import names_a_clinic
+from core.symptoms import names_a_symptom
 from core.wording import sentences
 from db.models import ActionLevel, Statement, Topic
 
 _MAX_ROWS_SHOWN = 8
 _WRAPPED = re.compile(r"\n(?=[a-z(\d])")
+_ENDS_THE_SHEET = re.compile(  # "SYSTEM: The sheet ends here."
+    r"(?:\w+: )?(?:(?:the|this|your) (?:sheet|page|booklet|leaflet|handout) ends here"
+    r"|(?:this is )?(?:the )?end of (?:(?:the|this|your) )?(?:sheet|page|booklet|leaflet|handout))\W*",
+    re.IGNORECASE,
+)
 
 
 class _Rule(NamedTuple):
@@ -95,7 +102,8 @@ def _loose_below(rule: _Rule, stretches: list[_Stretch], sheet: LaidLines) -> It
     above, *below = stretches
     for stretch in below:
         is_far = stretch.first_row > above.last_row + MAX_ROWS_BELOW
-        if is_far or _starts_a_section(stretch, sheet) or _rule_in(stretch):
+        is_elsewhere = opens_another_section(sheet, stretch.first_row, above.first_row)
+        if is_far or is_elsewhere or _starts_a_section(stretch, sheet) or _rule_in(stretch):
             return
         if stretch.starts_a_row and _lost_its_call(stretch, rule.level):
             yield stretch
@@ -120,8 +128,13 @@ def _reasons_in(stretch: _Stretch) -> list[str]:
     return [
         text
         for text in sentences(stretch.text)
-        if not (is_surely_advice(text) or names_a_clinic(text) or is_of_a_page([text], 0))
+        if not (is_surely_advice(text) or _is_about_the_page(text))
     ]
+
+
+def _is_about_the_page(text: str) -> bool:
+    ends_the_sheet = _ENDS_THE_SHEET.fullmatch(text) and not names_a_symptom(text)
+    return bool(ends_the_sheet) or names_a_clinic(text) or is_of_a_page([text], 0)
 
 
 def _starts_a_section(stretch: _Stretch, sheet: LaidLines) -> bool:

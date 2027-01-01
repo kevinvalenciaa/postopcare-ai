@@ -6,7 +6,7 @@ The patient page would file the whole line under one of the two.
 from __future__ import annotations
 
 import re
-from typing import Iterator, Optional
+from typing import Optional
 
 from core.answers import (
     has_a_yes_and_a_no_in_front,
@@ -15,13 +15,12 @@ from core.answers import (
     rules_something_out,
 )
 from core.avoid_rule import is_avoid_line
-from core.checks.findings import Kind, Need, Problem, key_for, words_key
-from core.checks.guide import CheckedGuide, Line
+from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
-from core.list_headings import unclear_heading_of
+from core.list_headings import heading_and_items, unclear_heading_of
 from core.sides import (
     has_a_tick_in_between,
     has_both_marks,
@@ -30,6 +29,7 @@ from core.sides import (
     side_of_heading,
 )
 from core.unclear_times import leaves_the_time_open
+from core.wording import sentences
 from db.models import ActionLevel
 
 _NEEDS_ITS_COLUMNS = (
@@ -52,9 +52,10 @@ _NO_CLEAR_END = (
     "It isn’t clear where this list of don’ts ends. Write out what is OK and what isn’t "
     "in lines of their own."
 )
-_UNCLEAR_HEADING = (
-    "It isn’t clear whether “{}” says what to do or what not to do. Write out what is OK and "
-    "what isn’t in lines of their own."
+_DO_OR_DONT = "It isn’t clear whether “{}” says what to do or what not to do."
+_UNCLEAR_HEADING = f"{_DO_OR_DONT} Write out what is OK and what isn’t in lines of their own."
+_CHOOSE_ITS_SIDE = (
+    f"{_DO_OR_DONT} Choose below, or write out what is OK and what isn’t in lines of their own."
 )
 _LONE_SIGN = (
     "It isn’t clear whether each sign belongs to the words above it or below it. Write out what "
@@ -84,18 +85,14 @@ _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
-def check(guide: CheckedGuide) -> Iterator[Problem]:
-    for line in guide.lines:
-        message = _what_is_mixed(line)
-        if message:
-            yield Problem(
-                key=key_for(Kind.mixed_sides, words_key(line.text)),
-                kind=Kind.mixed_sides,
-                message=message,
-                needs=(Need.one_side,),
-                lines=(line.statement,),
-                passages=guide.passages_about(line.text),
-            )
+def message_with_a_choice(unclear_list: str) -> str:
+    """For a list that the clinician can settle with a button."""
+    return _CHOOSE_ITS_SIDE.format(unclear_heading_of(unclear_list))
+
+
+def is_a_table(text: str) -> bool:
+    """Whether a line holds a table, with or without its columns."""
+    return has_columns(text) or _lost_its_columns(text)
 
 
 def _lost_its_columns(text: str) -> bool:
@@ -106,40 +103,42 @@ def _is_a_sign(row: str) -> bool:
     return is_a_lone_sign(row) or side_of_heading(row) is not None
 
 
-def _has_an_unclear_no(line: Line) -> bool:
+def _has_an_unclear_no(text: str) -> bool:
     """ "Pets in bed: No", unlike the reason in "Do not drink alcohol. It’s not safe."."""
+    in_order = sentences(text)
     return any(
         rules_something_out(sentence) and not (is_avoid_line(before) and points_back(sentence))
-        for before, sentence in zip(["", *line.sentences], line.sentences)
+        for before, sentence in zip(["", *in_order], in_order)
     )
 
 
-def _what_is_mixed(line: Line) -> Optional[str]:
-    if has_columns(line.text):
+def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
+    if has_columns(text):
         return _NEEDS_ITS_COLUMNS
-    if _lost_its_columns(line.text):
+    if _lost_its_columns(text):
         return _LOST_ITS_COLUMNS
-    if has_both_marks(line.text):
+    if has_both_marks(text):
         return _BOTH_MARKS
-    if has_a_tick_in_between(line.text):
+    if has_a_tick_in_between(text):
         return _UNCLEAR_TICK
-    if has_a_null_sign(line.text):
+    if has_a_null_sign(text):
         return _NULL_SIGN
-    if _LONE_WORD_MARK.search(line.text):
+    if _LONE_WORD_MARK.search(text):
         return _UNREAD_MARK
-    if is_cut_in_two(line.text):
+    if is_cut_in_two(text):
         return _CUT_IN_TWO
-    if is_avoid_line(line.text):
+    if is_avoid_line(text):
         return None
-    if any(map(_is_a_sign, line.text.split("\n")[1:])):
+    if any(map(_is_a_sign, text.split("\n")[1:])):
         return _LONE_SIGN
-    if read_dont_list(line.text):
+    if read_dont_list(text):
         return _NO_CLEAR_END
-    if heading := unclear_heading_of(line.text):
+    heading = unclear_heading_of(text)
+    if heading and not lists_only_symptoms(*heading_and_items(text)):
         return _UNCLEAR_HEADING.format(heading)
-    if _has_an_unclear_no(line) or has_a_yes_and_a_no_in_front(line.text):
+    if _has_an_unclear_no(text) or has_a_yes_and_a_no_in_front(text):
         return _UNCLEAR_NO
-    if any(map(leaves_the_time_open, line.sentences)):
+    if any(map(leaves_the_time_open, sentences(text))):
         return _UNCLEAR_TIME
-    has_unclear_cross = any(map(crosses_out_something, line.sentences))
-    return _UNCLEAR_CROSS if has_unclear_cross and line.level not in _SIGNS_CAN_BE_CROSSED else None
+    has_unclear_cross = any(map(crosses_out_something, sentences(text)))
+    return _UNCLEAR_CROSS if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED else None

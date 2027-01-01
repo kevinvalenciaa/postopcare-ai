@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from db.example_addresses import EXAMPLE_ADDRESSES
-from db.guides import open_patient_link
+from db.guides import open_patient_link, patient_address
 from db.models import Guide, GuideVersion, VersionState
 
 
@@ -49,7 +49,7 @@ def _newest_approved_version(session: Session, surgery_id: str) -> Optional[Guid
 def _finished(version: GuideVersion, is_example: bool) -> FinishedGuide:
     return FinishedGuide(
         operation_name=version.guide.operation_name,
-        patient_slug=version.patient_slug,
+        patient_slug=patient_address(version),
         is_example=is_example,
         review_id=version.guide.public_id if is_example else None,
     )

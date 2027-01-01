@@ -32,7 +32,21 @@ export class NoRecoverySheet extends Error {}
 /** Patients see another version of the guide than the one that the choices were made for. */
 export class OtherVersionOpen extends Error {}
 
+/** A change would leave these items of an unclear table or list in no line. Nothing was saved. */
+export class ItemsInNoLine extends Error {
+  constructor(
+    reason: string,
+    readonly items: string[]
+  ) {
+    super(reason);
+  }
+}
+
+/** The API has nothing with this id. */
 class NotFound extends Error {}
+
+/** What the API says at an address it doesn't have, as when this page is newer than the API. */
+const NO_SUCH_ADDRESS = 'Not Found';
 
 /** The new words of a line under "Call 911" or "Call us" don't say whether it still belongs there. */
 export class GroupMissing extends Error {}
@@ -187,11 +201,13 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 async function errorFrom(response: Response): Promise<Error> {
   const body = await response.json().catch(() => null);
   if (body?.patientDetails) return new PatientDetailsFound(body.patientDetails);
+  if (body?.itemsInNoLine) return new ItemsInNoLine(body.detail, body.itemsInNoLine);
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
   if (body?.isGroupMissing) return new GroupMissing(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const said = typeof body?.detail === 'string' ? body.detail : null;
   const reason = said ?? `The app’s server had a problem (error ${response.status}).`;
-  return response.status === 404 ? new NotFound(reason) : new Error(reason);
+  const saysWhatIsMissing = said !== null && said !== NO_SUCH_ADDRESS;
+  return response.status === 404 && saysWhatIsMissing ? new NotFound(reason) : new Error(reason);
 }

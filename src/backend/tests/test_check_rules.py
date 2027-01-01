@@ -491,6 +491,50 @@ def test_number_that_is_not_the_clinics_is_a_problem(number: str):
     assert (problem.kind, problem.needs) == (Kind.other_number, (Need.number_to_call,))
 
 
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("Nurse line: 402-GO-NURSE", "402-GO-NURSE"),
+        ("Nurse line: 402-Go-Nurse", "402-Go-Nurse"),
+        ("Nurse line: (402) Go-Nurse", "(402) Go-Nurse"),
+        ("Nurse line: 800 GO NURSE", "800 GO NURSE"),
+        ("NURSE LINE: 402 GO NURSE, DAY OR NIGHT", "402 GO NURSE"),
+        ("Nurse line: 555-CARE", "555-CARE"),
+        ("Nurse line: 555 0142", "555 0142"),
+        ("Front desk: 402-MY-KNEES", "402-MY-KNEES"),
+        ("Prescriptions: 555 0142", "555 0142"),
+        ("Billing: 555 0142", "555 0142"),
+        ("Cast room: 402-MY-KNEES, open all day", "402-MY-KNEES"),
+        ("Physical therapy: 555 0142", "555 0142"),
+        ("Switchboard: 402-MY-KNEES", "402-MY-KNEES"),
+        ("Operator: 555 0142", "555 0142"),
+        ("Clinic line: 402-MY-KNEES", "402-MY-KNEES"),
+        ("Case manager: 402-MY-KNEES", "402-MY-KNEES"),
+        ("Dr. Lee's team (weekdays): 555 0142", "555 0142"),
+        ("Lakeshore Orthopedics: 402-My-Knees", "402-My-Knees"),
+        ("Office 402-MY-KNEES", "402-MY-KNEES"),
+        ("Our front desk 555 0142", "555 0142"),
+        ("Fax or phone: 402-GO-NURSE", "402-GO-NURSE"),
+        ("Fax 555-0111, nurse line: 402-GO-NURSE", "402-GO-NURSE"),
+        ("Fax the form, office: 402-GO-NURSE", "402-GO-NURSE"),
+        ("Help line (day or night): 402-MY-KNEES", "402-MY-KNEES"),
+        ("Our nurse line is 402-GO-NURSE.", "402-GO-NURSE"),
+        ("Nurse line: 555-0100 or 402-GO-NURSE", "402-GO-NURSE"),
+        ("Office: 402-GO-NURSE", "402-GO-NURSE"),
+        ("Office: 800 GO NURSE", "800 GO NURSE"),
+        ("Phone number: 402 GO NURSE", "402 GO NURSE"),
+        ("After hours: 555 0142", "555 0142"),
+        ("Questions? 402-GO-NURSE", "402-GO-NURSE"),
+        ("Reach us at 402-GO-NURSE.", "402-GO-NURSE"),
+        ("Phone us at 555-Care.", "555-Care"),
+        ("Call 800 GO NURSE at night.", "800 GO NURSE"),
+    ],
+)
+def test_number_behind_a_label_is_a_problem(text: str, number: str):
+    [problem] = problems(line(text))
+    assert f"gives {number}, which" in problem.message
+
+
 def test_other_number_is_named_with_its_line():
     [problem] = problems(line("Walk."), line("Rest a lot. Call our office at 555-0142."))
     assert problem.message == (
@@ -562,6 +606,37 @@ def test_numbers_with_other_area_codes_are_two_problems():
         "Eat a 500-calorie snack.",
         "TAKE ONE 800-MILLIGRAM TABLET.",
         "Come to SUITE 300-NORTHWEST.",
+        "Nurse line: 555-0100, day or night",
+        "Nurse line fax: 402-GO-NURSE",
+        "Office: fax 402-GO-NURSE",
+        "Weekends: 900-Noon",
+        "Nurse line: 700-Midnight",
+        "Call us between 900-Noon.",
+        "Call us between 700-Midnight.",
+        "Patient ID: 555 0142",
+        "Confirmation number: 402-MY-KNEES",
+        "Prescription number: 555 0142",
+        "Account number: 555 0142",
+        "Room number: 402-LAKESIDE",
+        "Booklet: 402-MY-KNEES",
+        "Monday to Friday: 800 1700",
+        "Brace size: 300-Regular",
+        "Rest: 300-MINUTES",
+        "Fax number: 555 0142",
+        "Fax number: 402-GO-NURSE",
+        "Fax our office: 402-GO-NURSE",
+        "Office (fax): 402-GO-NURSE",
+        "Office number (fax): 402 GO NURSE",
+        "CRISIS LINE: 988 ANY TIME",
+        "Office: 800 MAIN STREET",
+        "WEEKENDS: 800 TO NOON ONLY",
+        "CALL 402 IF YOU ARE IN THE HOSPITAL",
+        "Office: 300 4500 Main Street",
+        "Office: 300-NORTHWEST TOWER",
+        "Appointments: 200-West Building",
+        "PHARMACY: 800-MILLIGRAM TABLETS",
+        "Nurse line: 300 calls a day",
+        "CALL US OR COME TO 800 MAIN STREET.",
     ],
 )
 def test_number_patients_may_call_is_not_a_problem(text: str):
@@ -597,6 +672,27 @@ def test_clinics_own_number_can_be_written_with_letters(number: str):
         "daytime_phone": "1-800-466-8773",
         "after_hours_phone": "402-555-0199",
         "lines": [line(f"Call {number}.")],
+    }
+    assert Kind.other_number not in [problem.kind for problem in find_problems(guide)]
+
+
+@pytest.mark.parametrize(
+    ("text", "own"),
+    [
+        ("Nurse line: 402-GO-NURSE", "402-466-8773"),
+        ("Nurse line: 402-GO-NURSE", "466-8773"),
+        ("Nurse line: 800 GO NURSE", "1-800-466-8773"),
+        ("Office: 402-Go-Nurses", "(402) 466-8773 ext. 2"),
+        ("Phone us at 555-Care.", "402-555-2273"),
+        ("Nurse line: 555 2273", "402-555-2273"),
+    ],
+)
+def test_clinics_own_number_can_stand_behind_a_label(text: str, own: str):
+    guide = {
+        "packet": None,
+        "daytime_phone": own,
+        "after_hours_phone": "555-0199",
+        "lines": [line(text)],
     }
     assert Kind.other_number not in [problem.kind for problem in find_problems(guide)]
 

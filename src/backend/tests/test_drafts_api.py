@@ -458,7 +458,7 @@ def test_line_that_comes_back_needs_a_new_confirmation(draft: ReviewScreen):
     draft.delete(BLOATED)
     confirm(draft, "other")
     [deleted] = draft.shown["edits"]
-    draft.settle("DELETE", f"/edits/{deleted['id']}")
+    draft.undo(deleted)
     assert steps(draft)["other"]["decisionId"] is None
 
 

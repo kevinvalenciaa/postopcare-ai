@@ -17,7 +17,7 @@ from ingestion.source_importer import SuggestedLine
 class Kind(StrEnum):
     missing = auto()
     lost_words = auto()  # a "not", a limit or a number of the pasted sheet that is in no line
-    left_out_sign = auto()  # a drafted guide's pages name a warning sign that no line has
+    left_out_sign = auto()  # a drafted guide's pages, or a drug label, name one that no line has
     left_out_limit = auto()  # they forbid something or give it a time, and no line says so
     blank = auto()  # "See Dr. ____ on ____"
     mixed_sides = auto()  # what is OK and what isn't in one line, as in a table without columns
@@ -141,6 +141,7 @@ class Problem:
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
     left_out: tuple[LeftOut, ...] = ()  # it is settled once each of these has an answer
     fill_in: Optional[FillIn] = None  # set when a number settles it
+    bare_items: tuple[str, ...] = ()  # of a table, in a line that says nothing about them
     disagreement: Optional[str] = None  # the question that published sources answer differently
     ai_finding: Optional[AiFinding] = None  # empty: a rule found it
     # The exact words that a rule means, for the rules on mistakes that an AI model also reports.

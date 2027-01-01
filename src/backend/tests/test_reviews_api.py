@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
 from sqlalchemy import select
+from sqlalchemy.orm import object_session
 
 from core.checks import Kind
-from core.licences import Licence, RewordingNotAllowed, credit_for_line
+from core.licences import (
+    OPEN_GOVERNMENT_LICENCE,
+    Licence,
+    RewordingNotAllowed,
+    credit_for_line,
+)
 from core.review.decisions import suggestion_key
 from core.review.line_groups import group_for
 from db.guides import publish_demo
@@ -76,16 +83,30 @@ class ReviewScreen:
 
     def reword(self, old: str, new: str, **fields: Any) -> Response:
         line = self.line(old)
-        changed = {key: line[key] for key in ("id", "topic", "actionLevel")} | {"text": new}
-        return self.send("PUT", "/lines", {"lines": [changed | fields]})
+        kept = {key: line[key] for key in ("topic", "actionLevel")}
+        return self.send("PUT", "/lines", {"lines": [named(line) | kept | {"text": new} | fields]})
 
     def write(
         self, text: str, topic: str = "other", action_level: Optional[str] = None
     ) -> Response:
         return self.send("POST", "/lines", written(text, topic, action_level))
 
-    def delete(self, text: str) -> None:
-        self.settle("DELETE", f"/lines/{self.line(text)['id']}")
+    def write_out(self, old: str, text: str, **fields: Any) -> Response:
+        line = self.line(old)
+        body = {"was": as_shown(line), "text": text, "topic": line["topic"]} | fields
+        return self.send("POST", f"/lines/{line['id']}/write-out", body)
+
+    def try_to_delete(self, text: str, **fields: Any) -> Response:
+        line = self.line(text)
+        return self.send("DELETE", f"/lines/{line['id']}", {"was": as_shown(line)} | fields)
+
+    def delete(self, text: str, **fields: Any) -> None:
+        response = self.try_to_delete(text, **fields)
+        assert response.status_code == 200, response.text
+
+    def undo(self, edit: Optional[dict[str, Any]] = None) -> None:
+        """Undo a change to a line, the first one if the test names none."""
+        self.settle("DELETE", *undoing(edit or self.shown["edits"][0]))
 
     def keep(self, kind: Kind) -> Response:
         return self.send("POST", "/problems/keep", {"key": self.problem(kind)["key"]})
@@ -98,6 +119,19 @@ def written(
     text: str, topic: str = "other", action_level: Optional[str] = None
 ) -> dict[str, Optional[str]]:
     return {"text": text, "topic": topic, "actionLevel": action_level}
+
+
+def as_shown(line: dict[str, Any]) -> dict[str, Any]:
+    """What the page showed of a line that a change is for."""
+    return {key: line[key] for key in ("text", "topic", "actionLevel", "option")}
+
+
+def named(line: dict[str, Any]) -> dict[str, Any]:
+    return {"id": line["id"], "was": as_shown(line)}
+
+
+def undoing(edit: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return f"/edits/{edit['id']}", {"before": edit["before"], "after": edit["after"]}
 
 
 def stored_version(screen: ReviewScreen) -> GuideVersion:
@@ -188,7 +222,8 @@ def test_contradiction_is_settled_by_one_answer_in_both_lines(sample: ReviewScre
     lines = {line["id"]: line for line in sample.shown["lines"]}
     changed = [
         written("".join(part if isinstance(part, str) else "48 hours" for part in line["parts"]))
-        | {"id": line["lineId"], "topic": lines[line["lineId"]]["topic"]}
+        | named(lines[line["lineId"]])
+        | {"topic": lines[line["lineId"]]["topic"]}
         for line in fill_in["lines"]
     ]
     sample.settle("PUT", "/lines", {"lines": changed})
@@ -228,14 +263,299 @@ TABLE = {"topic": "other", "text": "DO DON'T\nRest Lift a child"}
 def test_table_without_its_columns_is_settled_by_editing_the_line(client: TestClient):
     screen = open_draft(client, TABLE)
     assert Kind.mixed_sides in screen.kinds()
-    screen.reword(TABLE["text"], "Do not lift a child.")
+    screen.reword(TABLE["text"], "Rest often, and do not lift a child.")
     assert Kind.mixed_sides not in screen.kinds()
 
 
 def test_table_without_its_columns_is_settled_by_deleting_the_line(client: TestClient):
     screen = open_draft(client, TABLE)
-    screen.delete(TABLE["text"])
+    screen.delete(TABLE["text"], leftOut=["Rest", "Lift a child"])
     assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_unclear_list_is_settled_as_what_is_ok(client: TestClient):
+    screen = open_draft(client, UNCLEAR_LIST)
+    choose_reading(screen, "do")
+    assert Kind.mixed_sides not in screen.kinds()
+    assert group_for_patients(client, screen) == "do"
+
+
+def test_unclear_list_is_settled_as_donts(client: TestClient):
+    screen = open_draft(client, UNCLEAR_LIST)
+    choose_reading(screen, "dont")
+    assert Kind.mixed_sides not in screen.kinds()
+    assert group_for_patients(client, screen) == "avoid"
+
+
+def test_undo_makes_the_list_unclear_again(client: TestClient):
+    screen = open_draft(client, UNCLEAR_LIST)
+    choose_reading(screen, "dont")
+    screen.undo()
+    assert screen.texts == [UNCLEAR_LIST["text"]]
+    assert len(screen.problem(Kind.mixed_sides)["readings"]) == 2
+
+
+def test_unclear_list_with_buttons_offers_them_first(client: TestClient):
+    screen = open_draft(client, UNCLEAR_LIST)
+    assert screen.problem(Kind.mixed_sides)["message"].endswith(
+        "Choose below, or write out what is OK and what isn’t in lines of their own."
+    )
+
+
+def test_unclear_list_without_buttons_has_to_be_written_out(client: TestClient):
+    screen = open_draft(client, {"topic": "activity", "text": "At home:\nDriving\nStairs with help"})
+    assert "Choose below" not in screen.problem(Kind.mixed_sides)["message"]
+
+
+UNCLEAR_LIST = {"topic": "activity", "text": "At home:\nDriving\nSwimming"}
+
+
+def choose_reading(screen: ReviewScreen, side: str) -> None:
+    problem = screen.problem(Kind.mixed_sides)
+    readings = {each["side"]: each["text"] for each in problem["readings"]}
+    line = next(line for line in screen.shown["lines"] if line["id"] == problem["lineIds"][0])
+    changed = named(line) | {"topic": line["topic"], "text": readings[side]}
+    screen.settle("PUT", "/lines", {"lines": [changed]})
+
+
+def group_for_patients(client: TestClient, screen: ReviewScreen) -> str:
+    draft = stored_version(screen)
+    publish_demo(object_session(draft), draft)
+    object_session(draft).commit()
+    screen.reload()
+    [line] = patient_guide(client, screen)["lines"]
+    return line["group"]
+
+
+# Writing out a table
+
+ACTIVITIES = {
+    "topic": "activity",
+    "text": "Activity\tYes\tNo\nWalking\t✓\t\nStairs\t✓\t\nDriving\t\t✓\nSwimming\t\t✓",
+}
+WRITTEN_OUT = "You may walk.\nYou may use stairs.\nDo not drive or swim."
+
+
+def test_table_is_written_out_as_several_lines(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    assert screen.write_out(ACTIVITIES["text"], WRITTEN_OUT).status_code == 200
+    assert screen.texts == WRITTEN_OUT.split("\n")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_lines_of_a_table_take_its_place(client: TestClient):
+    first, last = ({"topic": "other", "text": text} for text in ("Rest often.", "Sleep well."))
+    screen = open_draft(client, first, ACTIVITIES, last)
+    screen.write_out(ACTIVITIES["text"], WRITTEN_OUT)
+    assert screen.texts == ["Rest often.", *WRITTEN_OUT.split("\n"), "Sleep well."]
+
+
+def test_lines_of_a_table_get_the_topic_chosen_for_them(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    screen.write_out(ACTIVITIES["text"], WRITTEN_OUT, topic="driving")
+    assert {line["topic"] for line in screen.shown["lines"]} == {"driving"}
+
+
+def test_lines_of_a_table_are_for_the_same_patients(client: TestClient):
+    screen = open_draft(client, ACTIVITIES | {"option": "drain"})
+    screen.write_out(ACTIVITIES["text"], WRITTEN_OUT)
+    assert {line["option"] for line in screen.shown["lines"]} == {"drain"}
+
+
+def test_line_of_a_table_that_sends_for_help_goes_under_its_group(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    call = "Call us if you fall."
+    screen.write_out(ACTIVITIES["text"], f"{WRITTEN_OUT}\n{call}")
+    assert screen.line(call)["actionLevel"] == "call_clinic"
+
+
+def test_heading_typed_for_a_table_stays_above_its_items(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    text = "You may walk and use stairs.\nDo not:\nDrive\nSwim"
+    screen.write_out(ACTIVITIES["text"], text)
+    assert screen.texts == ["You may walk and use stairs.", "Do not:\nDrive\nSwim"]
+
+
+@pytest.mark.parametrize(
+    ("copied", "line"),
+    [
+        ("Driving\t\t✓", "Driving\t\t✓"),
+        ("Walking\t✓\t\nDriving\t\t✓", "Walking\t✓\t\nDriving\t\t✓"),
+        ("\tDriving", "(empty)\tDriving"),
+    ],
+)
+def test_rows_copied_from_a_table_are_asked_about(client: TestClient, copied: str, line: str):
+    screen = open_draft(client, ACTIVITIES)
+    left_out = ["Walking", "Stairs", "Swimming"]
+    assert screen.write_out(ACTIVITIES["text"], copied, leftOut=left_out).status_code == 200
+    assert screen.texts == [line]
+    assert Kind.mixed_sides in screen.kinds()
+
+
+def test_dont_that_no_list_knows_is_asked_about_when_copied(client: TestClient):
+    table = "You may\tDo not\nWalk\tDrive\n\tChew gum\n\tCook"
+    screen = open_draft(client, {"topic": "activity", "text": table})
+    screen.write_out(table, "Chew gum\nCook\nYou may walk.\nDo not drive.")
+    assert Kind.mixed_sides in screen.kinds()
+
+
+THINGS = {
+    "topic": "other",
+    "text": "Item\tYes\tNo\nChew gum\t\t✓\nFish oil\t\t✓\nMop floors\t\t✓",
+}
+BARE_ITEMS = "Chew gum, fish oil, mop floors"
+
+
+@pytest.mark.parametrize("bare", [BARE_ITEMS, "Fish oil\nChew gum\nMop floors", "Mop floors"])
+def test_line_that_only_names_items_of_a_table_is_asked_about(client: TestClient, bare: str):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], bare, leftOut=["Chew gum", "Fish oil"])
+    assert screen.texts != [THINGS["text"]]
+    asked = {id for each in problems_about_sides(screen) for id in each["lineIds"]}
+    assert asked == {line["id"] for line in screen.shown["lines"]}
+
+
+def test_table_edited_into_a_line_that_only_names_its_items_is_asked_about(client: TestClient):
+    screen = open_draft(client, THINGS)
+    assert screen.reword(THINGS["text"], BARE_ITEMS).status_code == 200
+    assert Kind.mixed_sides in screen.kinds()
+
+
+@pytest.mark.parametrize(("side", "group"), [("do", "do"), ("dont", "avoid")])
+def test_items_of_a_table_are_settled_with_a_button(client: TestClient, side: str, group: str):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], BARE_ITEMS)
+    choose_reading(screen, side)
+    assert Kind.mixed_sides not in screen.kinds()
+    assert group_for_patients(client, screen) == group
+
+
+def test_line_with_the_items_of_a_table_cannot_lose_one(client: TestClient):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], BARE_ITEMS)
+    response = screen.reword(BARE_ITEMS, "Do not chew gum.")
+    assert response.json()["itemsInNoLine"] == ["fish oil", "mop floors"]
+
+
+def test_two_lines_with_the_same_items_are_settled_one_after_the_other(client: TestClient):
+    screen = open_draft(client, THINGS)
+    screen.write_out(THINGS["text"], BARE_ITEMS)
+    screen.write(BARE_ITEMS)
+    choose_reading(screen, "dont")
+    assert len(problems_about_sides(screen)) == 1
+    choose_reading(screen, "dont")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_guide_can_have_the_same_table_twice(client: TestClient):
+    screen = open_draft(client, THINGS, THINGS)
+    [problem] = problems_about_sides(screen)
+    assert len(problem["lineIds"]) == 2
+
+
+def test_line_that_was_on_the_sheet_beside_the_table_is_not_asked_about(client: TestClient):
+    screen = open_draft(client, THINGS, {"topic": "other", "text": "Chew gum"})
+    screen.write_out(THINGS["text"], "Do not chew gum, take fish oil or mop floors.")
+    assert THINGS["text"] not in screen.texts
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+def test_items_of_a_deleted_table_are_asked_about(client: TestClient):
+    screen = open_draft(client, THINGS)
+    screen.write(BARE_ITEMS)
+    screen.delete(THINGS["text"])
+    assert Kind.mixed_sides in screen.kinds()
+
+
+def problems_about_sides(screen: ReviewScreen) -> list[dict[str, Any]]:
+    return [each for each in screen.shown["problems"] if each["kind"] == Kind.mixed_sides]
+
+
+def test_rows_that_say_from_when_are_lines_with_a_first_day(client: TestClient):
+    table = "Activity\tWhen\nWalking\tToday\nDriving\t2 weeks\nSwimming\t6 weeks"
+    screen = open_draft(client, {"topic": "activity", "text": table})
+    screen.write_out(
+        table, "Walking: OK\nDriving: OK after 2 weeks\nSwimming: OK after 6 weeks"
+    )
+    assert [(line["text"], line["firstDay"]) for line in screen.shown["lines"]] == [
+        ("Walking: OK", None),
+        ("Driving: OK after 2 weeks", 14),
+        ("Swimming: OK after 6 weeks", 42),
+    ]
+
+
+def test_list_indented_with_tabs_is_no_table(client: TestClient):
+    screen = open_draft(client, {"topic": "activity", "text": "Do not drive."})
+    screen.reword("Do not drive.", "Do not:\n\tDrive\n\tSwim")
+    assert Kind.mixed_sides not in screen.kinds()
+
+
+@pytest.mark.parametrize("way", ["write_out", "reword"])
+def test_items_in_no_line_are_asked_about(client: TestClient, way: str):
+    screen = open_draft(client, ACTIVITIES)
+    response = getattr(screen, way)(ACTIVITIES["text"], "You may walk.")
+    assert response.status_code == 409
+    assert response.json()["itemsInNoLine"] == ["Stairs", "Driving", "Swimming"]
+
+
+def test_deleting_a_table_asks_about_its_items(client: TestClient):
+    screen = open_draft(client, ACTIVITIES, {"topic": "activity", "text": "You may walk."})
+    response = screen.try_to_delete(ACTIVITIES["text"])
+    assert response.json()["itemsInNoLine"] == ["Stairs", "Driving", "Swimming"]
+
+
+def test_nothing_changes_while_items_are_in_no_line(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    before = screen.shown
+    screen.write_out(ACTIVITIES["text"], "You may walk.\nYou may use stairs.")
+    screen.reload()
+    assert screen.shown == before
+
+
+def test_items_can_be_left_out(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    left_out = ["Stairs", "Driving", "Swimming"]
+    screen.write_out(ACTIVITIES["text"], "You may walk.", leftOut=left_out)
+    assert screen.texts == ["You may walk."]
+
+
+def test_only_the_items_that_were_shown_can_be_left_out(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    response = screen.write_out(ACTIVITIES["text"], "You may walk.", leftOut=["Stairs", "Driving"])
+    assert response.json()["itemsInNoLine"] == ["Swimming"]
+
+
+def test_item_in_another_line_is_not_asked_about(client: TestClient):
+    screen = open_draft(client, ACTIVITIES, {"topic": "activity", "text": "Do not swim."})
+    text = "You may walk and use stairs.\nDo not drive."
+    assert screen.write_out(ACTIVITIES["text"], text).status_code == 200
+
+
+def test_item_in_a_line_for_some_patients_is_asked_about(client: TestClient):
+    for_some = {"topic": "activity", "text": "Do not drive or swim.", "option": "drain"}
+    screen = open_draft(client, ACTIVITIES, for_some)
+    response = screen.write_out(ACTIVITIES["text"], "You may walk and use stairs.")
+    assert response.json()["itemsInNoLine"] == ["Driving", "Swimming"]
+
+
+def test_items_of_an_unclear_list_in_a_row_are_asked_about(client: TestClient):
+    text = "Common mistakes: driving; swimming"
+    screen = open_draft(client, {"topic": "activity", "text": text})
+    assert screen.reword(text, "You may walk.").json()["itemsInNoLine"] == ["driving", "swimming"]
+
+
+def test_clear_line_is_reworded_without_a_question(client: TestClient):
+    text = "Do not:\nDrive\nSwim"
+    screen = open_draft(client, {"topic": "activity", "text": text})
+    assert screen.reword(text, "Do not drive.").status_code == 200
+
+
+def test_undo_brings_back_the_table(client: TestClient):
+    screen = open_draft(client, ACTIVITIES)
+    screen.write_out(ACTIVITIES["text"], WRITTEN_OUT)
+    edit = next(edit for edit in screen.shown["edits"] if edit["before"])
+    screen.undo(edit)
+    assert ACTIVITIES["text"] in screen.texts
 
 
 OTHER_NUMBER = {"topic": "other", "text": "Call our office at 555-0142."}
@@ -373,7 +693,12 @@ def test_missing_warning_sign_names_the_group_its_line_belongs_in(sample: Review
 def test_reworded_line_is_the_clinicians_own(settled: ReviewScreen):
     settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
     line = stored_line(settled, "Call us at once if your cuts bleed.")
-    assert (line.origin, line.source, line.quote) == (Origin.clinician, None, None)
+    assert (line.origin, line.quote) == (Origin.clinician, None)
+
+
+def test_reworded_line_no_longer_shows_a_passage(settled: ReviewScreen):
+    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
+    assert settled.line("Call us at once if your cuts bleed.")["passage"] is None
 
 
 def test_line_moved_to_another_topic_keeps_its_source(settled: ReviewScreen):
@@ -448,14 +773,14 @@ def test_undo_puts_the_guide_back(sample: ReviewScreen, change: str):
         "delete": lambda: sample.delete("No heavy lifting."),
         "add": lambda: sample.write("Walk a little every day."),
     }[change]()
-    sample.settle("DELETE", f"/edits/{sample.shown['edits'][0]['id']}")
+    sample.undo()
     assert [{**line, "id": None} for line in sample.shown["lines"]] == before
     assert sample.shown["edits"] == []
 
 
 def test_undone_line_has_its_source_again(sample: ReviewScreen):
     sample.reword("No heavy lifting.", "Rest.")
-    sample.settle("DELETE", f"/edits/{sample.shown['edits'][0]['id']}")
+    sample.undo()
     assert stored_line(sample, "No heavy lifting.").source.title == "The sheet you pasted"
 
 
@@ -567,7 +892,7 @@ def test_line_cannot_move_to_a_group_below_its_words(sample: ReviewScreen):
 def test_undo_cannot_put_a_line_in_a_group_below_its_words(client: TestClient):
     screen = open_draft(client, {"topic": "other", "text": PASS_OUT, "action_level": "none"})
     screen.delete(PASS_OUT)
-    screen.settle("DELETE", f"/edits/{screen.shown['edits'][0]['id']}")
+    screen.undo()
     assert screen.line(PASS_OUT)["actionLevel"] == "call_911"
 
 
@@ -812,7 +1137,7 @@ def test_open_problem_refuses_approval(settled: ReviewScreen):
 def test_table_without_its_columns_refuses_approval(settled: ReviewScreen):
     settled.write(TABLE["text"], "other")
     assert settled.approve().status_code == 409
-    settled.delete(TABLE["text"])
+    settled.delete(TABLE["text"], leftOut=["Rest", "Lift a child"])
     assert settled.approve().status_code == 200
 
 
@@ -896,6 +1221,136 @@ def test_outdated_page_cannot_change_a_line(sample: ReviewScreen, client: TestCl
     assert sample.reword("No heavy lifting.", "Rest.").status_code == 412
 
 
+# A change is only for the line that the page showed
+
+STAIRS, SHOWER = "Hold the rail on stairs.", "Shower after 2 days."
+WALK = "Walk a little every day."
+
+
+@pytest.fixture
+def two_lines(client: TestClient) -> ReviewScreen:
+    return open_draft(
+        client, {"topic": "showering", "text": SHOWER}, {"topic": "activity", "text": STAIRS}
+    )
+
+
+def replace_the_last_line(screen: ReviewScreen) -> None:
+    old = screen.line(STAIRS)
+    screen.delete(STAIRS)
+    screen.write(WALK, "activity")
+    assert screen.line(WALK)["id"] == old["id"]  # SQLite gives a deleted last id out again
+
+
+MEANWHILE = {
+    "corrected": lambda screen: screen.reword(STAIRS, "Hold the rail on stairs for 2 weeks."),
+    "moved to another topic": lambda screen: screen.reword(STAIRS, STAIRS, topic="other"),
+    "moved to another group": lambda screen: screen.reword(
+        STAIRS, STAIRS, actionLevel="call_clinic"
+    ),
+    "marked for some": lambda screen: screen.reword(STAIRS, STAIRS, audience="drain"),
+    "deleted": lambda screen: screen.delete(STAIRS),
+    "replaced by a new line": replace_the_last_line,
+}
+
+LATE_CHANGES = {
+    "reword": lambda line: (
+        "PUT",
+        "/lines",
+        {"lines": [named(line) | {"text": "Take the elevator.", "topic": line["topic"]}]},
+    ),
+    "write out": lambda line: (
+        "POST",
+        f"/lines/{line['id']}/write-out",
+        {"was": as_shown(line), "text": "Take the elevator.\nRest.", "topic": line["topic"]},
+    ),
+    "delete": lambda line: ("DELETE", f"/lines/{line['id']}", {"was": as_shown(line)}),
+}
+
+
+@pytest.mark.parametrize("change", LATE_CHANGES)
+@pytest.mark.parametrize("meanwhile", MEANWHILE)
+def test_change_to_a_line_that_is_different_now_is_refused_every_time(
+    two_lines: ReviewScreen, meanwhile: str, change: str
+):
+    line = two_lines.line(STAIRS)
+    MEANWHILE[meanwhile](two_lines)
+    before = two_lines.shown
+    late = LATE_CHANGES[change](line)
+    assert [two_lines.send(*late).status_code for _ in range(2)] == [412, 412]
+    two_lines.reload()
+    assert two_lines.shown == before
+
+
+def test_refused_change_answers_with_the_guide_as_it_is(two_lines: ReviewScreen):
+    late = LATE_CHANGES["reword"](two_lines.line(STAIRS))
+    replace_the_last_line(two_lines)
+    assert two_lines.send(*late).json()["review"] == two_lines.shown
+
+
+def test_change_to_two_lines_is_refused_if_one_is_different_now(two_lines: ReviewScreen):
+    changed = [
+        named(line) | {"text": f"{line['text']} Rest.", "topic": line["topic"]}
+        for line in two_lines.shown["lines"]
+    ]
+    MEANWHILE["corrected"](two_lines)
+    before = two_lines.texts
+    assert two_lines.send("PUT", "/lines", {"lines": changed}).status_code == 412
+    two_lines.reload()
+    assert two_lines.texts == before
+
+
+@pytest.mark.parametrize("change", LATE_CHANGES)
+def test_change_to_a_line_is_saved_when_only_another_line_is_different(
+    two_lines: ReviewScreen, change: str
+):
+    late = LATE_CHANGES[change](two_lines.line(STAIRS))
+    two_lines.reword(SHOWER, "Shower after 3 days.")
+    assert two_lines.send(*late).status_code == 200
+    assert STAIRS not in two_lines.texts
+
+
+def undo_and_reword_another(screen: ReviewScreen) -> None:
+    [old] = screen.shown["edits"]
+    screen.undo(old)
+    screen.reword(SHOWER, "Shower after 3 days.")
+    assert screen.shown["edits"][0]["id"] == old["id"]
+
+
+@pytest.mark.parametrize(
+    "meanwhile",
+    [
+        lambda screen: screen.reword(WALK, "Walk twice a day."),
+        lambda screen: screen.undo(),
+        undo_and_reword_another,
+    ],
+    ids=["changed again", "undone", "undone, with another change in its place"],
+)
+def test_undo_of_a_change_that_is_different_now_is_refused_every_time(
+    two_lines: ReviewScreen, meanwhile: Callable[[ReviewScreen], object]
+):
+    two_lines.reword(STAIRS, WALK)
+    [edit] = two_lines.shown["edits"]
+    meanwhile(two_lines)
+    before = two_lines.shown
+    late = ("DELETE", *undoing(edit))
+    assert [two_lines.send(*late).status_code for _ in range(2)] == [412, 412]
+    two_lines.reload()
+    assert two_lines.shown == before
+
+
+def test_change_that_does_not_say_what_the_line_was_is_refused(two_lines: ReviewScreen):
+    two_lines.reword(STAIRS, WALK)
+    line, [edit] = two_lines.line(WALK), two_lines.shown["edits"]
+    words = {"text": "Rest.", "topic": "other"}
+    unnamed = [
+        ("PUT", "/lines", {"lines": [words | {"id": line["id"]}]}),
+        ("POST", f"/lines/{line['id']}/write-out", words),
+        ("DELETE", f"/lines/{line['id']}", {}),
+        ("DELETE", f"/edits/{edit['id']}", {}),
+    ]
+    assert [two_lines.send(*change).status_code for change in unnamed] == [422] * 4
+
+
 def test_published_changes_list_what_was_done(approved: ReviewScreen):
     assert len(approved.shown["edits"]) == 3
     assert [decision["choice"] for decision in approved.shown["decisions"]] == [Choice.own_rule]
@@ -927,7 +1382,7 @@ def test_a_mark_is_listed_and_can_be_undone(sample: ReviewScreen):
     sample.reword(MEALS, MEALS, audience="drain")
     [edit] = sample.shown["edits"]
     assert (edit["before"]["option"], edit["after"]["option"]) == (None, "drain")
-    sample.settle("DELETE", f"/edits/{edit['id']}")
+    sample.undo(edit)
     assert (sample.shown["lines"], sample.shown["edits"]) == (before, [])
 
 
@@ -1010,21 +1465,29 @@ def every_change(screen: ReviewScreen) -> list[tuple[str, str, Optional[dict]]]:
     """Each request that could change a version, naming rows it really has."""
     version = stored_version(screen)
     line, edit, decision = version.statements[0], version.edits[0], version.decisions[0]
-    changed = written(line.text, line.topic, line.action_level) | {"id": line.id}
+    was = {
+        "text": line.text,
+        "topic": line.topic,
+        "actionLevel": line.action_level,
+        "option": line.option,
+    }
+    changed = written(line.text, line.topic, line.action_level) | {"id": line.id, "was": was}
+    written_out = {"was": was, "text": "Rest.", "topic": line.topic}
     suggestion = {"key": "suggestion:any"}
     return [
         ("PUT", "/phones", NEW_PHONES),
         ("POST", "/lines", written("Rest.")),
         ("PUT", "/lines", {"lines": [changed | {"text": "Rest."}]}),
         ("PUT", "/lines", {"lines": [changed | {"audience": "drain"}]}),
-        ("DELETE", f"/lines/{line.id}", None),
+        ("DELETE", f"/lines/{line.id}", {"was": was}),
+        ("POST", f"/lines/{line.id}/write-out", written_out),
         ("POST", "/problems/keep", {"key": decision.key}),
         ("POST", "/suggestions/add", suggestion),
         ("POST", "/suggestions/skip", suggestion),
         ("POST", "/left-out/add", {"key": "left_out:any"}),
         ("POST", "/left-out/confirm", {"key": "left_out:any"}),
         ("POST", "/topics/confirm", {"topic": line.topic}),
-        ("DELETE", f"/edits/{edit.id}", None),
+        ("DELETE", f"/edits/{edit.id}", {"before": None, "after": was}),
         ("DELETE", f"/decisions/{decision.id}", None),
         ("POST", "/ai-check", None),
         ("POST", "/approval", {"closeOlderLinks": True}),
@@ -1043,7 +1506,7 @@ def test_no_endpoint_changes_a_published_version(approved: ReviewScreen):
 def test_every_endpoint_that_changes_a_guide_is_tried_on_a_published_one(
     approved: ReviewScreen, client: TestClient
 ):
-    tried = {(method, path.rstrip("0123456789")) for method, path, _ in every_change(approved)}
+    tried = {(method, re.split(r"\d", path)[0]) for method, path, _ in every_change(approved)}
     paths = client.get("/openapi.json").json()["paths"]
     prefix = "/api/guides/{public_id}"
     offered = {
@@ -1090,12 +1553,106 @@ def test_added_line_is_credited_to_patients(approved: ReviewScreen, client: Test
     assert str(credit) in credits(client, approved)
 
 
-def test_edited_line_no_longer_credits_its_source(settled: ReviewScreen, client: TestClient):
-    line = stored_line(settled, BLEEDING_LINE)
-    credit = credit_for_line(line.source, line.text, line.quote)
-    settled.reword(BLEEDING_LINE, "Call us at once if your cuts bleed.")
-    settled.settle("POST", "/approval", {})
-    assert str(credit) not in credits(client, settled)
+NHS_WORDS = "You should only do as much as you feel able to in the days after your operation."
+QUOTED_LINE = {
+    "topic": "activity",
+    "text": NHS_WORDS,
+    "origin": Origin.source,
+    "source": "page",
+    "quote": NHS_WORDS,
+}
+NHS_ADDRESS = "https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/"
+REWORDED_NHS_CREDIT = (
+    "Contains public sector information licensed under the Open Government Licence v3.0. "
+    + OPEN_GOVERNMENT_LICENCE
+)
+
+
+NHS_SOURCES = {
+    "page": {
+        "publisher": "NHS website",
+        "title": "Recovery",
+        "url": NHS_ADDRESS,
+        "licence": Licence.nhs,
+        "credit": "Stored",
+        "text": NHS_WORDS,
+    }
+}
+
+
+@pytest.fixture
+def quoting(client: TestClient) -> ReviewScreen:
+    """A draft with one line, in the words of the NHS."""
+    return open_draft(client, QUOTED_LINE, sources=NHS_SOURCES)
+
+
+def as_patients_see_it(client: TestClient, screen: ReviewScreen) -> dict[str, Any]:
+    with get_session() as session:
+        publish_demo(session, session.get_one(GuideVersion, stored_version(screen).id))
+        session.commit()
+    screen.reload()
+    return patient_guide(client, screen)
+
+
+def test_changed_quote_no_longer_says_whose_words_it_is(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    [line] = as_patients_see_it(client, quoting)["lines"]
+    assert line["quotedFrom"] is None
+
+
+def test_changed_quote_is_credited_as_reworded(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_quote_changed_twice_is_credited_as_reworded(quoting: ReviewScreen, client: TestClient):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    quoting.reword("Do only what you feel able to.", "Do what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_line_that_was_already_reworded_keeps_its_credit(client: TestClient):
+    screen = open_draft(client, QUOTED_LINE | {"text": "Do what you can."}, sources=NHS_SOURCES)
+    screen.reword("Do what you can.", "Do only what you feel able to.")
+    assert as_patients_see_it(client, screen)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_changed_line_keeps_its_credit_in_the_next_version(
+    quoting: ReviewScreen, client: TestClient
+):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    as_patients_see_it(client, quoting)
+    quoting.settle("POST", "/draft")
+    quoting.reword("Do only what you feel able to.", "Do what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == [REWORDED_NHS_CREDIT]
+
+
+def test_every_line_that_one_is_written_out_as_keeps_its_credit(client: TestClient):
+    table = QUOTED_LINE | {"text": ACTIVITIES["text"]}
+    screen = open_draft(client, table, sources=NHS_SOURCES)
+    screen.write_out(ACTIVITIES["text"], WRITTEN_OUT)
+    lines = stored_version(screen).statements
+    assert [line.source and line.source.url for line in lines] == [NHS_ADDRESS] * len(lines)
+
+
+def test_deleted_line_takes_its_credit_along(quoting: ReviewScreen, client: TestClient):
+    quoting.write("Walk to the mailbox twice a day.")
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    quoting.delete("Do only what you feel able to.")
+    assert as_patients_see_it(client, quoting)["credits"] == []
+
+
+def test_changed_quote_is_the_clinicians_own_line(quoting: ReviewScreen):
+    quoting.reword(NHS_WORDS, "Do only what you feel able to.")
+    line = stored_line(quoting, "Do only what you feel able to.")
+    assert (line.origin, line.quote) == (Origin.clinician, None)
+
+
+def test_changed_quote_of_a_page_that_forbids_it_is_not_credited(client: TestClient):
+    words = QUOTED_ONLY["sources"]["page"]["text"]
+    screen = open_draft(client, REWORDED | {"text": words, "quote": words}, **QUOTED_ONLY)
+    screen.reword(words, "Do not lift over 5 pounds for 2 weeks.")
+    assert as_patients_see_it(client, screen)["credits"] == []
 
 
 # A new version

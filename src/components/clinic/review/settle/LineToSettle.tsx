@@ -7,7 +7,7 @@ import { EditLineForm } from '../LineForm';
 import { LineText } from '../LineText';
 import { useDraft } from '../ReviewContext';
 import { lineAnchor, NumberedLine } from '../anchors';
-import { editOf } from '../useTypedText';
+import { formFor } from '../useTypedText';
 
 interface LineToSettleProps {
   line: NumberedLine;
@@ -18,12 +18,14 @@ interface LineToSettleProps {
 
 /** A line the problem is about. It can always be edited by hand, or deleted. */
 export function LineToSettle({ line, problemKey, words }: LineToSettleProps) {
-  const { focusOnNextProblem, typedText, openLineForm } = useDraft();
+  const { review, focusOnNextProblem, typedText, openLineForm } = useDraft();
   const form = typedText.lines.find(
     (each) => each.line?.id === line.id && each.problemKey === problemKey
   );
 
   if (form) return <EditLineForm form={form} line={line} focusAfter={focusOnNextProblem} />;
+  const newForm = formFor(line, problemKey, review);
+  const editLabel = newForm.isWrittenOut ? 'Write out' : 'Edit';
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div className="min-w-48 flex-1 wrap-anywhere">
@@ -37,14 +39,14 @@ export function LineToSettle({ line, problemKey, words }: LineToSettleProps) {
           type="button"
           variant="outline"
           className="h-11"
-          aria-label={`Edit line ${line.number}`}
-          onClick={() => openLineForm(editOf(line, problemKey))}
+          aria-label={`${editLabel} line ${line.number}`}
+          onClick={() => openLineForm(newForm)}
         >
-          Edit
+          {editLabel}
         </Button>
         <ChangeButton
           aria-label={`Delete line ${line.number}`}
-          change={deleteLine(line.id)}
+          change={deleteLine(line)}
           focusAfter={focusOnNextProblem}
         >
           Delete

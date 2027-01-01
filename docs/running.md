@@ -20,9 +20,28 @@ The backend reads these variables:
 | `OPENAI_MODEL` | no | One model for all of these. Without it, `gpt-6-luna` recognizes and sorts a sheet, and `gpt-6.1-terra` drafts a guide and checks one |
 | `DATABASE_URL` | no | Defaults to `sqlite:///./postopcare.db` |
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
+| `API_HOST` | no | The address that `python -m api.main` listens on. Without it, only this computer can reach the API. The `uvicorn` command takes `--host` instead. There is no sign-in, so with any other address, whoever reaches the API can spend money with your key |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
 
 The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
+
+## Back up the guides
+
+They are all in `src/backend/postopcare.db`, unless `DATABASE_URL` says otherwise. While the API runs, the newest changes are in a second file beside it, `postopcare.db-wal`. A copy of `postopcare.db` alone can miss them, and can even be empty. This makes a full copy, also while the API runs. From `src/backend` with the venv active:
+
+```bash
+python -c "import sqlite3; sqlite3.connect('postopcare.db').backup(sqlite3.connect('backup.db'))"
+```
+
+To copy by hand, stop the API first, and take every file whose name starts with `postopcare.db`. To put a copy back, stop the API, delete those files and put the copy in their place, with `backup.db` renamed to `postopcare.db`. The database has to be on a disk of this computer, not on a network drive.
+
+## After an update
+
+You don't have to delete your database when you get a newer version of the app. The next start of the backend brings the examples up to date and keeps your own guides:
+
+- **An example guide that has changed** gets another version with the new lines, the settled problems and the AI check. Its patient page, such as `/h/knee-demo`, and its review page keep their addresses and show the newer version. If nothing has changed, the start writes nothing.
+- **What you made from an example stays the same.** That goes for each copy from **Change this guide**, for a guide you fitted to a patient, and for their links and QR codes. So an example that you fitted before the update still shows the older lines behind its own link. Fit it again to hand over the newer ones. If you handed it over without choosing anything, the link is the example's own address, which shows the newer version.
+- **All three examples are updated together or not at all.** If that fails, the backend doesn't start, says why, and the older ones are still in the database.
 
 ## Open a guide on a phone
 

@@ -2,15 +2,16 @@
 
 import json
 import re
+from difflib import SequenceMatcher
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from core.licences import may_reword
 from core.patient_groups import LineGroup, group_of
 from core.review.state import review_of
-from core.wording import is_word_for_word
+from core.wording import is_word_for_word, straight_quotes
 from db.example_addresses import EXAMPLE_ADDRESSES
 from db.guides import (
     DEMO_REVIEWER,
@@ -21,14 +22,16 @@ from db.guides import (
     publish_demo,
     withdraw_guide,
 )
-from db.models import ActionLevel, Guide, GuideVersion, Origin, VersionState
+from db.models import ActionLevel, GuideVersion, Origin, VersionState
 from ingestion.example_exporter import example_from
-from ingestion.example_guides import EXAMPLES_DIR, add_missing_examples, file_of
+from ingestion.example_guides import EXAMPLES_DIR, file_of, shipped_examples
+from ingestion.example_updater import update_examples
 from ingestion.source_importer import packet_for
 from tests.test_left_out_limits import NOT_MISSED, lines_nobody_misses
 from tests.test_reviews_api import ReviewScreen
 
 SURGERY_IDS = list(EXAMPLE_ADDRESSES)
+MOST_SHARED_WORDS = 6  # in a row, such as "for at least 4 weeks after surgery"
 KNEE = EXAMPLE_ADDRESSES["knee-replacement"]
 GALLBLADDER = EXAMPLE_ADDRESSES["keyhole-gallbladder-removal"]
 
@@ -42,7 +45,7 @@ EACH_LIMIT = [
 
 @pytest.fixture
 def examples(session: Session) -> dict[str, GuideVersion]:
-    add_missing_examples(session)
+    update_examples(session, shipped_examples())
     session.commit()
     return {
         surgery_id: latest_version(session, address)
@@ -109,6 +112,41 @@ def test_warning_about_a_severe_allergy_is_under_911(
     assert allergy.action_level is ActionLevel.call_911
 
 
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_own_line_of_the_reviewer_repeats_no_page_that_may_only_be_quoted(
+    examples: dict[str, GuideVersion], surgery_id: str
+):
+    """It has no credit, and such a page allows whole passages only."""
+    rows = [
+        _words(row)
+        for source in packet_for(surgery_id).sources
+        if not may_reword(source.licence)
+        for row in source.text.splitlines()
+    ]
+    own = [line for line in examples[surgery_id].statements if line.origin is Origin.clinician]
+    copied = [line.text for line in own if _longest_run(line.text, rows) > MOST_SHARED_WORDS]
+    assert copied == []
+
+
+def _longest_run(text: str, rows: list[list[str]]) -> int:
+    words = _words(text)
+    shared = (SequenceMatcher(None, words, row, autojunk=False) for row in rows)
+    return max((each.find_longest_match().size for each in shared), default=0)
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[\w']+", straight_quotes(text).lower())
+
+
+@pytest.mark.parametrize("surgery_id", SURGERY_IDS)
+def test_line_on_how_to_shower_sends_nobody_to_the_shower_too_early(
+    examples: dict[str, GuideVersion], surgery_id: str
+):
+    """Without a first day it stands under "Do" on the day of surgery."""
+    from_the_start = [line for line in examples[surgery_id].statements if line.first_day is None]
+    assert not [line.text for line in from_the_start if line.text.startswith("Shower")]
+
+
 @pytest.mark.parametrize("words", ["high-impact sports", "run or jog"])
 def test_sport_that_harms_a_new_knee_is_under_avoid(examples: dict[str, GuideVersion], words: str):
     [line] = [line for line in examples["knee-replacement"].statements if words in line.text]
@@ -170,12 +208,6 @@ def test_example_has_its_fixed_address_in_a_new_database(
 ):
     version, address = examples[surgery_id], EXAMPLE_ADDRESSES[surgery_id]
     assert (version.guide.public_id, version.patient_slug) == (address, address)
-
-
-def test_second_start_adds_no_example(session: Session, examples: dict[str, GuideVersion]):
-    add_missing_examples(session)
-    session.commit()
-    assert session.scalar(select(func.count(Guide.id))) == len(examples)
 
 
 @pytest.mark.parametrize("name", ["lap chole", "inguinal hernia repair", "TKR"])

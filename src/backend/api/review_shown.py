@@ -26,6 +26,7 @@ from core.checks import (
 )
 from core.checks.findings import LeftOut
 from core.checks.guide import source_passage
+from core.checks.mixed_sides import is_a_table, message_with_a_choice
 from core.checks.subjects import subjects_of_topic
 from core.drafting.faults import Fault
 from core.drafting.pieces import cut
@@ -34,10 +35,17 @@ from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue
 from core.llm_client import has_api_key
 from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, left_out_key, suggestion_key
+from core.review.list_readings import readings_of, readings_of_bare_items
 from core.review.state import Review, Suggestion, review_of
+from core.sides import Side
 from core.wording import quoted_parts
 from db.example_addresses import is_example
-from db.guides import newest_open_version, open_links_have_other_phones, wording_is_allowed
+from db.guides import (
+    newest_open_version,
+    open_links_have_other_phones,
+    patient_address,
+    wording_is_allowed,
+)
 from db.models import (
     ActionLevel,
     Choice,
@@ -112,6 +120,13 @@ class AiFindingOut(CamelModel):
     is_from_the_sheet: bool  # and not from a published page
 
 
+class ReadingOut(CamelModel):
+    """One of the two things that an unclear list can mean. A click makes it so."""
+
+    side: Side
+    text: str  # what patients will read
+
+
 class LeftOutOut(CamelModel):
     """A passage that no line covers, to add as a line or to leave out."""
 
@@ -133,6 +148,8 @@ class ProblemOut(CamelModel):
     suggestion_keys: list[str]
     left_out: list[LeftOutOut]  # each needs an answer
     fill_in: Optional[FillInOut]
+    readings: list[ReadingOut]
+    is_table: bool  # or the items of one, in plain advice, to be written out as several lines
     disagreement: Optional[str]
     ai_finding: Optional[AiFindingOut]  # empty: a rule found it
     keep_as: Optional[Choice]  # empty: only a change settles it
@@ -253,7 +270,7 @@ def version_shown(version: GuideVersion, today: date) -> VersionShown:
         **_shared_fields(version, version.decisions),
         signed_by_name=version.signed_by_name,
         signed_on=version.signing_date,
-        patient_path=f"/h/{version.patient_slug}",
+        patient_path=f"/h/{patient_address(version)}",
         is_example=is_example(version.guide),
     )
 
@@ -301,14 +318,18 @@ def _shared_fields(version: GuideVersion, decisions: Iterable[ReviewDecision]) -
     return {
         "operation_name": version.guide.operation_name,
         "version_number": version.number,
-        "edits": [_edit(edit) for edit in version.edits],
+        "edits": [edit_shown(edit) for edit in version.edits],
         "decisions": [
             DecisionOut.model_validate(decision, from_attributes=True) for decision in decisions
         ],
     }
 
 
-def _edit(edit: StatementEdit) -> EditOut:
+def line_shown(line: Statement) -> LineShown:
+    return LineShown.model_validate(line, from_attributes=True)
+
+
+def edit_shown(edit: StatementEdit) -> EditOut:
     return EditOut(
         id=edit.id,
         before=edit.before and LineShown.model_validate(edit.before),
@@ -390,10 +411,13 @@ def _step(step: TopicStep) -> TopicStepOut:
 
 
 def _problem(problem: Problem, today: date) -> ProblemOut:
+    readings = _readings(problem)
+    has_a_choice = readings and not problem.bare_items  # those have a message of their own
+    message = message_with_a_choice(problem.lines[0].text) if has_a_choice else problem.message
     return ProblemOut(
         key=problem.key,
         kind=problem.kind,
-        message=problem.message,
+        message=message,
         needs=[_need(need) for need in problem.needs],
         line_ids=_ids(problem.lines),
         missing=problem.missing,
@@ -403,10 +427,32 @@ def _problem(problem: Problem, today: date) -> ProblemOut:
         suggestion_keys=[suggestion_key(line) for line in problem.suggested_lines],
         left_out=[_left_out(each, today) for each in problem.left_out],
         fill_in=_fill_in(problem.fill_in) if problem.fill_in else None,
+        readings=readings,
+        is_table=_is_table(problem),
         disagreement=problem.disagreement,
         ai_finding=_ai_finding(problem),
         keep_as=kept_as(problem),
     )
+
+
+def _readings(problem: Problem) -> list[ReadingOut]:
+    if problem.kind is not Kind.mixed_sides:
+        return []
+    line, *_same_words = problem.lines
+    readings = (
+        readings_of_bare_items(line.text, problem.bare_items)
+        if problem.bare_items
+        else readings_of(line)
+    )
+    return [ReadingOut(side=side, text=text) for side, text in readings]
+
+
+def _is_table(problem: Problem) -> bool:
+    if problem.kind is not Kind.mixed_sides:
+        return False
+    line, *_same_words = problem.lines
+    has_several_rows = len(problem.bare_items) > 1 or is_a_table(line.text)
+    return line.action_level is ActionLevel.none and has_several_rows
 
 
 def _left_out(left_out: LeftOut, today: date) -> LeftOutOut:

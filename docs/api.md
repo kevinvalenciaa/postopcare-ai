@@ -14,14 +14,15 @@ All endpoints are JSON unless noted.
 | `PUT` | `/api/guides/{id}/phones` | Set both phone numbers. |
 | `POST` | `/api/guides/{id}/lines` | Add a line. Without an `audience`, its first words decide whom it is for. |
 | `PUT` | `/api/guides/{id}/lines` | Change the words, topic, group or audience of one or more lines. Without a group, answers 409 with `isGroupMissing` if an urgent line's new words don't clearly send patients for help. |
-| `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. |
+| `DELETE` | `/api/guides/{id}/lines/{line}` | Delete a line. This, changing a line and writing one out take `was`: the text, topic, group and option that the page showed for it. |
+| `POST` | `/api/guides/{id}/lines/{line}/write-out` | Put several lines in the place of a table. This, changing a line and deleting one answer 409 with `itemsInNoLine` if a part of an unclear table or list would be in no line. `leftOut` names the items to leave out. |
 | `POST` | `/api/guides/{id}/problems/keep` | Settle a problem without a change. |
 | `POST` | `/api/guides/{id}/suggestions/add` | Add a suggested line. |
 | `POST` | `/api/guides/{id}/suggestions/skip` | Skip a suggested line. |
 | `POST` | `/api/guides/{id}/left-out/add` | Add a passage that no line of a draft covers. |
 | `POST` | `/api/guides/{id}/left-out/confirm` | Leave such a passage out on purpose. |
 | `POST` | `/api/guides/{id}/topics/confirm` | Confirm that the drafted lines on a topic say what their sources say. |
-| `DELETE` | `/api/guides/{id}/edits/{edit}` | Undo a change to a line. |
+| `DELETE` | `/api/guides/{id}/edits/{edit}` | Undo a change to a line, given its `before` and `after` in the review. |
 | `DELETE` | `/api/guides/{id}/decisions/{decision}` | Undo a problem kept, a line skipped, a passage left out or a topic confirmed. |
 | `POST` | `/api/guides/{id}/ai-check` | Check the guide with AI again. If the model gives no answer, it changes nothing and answers 502, 503 or 504. |
 | `POST` | `/api/guides/{id}/approval` | Lock the draft and open its patient page. |
@@ -34,4 +35,4 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/surgeries/{id}` | One surgery and every published page on it: title, publisher, date, licence, link, whether it is past its review date, and whether a draft uses it. |
 | `POST` | `/api/surgeries/search` | What the app has for a typed name. See [How a surgery is found](surgery-search.md). Saves nothing. |
 
-Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, and 409 if the guide is approved, a problem is still open, a topic isn't confirmed or the text may hold patient details.
+Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, or if the line isn't what `was` says any more, and 409 if the guide is approved, a problem is still open, a topic isn't confirmed or the text may hold patient details.
