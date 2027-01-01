@@ -50,6 +50,7 @@ SLOW_ROWS = {
     "one long paragraph": ["drive and do not #,"],
     "one long heading": ["  For your family #,"],
     "lists in lists": ["1. drive # ✗", "• drink or.", "\tdrive and Diet #.", "Ø Wound care:"],
+    "the same case": ["if pain:"],
     "ticks below bans": ["✓ OK to!", "Do not take Tylenol with #,", "✓ Never #,"],
 }
 # Each rule for these is compared with every other one.

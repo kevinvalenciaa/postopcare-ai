@@ -188,8 +188,14 @@ class _Scope:
     has_ended: bool = False  # a paragraph came after it. Only another list item could go back
     # Kept, because looking through all followers for each new row would take seconds.
     has_a_cross: bool = field(init=False)  # in its own words, or in a follower
-    has_items: bool = False
     has_nested_items: bool = False
+    has_a_cut_row: bool = False
+    first_item: Optional[Block] = None
+    last_item: Optional[Block] = None
+    first_entry: Optional[Block] = None  # an item, or a row that opens no list of its own
+    last_entry: Optional[Block] = None
+    has_a_gap: bool = False  # an empty line between two rows, or above the only one
+    widest_gap: int = 0  # the same in empty lines
 
     def __post_init__(self) -> None:
         self.has_a_cross = has_a_cross(self.piece.text)
@@ -197,9 +203,24 @@ class _Scope:
     def add(self, block: Block) -> None:
         self.followers.append(block)
         self.has_a_cross = self.has_a_cross or has_a_cross(block.text)
-        self.has_items = self.has_items or block.is_item
+        self.has_a_cut_row = self.has_a_cut_row or block.is_cut
         is_nested = self.block.is_item and _is_nested(block, self.block)
         self.has_nested_items = self.has_nested_items or is_nested
+        if block.is_item:
+            self.first_item, self.last_item = self.first_item or block, block
+        if block.is_item or not _opens_a_list(block):
+            self.first_entry, self.last_entry = self.first_entry or block, block
+        self._add_gap(block)
+
+    def _add_gap(self, block: Block) -> None:
+        is_between_rows = len(self.followers) > 2
+        self.has_a_gap = block.follows_gap or (is_between_rows and self.has_a_gap)
+        gap_before = self.widest_gap if is_between_rows else 0
+        self.widest_gap = max(gap_before, block.empty_rows_above)
+
+    @property
+    def has_items(self) -> bool:
+        return self.first_item is not None
 
     @property
     def only_gives_a_time(self) -> bool:
@@ -610,28 +631,28 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
 def _may_start_another_list(scope: _Scope, block: Block) -> bool:
     """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is."""
     if scope.is_for_some and scope.followers:
-        return _may_end_a_list_for_some(scope.followers, block)
+        return _may_end_a_list_for_some(scope, block)
     return block.is_item and bool(scope.followers) and _leaves_a_new_gap(scope, block)
 
 
-def _may_end_a_list_for_some(rows: list[Block], block: Block) -> bool:
-    if any(row.is_cut for row in rows):
+def _may_end_a_list_for_some(scope: _Scope, block: Block) -> bool:
+    if scope.has_a_cut_row:
         return True  # a heading such as "Food and drink" may be in there
     is_set_otherwise = _has_another_mark if block.is_item else _has_lost_its_bullet
-    return is_set_otherwise(rows, block) or _leaves_a_wider_gap(rows, block)
+    return is_set_otherwise(scope, block) or block.empty_rows_above > scope.widest_gap
 
 
-def _has_another_mark(rows: list[Block], block: Block) -> bool:
-    items = [row for row in rows if row.is_item or not _opens_a_list(row)]
-    return bool(items) and block.starts_another_list(items[0], before=items[-1])
+def _has_another_mark(scope: _Scope, block: Block) -> bool:
+    first, last = scope.first_entry, scope.last_entry
+    return bool(first and last) and block.starts_another_list(first, before=last)
 
 
-def _has_lost_its_bullet(rows: list[Block], block: Block) -> bool:
+def _has_lost_its_bullet(scope: _Scope, block: Block) -> bool:
     """ "Walk" below "• Empty it", unlike "Empty it" below "• At home:"."""
-    items = [row for row in rows if row.is_item]
-    if not items or items[-1].text.endswith(":"):
+    first, last = scope.first_item, scope.last_item
+    if not (first and last) or last.text.endswith(":"):
         return False
-    return block.indent <= items[0].indent + 1
+    return block.indent <= first.indent + 1
 
 
 def _is_a_sentence_after_items(scope: _Scope, block: Block) -> bool:
@@ -649,10 +670,4 @@ def _is_one_more_dont(scope: _Scope, block: Block) -> bool:
 
 def _leaves_a_new_gap(scope: _Scope, block: Block) -> bool:
     """An empty line, in a list that had none between its items."""
-    first, *others = scope.followers
-    return block.follows_gap and not any(other.follows_gap for other in others or [first])
-
-
-def _leaves_a_wider_gap(rows: list[Block], block: Block) -> bool:
-    first, *others = rows
-    return block.empty_rows_above > max(other.empty_rows_above for other in others or [first])
+    return block.follows_gap and not scope.has_a_gap
