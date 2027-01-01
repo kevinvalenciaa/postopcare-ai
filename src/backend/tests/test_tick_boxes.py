@@ -208,6 +208,24 @@ def test_an_answer_that_may_head_the_next_rows_keeps_its_boxes(row: str):
 
 
 @pytest.mark.parametrize(
+    "row",
+    [
+        "Sports: too soon",
+        "Sports: later",
+        "Sports: No 2 weeks",
+        "Exercise: ☐ Yes ☑ No",
+        "Alcohol: ☐ Yes ☑ No for 6 weeks",
+        "Sports: ☑ Yes ☐ No, after 2 weeks",
+    ],
+)
+@pytest.mark.parametrize("gap", ["\n", "\n\n"])
+def test_an_answer_stays_with_the_list_below_it_that_it_may_ban(row: str, gap: str):
+    sheet = f"{row}{gap}• Soccer\n• Running"
+    assert Kind.mixed_sides in asks_about(sheet)
+    assert lines_of(sheet) == [f"{row}\nSoccer\nRunning"]
+
+
+@pytest.mark.parametrize(
     "answers",
     [
         *("○ Yes ● No", "__ Yes _X_ No", "Yes __ No _X_", "[  ] Yes [ X ] No", "{ } Yes {x} No"),

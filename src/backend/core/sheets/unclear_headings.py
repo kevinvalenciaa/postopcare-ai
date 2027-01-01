@@ -49,7 +49,7 @@ def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
 def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
     if block.table or block.may_be_page_header or not below:
         return False
-    if is_surely_advice_for_a_case(block.text) or is_a_clear_answer(block.text):
+    if is_surely_advice_for_a_case(block.text) or _is_a_whole_answer(block, below[0]):
         return False
     if below[0].table:
         is_above_it = not (block.is_item or _names_the_sheet(block.text))
@@ -62,6 +62,11 @@ def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
         return is_above_a_list and any(needs_a_clear_yes(item.text, block.text) for item in items)
     is_banned = may_be_banned if ends_open or _surely_opens(block, items) else _is_an_activity
     return any(is_banned(item.text, block.text) for item in items)
+
+
+def _is_a_whole_answer(block: Block, first: Block) -> bool:
+    """ "Shoveling? Yes", unlike "Sports: too soon" above "• Soccer"."""
+    return is_a_clear_answer(block.text) and not first.is_item
 
 
 def _is_set_as_a_heading(block: Block, first: Block) -> bool:

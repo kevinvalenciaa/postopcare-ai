@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Iterator
+from typing import Iterator, Optional
 
 from core.sheets.block import Block
 from core.sheets.blocks import block_of
@@ -18,7 +18,8 @@ from core.tick_boxes import (
 def with_open_boxes_whole(blocks: list[Block]) -> list[Block]:
     """ "☑ Driving" and "☐ Walking" as one line. Each of them needs the other to be understood."""
     whole: list[Block] = []
-    for rows in _lists_and_other_rows(blocks):
+    groups = list(_lists_and_other_rows(blocks))
+    for rows, below in zip(groups, [*groups[1:], []]):
         is_a_list = _is_an_item_with_a_box(rows[0])
         needs_its_question = is_a_list and is_an_answer_with_a_box(rows[0].text)
         if needs_its_question and whole and not whole[-1].table:
@@ -26,7 +27,7 @@ def with_open_boxes_whole(blocks: list[Block]) -> list[Block]:
         if is_a_list and ticks_only_some(_text_of(rows)):
             whole.append(_in_one_line(rows))
         else:
-            whole += _with_open_rows_whole(rows)
+            whole += _with_open_rows_whole(rows, below)
     return whole
 
 
@@ -50,9 +51,15 @@ def _is_one_more_item(block: Block, boxes: list[Block]) -> bool:
     return is_right_below and ticks_only_some(_text_of(boxes))
 
 
-def _with_open_rows_whole(rows: list[Block]) -> Iterator[Block]:
-    for row in rows:
-        yield _in_one_line([row]) if not row.table and leaves_its_boxes_open(row.text) else row
+def _with_open_rows_whole(rows: list[Block], below: list[Block]) -> Iterator[Block]:
+    for row, following in zip(rows, [*rows[1:], *below[:1], None]):
+        is_open = not row.table and leaves_its_boxes_open(row.text)
+        yield _in_one_line([row]) if is_open and not _may_head(row, following) else row
+
+
+def _may_head(row: Block, following: Optional[Block]) -> bool:
+    """ "Exercise: ☐ Yes ☑ No" above "• Running", which could be what it bans."""
+    return following is not None and following.is_item and not row.is_item
 
 
 def _is_an_item_with_a_box(block: Block) -> bool:
