@@ -32,7 +32,8 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
 
 
 def _is_a_bare_symptom(line: Line) -> bool:
-    if line.level is not ActionLevel.none or says_it_is_normal(line.text):
+    has_its_own_answer = line.level is not ActionLevel.none or says_it_is_normal(line.text)
+    if has_its_own_answer or line.is_drug_label:  # a label names the risks of the drug
         return False
     return any(map(_is_one, _items_of(line.text)))
 
