@@ -207,6 +207,7 @@ def test_rows_that_each_say_ok_are_lines():
         ("Walk: OK", "not allowed:\ndrive\nswim"),
         ("Walking: OK", "Driving: OK once you feel well"),
         ("Walk: OK", "Drive: not OK"),
+        ("Walk: OK", "Drive: not OK yet"),
         ("Drive: not allowed", "Walk: OK"),
         ("Walk: OK", "Drive: not OK", "Swim: not safe for 2 weeks"),
         ("Drive: not OK", "Swim: not OK"),
@@ -233,7 +234,6 @@ def test_row_that_says_ok_is_no_heading_of_a_row_that_speaks_for_itself(lines: t
         "Walking: OK\nKneel: OK, but later",
         "Cook: Yes\nCalls: OK\n- drive",
         "Drive: not OK\nSwim",
-        "Walk: OK\nDrive: not OK yet",
         "Walk: OK\nAt home: not OK",
     ],
 )
@@ -275,6 +275,17 @@ def test_dont_about_something_else_is_a_line_of_its_own(dont: str):
 def test_reason_to_get_help_is_a_line_of_its_own():
     rows = "Shower: Yes\n- call us if it bleeds\n- no soap"
     assert lines_written(rows) == ["Shower: Yes\n- no soap", "- call us if it bleeds"]
+
+
+@pytest.mark.parametrize("between", ["\n", "\n\n"])
+def test_an_item_is_a_line_of_its_own_below_a_whole_dont(between: str):
+    dont = "Do not mop floors or take fish oil."
+    assert lines_written(f"{dont}{between}Chew gum") == [dont, "Chew gum"]
+
+
+def test_an_item_stays_with_a_dont_that_may_go_on():
+    rows = "Do not mop floors,\nchew gum"
+    assert lines_written(rows) == [rows]
 
 
 def test_empty_row_does_not_cut_off_a_limit():

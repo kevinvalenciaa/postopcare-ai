@@ -6,15 +6,22 @@ import re
 
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 
-_NO = r"(?:no|never|avoid|not(?:\s+(?:yet|now|allowed|ok|okay|safe|permitted|recommended))?)"
+_OK = r"(?:allowed|fine|ok|okay|safe|permitted|recommended)"
+_NOT_OK = rf"\s+not\s+(?:yet\s+)?{_OK}(?:\s+yet)?"
+_BANNED = r"(?:strictly\s+)?(?:off[\s-]limits|forbidden|prohibited)"
+_NO = (
+    rf"(?:nope|no|never|avoid|{_BANNED}|unsafe|too\s+(?:soon|early)"
+    rf"|not(?:\s+(?:(?:right\s+)?now|(?:yet\s+)?{_OK}(?:\s+yet)?|yet))?)"
+)
+_LATER = r"later(?:\s+on)?"  # no "no" to whatever it is about: "Follow-up: later"
 _WAIT = (
     r"(?:wait|skip|hold\s+off)"  # "Wait 2 weeks" on its own is clearer than "Avoid: Wait 2 weeks"
 )
 _YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
-_BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
-_OK = r"(?:allowed|ok|okay|safe|permitted|recommended)"
-_NOT_OK = rf"\s+not\s+{_OK}(?:\s+yet)?"
-_NO_BEHIND_A_SPACE = rf"(?:\s+(?:no|never|not\s+(?:yet|now))|{_NOT_OK})"
+_BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*(?:—|--)\s*|(?<=[^\W\d])–(?=[^\W\d])|\s*\()"
+_NO_BEHIND_A_SPACE = rf"(?:\s+(?:no|never|not\s+(?:yet|(?:right\s+)?now))|{_NOT_OK})"
+_BAN_BEHIND_A_SPACE = rf"(?:{_NO_BEHIND_A_SPACE}|\s+{_BANNED})"
+_HAS_TO_WAIT = r"\s+(?:(?:will\s+)?ha(?:s|ve)\s+to|must|needs?\s+to)\s+wait"
 _ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
 _ACTIVITY = rf"(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES}"
 _ITEM = (
@@ -28,13 +35,13 @@ _TIME_OR_CASE = (
 )
 _ANSWERED_NO = re.compile(
     rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
-    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
+    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT}|{_LATER})|{_BAN_BEHIND_A_SPACE})(?=\W*$)",
     re.IGNORECASE,
 )
 # Only right behind an activity, unlike "Driving is allowed and swimming is not OK"
 _IS_A_NO = re.compile(
-    rf"(?P<before>^|(?<=:\s))(?P<item>{_ACTIVITY})\s+(?:is|are){_NO_BEHIND_A_SPACE}"
-    rf"(?P<rest>{_UNTIL})?(?=\W*$)",
+    rf"(?P<before>^|(?<=:\s))(?P<item>{_ACTIVITY})"
+    rf"(?:\s+(?:is|are){_BAN_BEHIND_A_SPACE}|{_HAS_TO_WAIT})(?P<rest>{_UNTIL})?(?=\W*$)",
     re.IGNORECASE,
 )
 _IT_IS_NOT_OK_TO = re.compile(rf"(?:.*:\s)?it\s+is{_NOT_OK}\s+to\s+\w.*", re.IGNORECASE)
@@ -53,13 +60,16 @@ _NAMES_A_GROUP = (
     r"|instructions?|warnings?|reminders?|surgery|recovery|care))"
 )
 _ANSWER_ROW = re.compile(
-    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}(?:{_NO}(?:{_UNTIL})?|{_WAIT}|{_YES})\W*"
-    rf"|{_ITEM}(?:{_NO_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))",
+    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}"
+    rf"(?:{_NO}(?:{_UNTIL})?|{_LATER}|{_WAIT}|{_YES})\W*"
+    rf"|{_ITEM}(?:{_BAN_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))|{_ACTIVITY}{_HAS_TO_WAIT}\W*",
     re.IGNORECASE,
 )
 _LONGEST_END = 100  # characters
 # Or there are fewer than three words, and the answer may start further in front.
-_MAY_END_WITH_AN_ANSWER = re.compile(rf"(?:{_NO}|{_WAIT}|{_YES})\W*$|^\w*\W*\w*\W*$", re.IGNORECASE)
+_MAY_END_WITH_AN_ANSWER = re.compile(
+    rf"(?:{_NO}|{_LATER}|{_WAIT}|{_YES})(?:\s+yet)?\W*$|^\w*\W*\w*\W*$", re.IGNORECASE
+)
 _ENDS_WITH_A_NO = re.compile(
     rf"(?:.*:\s)?(?P<label>[^:?=(]*\w)"
     rf"(?:{_BETWEEN}(?:{_NO}|{_WAIT})|{_NO_BEHIND_A_SPACE}|{_NOT_OK}{_TIME_OR_CASE})"

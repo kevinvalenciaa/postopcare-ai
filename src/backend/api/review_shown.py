@@ -13,6 +13,7 @@ from pydantic import Field
 from api.shared import CamelModel, DatedLine, day_or_month
 from core.ai_check.record import Outcome, ai_check_of
 from core.ai_check.shown import Heading, heading_of, seen_key
+from core.avoid_rule import read_line
 from core.checks import (
     Amount,
     FillIn,
@@ -455,7 +456,9 @@ def _is_table(problem: Problem) -> bool:
         return False
     line, *_same_words = problem.lines
     has_several_items = len(problem.bare_items) > 1 or problem.has_open_rows
-    return line.action_level is ActionLevel.none and (has_several_items or is_a_table(line.text))
+    may_say_several_things = has_several_items or not read_line(line.text).is_sure
+    has_to_be_written_out = may_say_several_things or is_a_table(line.text)
+    return line.action_level is ActionLevel.none and has_to_be_written_out
 
 
 def _left_out(left_out: LeftOut, today: date) -> LeftOutOut:

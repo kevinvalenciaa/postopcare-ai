@@ -11,14 +11,15 @@ import re
 from itertools import groupby
 from typing import Iterable, Iterator, Sequence
 
-from core.avoid_rule import is_avoid_line
-from core.checks.mixed_sides import what_is_mixed
+from core.avoid_rule import is_avoid_line, is_clear_dont
+from core.checks.mixed_sides import only_lacks_lines_of_its_own, what_is_mixed
 from core.columns import has_columns, with_empty_ends_named
 from core.heading_words import ASKS_FOR_HELP, FINE
 from core.headings import TIME_WORDS
 from core.list_headings import points_below, side_of_items_below
 from core.review.plain_items import only_names_something
 from core.review.sure_dos import is_never_a_dont
+from core.sheets.wording import ends_sentence
 from core.sides import is_a_lone_sign
 from core.wording import straight_quotes, word_stems
 from db.models import ActionLevel
@@ -116,7 +117,13 @@ def _has_an_item_below_its_ok(line: str) -> bool:
 def _need_each_other(lines: Sequence[str], in_one_line: str) -> bool:
     """Whether a row would lose what the rows around it say about it, or that nothing does."""
     means_more_together = _is_asked_about(in_one_line) or is_avoid_line(in_one_line)
-    return _has_lost_items(lines) or (means_more_together and not all(map(_is_clear_alone, lines)))
+    is_one_list = means_more_together and not _are_sentences_apart(lines, in_one_line)
+    return _has_lost_items(lines) or (is_one_list and not all(map(_is_clear_alone, lines)))
+
+
+def _are_sentences_apart(lines: Sequence[str], in_one_line: str) -> bool:
+    """ "Do not drive." above "Chew gum", unlike "Do not drive," above "chew gum"."""
+    return only_lacks_lines_of_its_own(in_one_line) and all(map(ends_sentence, lines[:-1]))
 
 
 def _has_lost_items(lines: Iterable[str]) -> bool:
@@ -141,7 +148,7 @@ def _is_clear_alone(line: str) -> bool:
 def says_whether_it_is_ok(line: str) -> bool:
     """ "Wear a brace" doesn't. It may come from below "Do not"."""
     heading = line.partition("\n")[0]
-    has_a_side = side_of_items_below(heading) is not None or is_avoid_line(line)
+    has_a_side = side_of_items_below(heading) is not None or is_clear_dont(line)
     return allows(line) or sends_for_help(line) or has_a_side
 
 
@@ -156,7 +163,7 @@ def says_ok(line: str) -> bool:
 
 def _says_not_ok(line: str) -> bool:
     """ "Driving: not OK", unlike "At home: not OK"."""
-    answers = _SAYS_NOT_OK.fullmatch(line) is not None and is_avoid_line(line)
+    answers = _SAYS_NOT_OK.fullmatch(line) is not None and is_clear_dont(line)
     return answers and not names_a_time_or_place(line)
 
 

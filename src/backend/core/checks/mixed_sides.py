@@ -16,7 +16,7 @@ from core.answers import (
     points_back,
     rules_something_out,
 )
-from core.avoid_rule import is_avoid_line
+from core.avoid_rule import is_avoid_line, is_clear_dont, read_line
 from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
@@ -34,7 +34,8 @@ from core.sides import (
 )
 from core.tick_boxes import leaves_its_boxes_open
 from core.unclear_times import leaves_the_time_open
-from core.wording import sentences
+from core.unread_answers import has_an_unread_answer
+from core.wording import donts, sentences
 from db.models import ActionLevel
 
 _NEEDS_ITS_COLUMNS = (
@@ -78,6 +79,7 @@ _UNCLEAR_TIME = (
     "This line gives an activity and a time, but not whether it is OK until then or from then on. "
     "Write that out."
 )
+_UNREAD_ANSWER = "This line names an activity, but it isn’t clear whether it is OK. Write that out."
 _UNCLEAR_CROSS = (
     "It isn’t clear what the ✗ in this line crosses out. Write out what is OK and what isn’t "
     "in lines of their own."
@@ -89,6 +91,11 @@ _CUT_IN_TWO = (
 _UNREAD_MARK = (
     "Word draws a letter in this line as a ✓ or a ✗, and it isn’t clear what it marks. Write out "
     "what is OK and what isn’t in lines of their own."
+)
+_MAY_ADD_A_STEP = (
+    "It isn’t clear whether all of this line says what not to do. Write what to do in a line of "
+    "its own. Join a reason to its don’t with “because”. In a list of don’ts, write “or” before "
+    "the last one."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _BREAK = rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))"
@@ -140,6 +147,14 @@ def _has_an_unclear_no(text: str) -> bool:
     )
 
 
+def _is_sure(text: str, level: ActionLevel) -> bool:
+    """Whether its side is clear. Below "Call us", "Cannot pee" is a symptom and no don't."""
+    if level is ActionLevel.none:
+        return read_line(text).is_sure
+    readings = map(read_line, filter(donts, sentences(text)))
+    return all(reading.is_sure or not reading.is_avoid for reading in readings)
+
+
 def _says_when_to_get_help(sentence: str) -> bool:
     """ "Call us if walking is not safe", unlike "Call us if you feel sick, pets in bed: No"."""
     request = _REQUEST_IF_ONE_THING_IS_NOT_OK.fullmatch(sentence)
@@ -157,7 +172,12 @@ def _goes_on_behind_a_no(sentence: str) -> bool:
 
 
 def _may_be_a_step(part: str) -> bool:
-    return not (is_avoid_line(part) or is_only_a_time(part))
+    return not (is_clear_dont(part) or is_only_a_time(part))
+
+
+def only_lacks_lines_of_its_own(text: str) -> bool:
+    """ "Do not drive. Chew gum", where each part is clear as soon as it stands alone."""
+    return what_is_mixed(text, ActionLevel.none) == _MAY_ADD_A_STEP
 
 
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
@@ -179,7 +199,8 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _CUT_IN_TWO
     if any(map(_goes_on_behind_a_no, sentences(text))):
         return _UNCLEAR_NO
-    if is_avoid_line(text):
+    is_sure = _is_sure(text, level)
+    if is_sure and is_avoid_line(text):
         return None
     if any(map(_is_a_sign, text.split("\n")[1:])):
         return _LONE_SIGN
@@ -192,5 +213,9 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _UNCLEAR_NO
     if any(map(leaves_the_time_open, sentences(text))):
         return _UNCLEAR_TIME
+    if any(map(has_an_unread_answer, sentences(text))):
+        return _UNREAD_ANSWER
     has_unclear_cross = any(map(crosses_out_something, sentences(text)))
-    return _UNCLEAR_CROSS if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED else None
+    if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED:
+        return _UNCLEAR_CROSS
+    return None if is_sure else _MAY_ADD_A_STEP

@@ -6,6 +6,7 @@ import pytest
 
 from core.avoid_rule import is_avoid_line
 from core.checks import Kind
+from core.tick_boxes import leaves_its_boxes_open
 from tests.pasted_sheets import problems_in, sorted_guides
 from tests.test_sheet_tables import lines_of
 
@@ -184,7 +185,7 @@ def test_marks_that_nobody_can_read_are_a_problem_to_settle(answers: str):
 
 
 def test_a_no_behind_a_yes_is_no_choice():
-    assert Kind.mixed_sides not in asks_about("Walking: Yes, no stairs")
+    assert not leaves_its_boxes_open("Walking: Yes, no stairs")
 
 
 def test_a_ban_that_is_no_heading_leaves_the_answers_below_it_alone():
@@ -192,10 +193,14 @@ def test_a_ban_that_is_no_heading_leaves_the_answers_below_it_alone():
     assert lines_of(sheet)[-1].endswith("Walking: Yes")
 
 
-@pytest.mark.parametrize(
-    "question",
-    ["OK to drive", "May drive", "You can drive", "Allowed to drive", "Cleared to drive"],
-)
+@pytest.mark.parametrize("question", ["May drive", "Cleared to drive"])
+def test_a_ticked_no_to_a_permission_is_a_dont(question: str):
+    [line] = lines_of(f"{question}: ☐ Yes ☑ No for 2 weeks")
+    assert line == f"{question}: No for 2 weeks"
+    assert is_avoid_line(line)
+
+
+@pytest.mark.parametrize("question", ["OK to drive", "You can drive", "Allowed to drive"])
 def test_a_ticked_no_is_never_read_as_something_to_do(question: str):
     sheet = f"{question}: ☐ Yes ☑ No for 2 weeks"
     assert Kind.mixed_sides in asks_about(sheet)
