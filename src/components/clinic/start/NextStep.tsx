@@ -10,7 +10,7 @@ const LOOKS = {
 interface NextStepProps {
   href: string;
   look?: keyof typeof LOOKS;
-  /** Off without a key. The page says why at its top. */
+  /** Off without a key or at a limit. The page says why at its top. */
   isOff?: boolean;
   onGo?: () => void;
   children: React.ReactNode;

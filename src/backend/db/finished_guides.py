@@ -30,6 +30,15 @@ def finished_guide_for(session: Session, surgery_id: str) -> Optional[FinishedGu
     approved = _newest_approved_version(session, surgery_id)
     if approved:
         return _finished(approved, is_example=False)
+    return _example_for(session, surgery_id)
+
+
+def example_guides(session: Session) -> list[FinishedGuide]:
+    found = (_example_for(session, surgery_id) for surgery_id in EXAMPLE_ADDRESSES)
+    return [example for example in found if example]
+
+
+def _example_for(session: Session, surgery_id: str) -> Optional[FinishedGuide]:
     if surgery_id not in EXAMPLE_ADDRESSES:
         return None
     example = open_patient_link(session, EXAMPLE_ADDRESSES[surgery_id])

@@ -12,13 +12,14 @@ The pasted text may be about a patient by mistake. It must never be written to a
 
 from __future__ import annotations
 
-from typing import Literal, Union
+from typing import Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import ConfigDict
 from sqlalchemy.orm import Session
 
+from api.live_ai import REASONS, LiveAiToday
 from api.model_answers import answer_from_the_model
 from api.shared import CamelModel, DatabaseSession
 from api.typed_text import (
@@ -39,6 +40,7 @@ from core.sheets.recognizer import is_surely_something_else
 from core.sheets.sorter import sort_sheet
 from core.surgeries import surgery_by_id
 from db.example_addresses import is_example
+from db.finished_guides import example_guides
 from db.guides import Phones, copy_to_new_guide, latest_version
 from db.models import Guide
 from ingestion.draft_importer import add_drafted_guide
@@ -48,9 +50,23 @@ from ingestion.source_importer import packet_for
 router = APIRouter(prefix="/api/guides")
 
 
+class ExampleOut(CamelModel):
+    operation_name: str
+    patient_slug: str
+
+
+class LimitOut(CamelModel):
+    """The public demo has no live guide left today, and what there is to look at instead."""
+
+    reason: str
+    examples: list[ExampleOut]
+
+
 class OptionsOut(CamelModel):
-    can_ask_model: bool  # False when the API has no OpenAI key: no pasting and no drafting
+    # False without an OpenAI key, or once a limit is reached: no pasting and no drafting
+    can_ask_model: bool
     max_sheet_length: int
+    limit: Optional[LimitOut]  # empty without a key, because then nobody can use up anything
 
 
 class _NewGuideIn(CamelModel):
@@ -105,10 +121,12 @@ def report_no_recovery_sheet(_request: Request, _error: NoRecoverySheet) -> JSON
 
 
 @router.get("/options", response_model=OptionsOut)
-def get_options() -> OptionsOut:
+def get_options(session: DatabaseSession, live_ai: LiveAiToday) -> OptionsOut:
+    limit = _limit(session, live_ai) if has_api_key() else None
     return OptionsOut(
-        can_ask_model=has_api_key(),
+        can_ask_model=has_api_key() and limit is None,
         max_sheet_length=MAX_TEXT_LENGTH,
+        limit=limit,
     )
 
 
@@ -125,14 +143,18 @@ def create_sample_guide(session: DatabaseSession) -> NewGuideOut:
     response_model=NewGuideOut,
     responses={409: {"model": Union[PatientDetailsOut, NoRecoverySheetOut]}},
 )
-def create_guide(pasted: PastedSheetIn, session: DatabaseSession) -> NewGuideOut:
+def create_guide(
+    pasted: PastedSheetIn, session: DatabaseSession, live_ai: LiveAiToday
+) -> NewGuideOut:
     if reason := why_it_is_not_read(pasted.sheet):
         raise HTTPException(status_code=422, detail=reason)
     typed = (pasted.surgery, pasted.daytime_phone, pasted.after_hours_phone, pasted.sheet)
     refuse_patient_details(typed, pasted.confirmed_details)
     if not has_api_key():
         raise HTTPException(status_code=503, detail="Pasting is off: the app has no OpenAI key.")
+    counted = live_ai.count_one()
     if not pasted.is_confirmed_sheet and is_surely_something_else(pasted.sheet):
+        live_ai.let_visitor_go_on(counted)
         raise NoRecoverySheet
 
     guide = add_pasted_sheet(
@@ -149,7 +171,9 @@ def create_guide(pasted: PastedSheetIn, session: DatabaseSession) -> NewGuideOut
     response_model=NewGuideOut,
     responses={409: {"model": PatientDetailsOut}},
 )
-def draft_from_sources(chosen: DraftIn, session: DatabaseSession) -> NewGuideOut:
+def draft_from_sources(
+    chosen: DraftIn, session: DatabaseSession, live_ai: LiveAiToday
+) -> NewGuideOut:
     """Refused before the model is asked, unless we have the surgery, pages on it and a key."""
     surgery = surgery_by_id(chosen.surgery_id)
     if surgery is None:
@@ -165,6 +189,7 @@ def draft_from_sources(chosen: DraftIn, session: DatabaseSession) -> NewGuideOut
     if not has_api_key():
         raise HTTPException(status_code=503, detail="Drafting is off: the app has no OpenAI key.")
 
+    live_ai.count_one()
     result = answer_from_the_model("draft a guide", lambda: draft_guide(packet))
     guide = add_drafted_guide(session, surgery, packet, result, chosen.phones)
     return _saved_and_checked(session, guide)
@@ -179,6 +204,17 @@ def copy_example(chosen: ExampleIn, session: DatabaseSession) -> NewGuideOut:
     copy = copy_to_new_guide(session, example)
     session.commit()
     return _new_guide(copy.guide)
+
+
+def _limit(session: Session, live_ai: LiveAiToday) -> Optional[LimitOut]:
+    reached_by = live_ai.limit_reached
+    if reached_by is None:
+        return None
+    examples = [
+        ExampleOut(operation_name=each.operation_name, patient_slug=each.patient_slug)
+        for each in example_guides(session)
+    ]
+    return LimitOut(reason=REASONS[reached_by], examples=examples)
 
 
 def _saved_and_checked(session: Session, guide: Guide) -> NewGuideOut:

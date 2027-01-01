@@ -31,6 +31,8 @@ def offline_app() -> Iterator[FastAPI]:
             OPENAI_MODEL="",
             DATABASE_URL=f"sqlite:///{folder}/test.db",
             PUBLIC_BASE_URL="http://localhost:3000",
+            PUBLIC_DEMO="",
+            VISITOR_ADDRESS_HEADER="",
         )
         # Imported here because the app reads its settings on import.
         from api.main import app

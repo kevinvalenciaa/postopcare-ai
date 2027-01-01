@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { loadStartOptions, loadSurgery } from '@/lib/clinicApi';
 import { keepTypedName, sourcePagePath, TypedName, useTypedName } from '@/lib/typedName';
+import { DemoLimit } from '@/types/clinicGuide';
 import { SurgeryWithPages } from '@/types/surgery';
 import { AskBeforeLeaving } from '../AskBeforeLeaving';
 import { FailureNotice } from '../FailureNotice';
+import { LimitIsReached } from '../start/LimitIsReached';
 import { ModelIsOff } from '../start/ModelIsOff';
 import { useLoaded } from '../start/useLoaded';
 import { ChooseSurgery } from './ChooseSurgery';
@@ -71,9 +73,9 @@ function NewGuide({ surgeryId, typed, onChange, orderGuide }: NewGuideProps) {
   }
   if (!value) return <p className="text-gray-700">Loading…</p>;
 
-  const [{ canAskModel, maxSheetLength }, listed] = value;
+  const [{ canAskModel, maxSheetLength, limit }, listed] = value;
   const surgery = surgeryForGuide(surgeryId, listed, typedName);
-  if (!canAskModel) return <NothingToStart />;
+  if (!canAskModel) return <NothingToStart limit={limit} />;
   if (!surgery || isChanging) {
     return (
       <>
@@ -167,11 +169,11 @@ function ConfirmedSurgery({ name, isListed, takesFocus, onChange }: ConfirmedSur
   );
 }
 
-function NothingToStart() {
+function NothingToStart({ limit }: { limit: DemoLimit | null }) {
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold sm:text-3xl">New guide</h1>
-      <ModelIsOff />
+      {limit ? <LimitIsReached limit={limit} /> : <ModelIsOff />}
       <Link href="/" className="mt-6 inline-block text-blue-800 underline">
         Go to the start page
       </Link>
