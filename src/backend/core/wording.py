@@ -87,7 +87,7 @@ _INSTRUCTION_BREAK = re.compile(
 )
 
 # "Don't worry" and "you don't need to" do not ask the patient to avoid anything.
-_REASSURANCE = (
+REASSURANCE = (
     r"(?:worry|forget|hesitate|panic|mind|need|have\s+to|wait(?!\s+until)"
     r"|be\s+(?:able|afraid|alarmed|concerned|surprised))\b"
 )
@@ -96,7 +96,7 @@ _STATES_A_FACT = (
     r"(?:(?!\b(?:until|if|while|when|where|that|who|which|unless|after|before|for|because|since)\b)[^.])*"
     r"\b(?:is|are|was|were)\b(?!\s+(?:allowed|permitted|recommended|safe)\b)"
 )
-_NO_WITHOUT_A_BAN = (
+NO_WITHOUT_A_BAN = (
     r"(?:need|longer|more|less|later|matter|problem|one|sign|other"
     r"|(?:\w+\s+)?(?:restrictions?|limits?|limitations?))\b"
     r"|[^,.]*\b(?:needed|required|necessary|needs?\s+to)\b"
@@ -105,7 +105,7 @@ _NO_WITHOUT_A_BAN = (
 
 _ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
 # "You can't drive" forbids it. "You can't feel your arm" and "you can't lift your arm" describe.
-_CAN_BE_FORBIDDEN = (
+CAN_BE_FORBIDDEN = (
     r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel"
     r"|climb|travel|operate|sign|return\s+to|play|lift(?!\s+(?:your|the)\b)|run(?!\s+(?:as|out)\b)"
     r"|drink(?!\s+(?:enough|much)\b)|eat(?!\s+(?:much|enough|as|well)\b)"
@@ -113,7 +113,7 @@ _CAN_BE_FORBIDDEN = (
     r"|go\s+(?:back\s+to|swimming|in(?:to)?|to\s+(?:work|school|the\s+gym))"
     r"|get\s+(?:[\w']+\s+){1,3}wet|work(?=\s+(?:for|until)\b|\W*$))\b)"
 )
-_FORBIDDEN = rf"(?:you\s+)?(?:{_ABILITY}|may\s+not)\s+(?={_CAN_BE_FORBIDDEN})"
+_FORBIDDEN = rf"(?:you\s+)?(?:{_ABILITY}|may\s+not)\s+(?={CAN_BE_FORBIDDEN})"
 # "Nothing over 10 lb". "Nothing is wrong" states a fact.
 _NOTHING = (
     r"nothing\s+(?=(?:over|above|heavier|bigger|larger|heavy|strenuous|by\s+mouth"
@@ -122,7 +122,7 @@ _NOTHING = (
 )
 # What tells the patient not to do something, wherever a command can start.
 _COMMAND = (
-    rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
+    rf"(?:do\s+not|don't|dont|never)\s+(?!{REASSURANCE})|no\s+(?!{NO_WITHOUT_A_BAN})"
     r"|under\s+no\s+circumstances\s+(?:(?:should|may|must|can)\s+you\s+)?"
     rf"|{_FORBIDDEN}|{_NOTHING}|you(?:'re|\s+are)\s+not\s+to\s+(?!blame\b)"
 )
@@ -132,7 +132,7 @@ _HOW_IT_FEELS = (
 )
 _YOU_SHOULD = r"you\s+(?:should|must)\s+"
 # The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
-_ADVICE = (
+ADVICE = (
     rf"(?:\b{_YOU_SHOULD}|(?<!\bto\s)\b)avoid(?:ing)?\s+"
     rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
     r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
@@ -155,7 +155,7 @@ _COMMAND_START = (
     rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
 )
 _DONT = re.compile(
-    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
+    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
 )
 # "Driving is not allowed for 2 days", "Any sports where you could fall are off limits"
 _IS_NOT_ALLOWED = (
@@ -165,22 +165,7 @@ _IS_NOT_ALLOWED = (
     r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
 )
 _OPENS_WITH_A_DONT = re.compile(
-    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
-)
-# Somewhere in an instruction: "If you take opioids or a sedative, or drink, do not drive".
-_SAYS_A_FACT = (  # "You don't feel it" and "stitches that do not dissolve" ban nothing
-    r"(?<!\byou\s)(?<!\bwe\s)(?<!\bthey\s)(?<!\bI\s)(?<!\bwho\s)(?<!\bthat\s)(?<!\bwhich\s)(?<!s\s)"
-    r"(?<!\bpeople\s)(?<!\bis\s)(?<!\bare\s)(?<!\bhas\s)(?<!\bhave\s)(?<!\bwas\s)"
-)
-_HOLDS_A_BAN = re.compile(
-    rf"(?:{_SAYS_A_FACT}|^(?:after|at|before|during|for|in|on|until)\b[^,]+\s)"
-    rf"\b(?:do\s+not|don't|dont|never)\b(?!\s+{_REASSURANCE})"
-    rf"|(?:^|[,;(]\s*|\b(?:and|or|so|still|days?|weeks?|months?|hours?|night|a\.m\.|p\.m\.)\s+)"
-    rf"no\s+(?:more\s+(?!than\b|pain\b)|(?!{_NO_WITHOUT_A_BAN}))\w"
-    r"|\b(?:do\s+not|does\s+not|don't|doesn't)\s+(?:allow|permit|want\s+you)\b"
-    r"|\b(?:ask|advise|recommend|want|prefer)\s+(?:that\s+)?you\s+not\s+"
-    rf"|\bnot\s+(?:allowed|permitted)\s+\w|(?<!\bcan\s)(?<!\bcould\s)(?:{_ADVICE})",
-    re.IGNORECASE,
+    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
 )
 # "Call us if you can't stop vomiting" describes a symptom.
 _SYMPTOM_LEAD_IN = re.compile(r".*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
@@ -199,14 +184,6 @@ def split_dont(instruction: str) -> Optional[tuple[str, str]]:
     """ "Do not " and "drive for 2 days", if a clear "don't" opens the instruction."""
     opening = _OPENS_WITH_A_DONT.match(instruction)
     return (opening[0], instruction[opening.end() :]) if opening else None
-
-
-def holds_a_ban(instruction: str) -> bool:
-    """Whether a "don't" stands anywhere in it, also where nothing says that it opens there."""
-    return any(
-        not _SYMPTOM_LEAD_IN.match(instruction[: ban.start()])
-        for ban in _HOLDS_A_BAN.finditer(instruction)
-    )
 
 
 def instructions(text: str) -> list[str]:

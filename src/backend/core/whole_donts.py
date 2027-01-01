@@ -184,7 +184,10 @@ def _read_rows(read: _Reader, joined: _Joined, opening: str, rest: str) -> set[P
 
 
 def _count_listed(first: str, parts: Sequence[_Joined]) -> int:
-    """How many parts behind the first one an "or" or a "such as" makes one list with it."""
+    """How many parts behind the first one an "or" or a "such as" makes one list with it.
+
+    "Avoid sun on the scar, or use sunscreen" is no list: that "or" can offer a choice.
+    """
     commas = len(list(takewhile(lambda each: _ONLY_A_COMMA.fullmatch(each[0]), parts)))
     in_order = [first, *(part for _, part in parts[:commas])]
     if any(map(_GIVES_EXAMPLES.search, in_order)):
@@ -194,7 +197,8 @@ def _count_listed(first: str, parts: Sequence[_Joined]) -> int:
     if commas < len(parts) and _AND_ANYTHING.match("".join(parts[commas])):
         return commas + 1
     with_an_or = [index for index, part in enumerate(in_order) if _HAS_AN_OR.search(part)]
-    return with_an_or[-1] if with_an_or else 0
+    is_a_pair = with_an_or == [1] and _AN_OR.match(in_order[1]) is not None
+    return with_an_or[-1] if with_an_or and not is_a_pair else 0
 
 
 def _parts_in(text: str) -> list[_Joined]:
@@ -220,12 +224,12 @@ def _read(joint: str, part: str, opening: str, rest: str) -> Part:
 
 def _read_listed(joint: str, part: str, opening: str, rest: str) -> Part:
     """The "or" in "drive, rub your eyes or swim" bans all of them, so nobody has to know each."""
-    item, *others = items = _BEFORE_AN_OR.split(part)
-    is_one_of_them = any(map(_OR_OTHERS.match, others)) or _SUMS_THEM_UP.search(rest) is not None
+    items = _BEFORE_AN_OR.split(part)
+    is_one_of_them = any(map(_OR_OTHERS.match, items[1:])) or _SUMS_THEM_UP.search(rest) is not None
     names_something_good = is_often_had(part) and not is_one_of_them
     may_turn = any(may_turn_around(each) or MAY_BE_GOOD.search(each) for each in items)
-    is_good = may_give_something(item) or any(
-        is_always_good(_AN_OR.sub("", each)) for each in items
+    is_good = may_give_something(items[0]) or any(
+        is_always_good(_AN_OR.sub("", item)) for item in items
     )
     is_open = names_something_good or may_turn or is_good
     return _read(joint, part, opening, rest) if is_open else Part.dont

@@ -15,7 +15,7 @@ from core.headings import ACTIVITIES, TIME_WORDS, read_without_heading
 # What a patient is asked to do, unless "you", "to" or "the" comes first: "while you rest".
 STEP = (
     r"(?<!\byou\s)(?<!\byour\s)(?<!\bto\s)(?<!\bthe\s)(?<!\ba\s)(?<!\bwe\s)(?<!\bbed\s)"
-    r"(?<!\bafter\s)(?<!\bbefore\s)(?<!\bduring\s)(?<!\bfor\s)(?<!\bat\s)(?<!not\s)(?<!n't\s)"
+    r"(?<!\byou\sstill\s)(?<!\bafter\s)(?<!\bbefore\s)(?<!\bduring\s)(?<!\bfor\s)(?<!\bat\s)(?<!not\s)(?<!n't\s)"
     r"\b(?:take|call|keep|remove|apply|wear|ask|pat|rest|stay|elevate|start|resume|place|hold"
     r"|walk|eat|let|use|stop|try|change|sit|lie|sleep|put|wash|shower|arrange|have\s+(?:someone|a)"
     r"|drink\s+(?:plenty|lots|water|fluids)|you\s+(?:may|should|must))\b(?!\s+not\b)"

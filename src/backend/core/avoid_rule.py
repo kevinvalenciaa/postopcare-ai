@@ -16,6 +16,7 @@ from typing import NamedTuple
 from core.dont_lists import read_dont_list
 from core.dont_parts import Part
 from core.headings import TIME_WORDS, is_heading
+from core.hidden_bans import may_forbid_something
 from core.introductions import CROSSES, NOT_A_LAST_MARK, TICKS
 from core.known_steps import asks_for_something
 from core.names_to_avoid import is_often_done
@@ -24,7 +25,7 @@ from core.short_forms import ENDS_NO_SHORT_FORM
 from core.sides import is_a_lone_sign
 from core.turning_words import may_turn_around
 from core.whole_donts import read_dont, read_keep_away
-from core.wording import holds_a_ban, instructions, split_dont, straight_quotes
+from core.wording import instructions, split_dont, straight_quotes
 
 # Even before a small letter, as in "No driving. take your medicine". "3." numbers a line.
 _SENTENCE_END = re.compile(
@@ -62,6 +63,8 @@ def read_line(text: str) -> Reading:
     Avoid only if each part of it is a known don't.
     """
     found = _parts_of(text)
+    if not found & {Part.dont, Part.step} and any(map(may_forbid_something, _advice_in(text))):
+        found = {Part.dont, Part.unclear}
     has_a_dont, has_a_step = Part.dont in found, Part.step in found
     is_sure = not has_a_dont or has_a_step or Part.unclear not in found
     return Reading(is_avoid=has_a_dont and not has_a_step, is_sure=is_sure)
@@ -92,7 +95,7 @@ def _read_beside_signs(instruction: str) -> set[Part]:
         return parts
     if asks_for_something(instruction):
         return {Part.step}
-    return {Part.dont, Part.unclear} if holds_a_ban(instruction) else {Part.unclear}
+    return {Part.unclear}
 
 
 def _advice_in(text: str) -> list[str]:

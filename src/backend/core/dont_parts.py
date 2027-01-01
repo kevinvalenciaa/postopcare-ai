@@ -20,7 +20,7 @@ from core.dont_words import (
 )
 from core.headings import ACTIVITY_VERBS
 from core.introductions import STEP
-from core.known_steps import is_a_known_step
+from core.known_steps import is_a_known_step, may_give_something
 from core.names_to_avoid import is_often_done, is_often_taken, names_a_medicine, names_a_thing
 from core.next_rows import ENDS_OR_GOES_ON
 from core.often_banned import is_often_banned
@@ -54,9 +54,10 @@ _IS_A_THING = re.compile(THINGS, re.IGNORECASE)
 _ANY_OF_THEM = r"(?:any(?:body|one|thing|where)?|these|those|similar|another|other|more\s+than)\b"
 _GOES_ON = re.compile(
     rf"(?:{_ANY_OF_THEM}|{NEVER_ASKED}|{_TIME_IN_WORDS}"
-    rf"|{SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE}|or\s+(?!(?:you|we|it|they|your|the)\b)|{OR_ELSE})",
+    rf"|{SAYS_WHEN_OR_WHY}|{_ONE_WORD_MORE}|{OR_ELSE})",
     re.IGNORECASE,
 )
+_AN_OR = re.compile(r"^or\s+(?!(?:you|we|it|they|your|the)\b)", re.IGNORECASE)
 _IS_AN_AMOUNT = re.compile(_LENGTH_OR_AMOUNT, re.IGNORECASE)
 # "Until you can turn your head and are off pain medicine"
 _WAITS = re.compile(r"\b(?:until|unless|if|when|while|before)\b", re.IGNORECASE)
@@ -148,6 +149,10 @@ def _also_waits(part: str, joint: str, rest: str) -> bool:
 def _is_one_more(part: str, joint: str, opening: str, rest: str) -> bool:
     if _GOES_ON.match(part):
         return _ANOTHER_GOOD_ONE.match(part) is None
+    has_an_or = _AN_OR.match(part) is not None
+    part = _AN_OR.sub("", part, count=1)
+    if has_an_or and not may_give_something(part):
+        return True
     item = part.split(" or ")[0]  # "take a bath" from "take a bath or turn your toes in"
     is_given = is_often_done(item) or (is_often_taken(item) and not _HAS_AN_AND.search(joint))
     if MAY_BE_GOOD.search(item) or _WITH_SOMETHING.search(item) or is_given:

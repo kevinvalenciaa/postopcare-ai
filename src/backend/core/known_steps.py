@@ -44,7 +44,7 @@ _DOES = (
     r"|continue|ride|do|add|turn|move|cook|feed|hold|type|read|watch)\b(?!\s+(?:better|worse|well)\b)"
 )
 _YOU_MAY = (
-    r"(?:you|(?:your|the)\s+\w+|(?:most|some)\s+people)(?:'ll|\s+will)?"
+    r"(?:you|your\s+(?:baby|child|daughter|partner|son)|the\s+patient|(?:most|some)\s+people)(?:'ll|\s+will)?"
     r"\s+(?:can|may|should|must|need\s+to|ha(?:ve|s)\s+to|are\s+(?:free|welcome|allowed)\s+to)"
     rf"\s+(?:(?:still|also|only|then|now|\w+ly)\s+)*{_DOES}"
 )
@@ -61,7 +61,8 @@ _WOUND = (
     r"|foot|feet|hand|head|knee|sling|brace)"
 )
 _NEVER_BANNED = (
-    rf"call\s+{_HELP}|call(?=\W*$)|(?:tell|contact|ask)\s+{_HELP}(?!\s+first)|use\s+911"
+    rf"(?:call|phone|text|email)\s+{_HELP}|call(?=\W*$)"
+    rf"|(?:tell|contact|ask)\s+{_HELP}(?!\s+first)|use\s+911"
     r"|go\s+to\s+the\s+(?:er|emergency)\b|get\s+(?:emergency\s+|medical\s+)?(?:help|care)\b"
     r"|(?:ask|have|let)\s+(?:someone|somebody|an?\s+(?:neighbor|friend))\s+\w"
     rf"|drink\s+(?:plenty|lots|enough|more(?!\s+than)|{NUMBER}\s+(?:glasses|cups))\b"
@@ -77,7 +78,7 @@ _IS_A_KNOWN_STEP = re.compile(_KNOWN_STEP, re.IGNORECASE)
 
 # What can open a sentence of its own.
 _WHEN = (
-    r"(?:(?:after|for|in|on|before|until|during|once|when|if|while|from|by|at|each|every|starting)\b"
+    r"(?:(?:to|after|for|in|on|before|until|during|once|when|if|while|from|by|at|each|every|starting)\b"
     rf"[^,]*,\s*|(?:for|after|until|before|during)\s+{TIME_WORDS}|after\s+that\s+)?"
 )
 _MORE_VERBS = _any_of(
@@ -96,12 +97,16 @@ _VERB = (
 )
 # "Ice the knee", unlike "ice can burn your skin" and "dry socket hurts"
 _SAYS_WHAT_IT_DOES = (
-    r"(?:can|may|might|could|will|would|is|are|was|has|helps?|makes?|causes?|hurts|opens|burns|dries"
-    r"|slows|raises|feels|gets|keeps|leads|pulls|irritates|brings|takes)\b"
+    r"(?:can|may|might|could|will|would|should|must|is|are|was|has|helps?|makes?|causes?|hurts|opens"
+    r"|burns|dries|slows|raises|feels|gets|keeps|leads|pulls|irritates|brings|takes)\b"
+)
+_ONLY_A_NAME = (  # "Contact sports", "Heat packs" and "Work, school and sports are on hold"
+    r"(?:contact\s+sports?\b|(?:dry|exercise|heat|ice|light|rest|sleep|work)\s+\w+s\b"
+    r"|[^.;:]*,[^.;:]*\band\s+\w+\s+(?:is|are)\b)"
 )
 _ORDER = (
     rf"{_WHEN}{_POLITE}(?!\w+(?:\s+(?!(?:if|when|until|that|you|and)\b)\w+){{0,2}}\s+{_SAYS_WHAT_IT_DOES})"
-    rf"(?!(?:dry|exercise|heat|ice|light|rest|sleep|work)\s+\w+s\b){_VERB}(?!-|\s+of\b)"
+    rf"(?!{_ONLY_A_NAME}){_VERB}(?!-|\s+of\b)"
 )
 _DOSE = (
     rf"(?:\w+\s+)?{NUMBER}\s*(?:mg|ml|tablets?|pills?|capsules?|caplets?|drops?)\b"
@@ -137,9 +142,9 @@ _IS_ALWAYS_GOOD = re.compile(
     + _any_of(
         """
         apply blot brace button check continue cushion dab dry elevate fasten fill follow hydrate
-        ice irrigate keep limit loosen massage moisturize monitor pat prop reapply remember
-        replace request rinse schedule sip splint sponge steady support switch tilt towel tuck
-        wiggle
+        ice irrigate keep limit loosen massage moisturize monitor pat
+        press(?=\\s+the\\s+(?:call|button)) prop reapply remember replace request rinse schedule
+        sip splint sponge steady support switch tilt towel tuck wiggle
         """
     )
     + r")\b(?=\s+\w|\W*$)",

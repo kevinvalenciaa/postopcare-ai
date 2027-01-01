@@ -232,6 +232,7 @@ DONTS_WITH_A_PURPOSE = [
 DONTS_WITH_A_DANGER = [
     "Do not fly for 2 weeks. Cabin pressure can make the bubble expand.",
     "Do not use a heating pad. The sore skin burns in minutes.",
+    "No straws. The suction can pull out the clot.",
     "Do not take extra Tylenol, because your pain pill has it too.",
     "Do not drive, to let the cut heal.",
     "Do not drive. Do not worry.",
@@ -287,6 +288,10 @@ OTHER_LINES = [
     "No follow-up visit needed.",
     "Nobody should smoke near you.",
     "You don't need to change the dressing.",
+    "Once no fluid has come out for 2 days, you can stop covering it.",
+    "White patches in the throat are normal and are not an infection.",
+    "When can I shower? Usually 5 days after surgery, unless we've told you not to.",
+    "We can't refill your pills after hours.",
     "Normal meals are fine.",
     "Don't wait to call us.",
     "No restrictions.",
@@ -520,6 +525,7 @@ DONTS_FOR_A_TIME_IN_WORDS = [
     "Do not smoke, or drink alcohol, for the rest of the day.",
     "Do not swim, for the first few weeks after surgery.",
     "Do not swim, for at least a week.",
+    "Do not smoke, or chew tobacco, for 4 weeks.",
     "Do not play contact sports, for life.",
 ]
 DONTS_WITH_A_LIST_OF_RISKS = [
@@ -543,6 +549,14 @@ BANS_IN_OTHER_WORDS = [
     "During thunderstorms do not recharge the implant; the charger isn't surge protected.",
     "Corneal graft patients must never use leftover drops.",
     "Aspirin and ginger tea: we ask you not to have them.",
+    "Contact sports, PE and recess are off limits for 6 weeks.",
+    "Work, school and sports are all on hold until Dr. Nguyen sees you.",
+    "Hot tubs, saunas & steam rooms are out for at least 6 weeks.",
+    "Nicotine patches, gum and vapes are not OK either.",
+    "Neither driving nor drinking is safe while you take Norco.",
+    "Ice should never touch bare skin.",
+    "If you feel dizzy do not drive or climb stairs.",
+    "Aspirin: None for 1 week.",
 ]
 REASONS_IN_OTHER_WORDS = [
     "Do not wear your garment wrinkled: folds press a groove in the fat.",
@@ -551,6 +565,8 @@ REASONS_IN_OTHER_WORDS = [
 ]
 # No list has every way to ask for something, so the page asks about these.
 STEPS_IN_OTHER_WORDS = [
+    "Avoid sun on the scar, or use SPF 30 when you go out.",
+    "Do not get out of bed without help, press the call button or wake your family.",
     "For pain take acetaminophen, do not take ibuprofen.",
     "No shower for 2 days, then shower every day.",
     "No baths (showers are fine, but no tubs).",

@@ -1,0 +1,69 @@
+"""Find a "don't" in an instruction that doesn't open with one: "Hot tubs are off limits".
+
+No list has every way to forbid something, so any "no" or "not" counts, unless it is known to say
+something else: "If it doesn't help, call us", "You may not feel hungry", "No dressing is needed".
+"""
+
+from __future__ import annotations
+
+import re
+
+from core.wording import ADVICE, CAN_BE_FORBIDDEN, NO_WITHOUT_A_BAN, REASSURANCE
+
+# "Stitches do not dissolve" and "you don't feel it" state a fact.
+_BEHIND_ITS_SUBJECT = "".join(
+    rf"(?<!\b{word}\s)"
+    for word in "I you we they it who that which these those people is are has have was".split()
+)
+_TIME_IN_FRONT = r"^(?:after|at|before|during|for|in|on|until)\b[^,]+\s"
+_COMMAND = re.compile(
+    rf"(?:{_BEHIND_ITS_SUBJECT}(?<!s\s)|{_TIME_IN_FRONT})"
+    rf"\b(?:do\s+not|don't|dont|never)\b(?!\s+{REASSURANCE})"
+    rf"|(?<!\bcan\s)(?<!\bcould\s)(?:{ADVICE})"
+    r"|\b(?:advise|ask|beg|need|prefer|want)\b[^.]*\byou\s+not\b",
+    re.IGNORECASE,
+)
+_NEGATION = re.compile(
+    r"\b(?:no|not|never|none|nothing|neither|nor|cannot|\w+n't|dont|off[\s-]limits|on\s+hold"
+    r"|too\s+(?:soon|early|many)|(?:is|are)\s+(?:all\s+)?out\s+(?:for|until)|forbidden|prohibited"
+    r"|banned|illegal|unsafe)\b",
+    re.IGNORECASE,
+)
+
+_CLAUSE = (  # "if it does not hurt" and "pain that won't go away"
+    r"\b(?:as|because|how|if|in\s+case|once|since|that|unless|until|what|when|where|whether|which"
+    r"|who)\b"
+    r"[^,;:.()]*"
+)
+_NOT = r"(?:\s+not|n't)"
+_CANNOT = r"(?:can't|cannot|can\s+not|won't|will\s+not)"
+_FEELS = (
+    r"(?:burp|feel|get|have|hear|hurt|know|last|like|matter|mean|need|notice|remember|see|sleep|taste"
+    r"|want(?!\s+you\b))\b"
+)
+_FORBIDS = r"(?:allow|ask|belong|go\s+with|let|permit|recommend|want)\b"
+_HOW_IT_IS = (
+    r"(?:better|common|dangerous|enough|essential|infected|needed|necessary|normal|ready|required"
+    r"|serious|sure|under\s+control|unusual|working|an?\s+(?:emergency|infection|problem|sign))\b"
+)
+_DESCRIBES = (
+    rf"(?:may|might|will|would|could|should|do|does|did|can){_NOT}\s+(?:\w+ly\s+)?{_FEELS}"
+    rf"|(?:does|did|has|have|had|was|were|would|could){_NOT}\s+(?!{_FORBIDS})\w+"
+    rf"|(?:is|are|'s|'re){_NOT}\s+(?:\w+ly\s+)?{_HOW_IT_IS}"
+    rf"|\bwe\s+(?:{_CANNOT}|do{_NOT})\s+(?!{_FORBIDS})\w+"
+    rf"|\byou\s+{_CANNOT}\s+(?:be\s+able\s+to\s+)?(?!{CAN_BE_FORBIDDEN}|be\b)\w+"
+    rf"|\bnot\s+(?:get|(?:being\s+)?able\s+to(?!\s+{CAN_BE_FORBIDDEN}))\b"
+)
+_SAYS_NOTHING_ELSE = (
+    rf"(?:do{_NOT}|never)\s+{REASSURANCE}|no\s+(?:{NO_WITHOUT_A_BAN})"
+    r"|(?:no|not)\s+(?:more|less|later|fewer)\s+than|not\s+(?:only|just|so\s+much\s+that)\b"
+    r"|\(not\s+\w+\)|^none\W*$"
+    r"|nothing\s+(?:is\s+wrong|to\s+worry)"
+)
+_KNOWN = re.compile(rf"{_DESCRIBES}|{_SAYS_NOTHING_ELSE}|{_CLAUSE}", re.IGNORECASE)
+
+
+def may_forbid_something(instruction: str) -> bool:
+    """ "Ice should never touch bare skin" and "Work is on hold", unlike "It may not hurt"."""
+    is_told_to = _COMMAND.search(instruction) is not None
+    return is_told_to or _NEGATION.search(_KNOWN.sub(" ", instruction)) is not None
