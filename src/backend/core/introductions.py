@@ -25,10 +25,11 @@ _DRUGS_TAKEN = r"(?:(?!(?:that|which|who|and|or|but|you)\b)[\w-]+\s+){1,4}?"
 # only a time or a medicine can. "If your cuts do not hurt" bans nothing.
 LEAD_IN = (
     r"(?:(?:and|also),?\s+)?"
-    rf"(?:(?:for|until|unless|while|when|if|after|before|during)\b(?:(?!{STEP})[^,]){{0,200}},\s*"
+    rf"(?:(?:for|until|unless|while|when|if|after|before|during|because|since|even\s+(?:if|though)|as\s+long\s+as|at|in|on)\b"
+    rf"(?:(?!{STEP})[^,]){{0,200}},\s*"
     rf"|(?:for|until|after|before|during)\s+{TIME_WORDS}"
     rf"|(?:while|when|if)\s+(?:you\s+are\s+|you're\s+)?(?:taking|on|using)\s+{_DRUGS_TAKEN})?"
-    r"(?:(?:please|absolutely|strictly)\s+)?"
+    r"(?:for\s+your\s+(?:own\s+)?safety,?\s+)?(?:(?:please|kindly|absolutely|strictly)\s+)?"
 )
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"

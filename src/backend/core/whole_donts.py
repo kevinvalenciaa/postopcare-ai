@@ -7,71 +7,46 @@ core/dont_parts.py reads each part behind a comma, an "and" or a bracket. This f
 from __future__ import annotations
 
 import re
-from typing import NamedTuple, Optional
+from itertools import takewhile
+from typing import Callable, Iterator, NamedTuple, Optional, Sequence
 
 from core.blanks import blanks
-from core.dont_parts import Part, gives_an_order, read_part
-from core.dont_words import (
-    DOING_SOMETHING,
-    HOW_OFTEN,
-    NEVER_ASKED,
-    NEXT_CLAUSE,
-    SAYS_WHEN_OR_WHY,
-    SO_THAT,
-    SOMEONE_MUST,
-    THING,
-    THINGS,
-)
-from core.headings import ACTIVITY_VERBS
+from core.dont_parts import MAY_BE_GOOD, Part, read_part
+from core.dont_words import SO_THAT, THING
 from core.introductions import CROSSES, LEAD_IN, STEP
+from core.known_steps import is_a_known_step, may_give_something
+from core.names_to_avoid import is_often_done, is_often_had
 from core.next_rows import rows_in
+from core.quantities import NUMBER
+from core.turning_words import may_turn_around
 from core.wording import split_dont
 
-# A capital can also begin a step that lost its full stop: "Do not smoke, Hydrate". So a name
-# counts only in brackets, or where a list of medicines goes on: "alcohol, Xanax and driving".
+# "Advil, Motrin", but only in brackets: a capital can also begin a step that lost its full stop.
 _NAME = rf"(?!{STEP}|{THING}\b|\w+ing\b)(?-i:[A-Z][\w-]+(?:\s+[A-Z][\w-]*)*)"
 _MEDICINE = rf"(?:(?-i:{THING})|{_NAME})"
-_ENDS_HERE = r"(?=\W*$|\s+(?:for|until|unless|while|when|if|without)\b)"
-_NAMES_IN_A_LIST = re.compile(
-    rf"(?:^|(?<=\s)){_MEDICINE}(?:(?:(?:,\s*{_NAME})+,?)?\s+and\s+{_NAME}{_ENDS_HERE}"
-    rf"|(?:,\s*{_NAME})+(?=,|\s+and\s))"
-    rf"|(?<=^take\s)(?:any\s+)?{_MEDICINE}(?:,\s*{_NAME})+{_ENDS_HERE}",
-    re.IGNORECASE,
-)
-_HARM = r"(?:falls|falling|hits|tackles|injur(?:y|ies)|infections?|bleeding|blood\s+clots)"
-_LIST_OF_RISKS = re.compile(
-    rf"(?<=\brisk\sof\s){_HARM}(?:,\s*{_HARM})*,?\s+and\s+{_HARM}(?=\W*$|,)", re.IGNORECASE
-)
 _ONLY_NAMES = re.compile(
     rf"{_MEDICINE}(?:(?:,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+){_MEDICINE})*", re.IGNORECASE
 )
-# The last "or" in "drive, lift or swim" makes all of it one don't. "Sip water or juice" can still
-# be a step, so several words count only if none of them starts one, or if "or" or the next verb
-# shows that they belong to a list.
-_ITEM = (
-    rf"(?=\S)(?!{SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when)\b)"
-    r"(?!(?:please\s+)?(?:call|contact|page|phone)\s+(?:911|our|the|us|your)\b)"
-    rf"(?:(?!{HOW_OFTEN}|\d(?!\d*\s*(?:degrees|pounds|lbs?)\b)|\bor\b)[^,])+?"
-)
-_NO_STEP = rf"(?!{STEP}|(?:sip|hydrate|gargle|prop|switch|choose|relax|breathe|do\s+your)\b)"
-_BANNED_VERB = (
-    rf"(?:{ACTIVITY_VERBS}|chew|spit|blow|rub|scratch|sneeze|sign|shave|douche|ride"
-    r"|wear\s+(?:tight|contact|high|makeup|jewelry))\b"
-)
-_WORD = rf"(?:{NEVER_ASKED}|{THINGS}|[\w'-]+(?=\s*,|\s+or\b))"
-_LAST_ITEM = (
-    rf"(?!{SAYS_WHEN_OR_WHY}|(?:for|after|before|if|when|at|you|it)\b)(?![^,]*{HOW_OFTEN})"
-    rf"(?!(?:(?!{NEXT_CLAUSE}).)*\b(?:is|are)\s+(?:ok|okay|fine|safe|allowed|best|better)\b)"
-)
-_OR_LIST = re.compile(
-    rf",\s*(?:{_ITEM}(?:,\s*{_ITEM})*(?:\s*,\s*or\s+|\s+or\s+(?={_BANNED_VERB}|{DOING_SOMETHING}))"
-    rf"|{_WORD}(?:,\s*{_WORD})*\s+or\s+"
-    rf"|{_NO_STEP}{_ITEM}(?:,\s*{_NO_STEP}{_ITEM})*\s*,?\s+or\s+{_NO_STEP}){_LAST_ITEM}",
+_ONLY_A_COMMA = re.compile(r"\s*,\s*")
+_HAS_AN_OR = re.compile(r"\bor\b", re.IGNORECASE)
+_BEFORE_AN_OR = re.compile(r"(?<=\w)\s+(?=or\b)", re.IGNORECASE)
+_OR_OTHERS = re.compile(r"or\s+(?:any|other)", re.IGNORECASE)
+_MANY = 3  # so many short things in brackets are examples
+_WORDS_OF_AN_EXAMPLE = 4
+_AND_ANYTHING = re.compile(r",?\s*and\s+(?:any|other|all\s+other|similar)", re.IGNORECASE)
+_GIVES_EXAMPLES = re.compile(r"\b(?:such\s+as|like|including|for\s+example|e\.g|i\.e|that\s+means)\b", re.IGNORECASE)
+# "No alcohol tonight, drink juice or tea" is no list of three.
+_ENDS_WITH_A_TIME = re.compile(
+    rf"\b(?:(?:for|until|till|after|before|during)\s+(?:(?!\b(?:that|you|we|it)\b)[\w'-]+\s*){{1,6}}|today|tonight|tomorrow|{NUMBER}\s+\w+)$",
     re.IGNORECASE,
 )
 
-_OR_SOMEONE_MUST = re.compile(rf"\bor\s+{SOMEONE_MUST}", re.IGNORECASE)
-_BY_DOING = re.compile(r"\bby\s+\w+ing\b", re.IGNORECASE)
+# "Avoid constipation by drinking plenty of water", unlike "do not hurt your back by lifting"
+_BY_DOING = re.compile(
+    r"\bby\s+(?:drinking\s+(?:plenty|lots|enough|water)|eating\s+(?:plenty|lots|enough|more|high-fiber"
+    r"|fiber|fruit|vegetables)|taking\s+(?:your|a\s+stool)|walking|resting)\b",
+    re.IGNORECASE,
+)
 
 # What stands between two parts: "gum, fish oil", "golf/tennis", "salt & sugar", "beer plus wine"
 _ALSO = (
@@ -116,29 +91,25 @@ _KEEPS_AWAY = re.compile(rf"{LEAD_IN}{_KEEP_AWAY}", re.IGNORECASE)
 _OR = re.compile(r",?\s+or\s+", re.IGNORECASE)
 _AND_KEEPS_AWAY = re.compile(rf"(?:,\s+(?:and\s+)?|\s+and\s+)(?={_KEEP_AWAY})", re.IGNORECASE)
 
+_Joined = tuple[str, str]  # a part with what joins it to the one before
+_Reader = Callable[[str, str, str, str], Part]
+
 
 class _Dont(NamedTuple):
     opening: str  # "Do not ", or all of "Stay out of the pool"
     rest: str
 
 
-def is_only_a_dont(instruction: str) -> bool:
-    """Whether an instruction is a "don't" that gives no order of its own beside it."""
+def read_dont(instruction: str) -> Optional[set[Part]]:
+    """What a "don't" says, and the parts behind it. None if the instruction opens with no "don't"."""
     dont = _dont_in(instruction)
-    return dont is not None and Part.step not in _parts_behind(dont)
+    return _parts_of(dont) if dont else None
 
 
-def only_keeps_away(instruction: str) -> bool:
-    """ "Stay out of the sun", and "do not smoke, and stay away from people who do"."""
+def read_keep_away(instruction: str) -> Optional[set[Part]]:
+    """The same for "stay out of the sun", and "do not smoke, and stay away from people who do"."""
     donts = _donts_that_keep_away(instruction)
-    return bool(donts) and not any(Part.step in _parts_behind(dont) for dont in donts)
-
-
-def may_add_a_step(instruction: str) -> bool:
-    """Whether a part of a "don't" could be one more, or something to do."""
-    dont = _dont_in(instruction)
-    donts = [dont] if dont else _donts_that_keep_away(instruction)
-    return any(Part.unclear in _parts_behind(dont) for dont in donts)
+    return set().union(*map(_parts_of, donts)) if donts else None
 
 
 def _dont_in(instruction: str) -> Optional[_Dont]:
@@ -162,25 +133,63 @@ def _keep_away_in(instruction: str) -> Optional[_Dont]:
     return _Dont(opening[0], _OR.sub(", ", instruction[opening.end() :]))
 
 
-def _parts_behind(dont: _Dont) -> set[Part]:
+def _parts_of(dont: _Dont) -> set[Part]:
     rest = _without_shorthand(dont.rest)
-    if _OR_SOMEONE_MUST.search(rest) or _BY_DOING.search(rest):
-        return {Part.step}
+    if _BY_DOING.search(rest):
+        return {Part.dont, Part.step}
     rest, asides = _without_asides(rest)
-    rest = _with_lists_joined(rest)
-    (_, first), *parts = _parts_in(rest)
+    parts = _parts_in(rest)
+    found = {Part.dont}.union(*(_read_together(dont.opening, each) for each in _each_dont(parts)))
     for aside in asides:
-        parts += _parts_in(_with_or_lists_joined(aside))
-    found = set()
-    rows = rows_in(first)[1:]
-    for joint, part in parts:
-        beside_the_dont, *below = rows_in(part)
-        found.add(_read(joint, beside_the_dont, dont.opening, rest))
-        rows += below
-    return found.union(map(_read_row, rows))
+        found |= _read_aside(_parts_in(aside), dont.opening, rest)
+    return found
 
 
-def _parts_in(text: str) -> list[tuple[str, str]]:
+def _each_dont(parts: Sequence[_Joined]) -> Iterator[list[_Joined]]:
+    """The parts of "no smoking, and no candles, gas stoves or fires" from one "no" to the next."""
+    starts = [index for index, (_, part) in enumerate(parts) if index == 0 or split_dont(part)]
+    for start, end in zip(starts, [*starts[1:], len(parts)]):
+        yield list(parts[start:end])
+
+
+def _read_together(opening: str, parts: Sequence[_Joined]) -> set[Part]:
+    (_, first), *others = parts
+    opening, first = split_dont(first) or (opening, first)
+    rest = first + "".join(joint + part for joint, part in others)
+    what_to_leave, *rows = rows_in(first)
+    listed = _count_listed(first, others)
+    readers = [_read_listed] * listed + [_read] * (len(others) - listed)
+    found = {Part.unclear if may_turn_around(what_to_leave) else Part.dont, *map(_read_row, rows)}
+    return found.union(*(_read_rows(read, each, opening, rest) for read, each in zip(readers, others)))
+
+
+def _read_aside(parts: Sequence[_Joined], opening: str, rest: str) -> set[Part]:
+    has_examples = len(parts) >= _MANY or _GIVES_EXAMPLES.match(parts[0][1]) is not None
+    read = _read_example if has_examples else _read
+    return set().union(*(_read_rows(read, each, opening, rest) for each in parts))
+
+
+def _read_rows(read: _Reader, joined: _Joined, opening: str, rest: str) -> set[Part]:
+    joint, part = joined
+    beside_the_dont, *below = rows_in(part)
+    return {read(joint, beside_the_dont, opening, rest), *map(_read_row, below)}
+
+
+def _count_listed(first: str, parts: Sequence[_Joined]) -> int:
+    """How many parts behind the first one an "or" or a "such as" makes one list with it."""
+    commas = len(list(takewhile(lambda each: _ONLY_A_COMMA.fullmatch(each[0]), parts)))
+    in_order = [first, *(part for _, part in parts[:commas])]
+    if any(map(_GIVES_EXAMPLES.search, in_order)):
+        return commas
+    if _ENDS_WITH_A_TIME.search(first):
+        return 0
+    if commas < len(parts) and _AND_ANYTHING.match("".join(parts[commas])):
+        return commas + 1
+    with_an_or = [index for index, part in enumerate(in_order) if _HAS_AN_OR.search(part)]
+    return with_an_or[-1] if with_an_or else 0
+
+
+def _parts_in(text: str) -> list[_Joined]:
     """Each part, with what joins it to the one before."""
     joints = list(_JOINT.finditer(text))
     starts = [0, *(joint.end() for joint in joints)]
@@ -190,22 +199,38 @@ def _parts_in(text: str) -> list[tuple[str, str]]:
 
 
 def _read(joint: str, part: str, opening: str, rest: str) -> Part:
-    says_nothing = _A_WORD.search(part) is None
-    if says_nothing or split_dont(part):
+    if _A_WORD.search(part) is None:
         return Part.dont
-    found = read_part(part.rstrip(" .,!"), opening, rest)
-    if found is Part.step and _MEANS_OR.fullmatch(joint):
-        return Part.unclear
-    if found is Part.dont and _TURNS_AROUND.search(joint):
-        return Part.unclear
-    return found
+    if dont := split_dont(part):
+        return Part.unclear if may_turn_around(dont[1]) else Part.dont
+    found = read_part(part.rstrip(" .,!"), joint, opening, rest)
+    is_open = (found is Part.step and _MEANS_OR.fullmatch(joint) is not None) or (
+        found is Part.dont and _TURNS_AROUND.search(joint) is not None
+    )
+    return Part.unclear if is_open else found
+
+
+def _read_listed(joint: str, part: str, opening: str, rest: str) -> Part:
+    """The "or" in "drive, rub your eyes or swim" bans all of them, so nobody has to know each."""
+    item, *others = items = _BEFORE_AN_OR.split(part)
+    names_something_good = is_often_had(part) and not any(map(_OR_OTHERS.match, others))
+    may_turn = any(may_turn_around(each) or MAY_BE_GOOD.search(each) for each in items)
+    is_open = names_something_good or may_turn or may_give_something(item)
+    return _read(joint, part, opening, rest) if is_open else Part.dont
+
+
+def _read_example(joint: str, part: str, opening: str, rest: str) -> Part:
+    """The same for "(chips, pretzels, crusts)", but not for "(walks, naps, stretches)"."""
+    is_short = len(part.split()) <= _WORDS_OF_AN_EXAMPLE
+    read = _read_listed if is_short and not is_often_done(part) else _read
+    return read(joint, part, opening, rest)
 
 
 def _read_row(row: str) -> Part:
     """For a row that lost its line break: it may have nothing to do with the don't above it."""
     if _A_WORD.search(row) is None or split_dont(row):
         return Part.dont
-    return Part.step if gives_an_order(row) else Part.unclear
+    return Part.step if is_a_known_step(row) else Part.unclear
 
 
 def _without_asides(text: str) -> tuple[str, list[str]]:
@@ -215,22 +240,6 @@ def _without_asides(text: str) -> tuple[str, list[str]]:
         asides.append(aside[1].strip())
         text = text[: aside.start()] + text[aside.end() :]
     return text, [aside for aside in asides if not _ONLY_NAMES.fullmatch(aside)]
-
-
-def _with_lists_joined(text: str) -> str:
-    text = _NAMES_IN_A_LIST.sub(_as_one_name, text)
-    return _with_or_lists_joined(_LIST_OF_RISKS.sub("falls", text))
-
-
-def _as_one_name(names: re.Match[str]) -> str:
-    before = names.string[: names.start()].split()
-    is_half_a_name = bool(before) and before[-1][0].isupper()  # "Areas" of "Rest Areas, Farms"
-    return names[0] if is_half_a_name else "alcohol"
-
-
-def _with_or_lists_joined(text: str) -> str:
-    # Without an "or", the search would only try every comma of a long list in vain.
-    return _OR_LIST.sub(" or ", text) if _OR.search(text) else text
 
 
 def _without_shorthand(text: str) -> str:

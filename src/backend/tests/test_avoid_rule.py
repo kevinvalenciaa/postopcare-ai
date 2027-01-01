@@ -1,6 +1,6 @@
 import pytest
 
-from core.avoid_rule import is_avoid_line, may_add_a_step
+from core.avoid_rule import is_avoid_line, read_line
 
 AVOID_LINES = [
     "Don't lift more than 10 lb for 2 weeks.",
@@ -627,7 +627,7 @@ def test_any_other_line_is_not_an_avoid_line(text: str):
 
 @pytest.mark.parametrize("text", [*DONTS_THAT_MAY_ADD_A_STEP, *DONTS_THAT_MAY_TURN_AROUND])
 def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
-    assert may_add_a_step(text)
+    assert not read_line(text).is_sure
 
 
 @pytest.mark.parametrize(
@@ -648,7 +648,7 @@ def test_dont_that_may_add_a_step_is_an_unsure_one(text: str):
     ],
 )
 def test_plain_dont_is_no_unsure_one(text: str):
-    assert not may_add_a_step(text)
+    assert read_line(text).is_sure
 
 
 def test_reads_a_very_long_list_in_no_time():

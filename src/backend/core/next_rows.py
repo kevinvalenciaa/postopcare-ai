@@ -31,7 +31,7 @@ _CAPITAL = re.compile(
 )
 _BEFORE_A_NAME = re.compile(
     r"(?:tak|us|stopp|skipp|miss|start|restart|resum|mix)(?:e|ing)?|stop|skip|and|or|with|without|on"
-    r"|of|to|by|as|than|until|before|after|unless|your|the|an?|more|any|no|from|for|in|at|if|both"
+    r"|extra|regular|of|to|by|as|than|until|before|after|unless|your|the|an?|more|any|no|from|for|in|at|if|both"
     r"|because|since|while|when|is|are|like|not",
     re.IGNORECASE,
 )

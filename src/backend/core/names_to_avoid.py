@@ -1,14 +1,14 @@
-"""Tell the name of a thing from words that may ask for something: "tortilla chips", "pack a bag".
+"""Tell the name of a thing that patients are often told to avoid: "tortilla chips", "sick people".
 
-Only for what stands behind "avoid" or "do not". A word that nobody listed counts only if its form
-shows that it is a name, as "burpees" and "acupuncture" do. "Nap" and "journal" are verbs too.
+Only for what stands behind "avoid" or "do not". All of its words have to be known here, because
+"slather lotion" and "ankle pumps" look like names too, and ask for something.
 """
 
 from __future__ import annotations
 
 import re
 
-from core.dont_words import THING
+from core.dont_words import QUALITY, THING
 from core.next_rows import ENDS_OR_GOES_ON
 
 _FOODS = """
@@ -27,11 +27,15 @@ _DRINKS = """
     smoothie soda tea vodka water whiskey wine
 """
 _MEDICINES = """
-    advil aleve alka-seltzer antacid antihistamine aspirin benadryl calcium capsule cream drop
+    advil aleve alka-seltzer ambien ativan antacid antihistamine aspirin benadryl calcium capsule celebrex coumadin cream drop
     drug echinacea excedrin extract gel ginger ginkgo ginseng herb ibuprofen iron laxative
-    lotion medication medicine melatonin motrin naproxen narcotic nsaid nyquil oil ointment
+    lotion medication medicine melatonin mobic motrin naproxen norco oxycodone percocet plavix narcotic nsaid nyquil oil ointment
     opioid patch pepto-bismol peroxide pill powder relaxer remedy sedative steroid sudafed
-    supplement testosterone thinner turmeric tylenol vitamin warfarin wort zinc
+    supplement testosterone thinner turmeric tylenol valium viagra vicodin vitamin warfarin wort
+    xanax xarelto zinc
+"""
+_RISKS = """
+    bleeding clot fall hit infection injuries injury tackle
 """
 _ACTIVITIES = """
     acupuncture aerobics argument barre baseball basketball boxing class cycling dance diving
@@ -50,9 +54,26 @@ _PEOPLE = """
     guest infant kid neighbor people person pet relative roommate smoker staff stranger student
     teammate toddler visitor
 """
-# "Leg presses" and "nasal spray", but "ride in the back seat"
-_NAMES_BEHIND_A_WORD = """
-    cut drink lift mix pop press ride rub shake smoke spray store track train
+# "Energy drinks" and "sick people", unlike "apply lotion"
+_BEFORE_A_NAME = """
+    air any alcoholic any-size bar big black blue bubble bulky busy canned car carbonated chewing
+    citrus contact cow crowded deep-fried dried dusty electric energy fast fatty fizzy frozen green
+    hair hard harsh herbal high junk large leafy long long-distance muddy nail nasal new other
+    peanut power processed public red refined rough scented smoky smoked steep strong sugary tall
+    tanning tobacco uncooked unwashed video water-based whole wild young
+"""
+# Patients are told to have or to do these as often as not.
+_OFTEN_HAD = """
+    applesauce bananas? boots? brace broth cane cereal crackers crutches fiber fluids? gauze gelatin
+    ice(?!\\s+cream|[\\s-]+skat) jell-?o lip liquids? moisturizer oatmeal pillows? popsicles? prunes?
+    rice sling slippers? soups? sponge stockings? sunscreen toast vaseline walker water yogurt
+"""
+_OFTEN_DONE = """
+    breath(?:s|ing)? exercises? icing naps? rest(?:ing)? showers? showering sleep(?:ing)? steps?
+    stretch(?:es|ing)? walk(?:s|ing)?
+"""
+_MEDICINES_OFTEN_GIVEN = """
+    acetaminophen paracetamol softeners? tylenol
 """
 
 
@@ -60,24 +81,40 @@ def _any_of(*lists: str) -> str:
     return "|".join(word for words in lists for word in words.split())
 
 
-_LISTED = _any_of(_FOODS, _DRINKS, _MEDICINES, _ACTIVITIES, _PLACES_AND_THINGS, _PEOPLE)
-_LOOKS_LIKE_A_NAME = (
-    r"(?!(?:always|afterwards|sometimes|upstairs|downstairs|indoors|outdoors)\b)"
-    r"[\w'-]*(?:[^\Wsu]s|berry|ics|ity|juana|ness|therapy|tion|ture)"
-)
-_NO_NAME = (
-    r"(?:an?|back|down|in|it|off|on|or|out|some|that|the|them|to|up|us|with|your|yourself|\w+ly)"
-)
-_BEFORE_IT = rf"(?:(?!{_NO_NAME}\b)[\w'.-]+\s+)"
-_LIKE_A_VERB = r"(?!chocolate)\w+(?:ate|ften|hten|ify|ize)\s"  # "coordinate rides"
-_ENDS = rf"(?:{ENDS_OR_GOES_ON}|(?=\s+who\b))"
+_LISTED = _any_of(_FOODS, _DRINKS, _MEDICINES, _RISKS, _ACTIVITIES, _PLACES_AND_THINGS, _PEOPLE)
 _NAMES_A_THING = re.compile(
-    rf"(?!{_LIKE_A_VERB})(?:{_BEFORE_IT}{{0,3}}(?:(?:{_LISTED})(?:e?s)?|{THING})"
-    rf"|{_BEFORE_IT}{{1,3}}(?:{_any_of(_NAMES_BEHIND_A_WORD)})(?:e?s)?|{_LOOKS_LIKE_A_NAME}){_ENDS}",
+    rf"(?:(?:{QUALITY}|(?:{_any_of(_BEFORE_A_NAME)}|{_LISTED})s?)\s+){{0,3}}"
+    rf"(?:(?:{_LISTED})(?:e?s)?(?:\s+(?:pm|[a-k]\d{{0,2}}))?|{THING})(?:{ENDS_OR_GOES_ON}|(?=\s+who\b))",
     re.IGNORECASE,
 )
+_IS_OFTEN_HAD = re.compile(rf"\b(?:{_any_of(_OFTEN_HAD)})\b", re.IGNORECASE)
+_IS_OFTEN_DONE = re.compile(rf"\b(?:{_any_of(_OFTEN_HAD, _OFTEN_DONE)})\b", re.IGNORECASE)
+_IS_OFTEN_TAKEN = re.compile(rf"\b(?:{_any_of(_MEDICINES_OFTEN_GIVEN)})\b", re.IGNORECASE)
+_NAMES_A_MEDICINE = re.compile(
+    rf"\b(?:{_any_of(_MEDICINES, _MEDICINES_OFTEN_GIVEN)})s?\b", re.IGNORECASE
+)
+_IS_TOO_MUCH = re.compile(rf"\b{QUALITY}\s", re.IGNORECASE)
 
 
 def names_a_thing(text: str) -> bool:
     """For a text that doesn't start with a verb: "peanut butter", "sick people", "judo"."""
     return _NAMES_A_THING.match(text) is not None
+
+
+def is_often_done(text: str) -> bool:
+    """ "Water" and "showers", unlike "hot showers" and "strenuous exercise"."""
+    return _IS_OFTEN_DONE.search(text) is not None and _IS_TOO_MUCH.search(text) is None
+
+
+def is_often_had(text: str) -> bool:
+    """ "Water" alone, for a list: "no baths, showers or pools", but "no food, broth or juice"."""
+    return _IS_OFTEN_HAD.search(text) is not None and _IS_TOO_MUCH.search(text) is None
+
+
+def names_a_medicine(text: str) -> bool:
+    return _NAMES_A_MEDICINE.search(text) is not None
+
+
+def is_often_taken(text: str) -> bool:
+    """ "Tylenol", which many take instead of the medicine that a line bans."""
+    return _IS_OFTEN_TAKEN.search(text) is not None

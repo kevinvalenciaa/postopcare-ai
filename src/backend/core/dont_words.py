@@ -40,15 +40,22 @@ SAYS_WHEN_OR_WHY = (
     r"|under\s+any|if\s+(?:possible|you\s+can)|at\s+any\s+time|with\s+or\s+without"
     r"|see\s+(?:below|above|page|(?:the\s+)?\w+\s+warning)|like|such\s+as|including|especially|which"
     r"|(?:but\s+)?(?:ask|check\s+with|talk\s+to)\s+(?:us|your\s+\w+)\s+first"
-    r"|that\s+includes|is\s+(?:illegal|unsafe)|e\.g|i\.e)\b"
+    r"|that\s+(?:includes|means)|is\s+(?:illegal|unsafe)|e\.g|i\.e)\b"
 )
 _CALLED_OFF = r"(?:cancel|delay|move|postpone|reschedule)\w*"
-# "Or your dressing should be changed daily", unlike "or you may bleed", "or your cut may open" and
-# "or your surgery must be canceled".
-SOMEONE_MUST = (
-    r"(?:you\s+(?:should|must)"
-    r"|(?:we|it|they|(?:your|the)(?:\s+\w+){1,3})\s+(?:needs?|must|should|ha(?:s|ve)\s+to))\b"
-    rf"(?!\s+(?:(?:to|have|be)\s+)*{_CALLED_OFF})"
+_BAD = (
+    r"(?:bleed|hurt|fall|fell|tear|open|break|infect|sick|pain|damage|dislocate|pop|faint|throw|vomit"
+    r"|swell|slow|chok|clot|burn|scar|split|fail|rupture|injur|harm|pull\s+out|addict|become|lose|worse|trouble|problem|stuck"
+    r"|another\s+(?:surgery|operation|procedure))"
+)
+_AN_OUTCOME = (
+    r"(?:(?:may|might|can|could|will|would|must|should|have\s+to|has\s+to|needs?\s+to|need|get|be|an?"
+    rf"|risk|cause)\s+)*(?:{_BAD}|{_CALLED_OFF})\w*"
+)
+# "Or you may bleed", "or your cut can open" and "or your surgery must be canceled"
+OR_ELSE = (
+    r"or\s+(?:you|we|it|they|(?:your|the)\s+(?:\w+\s+)?\w+)(?:'ll|\s+both)?"
+    rf"\s+{_AN_OUTCOME}"
 )
 DOING_SOMETHING = r"(?!(?:bring|ring|sing|swing|cling|sting|string|sling|wring)\b)\w+ing\b"
 HOW_OFTEN = r"\b(?:a\s+day|daily|each|every|times|once|twice|slowly|gently)\b"

@@ -10,16 +10,21 @@ under Avoid, and the clinician is asked about it (core/checks/mixed_sides.py).
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+from typing import NamedTuple
 
 from core.dont_lists import read_dont_list
 from core.headings import TIME_WORDS, is_heading
+from core.dont_parts import Part
 from core.introductions import CROSSES, NOT_A_LAST_MARK, TICKS
+from core.known_steps import asks_for_something
+from core.names_to_avoid import is_often_done
 from core.reasons import only_says_why
 from core.short_forms import ENDS_NO_SHORT_FORM
 from core.sides import is_a_lone_sign
-from core.whole_donts import is_only_a_dont, only_keeps_away
-from core.whole_donts import may_add_a_step as may_go_on_to_a_step
-from core.wording import instructions
+from core.turning_words import may_turn_around
+from core.whole_donts import read_dont, read_keep_away
+from core.wording import holds_a_ban, instructions, split_dont, straight_quotes
 
 # Even before a small letter, as in "No driving. take your medicine". "3." numbers a line.
 _SENTENCE_END = re.compile(
@@ -27,50 +32,85 @@ _SENTENCE_END = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _MARK = re.compile(rf"[{TICKS}{CROSSES}]")
-# "In the weeks after surgery:" above a list
-_TIME_ABOVE = re.compile(rf"^\W*(?:(?:in|for|during)\s+)?{TIME_WORDS}:\s*\n", re.IGNORECASE)
+# "In the weeks after surgery:" or "TODAY" above a list
+_TIME_ABOVE = re.compile(rf"^\W*(?:(?:in|for|during)\s+)?{TIME_WORDS}:?[^\S\n]*\n", re.IGNORECASE)
 # "Do not run, swim instead"
 _DOES_THIS_INSTEAD = re.compile(r"(?:,|\(|\band\b)[^.!?;:\n]*\binstead\b(?!\s+of\b)", re.IGNORECASE)
+_ASKS = re.compile(r"\b(?:can|may|should|must|will|do|am)\s+I\b", re.IGNORECASE)  # "When can I drive"
 # "This means no swimming"
 _MEANS = re.compile(r"(?:this|that)\s+means\s+", re.IGNORECASE)
 
 
+class Reading(NamedTuple):
+    is_avoid: bool
+    is_sure: bool
+
+
 def is_avoid_line(text: str) -> bool:
-    """True when every sentence that asks something of the patient is a "don't"."""
-    if _DOES_THIS_INSTEAD.search(text):
-        return False
-    dont_list = read_dont_list(text)
-    if dont_list and dont_list.is_clear:
-        return all(map(_only_says_donts, dont_list.single_donts))
-    if _only_says_donts(text):
-        return True
-    return dont_list is None and not _has_a_sign(text) and _says_donts_and_why(text)
+    """True when nothing in a line with a "don't" is known to be a step, or to be allowed."""
+    return read_line(text).is_avoid
 
 
-def may_add_a_step(text: str) -> bool:
-    """For an "avoid" line: whether a part of it could also be something to do."""
+@lru_cache(maxsize=4096)
+def read_line(text: str) -> Reading:
+    """The one place that decides if a line goes under Do or Avoid, and if anybody has to be asked.
+
+    A line with a "don't" is sure to be right under Do only with a known step beside it, and under
+    Avoid only if each part of it is a known don't.
+    """
+    found = _parts_of(text)
+    has_a_dont, has_a_step = Part.dont in found, Part.step in found
+    is_sure = not has_a_dont or has_a_step or Part.unclear not in found
+    return Reading(is_avoid=has_a_dont and not has_a_step, is_sure=is_sure)
+
+
+def _parts_of(text: str) -> set[Part]:
     dont_list = read_dont_list(text)
+    is_plain = dont_list is None and not _has_a_sign(text)
+    read = _read_in_plain_text if is_plain else _read_beside_signs
     rows = dont_list.single_donts if dont_list and dont_list.is_clear else [text]
-    advice = [_MEANS.sub("", part) for row in rows for part in _advice_in(row)]
-    return any(map(may_go_on_to_a_step, advice))
+    found = set().union(*(read(part) for row in rows for part in _advice_in(row)))
+    if _DOES_THIS_INSTEAD.search(text):
+        found.add(Part.step)
+    return found
 
 
-def _only_says_donts(text: str) -> bool:
-    advice = _advice_in(text)
-    return bool(advice) and all(map(is_only_a_dont, advice))
+def _read_in_plain_text(instruction: str) -> set[Part]:
+    parts = read_keep_away(instruction) or read_dont(instruction)
+    if parts is None and (only_says_why(instruction) or _ASKS.search(instruction)):
+        return set()
+    return parts or _read_beside_signs(instruction)
 
 
-def _says_donts_and_why(text: str) -> bool:
-    """ "Don't remove the bandage. We will change it." and "Stay out of the sun."."""
-    asked = [part for part in _advice_in(text) if not only_says_why(part)]
-    donts = [_MEANS.sub("", part) for part in asked]
-    return bool(donts) and all(is_only_a_dont(dont) or only_keeps_away(dont) for dont in donts)
+def _read_beside_signs(instruction: str) -> set[Part]:
+    """Without "stay out of the sun": a "✗" near it could cross it out, or stand for it."""
+    parts = read_dont(_MEANS.sub("", instruction))
+    if parts is not None:
+        return parts
+    if asks_for_something(instruction):
+        return {Part.step}
+    return {Part.dont, Part.unclear} if holds_a_ban(instruction) else {Part.unclear}
 
 
 def _advice_in(text: str) -> list[str]:
     sentences = _SENTENCE_END.split(_TIME_ABOVE.sub("", text))
-    parts = [part for sentence in sentences for part in instructions(sentence)]
-    return [part for part in parts if not is_heading(part)]
+    return [part for sentence in sentences for part in _parts_of_sentence(sentence)]
+
+
+def _parts_of_sentence(sentence: str) -> list[str]:
+    parts = instructions(sentence)
+    return [part for part in parts if not (is_heading(part) or _is_a_subject(part, sentence))]
+
+
+def _is_a_subject(part: str, sentence: str) -> bool:
+    """ "Operated hand" from "Operated hand: no lifting", unlike "Showers only: no baths"."""
+    text = straight_quotes(sentence)
+    if f"{part}?" in text:
+        return True
+    has_a_colon = f"{part}:" in text
+    return has_a_colon and not (
+        split_dont(part) or may_turn_around(part) or is_often_done(part) or asks_for_something(part)
+    )
 
 
 def _has_a_sign(text: str) -> bool:

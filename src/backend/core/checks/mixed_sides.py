@@ -14,7 +14,7 @@ from core.answers import (
     points_back,
     rules_something_out,
 )
-from core.avoid_rule import is_avoid_line, may_add_a_step
+from core.avoid_rule import is_avoid_line, read_line
 from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
@@ -116,6 +116,12 @@ def _has_an_unclear_no(text: str) -> bool:
     )
 
 
+def _is_sure(text: str, level: ActionLevel) -> bool:
+    """Whether its side is clear. A line that says when to call has a place of its own."""
+    parts = [text] if level is ActionLevel.none else sentences(text)
+    return all(read_line(part).is_sure for part in parts)
+
+
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
     if has_columns(text):
         return _NEEDS_ITS_COLUMNS
@@ -131,8 +137,9 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _UNREAD_MARK
     if is_cut_in_two(text):
         return _CUT_IN_TWO
-    if is_avoid_line(text):
-        return _MAY_ADD_A_STEP if may_add_a_step(text) else None
+    is_sure = _is_sure(text, level)
+    if is_sure and is_avoid_line(text):
+        return None
     if any(map(_is_a_sign, text.split("\n")[1:])):
         return _LONE_SIGN
     if read_dont_list(text):
@@ -145,4 +152,6 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
     if any(map(leaves_the_time_open, sentences(text))):
         return _UNCLEAR_TIME
     has_unclear_cross = any(map(crosses_out_something, sentences(text)))
-    return _UNCLEAR_CROSS if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED else None
+    if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED:
+        return _UNCLEAR_CROSS
+    return None if is_sure else _MAY_ADD_A_STEP
