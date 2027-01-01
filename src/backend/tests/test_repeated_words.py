@@ -29,12 +29,15 @@ from tests.planted_faults import TODAY, build_guide
 MAX_SECONDS = 10
 MAX_LENGTH_OF_A_NAME = 200
 PIECES = [
-    *("week 2 - ", "- days ", "Week 1: ", "tub bath ", "First,", "heavy/"),
+    *("week 2 - ", "- days ", "Week 1: ", "tub bath ", "First,", "heavy/", "cream "),
     *("no ", "and ", "if ", "a, ", "1. ", "• ", "(", "7", "'", "-", " ", "\t", "\n"),
 ]
 PAIRS = ["".join(pair) for pair in combinations(PIECES, 2)]
 # A pattern only tries every way if something doesn't fit, and some start behind certain words.
-PLACES = ["{}", "Chest {}", "{} ✗ x", "• {}x\n• Drive", "Activity:\nSwim\n{}x"]
+PLACES = [
+    *("{}", "Chest {}", "{} ✗ x", "• {}x\n• Drive", "Activity:\nSwim\n{}x"),
+    "Do not drive, {}x",
+]
 TEXTS = [
     *(place.format(piece * 300) for place in PLACES for piece in PIECES),
     *(f"{pair * 40} ✗ x" for pair in PAIRS),
