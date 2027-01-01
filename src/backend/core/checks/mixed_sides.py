@@ -6,7 +6,7 @@ The patient page would file the whole line under one of the two.
 from __future__ import annotations
 
 import re
-from typing import Iterator, Optional
+from typing import Optional
 
 from core.action_words import asks_for_help
 from core.answers import (
@@ -17,8 +17,6 @@ from core.answers import (
     rules_something_out,
 )
 from core.avoid_rule import is_avoid_line
-from core.checks.findings import Kind, Need, Problem, key_for, words_key
-from core.checks.guide import CheckedGuide
 from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
@@ -106,20 +104,6 @@ _ANOTHER_PART = re.compile(
     re.IGNORECASE,
 )
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
-
-
-def check(guide: CheckedGuide) -> Iterator[Problem]:
-    for line in guide.lines:
-        message = what_is_mixed(line.text, line.level)
-        if message:
-            yield Problem(
-                key=key_for(Kind.mixed_sides, words_key(line.text)),
-                kind=Kind.mixed_sides,
-                message=message,
-                needs=(Need.one_side,),
-                lines=(line.statement,),
-                passages=guide.passages_about(line.text),
-            )
 
 
 def message_with_a_choice(unclear_list: str) -> str:

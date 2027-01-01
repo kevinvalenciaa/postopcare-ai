@@ -14,6 +14,7 @@ from core.licences import (
     is_overdue_for_review,
     line_quoting,
     may_reword,
+    note_below_line,
     product_on_label,
 )
 from db.models import Source
@@ -70,7 +71,7 @@ def test_unchanged_nhs_text_states_its_licence(nhs: Source):
     )
 
 
-@pytest.mark.parametrize(
+changed_texts = pytest.mark.parametrize(
     ("text", "quote"),
     [
         pytest.param("Don’t take a bath for the first 2 weeks.", BATHS, id="reworded"),
@@ -79,11 +80,47 @@ def test_unchanged_nhs_text_states_its_licence(nhs: Source):
         pytest.param(BATHS, None, id="no quote"),
     ],
 )
+
+
+@changed_texts
 def test_changed_nhs_text_never_names_the_nhs(nhs: Source, text: str, quote: str | None):
     assert str(credit_for_line(nhs, text, quote)) == (
         "Contains public sector information licensed under the Open Government Licence v3.0. "
         + OPEN_GOVERNMENT_LICENCE
     )
+
+
+def test_unchanged_nhs_text_names_the_nhs_right_below_it(nhs: Source):
+    note = note_below_line(nhs, text=BATHS, quote=BATHS)
+    assert (note.text, note.link) == ("Information from the NHS website", NHS_PAGE)
+
+
+def test_note_says_beside_the_name_of_the_nhs_that_its_page_is_from_the_uk(nhs: Source):
+    assert note_below_line(nhs, text=BATHS, quote=BATHS).hint == "(a UK page)"
+
+
+@pytest.mark.parametrize(
+    ("address", "link"),
+    [
+        (NHS_PAGE, NHS_PAGE),
+        ("http://www.nhs.uk/recovery/", "http://www.nhs.uk/recovery/"),
+        ("javascript:alert(1)", None),
+        ("data:text/html,x", None),
+        ("ftp://www.nhs.uk/recovery/", None),
+        ("//www.nhs.uk/recovery/", None),
+        ("/h/another-guide", None),
+        (None, None),
+    ],
+)
+def test_note_only_links_to_a_web_address(nhs: Source, address: str | None, link: str | None):
+    nhs.url = address
+    note = note_below_line(nhs, text=BATHS, quote=BATHS)
+    assert (note.text, note.link) == ("Information from the NHS website", link)
+
+
+@changed_texts
+def test_changed_nhs_text_has_no_note_below_it(nhs: Source, text: str, quote: str | None):
+    assert note_below_line(nhs, text, quote) is None
 
 
 def test_credit_stored_with_an_nhs_page_does_not_name_the_nhs(nhs: Source):
@@ -184,6 +221,25 @@ def test_cc_by_credit_says_when_changes_were_made():
 @pytest.mark.parametrize("licence", [Licence.niddk, Licence.medlineplus])
 def test_public_domain_credit_says_when_text_was_adapted(licence: Licence):
     assert credit_for_rewording(make_source(licence)).text.startswith("Adapted from ")
+
+
+@pytest.mark.parametrize(
+    ("licence", "note"),
+    [
+        (Licence.niddk, "From Smith J, Lee K. Knee Journal"),
+        (Licence.medlineplus, "Source: MedlinePlus, National Library of Medicine"),
+        (Licence.cc_by_4, "From Smith J, Lee K. Knee Journal, “Driving after surgery”"),
+    ],
+)
+def test_source_that_asks_to_be_named_with_its_words_is_named_below_them(
+    licence: Licence, note: str
+):
+    assert note_below_line(make_source(licence), BATHS, BATHS).text == note
+
+
+@pytest.mark.parametrize("licence", [Licence.ahrq, Licence.openfda, Licence.clinic, "unknown"])
+def test_source_that_does_not_ask_for_it_is_only_named_in_its_credit(licence: str):
+    assert note_below_line(make_source(licence), BATHS, BATHS) is None
 
 
 @pytest.mark.parametrize("text", [BATHS, "No baths."])

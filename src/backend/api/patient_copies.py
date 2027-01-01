@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ConfigDict, model_validator
 
 from api.patient_guides import LineOut, OpenGuideOut, line_out, open_guide, patient_path
-from api.shared import CamelModel, DatabaseSession
+from api.shared import CamelModel, ReadingSession
 from core.patient_copies import (
     NO_CHOICES,
     Choices,
@@ -92,7 +92,7 @@ def report_other_version(_request: Request, _error: OtherVersionOpen) -> JSONRes
     return JSONResponse(status_code=409, content=content.model_dump(by_alias=True))
 
 
-def _version_patients_see(public_id: str, session: DatabaseSession) -> GuideVersion:
+def _version_patients_see(public_id: str, session: ReadingSession) -> GuideVersion:
     latest = latest_version(session, public_id)
     version = newest_open_version(latest.guide) if latest else None
     if version is None:

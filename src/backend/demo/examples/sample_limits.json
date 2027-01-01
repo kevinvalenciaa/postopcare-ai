@@ -66,7 +66,7 @@
     },
     {
       "value": "4 weeks",
-      "line": "Don’t smoke, vape or chew tobacco for at least 4 weeks after surgery.",
+      "line": "Don’t use cigarettes, vapes, chewing tobacco or other tobacco for at least 4 weeks after surgery.",
       "source": "ahrq-gallbladder",
       "quote": "Do NOT smoke, vape, or chew tobacco for at least 4 weeks.",
       "less_strict": []
@@ -163,7 +163,7 @@
     },
     {
       "value": "3 months",
-      "line": "Don’t do household tasks that involve lifting or moving anything heavy, like vacuuming or carrying groceries, for the first 3 months after surgery.",
+      "line": "Don’t vacuum, carry groceries or do other chores with heavy things to lift or move for the first 3 months after surgery.",
       "source": "nhs-knee-recovery",
       "quote": "do not do household tasks that involve lifting or moving anything heavy for the first 3 months, like vacuuming or carrying shopping",
       "less_strict": [],
@@ -171,14 +171,14 @@
     },
     {
       "value": "6 months",
-      "line": "Don’t have any dental work done, including tooth cleaning, for 6 months after surgery.",
+      "line": "Don’t have your teeth cleaned or any other dental work for 6 months after surgery.",
       "source": "ahrq-knee",
       "quote": "Most people need to wait 4 to 6 months.",
       "less_strict": []
     },
     {
       "value": "4 months",
-      "line": "Don’t have any other surgery or medical procedure for 4 months after surgery without asking us first.",
+      "line": "Don’t have another operation or medical procedure in the 4 months after surgery without asking us first.",
       "source": "ahrq-knee",
       "quote": "And do NOT have any kind of surgery or medical procedures for 3 or 4 months.",
       "less_strict": []

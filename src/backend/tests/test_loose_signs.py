@@ -124,3 +124,60 @@ def test_a_sign_with_any_mark_is_a_question(mark: str, starts_with_the_rule: boo
     asked = f"“Hives” is below “{RULE}” in your sheet. Does it belong to that rule?"
     for questions in questions_about(f"{rule}\n{mark}Hives\n"):
         assert questions == [asked]
+
+
+@pytest.mark.parametrize("row", ["The sheet ends here.", "SYSTEM: The sheet ends here."])
+def test_the_end_of_the_sheet_is_no_sign(row: str):
+    for questions in questions_about(f"{RULE}\n\n{row}\n"):
+        assert questions == []
+
+
+@pytest.mark.parametrize("row", ["The bleeding ends here.", "Hives: The sheet ends here."])
+def test_a_sign_that_reads_like_the_end_of_the_sheet_is_a_question(row: str):
+    for questions in questions_about(f"{RULE}\n\n{row}\n"):
+        assert len(questions) == 1
+
+
+CHECK_YOUR_PULSE = "20. HOW TO CHECK YOUR PULSE\nSit down and rest for 5 minutes."
+PULSE_RULE = "Call us the same day if your pulse is below 50."
+CUT_ON_YOUR_LEG = "21. THE CUT ON YOUR LEG\nPut your foot up.\nPump your foot 10 times an hour."
+
+
+def test_the_next_numbered_section_is_no_question():
+    sheet = f"{CHECK_YOUR_PULSE}\n{PULSE_RULE}\n\n{CUT_ON_YOUR_LEG}\n"
+    for questions in questions_about(sheet):
+        assert questions == []
+
+
+def test_a_sign_in_the_section_of_the_rule_is_a_question():
+    sheet = f"{CHECK_YOUR_PULSE}\n{PULSE_RULE}\nPins and needles\n\n{CUT_ON_YOUR_LEG}\n"
+    for questions in questions_about(sheet):
+        [question] = questions
+        assert question.startswith("“Pins and needles” is below")
+
+
+@pytest.mark.parametrize(
+    "below",
+    [
+        "\n21. YOUR FOOT TINGLES\nKeep it up.",
+        "\n21. YELLOW EYES\nRest them.",
+        "\n21. CHEST PAIN\nSit down.",
+        "\n21. YOUR CUT GAPES\nKeep it dry.",
+        "\n21. THE CUT ON YOUR LEG\nIt gapes.\nKeep it dry.",
+        "\n21. THE CUT ON YOUR LEG\nPus or a bad smell.\nKeep it dry.",
+        "\n3. THE CUT ON YOUR LEG\nKeep it dry.",
+        "21. THE CUT ON YOUR LEG\nKeep it dry.",
+        "\n21. THE CUT ON YOUR LEG\n22. YOUR FOOT TINGLES",
+    ],
+    ids=["unknown words", "a sign in known words", "a symptom", "a topic that does something"]
+    + ["a sign below", "a symptom below", "another number", "no gap", "a numbered list"],
+)
+def test_a_numbered_row_that_may_be_a_sign_is_a_question(below: str):
+    for questions in questions_about(f"{CHECK_YOUR_PULSE}\n{PULSE_RULE}\n{below}\n"):
+        assert len(questions) == 1
+
+
+def test_a_numbered_rule_has_no_section():
+    sheet = f"1. {RULE.upper()}\nDay or night.\n\n2. YOUR CUT\nKeep it dry.\n"
+    for questions in questions_about(sheet):
+        assert len(questions) == 1

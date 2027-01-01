@@ -57,6 +57,14 @@ _ASKS_WHEN = _any(r"\bwhen you (?:can|may) (?!manage|without)\w+")
 _HOLDS_BACK = _any(r"\b(?:not|never|no|avoid|wait|only|stick to|keep to)\b", r"n't\b")
 RUNNING = r"\b(?:run|jog)(?:n?ing|ging)?\b"
 SWIMMING = r"\bsw(?:im|ims|imming|am)\b|\bpools?\b|\blakes?\b|\boceans?\b"
+_SAYS_WHEN = (
+    r"until|when|once|after|before|if|unless|from|start\w*|any ?time|now|soon|later|right away"
+    r"|tonight|tomorrow|\w*days?|hours?|weeks?|months?|mornings?|evenings?|nights?|daily|every|each"
+)
+_SAYS_IT_IS_FINE = (
+    r"you (?:can|may)|ok(?:ay)?|fine|safe|allowed|all right|good|able to|feel free|go ahead"
+    r"|as usual"
+)
 # One part of the subject. A rule on it leaves the rest open.
 _ONE_CASE = {
     Subject.driving: (
@@ -75,7 +83,13 @@ _ONE_CASE = {
     ),
     Subject.bathing: (_any(SWIMMING), _any(r"\bhot tubs?\b")),
     # "Keep the wound dry for 48 hours" says when a shower is fine, and "Keep it dry" doesn't.
-    Subject.getting_wet: (_any(r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*"),),
+    # Nor does "Shower with warm water, not hot".
+    Subject.getting_wet: (
+        _any(
+            r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*",
+            rf"^(?!.*(?:\d|\b(?:{_SAYS_WHEN}|{_SAYS_IT_IS_FINE})\b)).*\b(?:warm|cool|hot) water\b.*",
+        ),
+    ),
 }
 # "When you shower, use mild soap" and "after showering", but not "Ask when you can shower".
 _ONLY_IN_PASSING = re.compile(

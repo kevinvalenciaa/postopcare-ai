@@ -35,6 +35,7 @@ _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
 # It names nothing itself, or only a verb: "Do not:", "Things to avoid:", "Do not take:".
 _DONT = re.compile(
     rf"""{_START}
+    (?=[^:]*:)  # most sentences have no colon, so don't look any further
     (?:(?:for|after|before|during)\b[^:;.?!]*?\s+)?{LEAD_IN}
     (?:{BANS_ITEMS}|no)
     (?P<verb>\s+(?:take|taking|use|using|wear|wearing|apply|applying))?
@@ -80,8 +81,10 @@ _ANY_MARK = rf"[{TICKS}{CROSSES}]\ufe0f?"
 # "Drive. ✗" is one sentence: the mark says something about the words before it.
 NOT_A_LAST_MARK = rf"(?!{_ANY_MARK}\s*$)"
 _CROSS_BEHIND = re.compile(
-    rf"^(?P<before>(?:.*:\s+)?(?:(?:[-*•]|\d{{1,2}}[.)])\s+)?)"
-    rf"(?P<item>[^{TICKS}{CROSSES}]*\w[^{TICKS}{CROSSES}]*?)\s*(?P<cross>[{CROSSES}])\ufe0f?\W*$"
+    rf"^(?=[^{CROSSES}]*[{CROSSES}])"  # most sentences have none, so don't look any further
+    r"(?P<before>(?:.*:\s+)?(?:(?:[-*•]|\d{1,2}[.)])\s+)?)"
+    rf"(?P<item>(?=[^{TICKS}{CROSSES}]*\w)[^{TICKS}{CROSSES}]*?)"
+    rf"\s*(?P<cross>[{CROSSES}])\ufe0f?\W*$"
 )
 _CROSS = rf"(?:^|(?<=:\s))[{CROSSES}]\ufe0f?\s*"
 _SPEAKS_FOR_ITSELF = (

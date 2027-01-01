@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 from sqlalchemy.orm import Session
 
-from api.shared import CamelModel, DatabaseSession, day_or_month
+from api.shared import CamelModel, ReadingSession, day_or_month
 from api.typed_text import SurgeryName
 from core.drafting.drafter import pages_to_draft_from
 from core.licences import Licence, credit_for_quote, is_overdue_for_review
@@ -119,7 +119,7 @@ def show_surgery(surgery_id: str) -> SurgeryWithPagesOut:
 
 
 @router.post("/search", response_model=AnswerOut)
-def search_surgeries(typed: TypedNameIn, session: DatabaseSession) -> AnswerOut:
+def search_surgeries(typed: TypedNameIn, session: ReadingSession) -> AnswerOut:
     match find_surgery(typed.name):
         case Match(surgery):
             return _found(session, surgery)
