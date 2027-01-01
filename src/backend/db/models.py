@@ -36,6 +36,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
+from db.locks import keep_trying_while_locked
 from db.random_ids import random_id
 
 load_dotenv()
@@ -188,7 +189,7 @@ class GuideVersion(Base):
 
     guide: Mapped["Guide"] = relationship(back_populates="versions")
     sources: Mapped[list["Source"]] = relationship(
-        back_populates="version", cascade="all, delete-orphan"
+        back_populates="version", cascade="all, delete-orphan", order_by="Source.id"
     )
     statements: Mapped[list["Statement"]] = relationship(
         back_populates="version",
@@ -326,7 +327,9 @@ def migrate(engine: Engine, to: str = "head") -> None:
 def _let_readers_in_while_someone_saves(engine: Engine) -> None:
     """The file keeps this setting. The newest changes are then in a second file, "….db-wal"."""
     with engine.connect() as connection:
-        connection.exec_driver_sql("PRAGMA journal_mode = WAL")
+        keep_trying_while_locked(
+            lambda: connection.exec_driver_sql("PRAGMA journal_mode = WAL"), LOCK_TIMEOUT_SECONDS
+        )
 
 
 def init_db() -> None:
