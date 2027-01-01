@@ -85,8 +85,11 @@ def subjects_of_topic(topic: Topic) -> frozenset[Subject]:
 
 def _near(one: str, other: str, words_between: int, *, across_commas: bool = True) -> str:
     """Two things in either order, a few words apart in one sentence."""
-    space = r"[^\w.;:!]+" if across_commas else r"[^\w.;:!,]+"
-    gap = rf"{space}(?:[\w'°]+{space}){{0,{words_between}}}"
+    # An apostrophe fits both a word and a space. "++" and "*+" keep what they read, or a row of them
+    # would be read in every possible way. Only the last word may stop early: "chest 'n'tight".
+    space = r"[^\w.;:!]++" if across_commas else r"[^\w.;:!,]++"
+    word = rf"\w[\w'°]*+{space}"
+    gap = rf"{space}(?:{word}){{0,{words_between - 1}}}(?:{word}|\w[\w'°]*['°])?"
     return rf"\b(?:{one})\b{gap}(?:{other})\b|\b(?:{other})\b{gap}(?:{one})\b"
 
 
