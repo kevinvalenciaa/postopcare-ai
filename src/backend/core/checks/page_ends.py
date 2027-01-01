@@ -16,16 +16,16 @@ def is_at_a_page_break(index: int, sheet: LaidLines) -> bool:
 def is_part_of_the_page(row: Row, sheet: LaidLines) -> bool:
     """ "Page 1 of 2", and "Rivertown Ortho" beside it or with nothing around it."""
     return is_of_a_page(sheet.rows, row.index) or (
-        _could_be_a_clinic(row) and _stands_apart(row.index, sheet)
+        could_be_a_clinic(row) and _stands_apart(row.index, sheet)
     )
 
 
 def is_a_name_at_a_page_break(row: Row, sheet: LaidLines) -> bool:
     is_beside_one = _ends_above(row.index, sheet) or _ends_below(row.index, sheet)
-    return is_beside_one and _could_be_a_clinic(row) and _stands_apart(row.index, sheet)
+    return is_beside_one and could_be_a_clinic(row) and _stands_apart(row.index, sheet)
 
 
-def _could_be_a_clinic(row: Row) -> bool:
+def could_be_a_clinic(row: Row) -> bool:
     says_something = row.mark or names_an_activity(row.text) or starts_something_new(row)
     return is_a_name(row.text) and not says_something
 
