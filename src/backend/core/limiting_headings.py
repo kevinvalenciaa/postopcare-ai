@@ -96,7 +96,8 @@ _AROUND_A_TIME = (
     rf"(?:an?|the|your|our|in|on|at|by|for|from|to|of|and|or|through|about|least|{ORDINAL_WORD}|\d+"
     rf"|{AN_OPERATION}|visits?|appointments?|check-?ups?|discharge|meals?|breakfast|lunch|dinner|bed)"
 )
-_ONLY_A_TIME = re.compile(rf"(?:\W*(?:{_A_TIME}|{_AROUND_A_TIME})\b)*\W*", re.IGNORECASE)
+# "(?>" reads "first" once, though it is in both lists.
+_ONLY_A_TIME = re.compile(rf"(?:\W*(?>(?:{_A_TIME}|{_AROUND_A_TIME})\b))*\W*", re.IGNORECASE)
 _ONLY_A_CASE = re.compile(  # "Until your stitches are out", unlike "If needed take a pill"
     r"\W*(?:only\s+)?(?:after|before|during|until|till|while|when(?:ever)?|once|if|unless|in\s+case"
     r"|as\s+(?:soon|long)\s+as)\s+"

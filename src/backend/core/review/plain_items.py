@@ -41,8 +41,11 @@ _LIMIT = (
     rf"|for\s+(?:the\s+)?(?:(?:first|next)\s+)?{NUMBER}\s+(?:days?|weeks?|months?))"
 )
 _WORD = rf"(?:{_LIMIT}|{_NAMED}|{_DESCRIBED}|{_WITH_IT}|{_JOINED})\b"
+# "Heavy" is in two of the lists, and reading it as each takes twice as long with every "heavy/".
+# "(?>" keeps the first way that leads to another known word: "take out" if "take" doesn't.
+_WORD_BEFORE_ANOTHER = rf"(?>{_WORD}[\s,/]*(?={_WORD}|\Z))"
 _ONLY_KNOWN_WORDS = re.compile(
-    rf"(?!{_JOINED}\b|{_LIMIT})(?:{_WORD}[\s,/]*)+(?<!\w\s)", re.IGNORECASE
+    rf"(?!{_JOINED}\b|{_LIMIT}){_WORD_BEFORE_ANOTHER}+(?<!\w\s)", re.IGNORECASE
 )
 _ENDS_OPEN = re.compile(rf"\b(?:{_JOINED}|{_DESCRIBED})\W*$", re.IGNORECASE)
 _NAMES_ONE = re.compile(rf"\b{_NAMED}\b", re.IGNORECASE)

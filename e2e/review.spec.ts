@@ -16,6 +16,7 @@ import {
   writeLine,
 } from './clinic';
 import { DEMO_BANNER, joined, printedPages, withoutSpaces } from './printout';
+import { MAY_FREEZE } from './tags';
 
 const BLEEDING_LINE = 'Call us right away if there is bleeding around your cuts.';
 const COMPANY_LINE = 'Have someone stay with you for the first 24 hours after surgery.';
@@ -128,7 +129,7 @@ async function openOtherNumber(page: Page) {
 }
 
 test.describe('From the home page to the patient, without a key', () => {
-  test('every answer reaches the screens it belongs on, and no other line does', async ({
+  test('every answer reaches the screens it belongs on, and no other line does', MAY_FREEZE, async ({
     page,
   }) => {
     await turnModelOff(page);
@@ -530,7 +531,7 @@ test.describe('A phone number that isn’t one of the clinic’s two', () => {
     await expect(openProblem(page)).toBeFocused();
   });
 
-  test('can be kept, up to the patient page', async ({ page }) => {
+  test('can be kept, up to the patient page', MAY_FREEZE, async ({ page }) => {
     await openProblem(page).getByRole('button', { name: 'Keep as it is' }).click();
     await expect(changes(page)).toContainText(OTHER_NUMBER);
     for (let left = await problems(page).count(); left > 0; left--) {
@@ -597,7 +598,7 @@ test.describe('The sheet', () => {
     await expect(sheetLines(page).last()).toContainText('Other · Call 911');
   });
 
-  test('puts a typed “Call 911” line on Get help', async ({ page }) => {
+  test('puts a typed “Call 911” line on Get help', MAY_FREEZE, async ({ page }) => {
     await openSample(page);
     await settleSample(page);
     await writeLine(page, PASS_OUT_LINE);
@@ -1352,7 +1353,7 @@ test.describe('Approval', () => {
     test.describe(`In ${timezoneId}`, () => {
       test.use({ timezoneId });
 
-      test('is signed with the date there, on every page and on paper', async ({ page }) => {
+      test('is signed with the date there, on every page and on paper', MAY_FREEZE, async ({ page }) => {
         const today = new Date().toLocaleDateString('en-US', {
           dateStyle: 'long',
           timeZone: timezoneId,
@@ -1437,7 +1438,7 @@ test.describe('Approval', () => {
     });
   }
 
-  test('works for a pasted sheet without published sources', async ({ page }) => {
+  test('works for a pasted sheet without published sources', MAY_FREEZE, async ({ page }) => {
     await openPasted(page, 'Drink plenty of water.');
     await openProblemAbout(page, /phone number/);
     await openProblem(page).getByLabel('Daytime phone').fill('402-555-0136');
@@ -1520,7 +1521,7 @@ test.describe('A draft', () => {
     await expect(madeHere).toContainText('Approved');
   });
 
-  test('is still there after the Back button', async ({ page }) => {
+  test('is still there after the Back button', MAY_FREEZE, async ({ page }) => {
     await approveSample(page);
     await page.getByRole('link', { name: 'Open the patient page' }).click();
     await expect(page.getByRole('heading', { name: 'After your surgery' })).toBeVisible();
