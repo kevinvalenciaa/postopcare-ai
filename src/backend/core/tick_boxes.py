@@ -32,11 +32,12 @@ _ITEM_WITH_A_BOX = re.compile(
 )
 _EMPTY_BOX_IN_BETWEEN = re.compile(rf"\w.*{_EMPTY_BOX}.*\w")
 # Typed forms have "○ Yes ● No" and "__ Yes _X_ No". Elsewhere "○" is a bullet and "__" a blank.
-_TYPED_TICK = re.compile(r"[●◉⦿⬤▪]|[\[(][ ]*[xX✓✔][ ]*[\])]|_+[ ]?[xX✓✔][ ]?_*+|[xX✓✔]_++")
-_TYPED_BOX = re.compile(r"[○◯▫]|\[[ ]*\]|\([ ]*\)|_++")
+_TYPED_TICK = re.compile(r"[●◉⦿⬤▪]|[\[({][ ]*[xX✓✔][ ]*[\])}]|_+[ ]?[xX✓✔][ ]?_*+|[xX✓✔]_++")
+_TYPED_BOX = re.compile(r"[○◯▫]|\[[ ]*\]|\([ ]*\)|\{[ ]*\}|_++")
 _ANY_BOX = rf"(?>{_TYPED_TICK.pattern}|{_TYPED_BOX.pattern}|{BOX})"
-_ANY_IN_FRONT = rf"{_ANY_BOX}{SPACE}{ANSWER}"
-_ANY_BEHIND = rf"{ANSWER}{SPACE}{_ANY_BOX}"
+_ANY_ANSWER = rf"(?:{ANSWER}|(?:y|n|later)\b)"  # "Y" and "Later" are only asked about
+_ANY_IN_FRONT = rf"{_ANY_BOX}{SPACE}{_ANY_ANSWER}"
+_ANY_BEHIND = rf"{_ANY_ANSWER}{SPACE}{_ANY_BOX}"
 _ANY_ANSWERS = re.compile(
     rf"{_ANY_IN_FRONT}(?:{SPACE}[,/|]?{NEXT_ROW}{_ANY_IN_FRONT})+"
     rf"|(?<![^\W_]){_ANY_BEHIND}(?:{SPACE}[,/|]?{NEXT_ROW}{_ANY_BEHIND})+",
@@ -49,7 +50,7 @@ _YES_AND_NO = re.compile(
     rf"(?:{_YES}(?P<marks>{_MARKS}){_NO}|{_NO}(?P<other_marks>{_MARKS}){_YES})(?P<rest>.*)",
     re.IGNORECASE,
 )
-_ANSWERS_IN_TWO_ROWS = re.compile(  # "{x} Yes" above "{ } No"
+_ANSWERS_IN_TWO_ROWS = re.compile(  # "<x> Yes" above "< > No"
     rf"^(?![^\n]*{BOX})(?P<first>{_MARKS}(?:{_YES}{_MARKS}(?=\n{_MARKS}{_NO}{_MARKS}$)"
     rf"|{_NO}{_MARKS}(?=\n{_MARKS}{_YES}{_MARKS}$)))\n",
     re.IGNORECASE | re.MULTILINE,
@@ -91,14 +92,14 @@ def leaves_its_boxes_open(text: str) -> bool:
 
 
 def offers_a_choice(row: str) -> bool:
-    """ "☐ Yes ☐ No", and "Yes {x} No" with a mark that the code doesn't know."""
+    """ "☐ Yes ☐ No", and "Yes <x> No" with a mark that the code doesn't know."""
     has_several = len(_AN_EMPTY_BOX.findall(row)) > 1 or len(ONE_ANSWER.findall(row)) > 1
     has_one_in_between = _EMPTY_BOX_IN_BETWEEN.search(row) is not None
     return has_several or has_one_in_between or _offers_yes_and_no(row)
 
 
 def _offers_yes_and_no(row: str) -> bool:
-    """ "Yes {x} No" and "Yes / No", unlike "Walking: Yes, no stairs"."""
+    """ "Yes <x> No" and "Yes / No", unlike "Walking: Yes, no stairs"."""
     pair = _YES_AND_NO.search(row)
     if pair is None:
         return False

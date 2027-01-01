@@ -16,9 +16,11 @@ from core.avoid_rule import is_avoid_line
 from core.clear_questions import asks_if_it_is_ok, may_turn_answers, names_limits
 from core.headings import TIME_WORDS
 from core.introductions import introduces_donts
+from core.limiting_headings import names_a_limit, reads_as_a_heading
+from core.often_banned import ACTIVITY
 from core.sheets.blocks import read_row
 from core.sheets.page_rows import is_a_page_number, names_the_clinic
-from core.sheets.wording import ends_sentence, sends_for_help
+from core.sheets.wording import ends_sentence, opens_a_list, sends_for_help
 from core.tick_boxes import (
     ANSWER,
     ANSWERS,
@@ -44,6 +46,7 @@ _ENDS_WITH_AN_ANSWER = re.compile(rf"(?:[:?]\s*{ANSWER}|\b(?:yes|no|n/a))$", re.
 _SAYS_NO = re.compile(r"no", re.IGNORECASE)  # "No", "not yet"
 _WORDS_OF_AN_ANSWER = re.compile(ANSWER, re.IGNORECASE)
 _A_BOX = re.compile(BOX)
+_AN_ACTIVITY = re.compile(rf"\b{ACTIVITY}\b", re.IGNORECASE)
 _ONLY_A_TIME = re.compile(rf"\W*{TIME_WORDS}\W*", re.IGNORECASE)
 _EXPLAINS_THE_BOXES = re.compile(  # "Yes means avoid", "Do nothing that is ticked", "X = avoid"
     r"\byes\b|\b(?:tick|check|cross)(?:s|es|ed|\s*marks?|\s*box(?:es)?)\b"
@@ -101,13 +104,16 @@ def _with_its_answer(row: re.Match[str]) -> str:
     answer = _WORDS_OF_AN_ANSWER.search(ticked[0])[0]
     line = f"{row['question']}{row['sign'] or ':'} {answer}{row['rest'] or ''}"
     loses_its_no = _SAYS_NO.match(answer) and not is_avoid_line(line)
-    return row[0] if loses_its_no or _looks_like_a_heading(row["question"], answer) else line
+    subject = row["question"].rpartition(": ")[2]
+    may_head_a_list = _may_head_a_list(f"{subject}: {answer}", row["rest"] or "")
+    return row[0] if loses_its_no or may_head_a_list else line
 
 
-def _looks_like_a_heading(question: str, answer: str) -> bool:
-    """ "Exercise: No", which could head a list and would stand in no line without one."""
-    subject = question.rpartition(": ")[2]
-    return not is_an_answer(f"{subject}: {answer}")
+def _may_head_a_list(answer: str, rest: str) -> bool:
+    """ "Exercise: No" and "Driving: Yes, after 2 weeks", which the rows below could belong to."""
+    whole = f"{answer}{rest}"
+    limits_what_is_below = reads_as_a_heading(whole) and names_a_limit(whole)
+    return not is_an_answer(answer) or opens_a_list(whole) or limits_what_is_below
 
 
 def _doubt_below(row: str, doubt: _Doubt) -> _Doubt:
@@ -136,10 +142,10 @@ def _is_one_more_answer(row: str) -> bool:
 
 
 def _is_text(row: str) -> bool:
-    """ "• Shower daily", "Rest at home." and "No smoking", which head no form."""
-    is_a_dont = is_avoid_line(row) and not introduces_donts(row)
+    """ "• Shower daily", "Rest at home." and "No smoking", unlike "Too soon" and "Say no to"."""
+    names_what_it_bans = _AN_ACTIVITY.search(row) is not None and not introduces_donts(row)
     is_a_sentence = ends_sentence(row) and not row.rstrip().endswith("?")
-    return read_row(row).is_item or is_a_sentence or is_a_dont
+    return read_row(row).is_item or is_a_sentence or (names_what_it_bans and is_avoid_line(row))
 
 
 def _is_of_the_page(row: str) -> bool:

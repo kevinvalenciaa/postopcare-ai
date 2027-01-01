@@ -42,6 +42,14 @@ def test_a_no_and_the_yes_below_it_are_two_lines(row: str):
     assert is_avoid_line(banned) and not is_avoid_line(allowed)
 
 
+@pytest.mark.parametrize("time", ["for 2 weeks", "until your visit", "x 2 weeks"])
+def test_a_no_with_a_time_does_not_take_in_the_step_below_it(time: str):
+    assert lines_of(f"Driving: No {time}\nEat soft foods.") == [
+        f"Driving: No {time}",
+        "Eat soft foods.",
+    ]
+
+
 def test_a_no_still_opens_the_list_below_it():
     assert lines_of("Activity: No\n• driving\n• lifting") == [
         "Activity: No: driving",

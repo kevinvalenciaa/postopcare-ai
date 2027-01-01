@@ -61,14 +61,15 @@ _NAMES_A_GROUP = (
 )
 _ANSWER_ROW = re.compile(
     rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w\W*?{_BETWEEN}"
-    rf"(?:{_NO}(?:{_UNTIL})?|{_LATER}|{_WAIT}|{_YES})\W*"
+    rf"(?:{_NO}(?>{_UNTIL})?|{_LATER}|{_WAIT}|{_YES})\W*"
     rf"|{_ITEM}(?:{_BAN_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))|{_ACTIVITY}{_HAS_TO_WAIT}\W*",
     re.IGNORECASE,
 )
 _LONGEST_END = 100  # characters
 # Or there are fewer than three words, and the answer may start further in front.
 _MAY_END_WITH_AN_ANSWER = re.compile(
-    rf"(?:{_NO}|{_LATER}|{_WAIT}|{_YES})(?:\s+yet)?\W*$|^\w*\W*\w*\W*$", re.IGNORECASE
+    rf"(?:{_NO}(?>{_UNTIL})?|{_LATER}|{_WAIT}|{_YES})(?:\s+yet)?\W*$|^\w*\W*\w*\W*$",
+    re.IGNORECASE,
 )
 _ENDS_WITH_A_NO = re.compile(
     rf"(?:.*:\s)?(?P<label>[^:?=(]*\w)"

@@ -35,6 +35,13 @@ def test_a_ticked_no_is_a_dont(row: str):
     assert is_avoid_line(line)
 
 
+@pytest.mark.parametrize("answers", ["☐ Yes ☒ Not yet", "☐ OK ☑ Not OK", "☐ Allowed ☑ Not allowed"])
+def test_other_ways_to_say_no_are_a_dont_too(answers: str):
+    [line] = lines_of(f"Driving: {answers}")
+    assert "☐" not in line
+    assert is_avoid_line(line)
+
+
 def test_a_ticked_yes_is_what_is_allowed():
     assert lines_of("Driving: ☑ Yes ☐ No") == ["Driving: Yes"]
 
@@ -131,6 +138,17 @@ def test_a_ticked_yes_is_asked_about_below_anything_that_may_ban_it(above: str):
     assert DRIVING in lines_of(sheet)[-1]
 
 
+@pytest.mark.parametrize(
+    "heading",
+    ["Too soon", "On hold", "Say no to", "No-go list", "Mark what the patient must not do"],
+)
+def test_a_heading_that_sounds_like_a_dont_goes_on_below_the_next_one(heading: str):
+    """Unlike "No smoking", which is over below "Activities:"."""
+    sheet = f"{heading}\n\nActivity:\n{DRIVING}"
+    assert Kind.mixed_sides in asks_about(sheet)
+    assert DRIVING in lines_of(sheet)[-1]
+
+
 def test_a_row_below_the_form_can_say_that_yes_means_no():
     sheet = f"{DRIVING}\n\nX = not allowed"
     assert DRIVING in lines_of(sheet)
@@ -169,16 +187,50 @@ def test_an_answer_that_looks_like_a_heading_keeps_its_boxes():
     assert lines_of(sheet) == [sheet]
 
 
+@pytest.mark.parametrize("time", ["for 2 weeks", "until your visit"])
+def test_a_no_with_a_time_takes_no_other_row_into_its_line(time: str):
+    sheet = f"Driving: ☐ Yes ☑ No {time}\nShowering: ☑ Yes ☐ No"
+    assert lines_of(sheet) == [f"Driving: No {time}", "Showering: Yes"]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Driving: ☐ Yes ☑ No after surgery",
+        "Driving: ☐ No ☑ Yes, after 2 weeks",
+        "Driving: ☐ No ☑ Yes, only short trips",
+    ],
+)
+def test_an_answer_that_may_head_the_next_rows_keeps_its_boxes(row: str):
+    sheet = f"{row}\nLifting: ☐ Yes ☑ No"
+    assert Kind.mixed_sides in asks_about(sheet)
+    assert lines_of(sheet) == [row, "Lifting: No"]
+
+
 @pytest.mark.parametrize(
     "answers",
-    ["○ Yes ● No", "__ Yes _X_ No", "Yes __ No _X_", "[  ] Yes [ X ] No", "\n○ Yes\n● No"],
+    [
+        *("○ Yes ● No", "__ Yes _X_ No", "Yes __ No _X_", "[  ] Yes [ X ] No", "{ } Yes {x} No"),
+        "\n○ Yes\n● No",
+    ],
 )
 def test_a_typed_form_is_read_as_one_with_boxes(answers: str):
     assert lines_of(f"Driving: {answers}") == ["Driving: No"]
 
 
 @pytest.mark.parametrize(
-    "answers", ["{x} Yes { } No", "Yes / No", "(Yes) No", "• Yes • No", "\n{ } Yes\n{x} No"]
+    "answers",
+    ["○ Y ● N", "__ Y _X_ N", "○ Yes ● Later", "{ } Yes {x} Later", "☐ Yes ☑ Too soon"],
+)
+def test_an_answer_that_is_not_read_keeps_its_row_whole(answers: str):
+    sheet = f"Activities:\nSitting in a car {answers}\nPickleball {answers}"
+    assert Kind.mixed_sides in asks_about(sheet)
+    first, second = lines_of(sheet)
+    assert "☑" in first and "☑" in second
+
+
+@pytest.mark.parametrize(
+    "answers", ["<x> Yes < > No", "Yes / No", "(Yes) No", "• Yes • No", "\n< > Yes\n<x> No"]
 )
 def test_marks_that_nobody_can_read_are_a_problem_to_settle(answers: str):
     assert Kind.mixed_sides in asks_about(f"Driving: {answers}")
