@@ -103,14 +103,16 @@ def _is_opened_by(sentence: Block, first: Block) -> bool:
 
 def _with_bare_items_marked(rows: list[Block]) -> list[Block]:
     """ "Drive" and "swim" below "Too soon for" are no rest of a sentence that was wrapped."""
-    marked = list(rows)
+    items: set[int] = set()
     for index, row in enumerate(rows):
         if row.table or row.is_item or not may_head_donts(row.text):
             continue
-        for item in _bare_items(rows[index + 1 :]):
-            index += 1
-            marked[index] = replace(item, starts_an_item=True)
-    return marked
+        first = index + 1
+        items.update(range(first, first + len(_bare_items(rows[first:]))))
+    return [
+        replace(row, starts_an_item=True) if index in items else row
+        for index, row in enumerate(rows)
+    ]
 
 
 def _bare_items(below: list[Block]) -> list[Block]:
@@ -198,8 +200,13 @@ def block_of(table: Table, follows_gap: bool) -> Block:
     return Block(words, follows_gap=follows_gap, table=table)
 
 
+def with_plain_row_ends(text: str) -> str:
+    """Word's soft line break and a "\\r" alone start a new row too."""
+    return re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
+
+
 def _clean(text: str) -> str:
-    text = re.sub(r"\r\n?|[\v\f\u2028\u2029]", "\n", text)
+    text = with_plain_row_ends(text)
     text = text.translate(_NOT_SHOWN).replace("\u00a0", " ")
     if not _COLUMN_OF_SIGNS.search(text):
         text = _ROW_WITH_AN_ARROW.sub(_with_plain_arrows, text)

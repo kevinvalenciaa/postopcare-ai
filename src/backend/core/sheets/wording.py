@@ -8,6 +8,7 @@ without its "Do not" says the opposite of the sheet.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Optional
 
 from core.action_words import asks_for_help
@@ -211,6 +212,7 @@ def refers_to_a_list(text: str) -> bool:
     return _REFERS_TO_A_LIST.search(text) is not None
 
 
+@lru_cache(maxsize=4096)
 def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
     if is_an_answer(text):
@@ -248,6 +250,7 @@ def only_gives_a_time(text: str) -> bool:
     return gives_a_time(text) and not _WORDS_ABOUT_TIME.sub("", text)
 
 
+@lru_cache(maxsize=4096)
 def gives_a_time(text: str) -> bool:
     return any(quantity.measure is Measure.time for quantity in quantities(text)) or bool(
         vague_lengths(text)
@@ -266,10 +269,12 @@ _BAN = re.compile(
 _OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
 
 
+@lru_cache(maxsize=4096)
 def is_a_ban(text: str) -> bool:
     return _BAN.search(straight_quotes(text)) is not None or side_of_items_below(text) is Side.dont
 
 
+@lru_cache(maxsize=4096)
 def has_its_own_ban(text: str) -> bool:
     """ "No driving" under the heading "Avoid" is clear, and "Avoid: No driving" isn't."""
     return _OWN_BAN.match(straight_quotes(text)) is not None
@@ -281,6 +286,7 @@ _SAYS_WHAT_TO_DO = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def says_what_to_do(introduction: str) -> bool:
     """Whether it is enough on its own. "Exercise:" isn't, in a list of things to avoid."""
     return bool(
@@ -312,6 +318,7 @@ def starts_a_new_rule(text: str, opener: str) -> bool:
     return bool(_NEW_RULE.match(text)) or (is_a_ban(opener) and bool(_CONDITION.match(text)))
 
 
+@lru_cache(maxsize=4096)
 def sends_for_help(text: str) -> bool:
     return asks_for_help(text)
 
@@ -397,6 +404,7 @@ def may_be_page_header(repeated: str) -> bool:
     return not (is_subject or opens_a_list(repeated) or reads_like_advice(repeated))
 
 
+@lru_cache(maxsize=4096)
 def is_label(text: str, following: str) -> bool:
     """ "Drain" above "Empty it twice a day.", and "Driving" above "No driving for 2 weeks." """
     is_short = len(text.split()) <= _MAX_LABEL_WORDS and text[0].isupper()

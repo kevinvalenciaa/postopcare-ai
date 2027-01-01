@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { whenLabel } from '@/lib/guideDays';
 import { GuideLine } from '@/types/patientGuide';
+import { ExternalLink } from '../clinic/ExternalLink';
 
 interface LineListProps {
   lines: GuideLine[];
@@ -65,6 +66,7 @@ function WholeLine({ line, days }: SingleLineProps) {
     <div className="break-inside-avoid">
       <Condition of={line} />
       <span className="whitespace-pre-line wrap-anywhere">{line.text}</span> <Days>{days}</Days>
+      <QuotedFrom line={line} />
     </div>
   );
 }
@@ -90,6 +92,7 @@ function LineWithList({ line, opening, days }: SingleLineProps & { opening: stri
       {rows.map((row, index) => (
         <div key={index} className="break-inside-avoid wrap-anywhere">
           {`${row}\n`}
+          {index === rows.length - 1 && <QuotedFrom line={line} />}
         </div>
       ))}
     </ListBelowHeading>
@@ -111,6 +114,7 @@ function IntroducedList({ lines, daysOf }: Required<LineListProps>) {
             </span>
             <span className="wrap-anywhere">{withoutIntroduction(line)}</span>{' '}
             <Days>{daysOf(line)}</Days>
+            <QuotedFrom line={line} />
           </li>
         ))}
       </ul>
@@ -157,5 +161,23 @@ function Days({ children }: { children: string | null }) {
         {children}
       </span>
     )
+  );
+}
+
+/** Whose words the line is. It is quieter than the line, which is what the patient has to do. */
+function QuotedFrom({ line: { quotedFrom } }: { line: GuideLine }) {
+  if (!quotedFrom) return null;
+  const { text, link, hint } = quotedFrom;
+  return (
+    <span className="block text-xs wrap-anywhere text-gray-600 print:text-[9pt]">
+      {link ? (
+        <ExternalLink href={link} className="inline-block py-1 text-inherit print:py-0">
+          {text}
+        </ExternalLink>
+      ) : (
+        text
+      )}
+      {hint && ` ${hint}`}
+    </span>
   );
 }

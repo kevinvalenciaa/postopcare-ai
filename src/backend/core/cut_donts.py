@@ -7,6 +7,7 @@ sheet. So nothing may tear them apart, or show only one of them to a patient.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.introductions import LEAD_IN, STEP, read_through_introduction, speaks_for_itself
 from core.list_headings import is_surely_good, names_an_activity
@@ -58,6 +59,7 @@ _GOES_ON_WITH_ONE_MORE = re.compile(r"(?:,|\b(?:and|or|nor))$", re.IGNORECASE)
 _DO_ABOVE_A_NOT = re.compile(r"\b(?:do|should|must|may|can):\s+not\b", re.IGNORECASE)
 
 
+@lru_cache(maxsize=4096)
 def stops_in_a_dont(text: str) -> bool:
     """Whether the last words are half a don't: "Keep it dry. Do not", "Never take", "Avoid the"."""
     if is_a_lone_no(text):
@@ -78,8 +80,9 @@ def is_a_lone_no(text: str) -> bool:
 
 def can_head_a_list(text: str) -> bool:
     """ "Do not" and "Never take" on a row of their own, unlike "Keep it dry. Do not"."""
-    is_half = stops_in_a_dont(text) and _STOPS_LATER.search(straight_quotes(text)) is None
-    return is_half and not is_in_a_paragraph(text)
+    if is_in_a_paragraph(text):
+        return False
+    return stops_in_a_dont(text) and _STOPS_LATER.search(straight_quotes(text)) is None
 
 
 def is_in_a_paragraph(text: str) -> bool:
@@ -87,6 +90,7 @@ def is_in_a_paragraph(text: str) -> bool:
     return _last_sentence(text) != straight_quotes(text).strip()
 
 
+@lru_cache(maxsize=4096)
 def leaves_a_dont_open(text: str) -> bool:
     """Whether a don't has no full stop: "Do not take Advil, Motrin". It may go on below."""
     is_open = _HAS_AN_END.search(text) is None

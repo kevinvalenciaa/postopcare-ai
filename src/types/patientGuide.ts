@@ -14,6 +14,14 @@ export type SectionId =
 /** Who the title speaks to. The lines are the same for both. */
 export type Reader = 'patient' | 'helper';
 
+/** Whose words a line is, to show right below it. */
+export interface QuotedFrom {
+  text: string;
+  link: string | null;
+  /** Our own words, such as "(a UK page)". Show them beside the link, not in it. */
+  hint: string | null;
+}
+
 export interface GuideLine {
   /** The approved wording. Show it exactly as it is. */
   text: string;
@@ -26,6 +34,8 @@ export interface GuideLine {
    * said that this patient is one of them, and if the line's own words say whom it is for.
    */
   condition: string | null;
+  /** Null if the line is reworded, or if its source doesn't ask to be named with it. */
+  quotedFrom: QuotedFrom | null;
   group: LineGroup;
   section: SectionId;
   /** Days after surgery. 0 is the day of surgery, and null means no limit. */
@@ -61,4 +71,9 @@ export interface WithdrawnGuide extends ClinicPhones {
   isDemo: boolean;
 }
 
-export type PatientGuide = OpenGuide | WithdrawnGuide;
+/** A visitor's guide in the public demo, once its day is over. */
+export interface EndedGuide {
+  status: 'ended';
+}
+
+export type PatientGuide = OpenGuide | WithdrawnGuide | EndedGuide;

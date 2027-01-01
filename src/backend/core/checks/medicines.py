@@ -21,7 +21,7 @@ _NAMES = """
     rivaroxaban xarelto dabigatran pradaxa clopidogrel plavix enoxaparin lovenox heparin
     cephalexin keflex amoxicillin augmentin clindamycin ciprofloxacin bactrim doxycycline
     omeprazole prilosec famotidine pepcid diphenhydramine benadryl prednisone lidocaine
-    levothyroxine co-codamol
+    levothyroxine co-codamol insulin
 """.split()
 _NAME = re.compile(rf"\b(?:{'|'.join(_NAMES)})\b", re.IGNORECASE)
 _TAKING = re.compile(
@@ -37,6 +37,12 @@ _SCHEDULE = re.compile(
 
 def names_a_medicine(text: str) -> bool:
     return _NAME.search(text) is not None
+
+
+def is_about_a_medicine(text: str) -> bool:
+    """ "Gabapentin", and "Metformin 500 mg" with a name we don't know."""
+    has_a_dose = any(amount.measure is Measure.dose for amount in quantities(text))
+    return has_a_dose or names_a_medicine(text)
 
 
 def check(line: Line, guide: CheckedGuide) -> Iterator[Problem]:

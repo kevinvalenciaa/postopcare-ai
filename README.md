@@ -57,6 +57,18 @@ The page **How we tested** at `http://localhost:3000/how-we-tested` has every re
 
 **Not tested:** no clinic has used it, no sheet came from a real clinic, and nobody has tried a real phone, a real printer, a screen reader or a browser other than Chromium. The [test texts, all results and the commands](src/backend/tests/evals/README.md) are in this repository.
 
+## Running it in public
+
+The app is made for your own computer, where nothing is limited. Before anyone else can reach it, set `PUBLIC_DEMO=1` for the backend. Then:
+
+- **Live AI has a daily limit:** 3 new guides for everyone together, and 1 for each visitor. Another AI check of a guide counts like a new one, and so does a request that fails. At the limit, the start page says so and offers the sample sheet and the three example guides, which use no AI.
+- **A day costs less than $2,** even if every request is as long as the app allows and the model writes as much as it may. Three usual guides cost less than 10 cents. This holds for the default models at the prices of December 2026.
+- **Visitors' guides end after a day.** The pages where someone makes a guide or hands it over say so in advance, and its links say so afterwards. The guides stay in the database, but nobody can open or change them. The sample sheet and the three examples never end, and nobody can change an example.
+- **Set a hard limit on your OpenAI project too.** The app only counts its own requests, so it can't help if your key gets out.
+- **No address of a visitor is stored.** To count visitors, the app keeps a hash of their network address, mixed with a random value that changes every day. The first live guide of a new day deletes the old ones.
+
+[Running the app](docs/running.md#run-it-in-public) says what else a server needs, such as the setting for a host's proxy.
+
 ## Read more
 
 | File | What it covers |

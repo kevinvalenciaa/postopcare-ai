@@ -1620,7 +1620,7 @@
           "advice": "Sit down and rest for 5 minutes. / Put two fingers on the inside of your wrist, just below your thumb. / Count the beats for 30 seconds and double the number. / Write down your pulse every morning before you take your metoprolol.",
           "line": "HOW TO CHECK YOUR PULSE\nSit down and rest for 5 minutes. Put two fingers on the inside of your wrist, just below your thumb. Count the beats for 30 seconds and double the number. Write down your pulse every morning before you take your metoprolol.",
           "stands_under": "Do",
-          "has_a_problem": true,
+          "has_a_problem": false,
           "pastes": [
             1,
             3

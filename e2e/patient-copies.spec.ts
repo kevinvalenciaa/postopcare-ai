@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES } from './accessibility';
-import { expectGoodPage } from './clinic';
+import { expectGoodPage, keepEveryProblem } from './clinic';
 import { pressTabTo } from './keyboard';
 import { gallbladderGuide, group, guideWith, Line, publishGuide } from './patient';
 import { joined, printedPages, timesIn, withoutSpaces } from './printout';
 import { readQrCode } from './qrCode';
+import { MAY_FREEZE } from './tags';
 
 const API_URL = 'http://127.0.0.1:8000';
 const APP_URL = 'http://localhost:3000';
@@ -64,7 +65,8 @@ async function handOverWithTwoChoices(page: Page, request: APIRequestContext) {
 /** Approves another version of a guide, as someone else could while a page is open. */
 async function approveNextVersion(request: APIRequestContext, guideId: string) {
   const guide = `${API_URL}/api/guides/${guideId}`;
-  const draft = await (await request.post(`${guide}/draft`)).json();
+  await request.post(`${guide}/draft`);
+  const draft = await keepEveryProblem(request, guide);
   const headers = { 'If-Match': draft.revision };
   const approval = await request.post(`${guide}/approval`, { headers, data: {} });
   expect(approval.ok(), await approval.text()).toBe(true);
@@ -304,7 +306,7 @@ test.describe('Fit to the patient', () => {
     }
   });
 
-  test('changes only the title for someone who helps', async ({ page, request }) => {
+  test('changes only the title for someone who helps', MAY_FREEZE, async ({ page, request }) => {
     await openFit(page, request);
     await page.getByRole('radio', { name: 'Someone who helps them' }).check();
     await expect(change(page, 'New title')).toContainText(HELPER_TITLE);
@@ -529,7 +531,7 @@ test.describe('An address without a known code', () => {
   });
 });
 
-test('no AI model is asked on either screen, and nothing leaves the app', async ({
+test('no AI model is asked on either screen, and nothing leaves the app', MAY_FREEZE, async ({
   page,
   request,
 }) => {

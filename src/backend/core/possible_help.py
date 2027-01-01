@@ -9,9 +9,18 @@ from __future__ import annotations
 
 import re
 
+from core.before_the_pain import says_only_to_take_medicine_early
 from core.checks.warning_signs import names_a_sign
-from core.offered_help import CARE_TEAM, NO_NEED, NO_NEW_STEP, needs_care, offers_help
+from core.offered_help import (
+    CARE_TEAM,
+    NO_NEED,
+    NO_NEW_STEP,
+    is_planned,
+    needs_care,
+    offers_help,
+)
 from core.one_rule import SYMPTOM
+from core.opening_hours import says_only_opening_hours
 from core.reasons_for_help import has_a_reason
 from core.something_wrong import names_something_wrong
 from core.wording import sentences, straight_quotes
@@ -26,16 +35,35 @@ _CONTACTS = (
     rf"(?:\b(?:call|dial|ring|{_TO_CONTACT}|notify|alert)(?:ing)?\b(?! {_NOT_FOR_HEALTH})"
     r"|\b(?:phone|text|message|page) (?:the|us|our|your)\b)"
 )
+# "Watch for pus and report it"
+_REPORTS_IT = r"\breport (?:it|them|this|that|any (?:change|problem)s?)\b"
 _HELPER = re.compile(
     rf"{_CONTACTS}|\b(?:us|we|{CARE_TEAM}|my ?chart|portal|988|poison control|hotline"
     r"|(?:be|get|been) (?:seen|checked|looked at|examined)|(?:see|tell) some(?:one|body)"
     r"|medical (?:help|care|attention|treatment|advice))\b"
     r"|\b(?:do not|don't) wait\b[^.;:]* (?:visit|appointment)\b"
+    rf"|{_REPORTS_IT}"
     r"|\b(?:come|get|bring \w+)(?: right| straight| back)? in(?! (?:the|an?|your|and)\b)\b"
     r"|\(?\b\d{3}\)?[-. ] ?\d{3,4}\b",
     re.IGNORECASE,
 )
-_SAYS_TO_CONTACT = re.compile(_CONTACTS, re.IGNORECASE)
+_SAYS_TO_CONTACT = re.compile(rf"{_CONTACTS}|{_REPORTS_IT}", re.IGNORECASE)
+_WHEN_IT_GOES_WRONG = re.compile(  # "Contact your doctor when your knee gives way"
+    r"(?<!ask )\b(?:when|as soon as|any ?time) (?=(?:your|the|an?|it)\b)(?P<event>.*)",
+    re.IGNORECASE,
+)
+_GETS_IN_TOUCH = re.compile(
+    rf"{_CONTACTS}|\b(?:let (?:us|(?:the|your|our) {CARE_TEAM}) know|reach out|get in touch"
+    rf"|(?:see|tell|visit|talk to|check with) (?:us|(?:the|your|our|an?) {CARE_TEAM}))\b",
+    re.IGNORECASE,
+)
+# "If your tube comes out, do not push it back in. Call." or "Still out? Call."
+_ONLY_SAYS_TO_CALL = re.compile(
+    r"\W*(?:[^?]+\? )?(?:(?:then|so|please|just) )*(?:call|phone|ring|contact|tell|text|report it|let us know"
+    rf"|get in touch)(?: (?:us|(?:the|your|our) {CARE_TEAM}))?"
+    r"(?: (?:first|now|right away|at once|immediately|straight away))?\W*",
+    re.IGNORECASE,
+)
 _IS_A_REASON = re.compile(rf"\breasons? to {_CONTACTS}", re.IGNORECASE)
 
 _SYMPTOM = re.compile(
@@ -62,6 +90,18 @@ ALREADY_DONE = (  # "if we operated on your right foot", unlike "a doctor is nee
     r"|broke)\b"
 )
 
+# "The nurse will call you to ask about pain"
+_CALLS_THE_PATIENT = re.compile(
+    rf"\b(?:we|(?:\w+'s )?{CARE_TEAM})(?:'ll)? (?:(?:will|may|might|can|be) )*"
+    r"(?:(?:call|phone|text|email|contact|visit|check (?:on|in with))(?:s|ing)? you\b(?! back)"
+    r"|gives? you a (?:call|ring)\b)"
+    r"|\b(?:get|expect|have) a (?:phone )?call from"
+    rf" (?:(?:the|our|your|a) )?(?:\w+'s )?{CARE_TEAM}\b",
+    re.IGNORECASE,
+)
+_PAIN_MEDICINE = re.compile(
+    r"\bpain (?:medic\w+|pills?|tablets?|relievers?|killers?)\b", re.IGNORECASE
+)
 # A helper that the patient doesn't have to ask.
 _DOES_IT_ANYWAY = (  # "The nurse will check your cut", "the pills your surgeon gave you"
     rf"\b(?:we|{CARE_TEAM})(?:'ve|'ll)? (?:(?:has|have|had|already|also|only) )*"
@@ -90,8 +130,34 @@ _ASKS_FOR_NOTHING = re.compile(
 _MOST_WORDS_OF_AN_ANSWER = 9
 
 
+def needs_no_call(text: str) -> bool:
+    return (
+        says_only_opening_hours(text)
+        or says_only_to_take_medicine_early(text)
+        or _only_says_that_we_call(text)
+    )
+
+
+def _only_says_that_we_call(text: str) -> bool:
+    """Only if nothing beside it may be a reason: "Pus? The nurse will call you"."""
+    parts = sentences(_PAIN_MEDICINE.sub("_", straight_quotes(text)))
+    found = [_CALLS_THE_PATIENT.search(part) for part in parts]
+    if not any(found):
+        return False
+    before = [part[: match.start()] if match else part for part, match in zip(parts, found)]
+    rest = [_CALLS_THE_PATIENT.sub("_", part) for part in parts]
+    return not (
+        any(map(_names_a_symptom, before))
+        or any(map(has_a_reason, rest))
+        or any(map(names_a_helper, rest))
+    )
+
+
 def may_send_for_help(text: str) -> bool:
-    return any(map(_may_send_for_help, _sentences_with_their_answers(text)))
+    if needs_no_call(text):
+        return False
+    sends_for_help = any(map(_may_send_for_help, _sentences_with_their_answers(text)))
+    return sends_for_help or _ends_with_a_call(text)
 
 
 def names_a_helper(sentence: str) -> bool:
@@ -102,7 +168,26 @@ def _sentences_with_their_answers(text: str) -> list[str]:
     """ "Your cast may start to rub. Come see us." sends for help only as a whole."""
     plain = [" ".join(sentence.split()) for sentence in sentences(straight_quotes(text))]
     pairs = zip(plain, plain[1:])
-    return plain + [f"{first} {second}" for first, second in pairs if _is_an_answer(second)]
+    answered = [f"{first} {second}" for first, second in pairs if _is_an_answer(second)]
+    return plain + answered
+
+
+def _ends_with_a_call(text: str) -> bool:
+    """A sentence that is only "Call." has its reason in one before it."""
+    before: list[str] = []
+    for sentence in sentences(straight_quotes(text)):
+        if _IS_PAPERWORK.search(sentence):
+            before = []
+        elif _ONLY_SAYS_TO_CALL.fullmatch(sentence) and any(map(_is_a_reason_to_call, before)):
+            return True
+        else:
+            before.append(sentence)
+    return False
+
+
+def _is_a_reason_to_call(sentence: str) -> bool:
+    is_a_reason = names_something_wrong(sentence) or has_a_reason(sentence)
+    return is_a_reason and not is_planned(sentence)
 
 
 def _is_an_answer(sentence: str) -> bool:
@@ -118,10 +203,18 @@ def _may_send_for_help(sentence: str) -> bool:
             has_a_reason(rest)
             or _reports_a_symptom(rest)
             or _IS_A_REASON.search(rest) is not None
+            or _calls_when_it_goes_wrong(rest)
         )
         or names_something_wrong(sentence)
         and (_offers_to_look(sentence) or needs_care(sentence) and has_a_reason(sentence))
     )
+
+
+def _calls_when_it_goes_wrong(sentence: str) -> bool:
+    when = _WHEN_IT_GOES_WRONG.search(sentence)
+    if when is None or _IS_PAPERWORK.search(sentence) or is_planned(sentence):
+        return False
+    return names_something_wrong(when["event"]) and _GETS_IN_TOUCH.search(sentence) is not None
 
 
 def _offers_to_look(sentence: str) -> bool:
@@ -131,11 +224,14 @@ def _offers_to_look(sentence: str) -> bool:
 def _reports_a_symptom(sentence: str) -> bool:
     """ "Alert your surgeon to any swelling" and "Pus? Call." give a reason without an "if"."""
     sentence = _IS_BESIDE_IT.sub("_", sentence)
-    names_a_symptom = (
+    if not _names_a_symptom(sentence) or _IS_PAPERWORK.search(sentence):
+        return False
+    return bool(_ALARMING.search(sentence) or _SAYS_TO_CONTACT.search(sentence))
+
+
+def _names_a_symptom(sentence: str) -> bool:
+    return (
         names_a_sign(sentence)
         or names_something_wrong(sentence)
         or _SYMPTOM.search(sentence) is not None
     )
-    if not names_a_symptom or _IS_PAPERWORK.search(sentence):
-        return False
-    return bool(_ALARMING.search(sentence) or _SAYS_TO_CONTACT.search(sentence))

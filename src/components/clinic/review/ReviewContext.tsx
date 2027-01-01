@@ -2,14 +2,19 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { flushSync } from 'react-dom';
 import { changeGuide, GroupMissing, GuideHasChanged } from '@/lib/clinicApi';
 import { GuideChange, withConfirmed } from '@/lib/guideChanges';
 import { DraftReview, GuideReview, PatientDetail, Problem, Topic } from '@/types/clinicGuide';
 import { APPROVE_BAR, openProblemOf, problemAnchor } from './anchors';
+import { finishedLinesToOffer, finishedNeighborsToOffer } from './clearedBoxes';
 import { nextTask, topicOf } from './drafted/tasks';
-import { finishedLinesToOffer, TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
+import { TypedLine, TypedText, Unsaved, useTypedText } from './useTypedText';
 
-/** Picks the id of the element that takes the focus once a change is on the screen. */
+/**
+ * Picks the id of the element that takes the focus once a change is on the screen, unless the person
+ * went on to something else while it was being saved.
+ */
 export type FocusAfter = (review: GuideReview) => string;
 
 export interface SaveOptions {
@@ -64,6 +69,9 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   const typedText = useTypedText();
   const latest = useRef(initial);
   const lastSave = useRef(Promise.resolve());
+  const lastFailure = useRef<Error | null>(null);
+  /** What had the focus at the last click on a save, or got it once one was done. */
+  const focusOfSave = useRef<Element | null>(null);
 
   useEffect(() => {
     if (focus) moveFocusTo(focus.id);
@@ -73,6 +81,7 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     const raised = raisedBetween(latest.current, review);
     latest.current = review;
     setShown({ review, raised, wasUndone: isUndo });
+    typedText.bringUpToDate(review);
     router.refresh(); // so that the browser's Back button returns to the guide as it is now
   }
 
@@ -83,10 +92,19 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
     try {
       const sent = withConfirmed(change, confirmed);
       const review = await changeGuide(id, revisionOf(latest.current), sent);
-      onSaved?.();
-      show(review, change);
-      setRefusal(null);
-      moveFocus(focusAfter(review));
+      // At once, so that the focus is no longer on something that this change took off the page.
+      flushSync(() => {
+        onSaved?.();
+        finishedNeighborsToOffer(typedText.filledIn, latest.current, review).forEach(
+          typedText.openLine
+        );
+        show(review, change);
+        setRefusal(null);
+      });
+      if (!isFocusElsewhere(focusOfSave.current)) {
+        flushSync(() => moveFocus(focusAfter(review)));
+        focusOfSave.current = document.activeElement;
+      }
     } catch (error) {
       if (error instanceof GroupMissing) onGroupMissing?.();
       if (error instanceof GuideHasChanged) {
@@ -101,14 +119,25 @@ export function ReviewProvider({ id, initial, children }: ReviewProviderProps) {
   /** Nobody asked for the guide to change, so what they were working on stays where it was. */
   function keepOpen(before: GuideReview, now: GuideReview) {
     setChosenKey((chosen) => openProblemOf(before, chosen)?.key ?? null);
-    typedText.closeUnchanged();
     finishedLinesToOffer(typedText.filledIn, before, now).forEach(typedText.openLine);
+    typedText.closeUnchanged();
   }
 
-  /** One at a time, since each change is made on what the one before it returned. */
+  /**
+   * One at a time, since each change is made on what the one before it returned. If that one fails
+   * after the click on this one, the guide isn't what the clinician thought it would be by now.
+   */
   function save(change: GuideChange, options: SaveOptions) {
-    const saved = lastSave.current.then(() => send(change, options));
-    lastSave.current = saved.catch(() => {});
+    focusOfSave.current = document.activeElement;
+    const failureSeen = lastFailure.current;
+    const saved = lastSave.current.then(() => {
+      const failure = lastFailure.current;
+      if (failure && failure !== failureSeen) throw reasonNotSent(failure);
+      return send(change, options);
+    });
+    lastSave.current = saved.catch((error) => {
+      lastFailure.current = error;
+    });
     return saved;
   }
 
@@ -187,6 +216,12 @@ export function useDraft(): ReviewState & { review: DraftReview } {
   return { ...state, review };
 }
 
+/** Whether somebody moved it there. It falls back to the body when its element goes or is disabled. */
+function isFocusElsewhere(before: Element | null): boolean {
+  const { activeElement, body } = document;
+  return activeElement !== null && activeElement !== body && activeElement !== before;
+}
+
 /** Shows a field with its whole form, which can say why the focus moved there. */
 function moveFocusTo(id: string) {
   const element = document.getElementById(id);
@@ -199,6 +234,12 @@ function moveFocusTo(id: string) {
 function bringIntoView(element: HTMLElement) {
   const isTall = element.offsetHeight > window.innerHeight / 2;
   element.scrollIntoView({ block: isTall ? 'start' : 'nearest' });
+}
+
+/** For a change that was waiting for the one that failed. */
+function reasonNotSent(failure: Error): Error {
+  if (failure instanceof GuideHasChanged) return failure;
+  return new Error('The change before this one wasn’t saved.');
 }
 
 function revisionOf(review: GuideReview): string {
