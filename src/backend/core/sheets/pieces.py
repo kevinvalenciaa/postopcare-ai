@@ -608,10 +608,17 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
 
 
 def _may_start_another_list(scope: _Scope, block: Block) -> bool:
-    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is."""
+    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is.
+
+    So is "1. Wash your hands" after "1. Drive" and "2. Swim", which can be the steps of a list
+    whose heading got lost.
+    """
     if scope.is_for_some and scope.followers:
         return _may_end_a_list_for_some(scope.followers, block)
-    return block.is_item and bool(scope.followers) and _leaves_a_new_gap(scope, block)
+    if not (block.is_item and scope.followers):
+        return False
+    may_be_steps = is_a_ban(scope.piece.text) and block.counts_from_one_again(scope.followers[-1])
+    return may_be_steps or _leaves_a_new_gap(scope, block)
 
 
 def _may_end_a_list_for_some(rows: list[Block], block: Block) -> bool:
