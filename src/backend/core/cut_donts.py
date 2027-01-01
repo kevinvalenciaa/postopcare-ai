@@ -80,8 +80,9 @@ def is_a_lone_no(text: str) -> bool:
 
 def can_head_a_list(text: str) -> bool:
     """ "Do not" and "Never take" on a row of their own, unlike "Keep it dry. Do not"."""
-    is_half = stops_in_a_dont(text) and _STOPS_LATER.search(straight_quotes(text)) is None
-    return is_half and not is_in_a_paragraph(text)
+    if is_in_a_paragraph(text):
+        return False
+    return stops_in_a_dont(text) and _STOPS_LATER.search(straight_quotes(text)) is None
 
 
 def is_in_a_paragraph(text: str) -> bool:

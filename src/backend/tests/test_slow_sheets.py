@@ -40,6 +40,14 @@ SLOW_ROWS = {
     "lists in lists": ["1. drive # ✗", "• drink or.", "\tdrive and Diet #.", "Ø Wound care:"],
     "ticks below bans": ["✓ OK to!", "Do not take Tylenol with #,", "✓ Never #,"],
 }
+# Words that could open a don't, each time anew, in a sentence that goes on below this row.
+LONG_ROW = "Before you take the medicine that your doctor has given you for the pain and the\n"
+SLOW_BELOW_A_LONG_ROW = [
+    "wait stop # or",
+    "before surgery until the",
+    "for and",
+    "if before the or",
+]
 SLOW_WITHOUT_A_BREAK = {
     "dates": "1/2/",
     "spaces": " ",
@@ -84,6 +92,14 @@ def seconds_to_cut(sheet: str) -> float:
 @pytest.mark.parametrize("rows", SLOW_ROWS.values(), ids=SLOW_ROWS)
 def test_slowest_sheets_are_cut_in_seconds(rows: list[str]):
     sheet = sheet_of(rows)
+
+    assert why_it_is_not_read(sheet) is None
+    assert seconds_to_cut(sheet) < MAX_SECONDS
+
+
+@pytest.mark.parametrize("row", SLOW_BELOW_A_LONG_ROW)
+def test_long_sentences_are_cut_in_seconds(row: str):
+    sheet = (LONG_ROW + sheet_of([row], MAX_ROWS - 1))[:MAX_SHEET_LENGTH]
 
     assert why_it_is_not_read(sheet) is None
     assert seconds_to_cut(sheet) < MAX_SECONDS
