@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from contextlib import suppress
+from typing import AsyncIterator, Callable
 
 import httpx
 import pytest
@@ -20,6 +21,8 @@ LONG_ENOUGH_SECONDS = 5
 # Without a queue, that is enough for 40 threads and the usual 15 connections to block each other.
 MANY = 60
 OUR_PAGES = "http://localhost:3000"
+NEEDS_A_PLACE = "/api/surgeries"
+TAKES_A_TEXT = "/api/guides"
 
 
 class SlowApp:
@@ -98,19 +101,53 @@ def test_an_error_gives_the_place_back():
         asyncio.run(scenario())
 
 
-def test_our_pages_can_read_that_the_queue_is_full(
+@pytest.fixture
+def app_with_places(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
-):
-    """A browser hides an answer from a page unless the answer names the page's address."""
-    [queue] = [each for each in client.app.user_middleware if each.cls is RequestQueue]
-    monkeypatch.setitem(queue.kwargs, "at_once", 0)
-    monkeypatch.setitem(queue.kwargs, "longest_wait_seconds", NO_TIME)
-    full = TestClient(client.app.build_middleware_stack())
+) -> Callable[[int], ASGIApp]:
+    """The whole app, where nobody waits for a place."""
 
-    answer = full.get("/api/health", headers={"Origin": OUR_PAGES})
+    def with_places(at_once: int) -> ASGIApp:
+        [queue] = [each for each in client.app.user_middleware if each.cls is RequestQueue]
+        monkeypatch.setitem(queue.kwargs, "at_once", at_once)
+        monkeypatch.setitem(queue.kwargs, "longest_wait_seconds", NO_TIME)
+        return client.app.build_middleware_stack()
+
+    return with_places
+
+
+def test_our_pages_can_read_that_the_queue_is_full(app_with_places: Callable[[int], ASGIApp]):
+    """A browser hides an answer from a page unless the answer names the page's address."""
+    full = TestClient(app_with_places(0))
+
+    answer = full.get(NEEDS_A_PLACE, headers={"Origin": OUR_PAGES})
 
     assert answer.status_code == 503
     assert answer.headers["Access-Control-Allow-Origin"] == OUR_PAGES
+
+
+def test_a_full_queue_is_no_reason_to_call_the_app_unhealthy(
+    app_with_places: Callable[[int], ASGIApp],
+):
+    full = TestClient(app_with_places(0))
+
+    assert full.get("/api/health").status_code == 200
+
+
+def test_whoever_is_still_sending_takes_no_place(app_with_places: Callable[[int], ASGIApp]):
+    async def never_ends() -> AsyncIterator[bytes]:
+        yield b"{"
+        await asyncio.Event().wait()
+
+    async def scenario() -> int:
+        async with visitor(app_with_places(1)) as client:
+            sending = asyncio.create_task(client.post(TAKES_A_TEXT, content=never_ends()))
+            await until_everyone_has_come()
+            answer = await client.get(NEEDS_A_PLACE)
+            sending.cancel()
+        return answer.status_code
+
+    assert asyncio.run(scenario()) == 200
 
 
 def test_every_patient_gets_their_guide_when_many_open_one_at_the_same_moment(client: TestClient):

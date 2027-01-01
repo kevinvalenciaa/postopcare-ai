@@ -25,8 +25,8 @@ export interface LineChange {
   written: WrittenLine;
 }
 
-// The API gives the model 45 seconds.
-const AI_CHECK_TIMEOUT_MS = 60_000;
+// The API gives the model 45 seconds. Waiting for a turn and to save can take 22 more.
+const AI_CHECK_TIMEOUT_MS = 70_000;
 
 export const addLine = (line: WrittenLine) => post('/lines', line);
 export const changeLines = (changes: LineChange[]) =>

@@ -40,6 +40,7 @@ from api.reviews import (
 from api.reviews import router as reviews_router
 from api.surgeries import router as surgeries_router
 from api.typed_text import PatientDetailsFound, report_patient_details
+from api.whole_requests import WholeRequests
 from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
 from core.review.listed_items import ItemsInNoLine
@@ -53,13 +54,21 @@ logging.basicConfig(level=logging.INFO)
 ONLY_THIS_COMPUTER = "127.0.0.1"
 # Our pages wait ten seconds for a guide. That leaves three to read it after the longest wait.
 LONGEST_WAIT_SECONDS = 7
+# Several times what a page sends when every line of a long guide changes at once.
+MOST_BYTES_IN_A_REQUEST = 1_000_000
+HEALTH = "/api/health"
 
 app = FastAPI(title="PostOpCare API", version="0.1.0")
 
+# The last one added is the first to get a request.
 app.add_middleware(
-    RequestQueue, at_once=MOST_CONNECTIONS, longest_wait_seconds=LONGEST_WAIT_SECONDS
+    RequestQueue,
+    at_once=MOST_CONNECTIONS,
+    longest_wait_seconds=LONGEST_WAIT_SECONDS,
+    never_waiting={HEALTH},
 )
-# Added last, so it is the outer one: the browser may then also read that the queue is full.
+app.add_middleware(WholeRequests, most_bytes=MOST_BYTES_IN_A_REQUEST)
+# In front of both, so that the browser may also read what they answer.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
@@ -92,8 +101,8 @@ def _startup():
         session.commit()
 
 
-@app.get("/api/health")
-def health():
+@app.get(HEALTH)
+async def health():
     return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
 
 

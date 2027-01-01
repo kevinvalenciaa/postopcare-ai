@@ -16,9 +16,11 @@ import { SurgeryAnswer, SurgeryWithPages } from '@/types/surgery';
 
 const READ_TIMEOUT_MS = 10_000;
 // The API gives the model two minutes, 45 seconds more to check the guide, and ten before that to
-// recognize a sheet. This only ends a request that will never be answered.
+// recognize a sheet. When many people use the app, a request also waits up to 7 seconds for its turn
+// and 15 to save. This only ends a request that will never be answered.
 const NEW_GUIDE_TIMEOUT_MS = 200_000;
-const CHANGE_TIMEOUT_MS = 20_000;
+// Longer than those 22 seconds, or a page says that a change wasn't saved, and then it is.
+const CHANGE_TIMEOUT_MS = 25_000;
 
 export class PatientDetailsFound extends Error {
   constructor(readonly details: PatientDetail[]) {

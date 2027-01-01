@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Container
 
 from fastapi import status
 from fastapi.responses import JSONResponse
@@ -19,13 +20,21 @@ class RequestQueue:
     others take every thread and wait there for a connection, so neither gets what it waits for.
     """
 
-    def __init__(self, app: ASGIApp, at_once: int, longest_wait_seconds: float) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        at_once: int,
+        longest_wait_seconds: float,
+        never_waiting: Container[str] = (),
+    ) -> None:
+        """The addresses that never wait need no connection and no thread."""
         self._app = app
+        self._never_waiting = never_waiting
         self._places = asyncio.Semaphore(at_once)
         self._longest_wait_seconds = longest_wait_seconds
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
+        if scope["type"] != "http" or scope["path"] in self._never_waiting:
             await self._app(scope, receive, send)
         elif await self._gets_a_place():
             try:
