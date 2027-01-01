@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from itertools import product
-
 import pytest
 
 from core.avoid_rule import is_avoid_line
@@ -91,23 +89,21 @@ def test_a_no_in_other_words_to_something_unknown_is_a_problem(no: str):
     assert is_a_problem(f"Hot yoga class: {no}")
 
 
+@pytest.mark.parametrize("activity", ["Driving", "Drive", "Tub baths", "Return to work"])
 @pytest.mark.parametrize(
-    ("activity", "answer"),
-    product(
-        ["Driving", "Drive", "Tub baths", "Return to work"],
-        [
-            "OK?",
-            "fine later",
-            "OK, but not now",
-            "maybe",
-            "bad idea",
-            "out of the question",
-            "still not OK after surgery",
-            "until Friday",
-            "dangerous with opioids",
-            "TBD",
-        ],
-    ),
+    "answer",
+    [
+        "OK?",
+        "fine later",
+        "OK, but not now",
+        "maybe",
+        "bad idea",
+        "out of the question",
+        "still not OK after surgery",
+        "until Friday",
+        "dangerous with opioids",
+        "TBD",
+    ],
 )
 def test_an_answer_that_no_rule_can_read_is_a_problem(activity: str, answer: str):
     assert is_a_problem(f"{activity}: {answer}")
