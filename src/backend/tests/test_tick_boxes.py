@@ -99,6 +99,94 @@ def test_an_answer_to_a_ban_is_a_problem_to_settle(sheet: str):
     assert Kind.mixed_sides in asks_about(sheet)
 
 
+DRIVING = "Driving: ☑ Yes ☐ No"
+
+
+@pytest.mark.parametrize(
+    "above",
+    [
+        "Check Yes if the activity is restricted.",
+        "Yes means you should not do it.\n\nActivities:",
+        "Some activities are not safe yet.\n\nActivities:",
+        "You have restrictions.",
+        "Restrictions:\nPage 1 of 2",
+        "Restrictions\n\nRivertown Orthopedics\nPage 1 of 2\n",
+        "Restrictions:\nActivity:",
+        "Restrictions\nLifting: no more than 10 pounds.\n\nActivity:",
+        "Too soon",
+        "Out for now\n\nActivity",
+        "Hazards",
+        "Needs permission",
+        "Needs our OK first:",
+        "Watch out for:",
+        "Activities to change:",
+        "Activities to remove:",
+        "Any restrictions? ☑ Yes ☐ No",
+    ],
+)
+def test_a_ticked_yes_is_asked_about_below_anything_that_may_ban_it(above: str):
+    sheet = f"{above}\n{DRIVING}"
+    assert Kind.mixed_sides in asks_about(sheet)
+    assert DRIVING in lines_of(sheet)[-1]
+
+
+def test_a_row_below_the_form_can_say_that_yes_means_no():
+    sheet = f"{DRIVING}\n\nX = not allowed"
+    assert DRIVING in lines_of(sheet)
+
+
+@pytest.mark.parametrize(
+    "above",
+    [
+        "Discharge Instructions: Knee Replacement\nRivertown Orthopedics\n\nActivity",
+        "Do not:\n• Smoke\n\nActivities:",
+        "Call us if you have:\n• Fever\n\nActivity:",
+        "Do not lift more than 10 pounds for 2 weeks.\n\nYour activities",
+        "Week 1",
+    ],
+)
+def test_a_form_below_its_own_heading_is_read(above: str):
+    assert lines_of(f"{above}\n{DRIVING}")[-1].endswith("Driving: Yes")
+
+
+@pytest.mark.parametrize(
+    "question", ["Do you drink alcohol?", "Alcohol use:", "Pain with stairs:", "Blood thinners:"]
+)
+def test_what_a_patient_does_or_has_is_no_advice(question: str):
+    sheet = f"{question} ☑ Yes ☐ No"
+    assert Kind.mixed_sides in asks_about(sheet)
+    assert lines_of(sheet) == [sheet]
+
+
+def test_a_ticked_yes_between_two_others_stays_in_a_line():
+    sheet = "Driving? ☐ Yes ☑ No\nShoveling? ☑ Yes ☐ No\nGolf? ☐ Yes ☑ No"
+    assert lines_of(sheet) == ["Driving? No", "Shoveling? Yes", "Golf? No"]
+
+
+def test_an_answer_that_looks_like_a_heading_keeps_its_boxes():
+    sheet = "Exercise: ☐ Yes ☑ No"
+    assert lines_of(sheet) == [sheet]
+
+
+@pytest.mark.parametrize(
+    "answers",
+    ["○ Yes ● No", "__ Yes _X_ No", "Yes __ No _X_", "[  ] Yes [ X ] No", "\n○ Yes\n● No"],
+)
+def test_a_typed_form_is_read_as_one_with_boxes(answers: str):
+    assert lines_of(f"Driving: {answers}") == ["Driving: No"]
+
+
+@pytest.mark.parametrize(
+    "answers", ["{x} Yes { } No", "Yes / No", "(Yes) No", "• Yes • No", "\n{ } Yes\n{x} No"]
+)
+def test_marks_that_nobody_can_read_are_a_problem_to_settle(answers: str):
+    assert Kind.mixed_sides in asks_about(f"Driving: {answers}")
+
+
+def test_a_no_behind_a_yes_is_no_choice():
+    assert Kind.mixed_sides not in asks_about("Walking: Yes, no stairs")
+
+
 def test_a_ban_that_is_no_heading_leaves_the_answers_below_it_alone():
     sheet = "No smoking\n\nActivities:\nWalking: ☑ Yes ☐ No"
     assert lines_of(sheet)[-1].endswith("Walking: Yes")

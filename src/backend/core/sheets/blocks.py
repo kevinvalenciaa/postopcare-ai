@@ -55,7 +55,8 @@ _TAB_BEHIND_A_MARK = re.compile(
 _ROW_WITH_AN_ARROW = re.compile(r"^[ \t]*Ø[ ]*\t[ ]*(?=\S).*", re.MULTILINE)
 _ARROW = re.compile(r"(?P<start>^[ \t]*|\t[ ]*)Ø[ ]*\t[ ]*(?=\S)")
 _COLUMN_OF_SIGNS = re.compile(rf"^[ \t]*[{TICKS}{CROSSES}][ ]*\t", re.MULTILINE)
-_BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
+# "Do not: • drive • swim", unlike "Driving: • Yes ■ No"
+_BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ](?!(?:yes|no)\b(?!\s+\w)))", re.IGNORECASE)
 # These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
 _KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|\([ xX]\)|[Øø](?=\s))\s*(?=\S)")
 _DIVIDER = re.compile(r"\s*(?P<sign>[*•·∙-])(?: ?(?P=sign)){2,}\s*")  # "* * *" between two lists

@@ -27,6 +27,7 @@ from core.sheets.open_boxes import with_open_boxes_whole
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import is_a_contact
 from core.sheets.tables import Table
+from core.sheets.ticked_answers import with_ticked_answers
 from core.sheets.unclear_headings import with_unclear_headings_marked
 from core.sheets.wording import (
     allows_a_list,
@@ -54,7 +55,6 @@ from core.sheets.wording import (
     starts_a_new_rule,
 )
 from core.sides import Side, has_a_cross, side_of_heading, side_of_mark
-from core.tick_boxes import with_ticked_answers
 
 
 class Kind(StrEnum):

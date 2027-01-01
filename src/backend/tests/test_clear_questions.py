@@ -47,12 +47,21 @@ def test_yes_may_ban_what_any_other_question_asks_about(question: str):
 
 
 @pytest.mark.parametrize(
-    "heading", ["Restrictions:", "Problem activities", "Things that can harm you:", "Defer:"]
+    "question",
+    ["Do you drive", "Alcohol use", "Stairs at home", "Help with bathing", "Fever", "Insulin"],
+)
+def test_a_question_about_the_patient_asks_for_no_permission(question: str):
+    assert not asks_if_it_is_ok(question)
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["Restrictions:", "Problem activities", "Things that can harm you:", "Defer", "Needs our OK"],
 )
 def test_an_answer_can_mean_the_opposite_below_a_ban_or_an_unknown_heading(heading: str):
     assert may_turn_answers(heading)
 
 
-@pytest.mark.parametrize("heading", ["Activities:", "Week 1:", "What is OK:", "Rivertown Ortho"])
+@pytest.mark.parametrize("heading", ["Activities:", "Week 1:", "What is OK:", "Sports and work"])
 def test_an_answer_means_what_it_says_below_a_harmless_heading(heading: str):
     assert not may_turn_answers(heading)
