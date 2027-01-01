@@ -18,7 +18,7 @@ THING = (
     r"|lakes?|rivers?|oceans?|saunas?|sunlight|sex|intercourse|tampons|creams?|lotions?|powders?"
     r"|ointments?|makeup|jewelry|children|kids|toddlers|pets|bags|baskets|groceries|furniture"
     r"|people|crowds|stress|noise|lights|screens|clothes|clothing|belts|waistbands|straws|opioids"
-    r"|milk|cheese|cream|chocolate|onions|beans|cabbage|rooms|laundry)"
+    r"|milk|cheese|chocolate|onions|beans|cabbage|rooms|laundry)"
 )
 THINGS = (
     rf"(?:(?:{QUALITY}\s+)+{THING}|(?!exercise\b|weights\b){THING})(?:\s+{THING})*"
