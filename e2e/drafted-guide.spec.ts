@@ -4,6 +4,7 @@ import { DEVICES } from './accessibility';
 import { expectGoodPage, openSample } from './clinic';
 import { group, openGuide } from './patient';
 import { joined, printedPages, withoutSpaces } from './printout';
+import { MAY_FREEZE } from './tags';
 
 const GUIDES_URL = 'http://127.0.0.1:8000/api/guides';
 const GALLBLADDER = 'keyhole-gallbladder-removal';
@@ -109,7 +110,7 @@ async function approve(page: Page): Promise<string> {
 }
 
 for (const [surgeryId, pageCount] of Object.entries(SURGERIES)) {
-  test(`a draft for ${surgeryId} can be settled, confirmed, approved and printed`, async ({
+  test(`a draft for ${surgeryId} can be settled, confirmed, approved and printed`, MAY_FREEZE, async ({
     page,
     request,
   }) => {
