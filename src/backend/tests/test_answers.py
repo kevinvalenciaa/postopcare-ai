@@ -149,7 +149,7 @@ NOT_OK = [
     f"{thing} {no} {ok}"
     for thing in ["Driving", "Alcohol", "Chew gum"]
     for no in ["is not", "isn't", "isn’t"]
-    for ok in ["allowed", "OK", "safe"]
+    for ok in ["allowed", "OK", "safe", "OK yet"]
 ]
 STEPS = ["Take your pills with food.", "Rest. Drink water.", "Take a taxi."]
 

@@ -13,7 +13,7 @@ _WAIT = (
 _YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
 _BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
 _OK = r"(?:allowed|ok|okay|safe|permitted|recommended)"
-_NOT_OK = rf"\s+not\s+{_OK}"
+_NOT_OK = rf"\s+not\s+{_OK}(?:\s+yet)?"
 _NO_BEHIND_A_SPACE = rf"(?:\s+(?:no|never|not\s+(?:yet|now))|{_NOT_OK})"
 _ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
 _ACTIVITY = rf"(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES}"
