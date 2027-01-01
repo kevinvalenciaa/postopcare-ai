@@ -165,6 +165,11 @@ def _may_be_a_step(part: str) -> bool:
     return not (is_clear_dont(part) or is_only_a_time(part))
 
 
+def only_lacks_lines_of_its_own(text: str) -> bool:
+    """ "Do not drive. Chew gum", where each part is clear as soon as it stands alone."""
+    return what_is_mixed(text, ActionLevel.none) == _MAY_ADD_A_STEP
+
+
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
     if has_columns(text):
         return _NEEDS_ITS_COLUMNS

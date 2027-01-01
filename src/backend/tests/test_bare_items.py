@@ -277,6 +277,17 @@ def test_reason_to_get_help_is_a_line_of_its_own():
     assert lines_written(rows) == ["Shower: Yes\n- no soap", "- call us if it bleeds"]
 
 
+@pytest.mark.parametrize("between", ["\n", "\n\n"])
+def test_an_item_is_a_line_of_its_own_below_a_whole_dont(between: str):
+    dont = "Do not mop floors or take fish oil."
+    assert lines_written(f"{dont}{between}Chew gum") == [dont, "Chew gum"]
+
+
+def test_an_item_stays_with_a_dont_that_may_go_on():
+    rows = "Do not mop floors,\nchew gum"
+    assert lines_written(rows) == [rows]
+
+
 def test_empty_row_does_not_cut_off_a_limit():
     assert lines_written("Showering: OK\n\n- after 2 days") == ["Showering: OK\n- after 2 days"]
 
