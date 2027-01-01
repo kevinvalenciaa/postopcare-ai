@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Iterator, Optional
 
-from fastapi import Depends
+from fastapi import Depends, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, computed_field
 from pydantic.alias_generators import to_camel
 from sqlalchemy.orm import Session
 
 from core.guide_days import is_timed_in_hours
+from db.ended_guides import GuideHasEnded
 from db.guides import begin_reading
 from db.models import get_session
 
@@ -40,6 +42,11 @@ def day_or_month(reviewed_on: Optional[date]) -> Optional[str]:
     if reviewed_on is None:
         return None
     return f"{reviewed_on:%Y-%m}" if reviewed_on.day == 1 else reviewed_on.isoformat()
+
+
+def report_guide_has_ended(_request: Request, _error: GuideHasEnded) -> JSONResponse:
+    detail = "In this public demo, a guide is only shown for a day, and this one has ended."
+    return JSONResponse(status_code=410, content={"detail": detail, "hasEnded": True})
 
 
 def _open_session() -> Iterator[Session]:

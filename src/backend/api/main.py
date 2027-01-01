@@ -39,11 +39,13 @@ from api.reviews import (
     report_wording_not_allowed,
 )
 from api.reviews import router as reviews_router
+from api.shared import report_guide_has_ended
 from api.surgeries import router as surgeries_router
 from api.typed_text import PatientDetailsFound, report_patient_details
 from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
 from core.review.listed_items import ItemsInNoLine
+from db.ended_guides import GuideHasEnded
 from db.guides import ExampleIsFixed
 from db.live_guides import LimitReached
 from db.models import get_session, init_db
@@ -79,6 +81,7 @@ app.add_exception_handler(OtherVersionOpen, report_other_version)
 app.add_exception_handler(ExampleIsFixed, report_example_is_fixed)
 app.add_exception_handler(ItemsInNoLine, report_items_in_no_line)
 app.add_exception_handler(LimitReached, report_limit_reached)
+app.add_exception_handler(GuideHasEnded, report_guide_has_ended)
 
 
 @app.on_event("startup")

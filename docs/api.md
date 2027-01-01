@@ -35,6 +35,6 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/surgeries/{id}` | One surgery and every published page on it: title, publisher, date, licence, link, whether it is past its review date, and whether a draft uses it. |
 | `POST` | `/api/surgeries/search` | What the app has for a typed name. See [How a surgery is found](surgery-search.md). Saves nothing. |
 
-In the [public demo](running.md#run-it-in-public), the three endpoints that ask a model answer 429 once the daily limit is reached: `POST /api/guides`, `POST /api/guides/drafts` and `POST /api/guides/{id}/ai-check`.
+In the [public demo](running.md#run-it-in-public), the three endpoints that ask a model answer 429 once the daily limit is reached: `POST /api/guides`, `POST /api/guides/drafts` and `POST /api/guides/{id}/ai-check`. A day after a visitor's guide was started, everything under `/api/guides/{id}` and its patient links answer 410 with `hasEnded`.
 
 Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, or if the line isn't what `was` says any more, and 409 if the guide is approved, a problem is still open, a topic isn't confirmed or the text may hold patient details.

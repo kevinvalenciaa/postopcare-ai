@@ -6,6 +6,7 @@ Backend tests use `offline_app()`. Browser tests run this file as a server:
 
 import os
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
 from typing import Iterator
 
@@ -18,6 +19,10 @@ from tests.fake_openai import running_fake_openai
 PUBLISH_PATH = "/test/patient-links"
 MODEL_REQUESTS_PATH = "/test/model-requests"
 FAILING_LINK = "/api/patient-guides/api-failure"
+# As if these addresses were visitors' guides in a public demo.
+ENDED_GUIDE = "has-ended"
+ENDING_GUIDE = "ends-soon"  # a copy of the knee example
+ENDING_AT = datetime(2027, 1, 1, 18, 20, tzinfo=timezone.utc)
 
 
 @contextmanager
@@ -41,8 +46,12 @@ def offline_app() -> Iterator[FastAPI]:
 
 
 def add_browser_test_helpers(app: FastAPI) -> None:
-    """Let a browser test publish a guide, count what a model was asked, and make the API fail."""
+    """Let a browser test publish a guide, count what a model was asked, and get rare answers."""
     # Imported here because the app must load its test settings first.
+    from api.patient_copies import show_copy
+    from api.shared import report_guide_has_ended
+    from db.ended_guides import GuideHasEnded
+    from db.guides import latest_version
     from db.models import get_session
     from tests import fake_openai
     from tests.patient_links import approved_guide, demo_guide, withdraw
@@ -68,9 +77,16 @@ def add_browser_test_helpers(app: FastAPI) -> None:
         return sum(about in str(request["messages"]) for request in fake_openai.model.requests)
 
     @app.middleware("http")
-    async def fail_on_request(request: Request, call_next) -> Response:
+    async def answer_as_asked_for(request: Request, call_next) -> Response:
         if request.url.path == FAILING_LINK:
             return Response(status_code=500)
+        if ENDED_GUIDE in request.url.path.split("/"):
+            return report_guide_has_ended(request, GuideHasEnded())
+        if request.url.path == f"/api/guides/{ENDING_GUIDE}/copy":
+            with get_session() as session:
+                copy = show_copy(latest_version(session, "knee-demo"))
+            ending = copy.model_copy(update={"ends_at": ENDING_AT})
+            return Response(ending.model_dump_json(by_alias=True), media_type="application/json")
         return await call_next(request)
 
 

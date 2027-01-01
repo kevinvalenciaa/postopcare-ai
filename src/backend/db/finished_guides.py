@@ -13,6 +13,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from db.ended_guides import has_ended
 from db.example_addresses import EXAMPLE_ADDRESSES
 from db.guides import open_patient_link, patient_address
 from db.models import Guide, GuideVersion, VersionState
@@ -28,7 +29,7 @@ class FinishedGuide:
 
 def finished_guide_for(session: Session, surgery_id: str) -> Optional[FinishedGuide]:
     approved = _newest_approved_version(session, surgery_id)
-    if approved:
+    if approved and not has_ended(approved.guide):
         return _finished(approved, is_example=False)
     return _example_for(session, surgery_id)
 

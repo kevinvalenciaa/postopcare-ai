@@ -6,6 +6,8 @@ export interface StartOptions {
   maxSheetLength: number;
   /** Set once the public demo has no live guide left for this visitor today. */
   limit: DemoLimit | null;
+  /** Null outside the public demo, where no guide ends. */
+  guidesLastHours: number | null;
 }
 
 export interface DemoLimit {
@@ -362,5 +364,8 @@ export interface PublishedReview extends GuideVersion {
 
 export type GuideReview = DraftReview | PublishedReview;
 
-/** Gone: the API knows no guide with this id. */
-export type GuideStatus = GuideReview['status'] | 'gone';
+/**
+ * Gone: the API knows no guide with this id. Ended: it was a visitor's in the public demo, and its
+ * day is over.
+ */
+export type GuideStatus = GuideReview['status'] | 'gone' | 'ended';

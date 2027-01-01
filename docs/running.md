@@ -34,6 +34,9 @@ The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:80
 - **What counts:** a new guide counts once, together with its AI check. Checking a guide again counts like a new one. It is counted before the model is asked, and stays counted if the request fails. If the model takes a sheet for something else, the visitor can try once more without using up another. A day starts at midnight UTC.
 - **What it can cost:** one live guide sends at most five requests, and at most three of them to the dearer model. The demo sends none with more than 60,000 bytes, and a model reads at most one token per byte. It writes at most 25,000 tokens. With the default models, that is at most 57 cents for a live guide and $1.72 for a day. `OPENAI_MODEL` changes this.
 
+- **What ends:** every guide but the three examples, a day after it was started. The page for handing over names that time. A new version doesn't start the day again. This also hides guides that you made before you turned the demo on. They stay in the database, and are back as soon as it is off.
+- **Who can open a guide:** anyone with its address, since there is no sign-in. An address has 12 random letters and digits, so nobody can guess it or count up to it. The patient link doesn't give away the address of the review page. Search engines are asked not to list either.
+
 A server also needs this:
 
 - **The addresses:** `PUBLIC_BASE_URL` is the address of the pages, such as `https://demo.example`, and the API then accepts calls from there. `NEXT_PUBLIC_API_URL` is the address of the API, and has to be set before `npm run build`.
