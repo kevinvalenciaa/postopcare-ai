@@ -145,8 +145,63 @@ def test_a_reason_is_only_clear_behind_a_dont(no: str):
     assert is_a_problem(f"Take your pills with food. It {no} safe.")
 
 
-def test_a_sentence_behind_a_clear_dont_does_not_make_it_unclear():
-    assert not is_a_problem("Alcohol isn't safe while you take opioids. Drink water instead.")
+NOT_OK = [
+    f"{thing} {no} {ok}"
+    for thing in ["Driving", "Alcohol", "Chew gum"]
+    for no in ["is not", "isn't", "isn’t"]
+    for ok in ["allowed", "OK", "safe"]
+]
+STEPS = ["Take your pills with food.", "Rest. Drink water.", "Take a taxi."]
+
+
+@pytest.mark.parametrize("step", STEPS)
+@pytest.mark.parametrize("dont", NOT_OK)
+def test_a_dont_in_front_of_a_step_is_a_problem(dont: str, step: str):
+    assert is_a_problem(f"{dont}. {step}")
+
+
+@pytest.mark.parametrize("step", STEPS)
+@pytest.mark.parametrize("dont", NOT_OK)
+def test_a_dont_behind_a_step_is_a_problem(dont: str, step: str):
+    assert is_a_problem(f"{step} {dont}.")
+
+
+@pytest.mark.parametrize("break_", ["; ", " – ", " — ", " - ", " -- ", "—", "–"])
+@pytest.mark.parametrize("dont", NOT_OK)
+def test_a_dont_and_a_step_in_one_sentence_are_a_problem(dont: str, break_: str):
+    assert is_a_problem(f"{dont}{break_}use a taxi.")
+    assert is_a_problem(f"Use a taxi{break_}{dont}.")
+
+
+@pytest.mark.parametrize(
+    "rest", ["for 2 weeks", "until your visit", "while you take opioids", "if you feel dizzy"]
+)
+@pytest.mark.parametrize("no", ["is not", "isn't"])
+def test_a_dont_with_a_time_or_a_case_beside_a_step_is_a_problem(no: str, rest: str):
+    assert is_a_problem(f"Alcohol {no} safe {rest}. Drink water instead.")
+    assert is_a_problem(f"Alcohol {no} safe {rest}—drink water instead.")
+
+
+@pytest.mark.parametrize("no", ["is not", "isn't"])
+@pytest.mark.parametrize(
+    "rest",
+    [
+        ". Smoking is not allowed.",
+        "; smoking is not allowed.",
+        " – no biking.",
+        " for 2–3 weeks.",
+        "—it can hurt you.",
+        " until your follow–up visit.",
+    ],
+)
+def test_a_dont_without_a_step_is_no_problem(no: str, rest: str):
+    assert not is_a_problem(f"Driving {no} safe{rest}")
+
+
+@pytest.mark.parametrize("rest", ["", " for 2 weeks", " until your visit"])
+@pytest.mark.parametrize("no", ["is not", "isn't"])
+def test_a_dont_in_front_of_what_the_clinic_does_is_still_a_dont(no: str, rest: str):
+    assert is_avoid_line(f"Driving {no} allowed{rest}. We will tell you when.")
 
 
 def test_two_answers_in_one_row_are_a_table_that_lost_its_columns():

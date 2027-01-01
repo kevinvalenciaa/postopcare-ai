@@ -14,7 +14,6 @@ from core.answers import (
     has_two_answers,
     points_back,
     rules_something_out,
-    says_with_a_verb,
 )
 from core.avoid_rule import is_avoid_line
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
@@ -25,6 +24,7 @@ from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import heading_and_items, unclear_heading_of
+from core.quantities import DASH, LONG_DASH, NUMBER
 from core.sides import (
     has_a_tick_in_between,
     has_both_marks,
@@ -89,6 +89,15 @@ _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
 _REQUEST_WITH_A_CONDITION = re.compile(
     r"(?P<asks>.*?)\b(?:if|when|whenever)\b[^:;,]*", re.IGNORECASE | re.DOTALL
 )
+# "Driving is not safe – use a taxi", unlike "– it can hurt you" and "– for 2 weeks"
+_ANOTHER_PART = re.compile(
+    rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))\s*(?=[^\W\d])"
+    r"(?!(?:it|this|that|these|those|they|you(?!\s+(?:can|may|should|must)\b)|your|we|our|the|an?"
+    r"|there|because|since|as|due|so|until|till|unless|if|when|while|for|from|after|before|during"
+    r"|in|at|on|by|with|without|not|nor?|or|and|but|even|only|also|especially|including|except"
+    rf"|up|{NUMBER}|days?|weeks?|months?)\b)",
+    re.IGNORECASE,
+)
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
@@ -130,7 +139,7 @@ def _has_an_unclear_no(text: str) -> bool:
     return any(
         rules_something_out(sentence)
         and not _says_when_to_get_help(sentence)
-        and not (is_avoid_line(before) if points_back(sentence) else _names_its_dont(sentence))
+        and not (is_avoid_line(before) and points_back(sentence))
         for before, sentence in zip(["", *in_order], in_order)
     )
 
@@ -141,9 +150,10 @@ def _says_when_to_get_help(sentence: str) -> bool:
     return request is not None and asks_for_help(request["asks"])
 
 
-def _names_its_dont(sentence: str) -> bool:
-    """ "Alcohol is not safe", also in front of "Drink water instead"."""
-    return says_with_a_verb(sentence) and is_avoid_line(sentence)
+def _goes_on_behind_a_no(sentence: str) -> bool:
+    """ "Driving is not safe – use a taxi", unlike "Driving is not safe – no biking"."""
+    answer, *others = _ANOTHER_PART.split(sentence)
+    return _has_an_unclear_no(answer) and not all(map(is_avoid_line, others))
 
 
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
@@ -161,6 +171,8 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _UNREAD_MARK
     if is_cut_in_two(text):
         return _CUT_IN_TWO
+    if any(map(_goes_on_behind_a_no, sentences(text))):
+        return _UNCLEAR_NO
     if is_avoid_line(text):
         return None
     if any(map(_is_a_sign, text.split("\n")[1:])):

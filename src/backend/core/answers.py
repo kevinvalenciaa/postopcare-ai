@@ -12,7 +12,8 @@ _WAIT = (
 )
 _YES = r"(?:yes|ok|okay|sure|fine|allowed|permitted|safe|go\s+ahead)"
 _BETWEEN = r"(?:\s*[:?=]\s*|\s+[-–—]\s+|\s*\()"
-_NOT_OK = r"\s+not\s+(?:allowed|ok|okay|safe|permitted|recommended)"
+_OK = r"(?:allowed|ok|okay|safe|permitted|recommended)"
+_NOT_OK = rf"\s+not\s+{_OK}"
 _NO_BEHIND_A_SPACE = rf"(?:\s+(?:no|never|not\s+(?:yet|now))|{_NOT_OK})"
 _ASKS = r"(?:(?:can|may|should)\s+(?:i|we)\s+)?"
 _ACTIVITY = rf"(?:(?:heavy|hard|hot|contact|tub|your|the)\s+)*{ACTIVITIES}"
@@ -21,7 +22,10 @@ _ITEM = (
     rf"|(?:[\w'-]+\s+){{1,3}}{ACTIVITIES})"
 )
 _UNTIL = r"\s+(?:for|until|before|during|while|x|\d)\b[^:;.?!\n]*"
-_FOR_A_TIME = rf"\s+(?:for\s+{TIME_WORDS}|(?:until|before|during|while)\b[^:;.?!\n]*)"
+_TIME_OR_CASE = (
+    rf"\s+(?:for\s+{TIME_WORDS}"
+    r"|(?:until|before|during|while|if|when|unless|because|since)\b[^:;.?!\n]*)"
+)
 _ANSWERED_NO = re.compile(
     rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
     rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT})|{_NO_BEHIND_A_SPACE})(?=\W*$)",
@@ -33,9 +37,7 @@ _IS_A_NO = re.compile(
     rf"(?P<rest>{_UNTIL})?(?=\W*$)",
     re.IGNORECASE,
 )
-_ISNT = re.compile(
-    r"\b(is|are)n['’]t(?=\s+(?:allowed|ok|okay|safe|permitted|recommended)\b)", re.IGNORECASE
-)
+_ISNT = re.compile(rf"\b(is|are)n['’]t(?=\s+{_OK}\b)", re.IGNORECASE)
 # "Chew gum isn't safe", unlike "Use a walker if walking isn't safe"
 _ONE_THING_ISNT = re.compile(
     r"(?:.*:\s)?(?:(?!(?:if|when|while|unless|until|because|since|as|so|that|where|whenever"
@@ -43,7 +45,6 @@ _ONE_THING_ISNT = re.compile(
     r"[\w'’/-]+\s+)+(?:is|are)n['’]t\b",
     re.IGNORECASE,
 )
-_IS_NOT = re.compile(r"\b(?:is|are)(?:\s+not|n['’]t)\b", re.IGNORECASE)
 _NAMES_A_GROUP = (
     rf"(?:activit(?:y|ies)|exercises?|diet|foods?|movements?|not\s+yet|{TIME_WORDS}"
     r"|(?:[\w'-]+\s+){0,3}(?:precautions?|restrictions?|limits|limitations?|rules?|guidelines?"
@@ -56,7 +57,7 @@ _ANSWER_ROW = re.compile(
 )
 _ENDS_WITH_A_NO = re.compile(
     rf"(?:.*:\s)?(?P<label>[^:?=(]*\w)"
-    rf"(?:{_BETWEEN}(?:{_NO}|{_WAIT})|{_NO_BEHIND_A_SPACE}|{_NOT_OK}{_FOR_A_TIME})"
+    rf"(?:{_BETWEEN}(?:{_NO}|{_WAIT})|{_NO_BEHIND_A_SPACE}|{_NOT_OK}{_TIME_OR_CASE})"
     r"[).]?",
     re.IGNORECASE,
 )
@@ -80,8 +81,14 @@ def read_answer(sentence: str) -> str:
     if _ONE_THING_ISNT.match(sentence):
         sentence = _without_contraction(sentence)
     for says_no in (_IS_A_NO, _ANSWERED_NO):
-        sentence = says_no.sub(r"\g<before>no \g<item>\g<rest>", sentence)
+        sentence = says_no.sub(_as_a_dont, sentence)
     return sentence
+
+
+def _as_a_dont(answer: re.Match[str]) -> str:
+    """ "no driving", since a capital behind "no" would look like the start of another row."""
+    item = answer["item"]
+    return f"{answer['before']}no {item[0].lower()}{item[1:]}{answer['rest'] or ''}"
 
 
 def _without_contraction(sentence: str) -> str:
@@ -118,11 +125,6 @@ def rules_something_out(sentence: str) -> bool:
     """ "Pets in bed: No", unlike "Drain: No"."""
     answer = _ENDS_WITH_A_NO.fullmatch(_without_contraction(sentence))
     return answer is not None and not _is_asked_on_a_form(answer["label"])
-
-
-def says_with_a_verb(answer: str) -> bool:
-    """ "Driving is not OK", unlike "Driving: No"."""
-    return _IS_NOT.search(answer) is not None
 
 
 def points_back(sentence: str) -> bool:
