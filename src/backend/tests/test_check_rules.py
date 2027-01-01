@@ -317,6 +317,12 @@ def test_dont_that_may_add_a_step_is_a_problem(text: str):
     assert problem.message.startswith("It isn’t clear whether all of this line says what not to do")
 
 
+@pytest.mark.parametrize("text", ["Cannot pee", "Bleeding won't stop", "Not able to drink"])
+def test_symptom_below_a_reason_to_call_is_no_unclear_dont(text: str):
+    found = problems(line(text, action_level=ActionLevel.call_clinic))
+    assert Kind.mixed_sides not in [each.kind for each in found]
+
+
 @pytest.mark.parametrize("text", ["Avoid gum, fish oil.", "Do not smoke or nap."])
 def test_dont_that_adds_no_step_is_not_unclear(text: str):
     assert Kind.mixed_sides not in [each.kind for each in problems(line(text))]

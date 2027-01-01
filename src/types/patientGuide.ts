@@ -71,4 +71,9 @@ export interface WithdrawnGuide extends ClinicPhones {
   isDemo: boolean;
 }
 
-export type PatientGuide = OpenGuide | WithdrawnGuide;
+/** A visitor's guide in the public demo, once its day is over. */
+export interface EndedGuide {
+  status: 'ended';
+}
+
+export type PatientGuide = OpenGuide | WithdrawnGuide | EndedGuide;

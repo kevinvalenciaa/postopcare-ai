@@ -18,8 +18,11 @@ from core.checks.stages import (
     read_stage_rule,
     rule_each_other_out,
 )
+from core.checks.steps_up import only_takes_back_a_part
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
-from core.quantities import Measure, Quantity, quantities
+from core.named_stages import is_only_a_time, stage_since_surgery
+from core.permissions import allows_an_activity
+from core.quantities import DASH, Measure, Quantity, quantities, vague_lengths
 from core.wording import donts
 from db.models import ActionLevel
 
@@ -54,9 +57,12 @@ _BOX_FOR = {
     Measure.temperature: Amount.temperature,
 }
 _CLAUSE_BREAK = re.compile(
-    r";|\s[-–—]\s|,?\s+but\s+|,\s+and\s+(?=(?:don't|don’t|do not|no|never|you)\b)",
+    rf";|(?P<dash>\s{DASH}\s)|(?P<but>,?\s+but\s+)"
+    r"|,\s+and\s+(?=(?:don't|don’t|do not|no|never|you)\b)",
     re.IGNORECASE,
 )
+# "For 5 weeks, then ask us" and "for 5 weeks or until your visit"
+_GOES_ON = re.compile(r",|\b(?:or|if|unless|then)\b", re.IGNORECASE)
 # The amount holds for some patients or moments only, so it can differ from the rule for all.
 _ONLY_SOMETIMES = re.compile(
     r"^\s*(?:if|when)\b|\bif (?:you|your)\b"
@@ -110,8 +116,7 @@ class _Limit:
 
     def is_a_stage_before(self, other: _Limit) -> bool:
         """ "Nothing for 2 weeks", then "up to 10 lb for 6 weeks"."""
-        is_a_ban = self.weight is not None or bool(donts(self.sentence))
-        if not is_a_ban or _NAMES_THE_SAME_WEIGHT.search(self.sentence):
+        if not (self.weight or self._is_a_ban) or _NAMES_THE_SAME_WEIGHT.search(self.sentence):
             return False
         if self.time is None or other.time is None or self.time.high >= other.time.high:
             return False
@@ -123,12 +128,17 @@ class _Limit:
 
     def may_contradict(self, staged: _Limit) -> bool:
         """Also "You may drive after 5 weeks if you feel well", which can be a second start."""
-        is_a_ban = bool(donts(self.sentence))
         if self.stage_rule is None:
-            return self.time is not None and not is_a_ban
-        if self.holds_only_sometimes and is_a_ban:
+            return self.time is not None and not self._is_a_ban
+        if self.holds_only_sometimes and self._is_a_ban:
             return False
         return self.stage_rule.contradicts(staged.stage_rule)
+
+    @cached_property
+    def _is_a_ban(self) -> bool:
+        """Also below a dash that joins its words, as in "Week 1—No driving"."""
+        rule = self.stage_rule.stage.rule if self.stage_rule else ""
+        return bool(donts(self.sentence) or donts(rule))
 
     @cached_property
     def stage_rule(self) -> Optional[StageRule]:
@@ -346,8 +356,57 @@ def _parts_with_one_time(sentence: str) -> list[tuple[str, str]]:
 
     "Don't shower for 2 days or take a bath for 2 weeks" has two parts.
     """
-    clauses = _CLAUSE_BREAK.split(sentence)
-    return [(clause, part) for clause in clauses for part in _parts_of(clause)]
+    return [(clause, part) for clause in _clauses_of(sentence) for part in _parts_of(clause)]
+
+
+def _clauses_of(sentence: str) -> Iterator[str]:
+    start = 0
+    cuts = list(_CLAUSE_BREAK.finditer(sentence))
+    ends = [cut.start() for cut in cuts[1:]] + [len(sentence)]
+    for cut, end in zip(cuts, ends):
+        before, after = sentence[start : cut.start()], sentence[cut.end() : end]
+        is_beside_its_time = cut["dash"] and (
+            _is_in_an_amount(cut) or _is_a_rule_and_its_time(before, after)
+        )
+        takes_back_a_part = (cut["dash"] or cut["but"]) and _begins_later_in_part(before, after)
+        opens_an_aside = cut["dash"] and _is_a_time_behind_a_dash(sentence[end:])
+        if not (is_beside_its_time or takes_back_a_part or opens_an_aside):
+            yield before
+            start = cut.end()
+    yield sentence[start:]
+
+
+def _is_in_an_amount(cut: re.Match[str]) -> bool:
+    """ "Do not drive for 2 – 3 weeks"."""
+    amounts = quantities(cut.string)
+    return any(amount.start < cut.start() and cut.end() < amount.end for amount in amounts)
+
+
+def _is_a_rule_and_its_time(before: str, after: str) -> bool:
+    """ "Weeks 1 to 5 – Do not drive" and "No driving – 5 weeks, then ask us"."""
+    return is_only_a_time(before) or (_opens_with_a_time(after) and not _gives_a_time(before))
+
+
+def _gives_a_time(text: str) -> bool:
+    return any(amount.is_time_limit for amount in quantities(text)) or bool(vague_lengths(text))
+
+
+def _opens_with_a_time(text: str) -> bool:
+    first_part, *_ = _GOES_ON.split(text)
+    return is_only_a_time(first_part)
+
+
+def _is_a_time_behind_a_dash(rest: str) -> bool:
+    """ " – for 6 weeks.", behind "Wear the sling – day and night"."""
+    dash = _CLAUSE_BREAK.match(rest)
+    return dash is not None and dash["dash"] is not None and _opens_with_a_time(rest[dash.end() :])
+
+
+def _begins_later_in_part(before: str, after: str) -> bool:
+    """ "You may drive, but not on highways 5 weeks after surgery" gives driving a first day."""
+    is_a_bare_permission = allows_an_activity(before) and not quantities(before)
+    has_its_time_at_the_end = stage_since_surgery(after) is not None
+    return is_a_bare_permission and has_its_time_at_the_end and only_takes_back_a_part(after)
 
 
 def _parts_of(clause: str) -> list[str]:

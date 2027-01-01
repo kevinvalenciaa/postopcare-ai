@@ -219,6 +219,7 @@ _COMMON_WORDS = frozenset(
     """.split()
 )
 _ENDINGS = ("ing", "ed", "es", "s", "e")
+_OTHER_THINGS = {"dressing", "glasses"}  # than "Dress yourself" and "a glass of water"
 
 
 @lru_cache(maxsize=4096)
@@ -236,12 +237,14 @@ def word_stems(text: str) -> frozenset[str]:
 
 
 def _stem(word: str) -> str:
+    if word in _OTHER_THINGS:
+        return word
     for ending in _ENDINGS:
         if word.endswith(ending) and len(word) - len(ending) >= 3:
             word = word.removesuffix(ending)
             break
-    # "swimming" and "swim"
-    return word[:-1] if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls" else word
+    # "swimming" and "swim", "crossing" and "cros" from "cross"
+    return word[:-1] if len(word) > 3 and word[-1] == word[-2] and word[-1] != "l" else word
 
 
 _COMMON_STEMS = frozenset(_stem(word) for word in _COMMON_WORDS)

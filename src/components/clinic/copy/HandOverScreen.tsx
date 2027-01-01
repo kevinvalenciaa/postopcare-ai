@@ -12,12 +12,13 @@ import { PrintCopyButton } from './PrintCopyButton';
 import { ThisCopy } from './ThisCopy';
 import { ThreeQuestions } from './ThreeQuestions';
 import { UnknownCodeNotice } from './UnknownCodeNotice';
+import { WorksUntil } from './WorksUntil';
 
 const QR_CODE_PX = 208;
 
 /** Paper first, then the phone. All three ways lead to the same copy. */
 export function HandOverScreen({ id, copy }: { id: string; copy: GuideCopy }) {
-  const { guide, patientPath, isCodeUnknown, teachBack } = copy;
+  const { guide, patientPath, isCodeUnknown, teachBack, endsAt } = copy;
   return (
     <>
       <ClinicGuidedBar guideId={id} step="handOver" patientPath={patientPath} />
@@ -37,6 +38,7 @@ export function HandOverScreen({ id, copy }: { id: string; copy: GuideCopy }) {
               loading="eager"
               className="mx-auto mt-2 rounded-lg border"
             />
+            {endsAt && <WorksUntil endsAt={endsAt} />}
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <PrintCopyButton patientPath={patientPath} />
               <Button asChild variant="outline" size="lg" className="h-12 text-base">

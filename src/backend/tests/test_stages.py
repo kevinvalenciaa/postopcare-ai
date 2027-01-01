@@ -4,6 +4,7 @@ import pytest
 
 from core.checks import Kind
 from core.guide_days import EVERY_DAY, days_in
+from core.named_stages import is_only_a_time
 from db.models import Topic
 from tests.test_check_rules import kinds, line, problems
 
@@ -46,6 +47,91 @@ def test_rules_for_different_stages_can_both_be_right(one: str, other: str):
 )
 def test_a_later_stage_can_allow_more_lifting(one: str, other: str):
     assert not contradict(one, other)
+
+
+# Also what Word, a PDF and a keyboard without a long dash make of it.
+DASHES = [" – ", " — ", " - ", " ‒ ", " ― ", " − ", " ‐ ", " ‑ ", " -- ", "—", "–", "-", " –", "– "]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_rule_behind_a_dash_is_compared(dash: str):
+    assert contradict(f"Weeks 1 to 5{dash}Do not drive.", "You may drive after 2 weeks.")
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_weight_behind_a_dash_is_compared(dash: str):
+    assert contradict(f"Week 2{dash}10 pounds at most.", "Week 2: You may lift up to 20 pounds.")
+
+
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- "])
+def test_weeks_with_the_same_dash_between_and_behind_them_are_compared(dash: str):
+    assert contradict(f"Weeks 2{dash}6{dash}Do not drive.", "You may drive after 3 weeks.")
+
+
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- "])
+def test_time_behind_an_aside_between_two_dashes_is_compared(dash: str):
+    ends = f"Wear the sling{dash}day and night{dash}for 6 weeks."
+    assert contradict(ends, "You may take off the sling after 2 weeks.")
+
+
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- "])
+@pytest.mark.parametrize("rule", ["Wear the sling", "Wear the sling{dash}day and night"])
+@pytest.mark.parametrize("more", [", then ask us.", " or until your visit.", " unless we say so."])
+def test_time_behind_a_dash_is_compared_whatever_follows_it(rule: str, dash: str, more: str):
+    text = f"{rule.format(dash=dash)}{dash}for 6 weeks{more}"
+    assert contradict(text, "You may take off the sling after 2 weeks.")
+
+
+@pytest.mark.parametrize("dash", [" – ", " — ", " - ", " -- "])
+def test_time_behind_a_dash_belongs_to_the_weight_before_it(dash: str):
+    limit = f"Do not lift more than 10 pounds{dash}for 2 weeks."
+    assert contradict(limit, "Do not lift anything for 6 weeks.")
+    assert not contradict(limit, "You may lift 20 pounds after 2 weeks.")
+
+
+def test_a_long_row_of_times_is_not_one_time():
+    """Reading it again behind each of its dashes kept the server busy for seconds."""
+    assert is_only_a_time("week 2 - ")
+    assert not is_only_a_time("week 2 - " * 160)
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_rules_behind_a_dash_can_follow_each_other(dash: str):
+    assert not contradict(f"Weeks 1 to 5{dash}Do not drive.", f"Week 6{dash}You may drive.")
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_rule_behind_a_dash_has_the_same_days_as_behind_a_colon(dash: str):
+    assert days_in(f"Weeks 1 to 5{dash}Do not drive.", Topic.other) == (0, 34)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["For 2 weeks – Do not drive.", "No driving – 2 weeks.", "Do not drive for 2 – 3 weeks."],
+    ids=["a time in front", "a time behind", "a range"],
+)
+def test_time_beside_a_dash_belongs_to_the_rule(text: str):
+    assert contradict(text, "Do not drive for 6 weeks.")
+
+
+def test_dash_between_two_rules_keeps_their_times_apart():
+    text = "You may shower after 2 days – no baths for 2 weeks."
+    assert not contradict(text, "You may shower after 2 days.")
+
+
+@pytest.mark.parametrize(
+    "allowed",
+    ["Weeks 2 to 6: You may lift up to 20 pounds.", "Weeks 2 to 4: You may lift up to 20 pounds."],
+    ids=["the same weeks", "some of the weeks"],
+)
+def test_weight_for_weeks_without_any_lifting_is_a_contradiction(allowed: str):
+    assert contradict("Weeks 2 to 6: No lifting.", allowed)
+
+
+def test_weeks_without_any_lifting_can_be_the_first_of_a_limit():
+    assert not contradict(
+        "Weeks 1 to 2: No lifting.", "Weeks 1 to 6: You may lift up to 20 pounds."
+    )
 
 
 def test_stages_of_one_line_can_differ():
@@ -176,8 +262,22 @@ def test_two_starts_in_other_words_are_a_contradiction(texts: tuple[str, ...]):
         ("You may do light lifting", "You may lift again"),
         ("You may lift up to 10 pounds", "You may lift again"),
         ("You may drive", "You may drive long distances"),
+        ("You may drive short distances", "You may drive any distance"),
+        ("You may drive short distances", "You may drive without restrictions"),
+        ("You may climb stairs with a handrail", "You may climb stairs without a handrail"),
     ],
-    ids=["distance", "time", "place", "aid", "light weights", "pounds", "more later"],
+    ids=[
+        "distance",
+        "time",
+        "place",
+        "aid",
+        "light weights",
+        "pounds",
+        "more later",
+        "any distance",
+        "no restrictions",
+        "no aid",
+    ],
 )
 def test_later_permission_can_allow_more(first: str, next_one: str):
     ban = "No lifting" if "lift" in first else "Do not drive, work or climb stairs"
@@ -190,16 +290,57 @@ def test_later_permission_can_allow_more(first: str, next_one: str):
         ("Do not drive", "You may drive", "You may drive, except at night"),
         ("Do not drive", "You may drive", "You may drive, except on highways"),
         ("Do not drive", "You may drive", "You may drive when you can walk without help"),
+        ("Do not drive", "You may drive", "You may drive on local roads instead of highways"),
+        ("Do not drive", "You may drive", "You may drive provided you can walk without help"),
+        ("Do not drive", "You may drive", "You may drive without highways"),
+        ("Do not drive", "You may drive", "You may drive, highways are not OK"),
+        ("Do not drive", "You may drive", "You may drive only on highways"),
+        ("Do not drive", "You may drive short distances", "You may drive with care"),
         ("Wear the sling", "You may take off the sling", "You may take off the sling at night"),
         ("Do not shower", "You may put on a light bandage and shower", "You may shower"),
         ("Do not shower", "You may shower with the brace off", "You may shower"),
     ],
-    ids=["at night", "highways", "a condition", "only at night", "a light bandage", "no brace"],
+    ids=[
+        "at night",
+        "highways",
+        "a condition",
+        "local roads",
+        "provided",
+        "without highways",
+        "not OK",
+        "only",
+        "with care",
+        "only at night",
+        "a light bandage",
+        "no brace",
+    ],
 )
 def test_later_permission_that_allows_no_more_is_a_contradiction(
     ban: str, first: str, next_one: str
 ):
     assert contradict(f"{ban} for 2 weeks.", f"Weeks 3 to 6: {first}.", f"Week 6: {next_one}.")
+
+
+@pytest.mark.parametrize(
+    "less", ["not on highways", "not at night", "avoid highways", "no long trips"]
+)
+def test_permission_that_is_cut_down_begins_at_the_time_behind_it(less: str):
+    later = f"You may drive, but {less} 5 weeks after surgery."
+    texts = ["Do not drive for 2 weeks.", "Weeks 3 to 6: You may drive.", later]
+    (problem,) = problems(*map(line, texts))
+    assert "“5 weeks”" in problem.message
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You may shower, but no baths 2 weeks after surgery.",
+        "You may shower, but not with soap for 2 weeks.",
+    ],
+    ids=["another activity", "a length"],
+)
+def test_time_behind_a_second_rule_does_not_date_the_first(text: str):
+    assert not contradict(text, "You may shower after 2 days.")
 
 
 @pytest.mark.parametrize(
@@ -424,6 +565,17 @@ def test_stages_that_only_touch_can_both_be_right(one: str, other: str):
 )
 def test_limit_with_no_end_stops_where_a_later_one_allows_more(texts: tuple[str, ...]):
     assert not contradict(*texts)
+
+
+@pytest.mark.parametrize("later", ["You may lift no more than 20 pounds", "You may lift anything"])
+def test_later_permission_can_allow_more_pounds(later: str):
+    assert not contradict("Weeks 2 to 5: You may lift up to 10 pounds.", f"Week 6: {later}.")
+
+
+def test_a_new_condition_instead_of_a_weight_is_a_contradiction():
+    assert contradict(
+        "Weeks 2 to 5: You may lift up to 10 pounds.", "Week 6: You may lift with help."
+    )
 
 
 def test_weeks_counted_from_0_also_only_touch_later_on():

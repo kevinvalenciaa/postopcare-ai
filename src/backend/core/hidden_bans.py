@@ -57,7 +57,7 @@ _DESCRIBES = (
 _SAYS_NOTHING_ELSE = (
     rf"(?:do{_NOT}|never)\s+{REASSURANCE}|no\s+(?:{NO_WITHOUT_A_BAN})"
     r"|(?:no|not)\s+(?:more|less|later|fewer)\s+than|not\s+(?:only|just|so\s+much\s+that)\b"
-    r"|\(not\s+\w+\)|^none\W*$"
+    r"|\(not\s+\w+\)"
     r"|nothing\s+(?:is\s+wrong|to\s+worry)"
 )
 _KNOWN = re.compile(rf"{_DESCRIBES}|{_SAYS_NOTHING_ELSE}|{_CLAUSE}", re.IGNORECASE)

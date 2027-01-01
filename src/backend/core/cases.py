@@ -7,6 +7,7 @@ What stands below a finished rule is no part of it. The next row may be for ever
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.commands import starts_with_a_command
 from core.list_headings import points_below
@@ -110,6 +111,7 @@ _MAY_GO_ON = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def names_a_case(heading: str) -> bool:
     """ "If you have a drain", unlike "Week 2" and "If you have a drain, be careful"."""
     says_more = _PART_BREAK.search(heading.strip(" :,—-")) or is_advice_for_a_case(heading)

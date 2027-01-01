@@ -34,6 +34,7 @@ from core.drafting.pieces import cut
 from core.drafting.record import drafting_of
 from core.licences import Licence, credit_for_line, credit_for_quote, is_overdue_for_review
 from core.llm_client import has_api_key
+from core.public_demo import demo_rules
 from core.review.confirmations import TopicStep
 from core.review.decisions import kept_as, left_out_key, suggestion_key
 from core.review.list_readings import readings_of, readings_of_bare_items
@@ -246,6 +247,7 @@ class DraftOut(_VersionOut):
     left_out: list[str]  # from the clinic's sheet
     drafting: Optional[DraftingOut]  # empty: the lines come from a sheet
     ai_check: AiCheckOut
+    is_live_ai_limited: bool  # in the public demo, where a check uses up a live guide
     steps: list[TopicStepOut]  # a drafted guide only
     problems: list[ProblemOut]  # the open ones, riskiest first
     suggestions: list[SuggestionOut]
@@ -294,6 +296,7 @@ def draft_shown(review: Review, today: date) -> DraftOut:
         ],
         drafting=_drafting(draft),
         ai_check=_ai_check(draft),
+        is_live_ai_limited=demo_rules() is not None,
         steps=[_step(step) for step in review.steps],
         problems=[_problem(problem, today) for problem in review.open_problems],
         suggestions=[_suggestion(suggestion, today) for suggestion in review.suggestions],
@@ -452,7 +455,8 @@ def _is_table(problem: Problem) -> bool:
     if problem.kind is not Kind.mixed_sides:
         return False
     line, *_same_words = problem.lines
-    may_say_several_things = len(problem.bare_items) > 1 or not read_line(line.text).is_sure
+    has_several_items = len(problem.bare_items) > 1 or problem.has_open_rows
+    may_say_several_things = has_several_items or not read_line(line.text).is_sure
     has_to_be_written_out = may_say_several_things or is_a_table(line.text)
     return line.action_level is ActionLevel.none and has_to_be_written_out
 

@@ -84,7 +84,7 @@ _YOU_CANT = (
 )
 _YOU_NEED_NOT = r"you\s+(?:do\s+not|don't)\s+(?:need|have)\s+to\b"
 _DO_NOT_WORRY = (
-    r"(?:do\s+not|don't)\s+(?:worry|panic"
+    r"(?:do\s+not|don't)\s+(?:worry|panic|wait(?!\s+until)"
     r"|be\s+(?:afraid|alarmed|concerned|scared|surprised|worried))\b"
 )
 # "You may feel tired", unlike "Feel free to walk" and "You may feel better if you walk".

@@ -1,20 +1,26 @@
 """Tell whether a later permission surely allows more than the one before it.
 
 "You may drive short distances" and then "You may drive" is a step up. "You may drive" and then
-"You can get back to driving" gives two starts for one thing. No list has all the words for the
-same thing, so this looks for what limits only one of the two. Without that, nobody can tell.
+"You can get back to driving" gives two starts for one thing. A step up drops a limit or allows the
+rest, and says nothing else. No list has all the ways to allow less, so any other new word counts
+as one: "You may drive on local roads instead of highways".
 """
 
 from __future__ import annotations
 
 import re
 
-from core.headings import ACTIVITIES
+from core.headings import ACTIVITIES, ACTIVITY_VERBS
+from core.wording import word_stems
 
 _CAN_BE_LIGHT = (
     r"(?:(?:desk|office|house(?:hold)?|kitchen|yard|hand|daily|physical)\s+)?"
     rf"(?:{ACTIVITIES}|duty|duties|tasks?|cleaning|cooking|gardening|cycling|biking|yoga|weights?"
     r"|objects?|things?|items?|loads?|bags?|groceries)"
+)
+_AID = (
+    r"(?:help|walker|crutch(?:es)?|cane|brace|boot|sling|chair|stool|bench|(?:hand)?rail(?:ing)?"
+    r"|someone|friend|adult)"
 )
 # What can limit one permission and not the next: "short distances", "part-time", "with a walker".
 _LIMITS = {
@@ -40,8 +46,7 @@ _LIMITS = {
     ),
     "aid": re.compile(
         r"\b(?:sitting|seated|(?:with|on)\s+(?:(?:an?|the|your|some)\s+)?(?:(?!no\b)\w+\s+)?"
-        r"(?:help|walker|crutch(?:es)?|cane|brace|boot|sling|chair|stool|bench|(?:hand)?rail(?:ing)?"
-        r"|someone|friend|adult))\b(?!\s+off\b)",
+        rf"{_AID})\b(?!\s+off\b)",
         re.IGNORECASE,
     ),
 }
@@ -58,11 +63,47 @@ _ALLOWS_THE_REST = re.compile(
     r"|full\s+days?|highways?|freeways?|without\s+(?:any\s+)?(?:help|someone))\b",
     re.IGNORECASE,
 )
+_SAYS_THAT_IT_BEGINS = word_stems(
+    """
+    you your you'll can may could be will is are it its it's ok okay fine safe allowed able free
+    to do doing go going get take use using start begin resume return continue stop wear remove off
+    back again also now then normal normally usual usually regular full fully completely freely
+    anywhere alone standing a an the and of in on at for as any all anything everything thing job
+    heavy heavier weight up most much about maximum
+    """
+)
+# Some of these words can take something back in other places: "no highways" and "before noon".
+_TAKES_NOTHING_BACK = re.compile(
+    r"\bno\s+more\s+than\b|\bfor\s+good\b|\ball\s+day\b|\bany\s+distance\b"
+    r"|\b(?:as|like)\s+before\b|\b(?:a|the|your)\s+car\b|\bwithout\s+(?:(?:an?|any|the|your)\s+)?"
+    rf"(?:limits?|limitations?|restrictions?|{_AID})\b",
+    re.IGNORECASE,
+)
+_TAKES_SOMETHING_BACK = re.compile(
+    rf"(?:(?:just|only)\s+)?(?:not|never|only)\b|(?:no|avoid)\s+{_ALLOWS_THE_REST.pattern}",
+    re.IGNORECASE,
+)
+_ANOTHER_ACTIVITY = re.compile(rf"\b(?:{ACTIVITIES}|{ACTIVITY_VERBS})\b", re.IGNORECASE)
 
 
 def allows_more_than(earlier: str, later: str) -> bool:
     has_fewer_limits = _limits_in(later) < _limits_in(earlier)
-    return has_fewer_limits or (_allows_the_rest(later) and not _allows_the_rest(earlier))
+    adds_the_rest = _allows_the_rest(later) and not _allows_the_rest(earlier)
+    return (has_fewer_limits or adds_the_rest) and says_nothing_new(earlier, later)
+
+
+def says_nothing_new(earlier: str, later: str) -> bool:
+    """Whether a later permission has no word that could allow less, as in "only at night"."""
+    words = _TAKES_NOTHING_BACK.sub("", later)
+    if _allows_the_rest(later):
+        words = _ALLOWS_THE_REST.sub("", words)
+    return word_stems(words) <= word_stems(earlier) | _SAYS_THAT_IT_BEGINS
+
+
+def only_takes_back_a_part(text: str) -> bool:
+    """ "Not on highways", behind "You may drive, but". "No baths" is about something else."""
+    takes_it_back = _TAKES_SOMETHING_BACK.match(text) is not None
+    return takes_it_back and _ANOTHER_ACTIVITY.search(text) is None
 
 
 def _limits_in(permission: str) -> set[str]:

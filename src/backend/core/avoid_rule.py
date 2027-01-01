@@ -42,6 +42,8 @@ _ASKS = re.compile(
 )  # "When can I drive"
 # "This means no swimming"
 _MEANS = re.compile(r"(?:this|that)\s+means\s+", re.IGNORECASE)
+# "Drain: No". What needs to be asked about "Pets in bed: No" is in core/checks/mixed_sides.py.
+_ONLY_AN_ANSWER = re.compile(r":\s*no(?:ne)?\W*$", re.IGNORECASE | re.MULTILINE)
 _WORDS_OF_A_SUBJECT = 8
 
 
@@ -55,6 +57,11 @@ def is_avoid_line(text: str) -> bool:
     return read_line(text).is_avoid
 
 
+def is_clear_dont(text: str) -> bool:
+    """The same, and nobody has to be asked about any part of it."""
+    return read_line(text) == Reading(is_avoid=True, is_sure=True)
+
+
 @lru_cache(maxsize=4096)
 def read_line(text: str) -> Reading:
     """The one place that decides if a line goes under Do or Avoid, and if anybody has to be asked.
@@ -63,11 +70,15 @@ def read_line(text: str) -> Reading:
     Avoid only if each part of it is a known don't.
     """
     found = _parts_of(text)
-    if not found & {Part.dont, Part.step} and any(map(may_forbid_something, _advice_in(text))):
+    if not found & {Part.dont, Part.step} and _may_hide_a_ban(text):
         found = {Part.dont, Part.unclear}
     has_a_dont, has_a_step = Part.dont in found, Part.step in found
     is_sure = not has_a_dont or has_a_step or Part.unclear not in found
     return Reading(is_avoid=has_a_dont and not has_a_step, is_sure=is_sure)
+
+
+def _may_hide_a_ban(text: str) -> bool:
+    return any(map(may_forbid_something, _advice_in(_ONLY_AN_ANSWER.sub("", text))))
 
 
 def _parts_of(text: str) -> set[Part]:

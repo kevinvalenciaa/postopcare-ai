@@ -186,6 +186,20 @@ class _Scope:
     is_in_doubt: bool = False  # something in between may have ended the list
     may_have_ended: bool = False  # an empty line or other bullets came between its items
     has_ended: bool = False  # a paragraph came after it. Only another list item could go back
+    # Kept, because looking through all followers for each new row would take seconds.
+    has_a_cross: bool = field(init=False)  # in its own words, or in a follower
+    has_items: bool = False
+    has_nested_items: bool = False
+
+    def __post_init__(self) -> None:
+        self.has_a_cross = has_a_cross(self.piece.text)
+
+    def add(self, block: Block) -> None:
+        self.followers.append(block)
+        self.has_a_cross = self.has_a_cross or has_a_cross(block.text)
+        self.has_items = self.has_items or block.is_item
+        is_nested = self.block.is_item and _is_nested(block, self.block)
+        self.has_nested_items = self.has_nested_items or is_nested
 
     @property
     def only_gives_a_time(self) -> bool:
@@ -385,7 +399,7 @@ class _Reader:
                 certainty = Certainty.unlikely  # so "Walk every day" is for everyone
             is_apart = certainty in (Certainty.unlikely, Certainty.no)
             scope.is_in_doubt |= is_apart and not block.may_be_page_header
-            scope.followers.append(block)
+            scope.add(block)
             still_open.append(scope)
             if certainty is not Certainty.no:
                 is_unclear = scope.is_unclear and not is_apart
@@ -401,12 +415,13 @@ class _Reader:
         have a drain".
         """
         words = [self.pieces[introduction.number - 1].text for introduction in introductions]
+        last_advice = max((at for at, each in enumerate(words) if says_what_to_do(each)), default=0)
         is_answered = has_an_answer(text)
         for index, introduction in enumerate(introductions):
             is_marked_too = is_only_a_cross(words[index]) and side_of_mark(text) is Side.dont
             is_repeated = (
                 is_answered
-                or any(map(says_what_to_do, words[index + 1 :]))
+                or index < last_advice
                 or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
@@ -481,8 +496,7 @@ def _is_marked_otherwise(scope: _Scope, block: Block) -> bool:
     if not (is_ticked_under_a_ban and scope.opens and scope.followers):
         return False
     ticks_are_bullets = side_of_mark(scope.followers[0].mark) is Side.do
-    words_before = [scope.piece.text, *(follower.text for follower in scope.followers)]
-    return any(map(has_a_cross, words_before)) and not ticks_are_bullets
+    return scope.has_a_cross and not ticks_are_bullets
 
 
 def _is_for_what_to_do(heading: Piece) -> bool:
@@ -499,8 +513,7 @@ def _certainty_under_item(scope: _Scope, block: Block) -> Optional[Certainty]:
     if _is_nested(block, scope.block) and not is_apart:
         stands_alone = scope.piece.text.endswith(".") and reads_like_a_sentence(block.text)
         return Certainty.sure if scope.opens or not stands_alone else Certainty.no
-    has_nested_items = any(_is_nested(other, scope.block) for other in scope.followers)
-    if not scope.opens or has_nested_items or opens_a_list(block.text):
+    if not scope.opens or scope.has_nested_items or opens_a_list(block.text):
         return None
     return _certainty_in_list(scope, block)  # the bullets of the inner list may be lost
 
@@ -573,7 +586,7 @@ def _says_whom_to_call(scope: _Scope, block: Block) -> bool:
     """ "Go to the emergency room if you faint." or "Office: 555-0100" after the items of a list."""
     if block.is_item or not scope.followers:
         return False
-    is_after_bullets = any(each.is_item for each in scope.followers)
+    is_after_bullets = scope.has_items
     is_first_contact = is_a_contact(block.text) and not is_a_contact(scope.followers[0].text)
     return is_first_contact or (is_after_bullets and sends_for_help(block.text))
 
@@ -595,10 +608,17 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
 
 
 def _may_start_another_list(scope: _Scope, block: Block) -> bool:
-    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is."""
+    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is.
+
+    So is "1. Wash your hands" after "1. Drive" and "2. Swim", which can be the steps of a list
+    whose heading got lost.
+    """
     if scope.is_for_some and scope.followers:
         return _may_end_a_list_for_some(scope.followers, block)
-    return block.is_item and bool(scope.followers) and _leaves_a_new_gap(scope, block)
+    if not (block.is_item and scope.followers):
+        return False
+    may_be_steps = is_a_ban(scope.piece.text) and block.counts_from_one_again(scope.followers[-1])
+    return may_be_steps or _leaves_a_new_gap(scope, block)
 
 
 def _may_end_a_list_for_some(rows: list[Block], block: Block) -> bool:

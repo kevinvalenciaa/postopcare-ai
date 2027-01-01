@@ -1,6 +1,7 @@
 """SQLAlchemy ORM schema.
 
-Tables: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers.
+Tables: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers,
+and for the public demo demo_days and live_guides.
 
 The tables are created by the migrations in db/migrations, which also hold the
 rules on guide versions. SQLite is the only supported database: those rules are
@@ -292,6 +293,31 @@ class ReviewDecision(Base):
     confirmed_lines: Mapped[Optional[list[str]]] = mapped_column(JSON(none_as_null=True))
     decided_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     version: Mapped["GuideVersion"] = relationship(back_populates="decisions")
+
+
+class LiveGuideState(StrEnum):
+    counted = auto()
+    may_go_on = auto()  # the model took the sheet for something else, and the visitor may answer
+    went_on = auto()
+
+
+class DemoDay(Base):
+    """One day of the public demo. Its salt changes the hash of every visitor from day to day."""
+
+    __tablename__ = "demo_days"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)  # in UTC
+    salt: Mapped[str] = mapped_column(String(32))
+    live_guides: Mapped[list["LiveGuide"]] = relationship(order_by="LiveGuide.id")
+
+
+class LiveGuide(Base):
+    """A new guide with its AI check, or one more check. It says who asked, but not which guide."""
+
+    __tablename__ = "live_guides"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(ForeignKey("demo_days.day", ondelete="CASCADE"), index=True)
+    visitor: Mapped[str] = mapped_column(String(64))  # a hash of the address with the day's salt
+    state: Mapped[LiveGuideState] = mapped_column(_growing_list(LiveGuideState))
 
 
 def make_engine(database_url: str) -> Engine:

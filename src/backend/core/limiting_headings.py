@@ -8,6 +8,7 @@ none of them limits anything. Any other one may be a limit, as "Open repair" is.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.cases import is_surely_advice_for_a_case
 from core.commands import starts_with_a_command
@@ -115,6 +116,12 @@ _TELLS_SOMETHING = re.compile(  # "You may shower after 2 days", unlike "After 2
 _HANDS_IT_ON = re.compile(  # "Give this to your therapist"
     r"(?:bring|give|show|take)\s+(?:(?:this|these)\s+(?:\w+\s+)?)?to\b", re.IGNORECASE
 )
+_SOMEBODY = re.compile(rf"\b(?:{_SOMEBODY_ELSE}|{_PEOPLE})\b", re.IGNORECASE)
+_NAMES_WHAT_IS_BELOW = re.compile(  # "Goals for your third month", unlike "Ice for 2 weeks"
+    r"\W*(?:(?:the|your|our|my)\s+)?(?:\w+\s+)?"
+    r"(?:goals?|milestones?|plans?|instructions|rules|schedule|things|to-?dos?|what)\b",
+    re.IGNORECASE,
+)
 _ASKS_WHO_HAS_IT = re.compile(  # "Had an emergency C-section?", unlike "Have questions?"
     r"(?:had|have|having|taking|using|wearing|missed|(?:are|did|do)\s+you)\b"
     r"(?!.*\b(?:questions?|concerns?|problems?)\b)[^.!?]*\?$",
@@ -173,6 +180,7 @@ def _is_an_item(text: str) -> bool:
     return could_be_an_item(text) and not is_about_a_case
 
 
+@lru_cache(maxsize=4096)
 def names_a_limit(heading: str) -> bool:
     """ "Goals for your third month", "With a drain" and "Questions to ask at your visit"."""
     if _has_a_rule_of_its_own(heading):
@@ -202,6 +210,16 @@ def _is_only_a_time(heading: str) -> bool:
     for time in reversed(times):
         around = around[: time.start] + around[time.end :]
     return starts_with_a_limit(heading) and _ONLY_A_TIME.fullmatch(around) is not None
+
+
+def names_what_is_below(heading: str) -> bool:
+    """ "Goals for your third month" and "Give this to your dentist", even as one of the items.
+
+    "Bring this to your next visit" is an item itself.
+    """
+    is_for_somebody = _HANDS_IT_ON.match(heading) and _SOMEBODY.search(heading)
+    is_a_part = _NAMES_WHAT_IS_BELOW.match(heading) and names_a_limit(heading)
+    return bool(is_for_somebody or is_a_part)
 
 
 def names_only_some(heading: str) -> bool:

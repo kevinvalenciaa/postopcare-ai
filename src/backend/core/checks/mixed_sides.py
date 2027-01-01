@@ -8,19 +8,23 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from core.action_words import asks_for_help
 from core.answers import (
     has_a_yes_and_a_no_in_front,
     has_two_answers,
+    is_not_ok,
     points_back,
     rules_something_out,
 )
-from core.avoid_rule import is_avoid_line, read_line
+from core.avoid_rule import is_avoid_line, is_clear_dont, read_line
 from core.checks.symptom_lists import lists_only_symptoms
 from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
 from core.list_headings import heading_and_items, unclear_heading_of
+from core.named_stages import is_only_a_time
+from core.quantities import DASH, LONG_DASH
 from core.sides import (
     has_a_tick_in_between,
     has_both_marks,
@@ -29,7 +33,7 @@ from core.sides import (
     side_of_heading,
 )
 from core.unclear_times import leaves_the_time_open
-from core.wording import sentences
+from core.wording import donts, sentences
 from db.models import ActionLevel
 
 _NEEDS_ITS_COLUMNS = (
@@ -86,6 +90,23 @@ _MAY_ADD_A_STEP = (
     "and the reasons in lines of their own. In a list of don’ts, write “or” before the last one."
 )
 _LONE_WORD_MARK = re.compile(rf"(?<!\S)[{WORD_TICKS}{WORD_CROSSES}](?!\S)")
+_BREAK = rf"(?:;|{LONG_DASH}|(?<=\s){DASH}(?=\s))"
+# "Call us if walking is not safe". With more words, another part can hide among them, as in
+# "Call us if you feel sick and driving is not allowed" and "Call us if bleeding driving is not OK".
+_REQUEST_IF_ONE_THING_IS_NOT_OK = re.compile(
+    r"(?P<asks>(?:(?!\b(?:and|but|or|so|then|not?|never)\b|n['’]t\b)[^:;,?])*?)"
+    r"\b(?:if|when|whenever)\s+(?:(?:your|the)\s+)?[\w'’-]+"
+    r"\s+(?:is|are)(?:\s+not|n['’]t)\s+\w+(?:\s+yet)?\W*",
+    re.IGNORECASE,
+)
+# "Driving is not safe – use a taxi", unlike "– it can hurt you"
+_ANOTHER_PART = re.compile(
+    rf"{_BREAK}\s*(?=[^\W\d])"
+    r"(?!(?:it|this|that|these|those|they|you(?!\s+(?:can|may|should|must)\b)|your|we|our|the|an?"
+    r"|there|because|since|as|due|so|until|till|unless|if|when|while|for|from|after|before|during"
+    r"|in|at|on|by|with|without|not|nor?|or|and|but|even|only|also|especially|including|except)\b)",
+    re.IGNORECASE,
+)
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
@@ -111,15 +132,37 @@ def _has_an_unclear_no(text: str) -> bool:
     """ "Pets in bed: No", unlike the reason in "Do not drink alcohol. It’s not safe."."""
     in_order = sentences(text)
     return any(
-        rules_something_out(sentence) and not (is_avoid_line(before) and points_back(sentence))
+        rules_something_out(sentence)
+        and not _says_when_to_get_help(sentence)
+        and not (is_avoid_line(before) and points_back(sentence))
         for before, sentence in zip(["", *in_order], in_order)
     )
 
 
 def _is_sure(text: str, level: ActionLevel) -> bool:
-    """Whether its side is clear. A line that says when to call has a place of its own."""
-    parts = [text] if level is ActionLevel.none else sentences(text)
+    """Whether its side is clear. Below "Call us", "Cannot pee" is a symptom and no don't."""
+    parts = [text] if level is ActionLevel.none else filter(donts, sentences(text))
     return all(read_line(part).is_sure for part in parts)
+
+
+def _says_when_to_get_help(sentence: str) -> bool:
+    """ "Call us if walking is not safe", unlike "Call us if you feel sick, pets in bed: No"."""
+    request = _REQUEST_IF_ONE_THING_IS_NOT_OK.fullmatch(sentence)
+    return request is not None and asks_for_help(request["asks"])
+
+
+def _goes_on_behind_a_no(sentence: str) -> bool:
+    """ "Driving is not safe – use a taxi", unlike "Driving is not safe – no biking"."""
+    parts = [part.strip() for part in _ANOTHER_PART.split(sentence)]
+    return any(
+        (_has_an_unclear_no(part) or is_not_ok(part) and is_avoid_line(part))
+        and any(map(_may_be_a_step, parts[place:]))
+        for place, part in enumerate(parts, start=1)
+    )
+
+
+def _may_be_a_step(part: str) -> bool:
+    return not (is_clear_dont(part) or is_only_a_time(part))
 
 
 def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
@@ -137,6 +180,8 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _UNREAD_MARK
     if is_cut_in_two(text):
         return _CUT_IN_TWO
+    if any(map(_goes_on_behind_a_no, sentences(text))):
+        return _UNCLEAR_NO
     is_sure = _is_sure(text, level)
     if is_sure and is_avoid_line(text):
         return None
