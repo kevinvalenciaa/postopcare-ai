@@ -26,6 +26,7 @@ from core.sheets.cut_rows import Seam
 from core.sheets.lone_signs import read_lone_signs
 from core.sheets.other_tables import read_other_table
 from core.sheets.tables import Table, read_table, split_at_marks
+from core.sheets.tables_by_time import read_table_by_time
 from core.sheets.wording import (
     ends_sentence,
     is_heading,
@@ -36,6 +37,7 @@ from core.sheets.wording import (
     starts_mid_sentence,
 )
 from core.sides import Side, side_of_heading, side_of_mark, without_marks
+from core.tick_boxes import ticks_only_some
 
 _WORD_MARK = re.compile(
     rf"(?P<start>^[ ]*|\t[ ]*|[ ]{{2,}})(?P<mark>[{WORD_TICKS}{WORD_CROSSES}])(?=[ \t]|$)",
@@ -43,7 +45,7 @@ _WORD_MARK = re.compile(
 )
 _BULLET = r"[•●○◦▪■▸►▶➢➤·∙⁃*✓✔✅\uf0a7\uf0b7\uf0d8]"
 _MARK = re.compile(
-    rf"(?P<mark>{_BULLET}+|(?:[-–—+o§]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
+    rf"(?!\([xX]\))(?P<mark>{_BULLET}+|(?:[-–—+o§]|#+|\(?\d{{1,2}}[.)]|\(?[a-zA-Z][.)])(?=\s))\s*"
 )
 _TAB_BEHIND_A_MARK = re.compile(
     rf"(?P<mark>(?:^|\t)[ ]*(?:{_BULLET}|[-–—+o§Ø{CROSSES}]|\d{{1,2}}[.)]))\t(?=\w)", re.MULTILINE
@@ -53,9 +55,10 @@ _TAB_BEHIND_A_MARK = re.compile(
 _ROW_WITH_AN_ARROW = re.compile(r"^[ \t]*Ø[ ]*\t[ ]*(?=\S).*", re.MULTILINE)
 _ARROW = re.compile(r"(?P<start>^[ \t]*|\t[ ]*)Ø[ ]*\t[ ]*(?=\S)")
 _COLUMN_OF_SIGNS = re.compile(rf"^[ \t]*[{TICKS}{CROSSES}][ ]*\t", re.MULTILINE)
-_BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ])")  # "Do not: • drive • swim"
+# "Do not: • drive • swim", unlike "Driving: • Yes ■ No"
+_BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ](?!(?:yes|no)\b(?!\s+\w)))", re.IGNORECASE)
 # These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
-_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|[Øø](?=\s))\s*(?=\S)")
+_KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|\([ xX]\)|[Øø](?=\s))\s*(?=\S)")
 _DIVIDER = re.compile(r"\s*(?P<sign>[*•·∙-])(?: ?(?P=sign)){2,}\s*")  # "* * *" between two lists
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _MAX_WORDS_OF_AN_ITEM = 6
@@ -154,6 +157,10 @@ def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
     index = 0
     read_for_signs = 0
     while index < len(lines):
+        if by_time := read_table_by_time(lines[index:]):
+            yield from by_time.parts
+            index += by_time.length
+            continue
         if table := read_table(lines[index:]) or read_other_table(lines[index:]):
             yield table
             index += table.length
@@ -171,7 +178,9 @@ def _lines_and_tables(lines: list[str]) -> Iterator[str | Table]:
 
 
 def _items_in_a_row(row: str) -> list[str]:
-    """ "Do not:", "• drive" and "• swim" from "Do not: drive • swim"."""
+    """ "Do not:", "• drive" and "• swim" from "Do not: drive • swim", unlike "□ Drive ■ Swim"."""
+    if ticks_only_some(row):
+        return [row]
     first, *others = _BULLET_IN_A_ROW.split(row)
     opening, _, item = first.partition(": ")
     if others and item and says_what_to_do(opening):

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
-from core.answers import has_an_answer
+from core.answers import has_an_answer, is_an_answer
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
@@ -23,9 +23,11 @@ from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
 from core.sheets.limiting_blocks import with_limiting_headings_marked
+from core.sheets.open_boxes import with_open_boxes_whole
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import is_a_contact
 from core.sheets.tables import Table
+from core.sheets.ticked_answers import with_ticked_answers
 from core.sheets.unclear_headings import with_unclear_headings_marked
 from core.sheets.wording import (
     allows_a_list,
@@ -93,8 +95,9 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    sheet = on_one_page(text)
-    blocks = _with_page_headers_marked(without_arrows(read_blocks(sheet.text)))
+    sheet = on_one_page(with_ticked_answers(text))
+    blocks = with_open_boxes_whole(read_blocks(sheet.text))
+    blocks = _with_page_headers_marked(without_arrows(blocks))
     blocks = with_limiting_headings_marked(with_unclear_headings_marked(blocks))
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
@@ -430,6 +433,8 @@ class _Reader:
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
         if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
+            return False
+        if is_an_answer(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True

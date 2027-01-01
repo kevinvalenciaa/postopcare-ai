@@ -32,6 +32,7 @@ from core.sides import (
     is_below_both_headings,
     side_of_heading,
 )
+from core.tick_boxes import leaves_its_boxes_open
 from core.unclear_times import leaves_the_time_open
 from core.unread_answers import has_an_unread_answer
 from core.wording import donts, sentences
@@ -51,6 +52,10 @@ _BOTH_MARKS = (
 _UNCLEAR_TICK = (
     "It isn’t clear which words the ✓ in this line belongs to. Write out what is OK and what "
     "isn’t in lines of their own."
+)
+_OPEN_BOXES = (
+    "It isn’t clear what the boxes in this line allow. Write out what is OK and what isn’t in "
+    "lines of their own."
 )
 _NULL_SIGN = "“Ø” can mean “no”. Write out what is OK and what isn’t."
 _NO_CLEAR_END = (
@@ -182,6 +187,8 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _LOST_ITS_COLUMNS
     if has_both_marks(text):
         return _BOTH_MARKS
+    if leaves_its_boxes_open(text):
+        return _OPEN_BOXES
     if has_a_tick_in_between(text):
         return _UNCLEAR_TICK
     if has_a_null_sign(text):

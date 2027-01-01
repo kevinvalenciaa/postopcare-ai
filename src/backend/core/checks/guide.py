@@ -122,9 +122,12 @@ class CheckedGuide:
     @cached_property
     def laid_sheets(self) -> list[LaidLines]:
         """The clinic's own sheet, if the guide was made from one, under the guide's lines."""
+        # core.sheets needs the words for symptoms from core.checks, which needs this module first
+        from core.sheets.ticked_answers import with_ticked_answers
+
         lines = [line.statement for line in self.lines]
         return [
-            LaidLines(source.text, lines, self._former_texts())
+            LaidLines(with_ticked_answers(source.text), lines, self._former_texts())
             for source in self.sources
             if source.licence == Licence.clinic
         ]

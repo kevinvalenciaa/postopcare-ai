@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from core.introductions import LEAD_IN, STEP, speaks_for_itself
+from core.introductions import LEAD_IN, STEP, read_through_introduction, speaks_for_itself
 from core.list_headings import is_surely_good, names_an_activity
 from core.wording import donts, straight_quotes
 
@@ -143,11 +143,19 @@ def is_cut_in_two(text: str) -> bool:
 def _is_cut(row: str, below: list[str]) -> bool:
     if is_a_lone_no(row) and below:
         return _changes_its_style(below)
+    if _is_a_cut_item(row):
+        return True
     if stops_in_a_dont(row):
         return not (below and can_head_a_list(row)) or _changes_its_style(below)
     if not below or not leaves_a_dont_open(row):
         return False
     return could_be_the_rest(below[0]) or _changes_its_style(below)
+
+
+def _is_a_cut_item(row: str) -> bool:
+    """ "DON'T: Drive until", from a table or a list."""
+    has_a_heading = ": " in row
+    return has_a_heading and stops_in_a_dont(read_through_introduction(row))
 
 
 def _changes_its_style(rows: list[str]) -> bool:

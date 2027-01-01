@@ -30,12 +30,13 @@ MAX_SECONDS = 10
 MAX_LENGTH_OF_A_NAME = 200
 PIECES = [
     *("week 2 - ", "- days ", "Week 1: ", "tub bath ", "First,", "heavy/", "cream "),
+    *("☐ Yes ☒ No ", "☑ Yes ", "[x] Yes "),
     *("no ", "and ", "if ", "a, ", "1. ", "• ", "(", "7", "'", "-", " ", "\t", "\n"),
 ]
 PAIRS = ["".join(pair) for pair in combinations(PIECES, 2)]
 # A pattern only tries every way if something doesn't fit, and some start behind certain words.
 PLACES = [
-    *("{}", "Chest {}", "{} ✗ x", "• {}x\n• Drive", "Activity:\nSwim\n{}x"),
+    *("{}", "Chest {}", "{} ✗ x", "• {}x\n• Drive", "Activity:\nSwim\n{}x", "Driving {}x"),
     "Do not drive, {}x",
 ]
 TEXTS = [

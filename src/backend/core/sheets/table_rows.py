@@ -29,6 +29,7 @@ from core.sheets.wording import (
     sends_for_help,
 )
 from core.sides import side_of_mark
+from core.wording import straight_quotes
 
 # Headings made of these words only ask when or how, so a line reads right without them.
 _NEEDLESS_WORDS = frozenset(
@@ -136,6 +137,16 @@ _ACTIVITY = re.compile(
     re.IGNORECASE,
 )
 
+# "1 week" below one of these is from then on, unlike below "When" or "How long".
+_NAMES_A_START = re.compile(
+    r"when\s+(?:you\s+(?:can|may)|it(?:'s|\s+is)\s+(?:safe|ok|okay|fine)\s+to)\s+(?:safely\s+)?"
+    r"(?:start|begin|resume|do|return\s+to|go\s+back\s+to)\b[^?]*",
+    re.IGNORECASE,
+)
+_MAY_NAME_AN_END = re.compile(
+    r"\s*(?:until|till|for|during|within|up\s+to|first|the)\b", re.IGNORECASE
+)
+
 
 def bans_nothing(headings: list[str], rows: list[list[str]]) -> bool:
     """Whether the headings only name what is in their columns. "OK?" asks for a yes or a no."""
@@ -167,7 +178,7 @@ def is_surely_a_row(cells: list[str]) -> bool:
     label, rest = cells
     if is_section_name(label) and is_a_sentence_of_advice(rest):
         return True
-    names_something = subjects_in(label) or _says_how_much(rest) or _says_when(label)
+    names_something = subjects_in(label) or _says_how_much(rest) or says_when(label)
     is_a_heading = _is_needless(label)
     return _gives_an_appointment(cells) or (
         bool(names_something) and not is_a_heading and says_it_all(cells)
@@ -194,7 +205,9 @@ def says_it_all(row: list[str], headings: Optional[list[str]] = None) -> bool:
         return len(rest[0].split()) > 1 and is_clear_dont(f"{label}: {rest[0]}")
     if not _is_a_name(label) or any(map(_is_an_answer, rest)):
         return False
-    if _says_when(label) or _is_a_number_of(label, headings):
+    if _gives_a_start(row, headings):
+        return True
+    if says_when(label) or _is_a_number_of(label, headings):
         return not _only_names_an_activity(row, headings)
     if only_gives_a_time(label):
         return False
@@ -209,8 +222,22 @@ def line_of(row: list[str], headings: Optional[list[str]] = None) -> str:
     """ "Ibuprofen: 600 mg, Every 6 hours", or "Ibuprofen: 600 mg (Morning)"."""
     if headings is None:
         return f"{row[0].rstrip(':')}: {row[1]}"
+    if _gives_a_start(row, headings):
+        return f"{headings[1].rstrip(':')}: {row[0].rstrip(':')}: {row[1]}"
     label, *rest = _with_headings(row, headings)
     return f"{label.rstrip(':')}: {', '.join(rest)}"
+
+
+def _gives_a_start(row: list[str], headings: Optional[list[str]]) -> bool:
+    """ "Driving<tab>1 week" below "Activity<tab>When you can start"."""
+    if headings is None or len(row) != 2:
+        return False
+    label, time = row
+    names_a_start = _NAMES_A_START.fullmatch(straight_quotes(headings[1])) is not None
+    is_open = only_gives_a_time(time) and not (
+        _SAYS_WHEN.match(time) or _MAY_NAME_AN_END.match(time)
+    )
+    return names_a_start and is_open and _is_needless(headings[0]) and not says_when(label)
 
 
 def _with_headings(row: list[str], headings: list[str]) -> Iterator[str]:
@@ -245,7 +272,7 @@ def _is_a_name(label: str) -> bool:
     return not (is_a_ban(label) or side_of_mark(label) or ends_sentence(label))
 
 
-def _says_when(label: str) -> bool:
+def says_when(label: str) -> bool:
     """ "Days 1 to 3", "8 a.m.", "Next day", or "Over 101 F".
 
     "6 weeks<tab>Lift a child" can mean from then on or until then, so it isn't one.
