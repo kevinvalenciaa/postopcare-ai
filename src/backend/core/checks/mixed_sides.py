@@ -97,8 +97,7 @@ _ANOTHER_PART = re.compile(
     rf"{_BREAK}\s*(?=[^\W\d])"
     r"(?!(?:it|this|that|these|those|they|you(?!\s+(?:can|may|should|must)\b)|your|we|our|the|an?"
     r"|there|because|since|as|due|so|until|till|unless|if|when|while|for|from|after|before|during"
-    r"|in|at|on|by|with|without|not|nor?|or|and|but|even|only|also|especially|including|except"
-    r"|up)\b)",
+    r"|in|at|on|by|with|without|not|nor?|or|and|but|even|only|also|especially|including|except)\b)",
     re.IGNORECASE,
 )
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"

@@ -82,9 +82,7 @@ def read_answer(sentence: str) -> str:
     """ "Driving a car: No", "Driving isn't OK" and "Can I drive? Not yet." as "no ..."."""
     if _ONE_THING_ISNT.match(sentence):
         sentence = _without_contraction(sentence)
-    for says_no in (_IS_A_NO, _ANSWERED_NO):
-        sentence = says_no.sub(_as_a_dont, sentence)
-    return sentence
+    return _ANSWERED_NO.sub(r"\g<before>no \g<item>\g<rest>", _IS_A_NO.sub(_as_a_dont, sentence))
 
 
 def _as_a_dont(answer: re.Match[str]) -> str:

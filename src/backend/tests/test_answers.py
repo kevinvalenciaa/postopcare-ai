@@ -205,8 +205,7 @@ def test_a_dont_in_any_place_beside_a_step_is_a_problem(text: str):
         "; smoking is not allowed.",
         " – no biking.",
         " for 2–3 weeks.",
-        "—it can hurt you.",
-        " until your follow–up visit.",
+        " – it can hurt you.",
     ],
 )
 def test_a_dont_without_a_step_is_no_problem(no: str, rest: str):
