@@ -1,6 +1,6 @@
 """A row of the pasted sheet that was taken for a header or a heading, and that may be advice.
 
-"Racing Heart" can come back beside every page number because it stands in a list on each page. And
+"Loss of Taste" can come back beside every page number because it stands in a list on each page. And
 "Blurry Vision" above "Call us right away." is the reason to call.
 """
 
@@ -38,11 +38,10 @@ def check(guide: CheckedGuide) -> Iterator[Problem]:
     for source in guide.sources:
         if source.licence != Licence.clinic:
             continue
-        for_the_page = [row for row in doubtful_heads(source.text) if not _only_names_the_page(row)]
-        taken_for = {row: "a heading" for row in symptoms_taken_for_headings(source.text)}
-        taken_for |= {row: "a page header or footer" for row in for_the_page}
+        taken_for = dict.fromkeys(symptoms_taken_for_headings(source.text), "a heading")
+        taken_for |= dict.fromkeys(doubtful_heads(source.text), "a page header or footer")
         for row, what in taken_for.items():
-            if not _is_in_a_line(row, guide):
+            if not (_only_names_the_page(row) or _is_in_a_line(row, guide)):
                 yield _problem(row, what)
 
 

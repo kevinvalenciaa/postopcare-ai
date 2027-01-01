@@ -30,7 +30,7 @@ _LIMITS = re.compile(
 
 @lru_cache(maxsize=32)  # the checks run again after each edit, and the sheet stays the same
 def doubtful_heads(text: str) -> tuple[str, ...]:
-    """ "Racing Heart" below "Call us if:", unlike "Rivertown Ortho" above it."""
+    """ "Loss of Taste" below "Call us if:", unlike "Rivertown Ortho" above it."""
     rows = text.splitlines()
     taken = set(on_one_page(text).page_furniture)
     doubtful = [

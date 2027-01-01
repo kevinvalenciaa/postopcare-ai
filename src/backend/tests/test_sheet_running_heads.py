@@ -87,7 +87,15 @@ def test_a_sign_beside_one_page_number_and_near_the_end_of_the_text_stays():
 
 @pytest.mark.parametrize(
     "row",
-    ["Your leg turns blue", "Heavy Bleeding", "Yellow Discharge", "You feel faint", "Pus"],
+    [
+        "Your leg turns blue",
+        "Heavy Bleeding",
+        "Yellow Discharge",
+        "You feel faint",
+        "Pus",
+        "Racing Heart",
+        "Blurry Vision",
+    ],
 )
 def test_a_symptom_is_never_taken_for_a_header(row: str):
     assert taken_out_of(pages(f"Rest.\n\n{row}", f"Walk.\n\n{row}", f"Sit.\n\n{row}")) == set()
@@ -108,8 +116,7 @@ def test_a_row_in_a_list_is_never_taken_for_a_header(opening: str, row: str, gap
 
 def test_a_row_in_a_list_that_goes_on_after_a_page_break_stays():
     sheet = (
-        "Call us if:\nGolf\n\nPage 1 of 3\n\nArm goes limp\n"
-        "Page 2 of 3\nArm goes limp\nPage 3 of 3"
+        "Call us if:\nGolf\n\nPage 1 of 3\n\nArm goes limp\nPage 2 of 3\nArm goes limp\nPage 3 of 3"
     )
     assert taken_out_of(sheet) == set()
 
@@ -159,7 +166,7 @@ def test_a_name_we_do_not_know_goes_from_the_top_of_every_page():
 @pytest.mark.parametrize(
     ("row", "sheet"),
     [
-        ("Racing Heart", pages("Call us if:\nPus\nRacing Heart", "Call 911 if:\nRacing Heart")),
+        ("Loss of Taste", pages("Call us if:\nPus\nLoss of Taste", "Call 911 if:\nLoss of Taste")),
         ("Fall Risk", pages("Fall Risk\nRest at home.", "Fall Risk\nSit up.")),
         ("Up to 2 pillows", pages("Rest.\n\nUp to 2 pillows", "Sit up.\n\nUp to 2 pillows")),
         ("Arm goes limp", "Call us if:\nPus\nArm goes limp    Page 1 of 2\nSit up.\nPage 2 of 2"),
@@ -182,7 +189,9 @@ def is_asked_beside(line: Statement, row: str) -> bool:
     sheet = pages(f"Rest at home.\n\n{row}", f"Sit up.\n\n{row}")
     source = Source(text=sheet, licence=Licence.clinic, publisher="", title="", credit="")
     guide = GuideVersion(guide=Guide(operation_name="Hip"), sources=[source], statements=[line])
-    return any("page header" in each.message for each in check_guide(guide, None, TODAY).problems)
+    return any(
+        "We took it for" in each.message for each in check_guide(guide, None, TODAY).problems
+    )
 
 
 def own_line(text: str, option: Optional[Option] = None) -> Statement:
@@ -236,7 +245,7 @@ def test_name_of_the_clinic_the_surgery_or_the_booklet_is_no_question(row: str):
     "row",
     [
         "Lakeshore Orthopedics, fall risk",
-        "Lakeshore Orthopedics, racing heart",
+        "Lakeshore Orthopedics, loss of taste",
         "Lakeshore Orthopedics, knee precautions",
         "Lakeshore Orthopedics, up to 2 pillows",
         "Lakeshore Orthopedics, latex allergy",
