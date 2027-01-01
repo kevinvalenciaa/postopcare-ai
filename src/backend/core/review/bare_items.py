@@ -12,10 +12,19 @@ from typing import Iterable, Iterator, Sequence
 
 from core.checks.mixed_sides import is_a_table
 from core.introductions import CROSSES, TICKS
-from core.quantities import quantities
+from core.quantities import Measure, quantities
 from core.review.listed_items import all_items_of, split_into_cells
-from core.review.plain_items import limits_a_dont
-from core.review.written_out import says_whether_it_is_ok, sends_for_help
+from core.review.plain_items import only_names_something
+from core.review.sure_dos import BETWEEN_ITEMS, is_never_a_dont
+from core.review.written_out import (
+    allows,
+    answers_unclearly,
+    goes_on_from,
+    names_a_time_or_place,
+    says_ok,
+    says_whether_it_is_ok,
+    sends_for_help,
+)
 from core.wording import straight_quotes, word_stems
 
 Words = frozenset[str]
@@ -23,15 +32,14 @@ Words = frozenset[str]
 _MARKS = re.compile(rf"[{TICKS}{CROSSES}]")
 _LIST_MARK = re.compile(r"\W*(?:\d{1,2}[.)]\s+)?")
 # Unlike "Driving: ask your surgeon" and "Driving (with help)", which say something about an item
-_NEXT_ITEM = re.compile(r"[,;/&+•|]|\.(?=\s|$)|\b(?:and|or)\b", re.IGNORECASE)
+_NEXT_ITEM = re.compile(BETWEEN_ITEMS, re.IGNORECASE)
 _FILLERS = word_stems("a an the your go going use using do doing have having")
+_SAYS_WHEN_OR_WHERE = word_stems(
+    "after around at before during for from if in of on once to until when while with without"
+    " hour hours day days week weeks month months first next"
+)
 _TIME_OF_DAY = re.compile(
     r"(?:(?:in|at|the)\s+)*(?:mornings?|noon|afternoons?|evenings?|nights?|bedtime)", re.IGNORECASE
-)
-_NEVER_A_DONT = re.compile(
-    r"(?:rest|relax|drink\s+(?:(?:plenty|lots)\s+of\s+)?(?:water|fluids))"
-    r"(?:\s+(?:often|daily|(?:every|each|all)\s+day|a\s+lot|at\s+home))*",
-    re.IGNORECASE,
 )
 
 
@@ -42,10 +50,44 @@ def bare_items_in(text: str, replaced: Iterable[str]) -> tuple[str, ...]:
     """
     if _MARKS.search(text) or is_a_table(text) or says_whether_it_is_ok(text):
         return ()
-    items = [_words_of(_name_of(item)) for each in replaced for item in all_items_of(each)]
+    items = _names_of_items(replaced)
     names = tuple(name for part in _parts_of(text) for name in _names_in(part, items))
-    is_bare = all(_is_one_of(items, name) and _says_nothing_else(name) for name in names)
-    return names if is_bare and not all(map(_NEVER_A_DONT.fullmatch, names)) else ()
+    unclear = [name for name in names if not is_never_a_dont(name)]
+    is_bare = all(_is_one_of(items, name) and _says_nothing_else(name) for name in unclear)
+    return names if unclear and is_bare else ()
+
+
+def leaves_a_row_open(text: str, replaced: Iterable[str]) -> bool:
+    """ "Walk: OK" above "Drive", which may come from below "No"."""
+    rows = [row for row in text.split("\n") if row and not row.endswith(":")]
+    if not any(map(says_ok, rows)) or all(allows(row) or is_never_a_dont(row) for row in rows):
+        return False
+    first, *below = rows
+    if not says_ok(first):
+        return True
+    items = _names_of_items(replaced)
+    if not _is_a_heading(first, items):
+        return not all(_only_limits(row, first, items) for row in below)
+    return any(
+        answers_unclearly(row) or (says_whether_it_is_ok(row) and not goes_on_from(first, row))
+        for row in below
+    )
+
+
+def _is_a_heading(row: str, items: Sequence[Words]) -> bool:
+    """ "At home: OK", unlike "Walk: OK" and "At work: OK" for the "Go to work" of the table."""
+    what_it_names = _words_of(_name_of(row)) - _SAYS_WHEN_OR_WHERE
+    names_an_item = any(what_it_names & item for item in items)
+    return names_a_time_or_place(row) and not names_an_item
+
+
+def _only_limits(row: str, first: str, items: Sequence[Words]) -> bool:
+    """ "- no soap on the cut" below "Showering: OK", unlike "- Drive" and "- Do not drive"."""
+    others = [item for item in items if not item <= _words_of(_name_of(first))]
+    names_another = only_names_something(_LIST_MARK.sub("", row, count=1)) or any(
+        item <= _words_of(row) for item in others
+    )
+    return goes_on_from(first, row) and not names_another
 
 
 def rows_without_marks(text: str) -> list[str]:
@@ -55,8 +97,14 @@ def rows_without_marks(text: str) -> list[str]:
 
 
 def _parts_of(text: str) -> Iterator[str]:
-    parts = chain.from_iterable(map(_NEXT_ITEM.split, rows_without_marks(straight_quotes(text))))
+    rows = rows_without_marks(straight_quotes(text))
+    parts = chain.from_iterable(map(_split_at_items, rows))
     return (part.strip() for part in parts if _words_of(part))
+
+
+def _split_at_items(row: str) -> list[str]:
+    """ "Keep the bandage clean and dry" is one."""
+    return [row] if is_never_a_dont(row) else _NEXT_ITEM.split(row)
 
 
 def _names_in(part: str, items: Sequence[Words]) -> list[str]:
@@ -68,10 +116,16 @@ def _is_one_of(items: Sequence[Words], name: str) -> bool:
 
 
 def _says_nothing_else(name: str) -> bool:
-    """Unlike "Ibuprofen 600 mg" and "Ask your surgeon". "Lifting more than 10 lb" is a don't."""
-    says_how_much = bool(quantities(name)) and not limits_a_dont(name)
+    """Unlike "Ibuprofen 600 mg" and "Ask your surgeon". "Sit for 3 hours" may be a don't."""
+    says_how_much = any(
+        amount.measure is Measure.dose or amount.is_rate for amount in quantities(name)
+    )
     says_when = _TIME_OF_DAY.fullmatch(name) is not None
     return not (says_how_much or says_when or sends_for_help(name))
+
+
+def _names_of_items(replaced: Iterable[str]) -> list[Words]:
+    return [_words_of(_name_of(item)) for each in replaced for item in all_items_of(each)]
 
 
 def _name_of(item: str) -> str:
@@ -80,4 +134,5 @@ def _name_of(item: str) -> str:
 
 
 def _words_of(name: str) -> Words:
-    return word_stems(name) - _FILLERS
+    words = word_stems(name) - _FILLERS
+    return words - {"car"} or words  # "Driving a car", but also "Using a car"

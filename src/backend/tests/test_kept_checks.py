@@ -207,7 +207,7 @@ def test_nobody_can_change_what_is_kept(
 
     monkeypatch.setattr(state, "check_guide", check)
     drafted(client, surgery_id)
-    never_change = (str, type(None), RowPlace, PacketSource, SuggestedLine)
+    never_change = (str, bool, type(None), RowPlace, PacketSource, SuggestedLine)
     assert kept_values and all(isinstance(value, never_change) for value in kept_values)
     assert all(each.model_config["frozen"] for each in (PacketSource, SuggestedLine))
 
