@@ -16,7 +16,7 @@ from typing import NamedTuple
 from core.dont_lists import read_dont_list
 from core.dont_parts import Part
 from core.headings import TIME_WORDS, is_heading
-from core.hidden_bans import may_forbid_something, orders_none
+from core.hidden_bans import bans_its_subject, may_forbid_something, orders_none
 from core.introductions import CROSSES, NOT_A_LAST_MARK, TICKS
 from core.known_steps import asks_for_something
 from core.names_to_avoid import is_often_done
@@ -106,6 +106,8 @@ def _read_beside_signs(instruction: str) -> set[Part]:
     parts = read_dont(_MEANS.sub("", instruction))
     if parts is not None:
         return parts
+    if bans_its_subject(instruction):
+        return {Part.dont, Part.unclear}
     if asks_for_something(instruction):
         return {Part.step, Part.dont} if orders_none(instruction) else {Part.step}
     return {Part.unclear}

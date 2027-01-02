@@ -9,7 +9,8 @@ from core.often_banned import ACTIVITY, is_often_banned
 
 # "As driving is not allowed", unlike "foods such as nuts" and "pools as well as hot tubs"
 _AS = r"(?<!\bsuch\s)(?<!\bwell\s)as(?!\s+well\b)"
-GIVES_A_REASON = rf"if|when(?:ever)?|because|since|while|{_AS}|where|unless"
+OPENS_A_CLAUSE = rf"if|when(?:ever)?|because(?!\s+of\b)|since|{_AS}|where|unless"
+GIVES_A_REASON = rf"{OPENS_A_CLAUSE}|while"
 _OK = r"(?:allowed|fine|ok|okay|safe|permitted|recommended)"
 _NOT_OK = rf"\s+not\s+(?:yet\s+)?{_OK}(?:\s+yet)?"
 _BANNED = r"(?:strictly\s+)?(?:off[\s-]limits|forbidden|prohibited)"
@@ -43,9 +44,15 @@ _ANSWERED_NO = re.compile(
     r"(?=\W*$)",
     re.IGNORECASE,
 )
+# "Driving during the first week", unlike "exercise with care and driving"
+MORE_ABOUT_IT = (
+    r"(?:after|as\s+well\s+as|at|because\s+of|before|during|for|in(?!\s+case\b)|on|such\s+as"
+    r"|while(?=\s+(?:you|taking|on)\b)|with|without)"
+    r"(?:\s+(?!(?:and|or|but|so)\b)[\w'-]+){1,3}"
+)
 # Only right behind an activity, unlike "Driving is allowed and swimming is not OK"
 _IS_A_NO = re.compile(
-    rf"(?P<before>^|(?<=:\s))(?P<item>{_ACTIVITY})"
+    rf"(?P<before>^|(?<=:\s))(?P<item>(?:{_ACTIVITY}|{ACTIVITY})(?:\s+{MORE_ABOUT_IT})?)"
     rf"(?:\s+(?:is|are){_BAN_BEHIND_A_SPACE}|{_HAS_TO_WAIT})(?P<rest>{_UNTIL})?(?=\W*$)",
     re.IGNORECASE,
 )
