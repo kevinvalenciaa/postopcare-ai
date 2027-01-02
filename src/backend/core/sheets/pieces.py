@@ -480,7 +480,13 @@ def _is_about_another(introduction: str, text: str) -> bool:
 
 
 def _opens_a_list(block: Block) -> bool:
-    return opens_a_list(block.text) or block.limits_its_rows
+    return opens_a_list(block.text) or block.limits_its_rows or _allows_what_is_below(block)
+
+
+def _allows_what_is_below(block: Block) -> bool:
+    """ "You may shower after 2 days" above "• Golf", even without its colon."""
+    is_finished = block.is_item or ends_sentence(block.text)
+    return allows_one_thing(block.text) and not is_finished
 
 
 def _sentences(block: Block) -> list[str]:

@@ -103,7 +103,12 @@ def _could_be_allowed(row: str) -> bool:
 
 def is_surely_apart_from(allowed: str, row: str) -> bool:
     """ "Take your pills with food.", unlike "Walk every day." and "Soft foods" below "Diet: OK"."""
-    if is_avoid_line(row) or asks_for_help(row) or says_what_to_expect(row):
+    if is_avoid_line(row) or asks_for_help(row) or _tells_what_to_expect(row):
         return True
     are_both_about_food = all(map(_IS_ABOUT_FOOD.search, (allowed, row)))
     return is_surely_good(row) and not (_could_be_allowed(row) or are_both_about_food)
+
+
+def _tells_what_to_expect(row: str) -> bool:
+    """ "You may have some swelling.", unlike "Chest pain", which may have lost its "Call us if"."""
+    return says_what_to_expect(row) and _ENDS_A_SENTENCE.search(row) is not None

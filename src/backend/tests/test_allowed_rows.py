@@ -133,3 +133,24 @@ def test_a_heading_that_names_nothing_keeps_all_that_is_below_it(allows: str):
 def test_a_dont_keeps_how_long_it_lasts():
     lasts = "You may be drowsy for 24 hours:"
     assert lines_of(f"{lasts}\n• Do not drive.") == [f"{lasts} Do not drive."]
+
+
+@pytest.mark.parametrize("row", ["Golf", "Drive"])
+@pytest.mark.parametrize("bullet", ["", "• "])
+def test_a_permission_without_a_colon_is_asked_about_all_the_same(bullet: str, row: str):
+    allows = "You may shower after 2 days"
+    sheet = f"{allows}\n{bullet}{row}"
+    assert lines_of(sheet) == [f"{allows}: {row}"]
+    assert Kind.mixed_sides in asks_about(sheet)
+
+
+@pytest.mark.parametrize("colon", ["", ":"])
+def test_a_symptom_that_lost_its_call_is_asked_about(colon: str):
+    sheet = f"You may shower after 2 days{colon}\n• Chest pain\n• Trouble breathing"
+    assert {"Chest pain", "Trouble breathing"} <= set(lines_of(sheet))
+    assert Kind.lost_words in asks_about(sheet)
+
+
+def test_what_to_expect_is_not_asked_about():
+    sheet = "You may shower after 2 days:\n• You may have some swelling."
+    assert Kind.lost_words not in asks_about(sheet)
