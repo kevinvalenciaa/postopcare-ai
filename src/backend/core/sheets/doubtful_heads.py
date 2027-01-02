@@ -79,7 +79,7 @@ def _says_what_helps(below: Optional[Piece]) -> bool:
 
 def _may_be_advice(rows: list[str], index: int) -> bool:
     row = without_page_number(rows[index])
-    if not any(map(str.isalpha, row)) or names_the_clinic(row) or names_an_operation(row):
+    if not any(map(str.isalpha, row)) or names_the_clinic(row):
         return False
     if _may_warn_or_limit(row):
         return True
@@ -90,5 +90,6 @@ def _may_be_advice(rows: list[str], index: int) -> bool:
 
 def _may_warn_or_limit(row: str) -> bool:
     names_a_limit = hints_at_a_limit(row) or _LIMITS.search(row) is not None
-    is_a_symptom = names_a_symptom(row) or only_names_a_symptom(row)
+    may_be_a_symptom = names_a_symptom(row) or only_names_a_symptom(row)
+    is_a_symptom = may_be_a_symptom and not names_an_operation(row)
     return is_a_symptom or names_a_limit or reads_like_advice(row)

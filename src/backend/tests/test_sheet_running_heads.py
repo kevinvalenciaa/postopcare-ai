@@ -95,6 +95,7 @@ def test_a_sign_beside_one_page_number_and_near_the_end_of_the_text_stays():
         "Pus",
         "Racing Heart",
         "Blurry Vision",
+        "Pain Following Surgery",
     ],
 )
 def test_a_symptom_is_never_taken_for_a_header(row: str):
@@ -258,6 +259,10 @@ def test_name_of_the_clinic_the_surgery_or_the_booklet_is_no_question(row: str):
         "knee replacement, left leg",
         "booklet HB-12, two pillows",
         "Sore joint, knee replacement",
+        "Fall Risk, Hip Surgery",
+        "Latex Allergy, Knee Surgery",
+        "Caution: hernia repair",
+        "Weight bearing only following surgery",
     ],
 )
 def test_name_with_anything_else_is_a_question(row: str):

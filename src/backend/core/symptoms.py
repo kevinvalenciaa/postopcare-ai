@@ -47,8 +47,8 @@ _LOOKS_FOR_IT = re.compile(
     re.IGNORECASE,
 )
 _IS_AN_OPERATION = re.compile(  # "Breast Lump Removal", unlike "Pain after surgery"
-    r"(?!.*\b(?:after|at|before|during|from|in|near|of|on|since|with)\b)"
-    r".*\b(?:removal|repair|surgery)\W*",
+    r"(?!.*\b(?:after|at|before|during|following|from|in|near|of|on|since|until|with)\b)"
+    r"[^,:;]*\b(?:removal|repair|surgery)\W*",
     re.IGNORECASE,
 )
 _NAMES_NONE_YET = re.compile(  # "Side effects", above the symptoms themselves

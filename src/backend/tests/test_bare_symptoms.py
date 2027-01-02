@@ -152,6 +152,7 @@ def test_a_sign_in_a_list_stays_if_the_model_leaves_it_out(sign: str):
         "No urine for 8 hours",
         "Monitor for dizziness",
         "Pain after surgery",
+        "Pain following surgery",
     ],
 )
 def test_words_that_only_name_a_symptom(text: str):
