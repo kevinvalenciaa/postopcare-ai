@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Optional
 
 from core.action_words import asks_for_help
-from core.answers import is_an_answer, is_only_a_yes, rules_something_out
+from core.answers import is_an_answer, is_only_a_yes, rules_something_out, says_ok_to_a_group
 from core.blanks import blanks
 from core.cases import is_surely_advice_for_a_case
 from core.checks.subjects import subjects_in
@@ -217,6 +217,8 @@ def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
     if is_an_answer(text):
         return False
+    if says_ok_to_a_group(text) and not ends_sentence(text):
+        return True
     text = straight_quotes(_last_sentence(text))
     if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True

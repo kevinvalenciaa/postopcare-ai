@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Iterator, NamedTuple, Optional
 
+from core.allowed_rows import allows_one_thing
 from core.checks.flat_items import is_surely_an_item
 from core.checks.harmless_numbers import is_of_a_page
 from core.checks.laid_lines import LaidLines, words_in
@@ -84,7 +85,8 @@ def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
 def _is_a_whole_heading(text: str) -> bool:
     """Whether it could be one, unlike "in the first week" and "You may drive after week"."""
     is_cut = waits_for_a_number(text) or (text[:1].islower() and not text.endswith(":"))
-    return reads_as_a_heading(text) and not is_cut
+    allows_it = allows_one_thing(text) and ENDS_A_SENTENCE.search(text) is None
+    return (reads_as_a_heading(text) or allows_it) and not is_cut
 
 
 def _is_the_title(row: Row, sheet: LaidLines) -> bool:

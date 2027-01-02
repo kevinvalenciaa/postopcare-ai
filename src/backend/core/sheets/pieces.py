@@ -13,7 +13,8 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
-from core.answers import has_an_answer, is_an_answer, says_ok, says_ok_to_its_own
+from core.allowed_rows import allows_one_thing, belongs_below, may_allow_something
+from core.answers import has_an_answer, is_an_answer
 from core.avoid_rule import is_avoid_line
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
@@ -136,7 +137,11 @@ def _keeps_a_ban_from_its_items(
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
     """ "Call 911" with nothing below it is a line. So is "2 weeks" under "Driving"."""
-    finished_rules = {piece.number for piece in pieces if is_advice_for_a_case(piece.text)}
+    finished_rules = {
+        piece.number
+        for piece in pieces
+        if is_advice_for_a_case(piece.text) or allows_one_thing(piece.text)
+    }
     introducing = {
         introduction.number
         for piece in pieces
@@ -145,7 +150,8 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
         or introduction.number not in finished_rules
     }
     return [
-        replace(piece, kind=Kind.text)
+        # As an item, so that no model can put the next row into its line.
+        replace(piece, kind=Kind.text, is_item=piece.is_item or allows_one_thing(piece.text))
         if piece.kind is Kind.introduction
         and piece.number not in introducing
         and _says_something(piece)
@@ -156,7 +162,8 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
 
 def _says_something(piece: Piece) -> bool:
     is_a_rule = stands_alone(piece.text) or is_advice_for_a_case(piece.text.rstrip(" :"))
-    return is_a_rule or _is_an_answer(piece) or has_a_null_sign(piece.text)
+    allows_it = allows_one_thing(piece.text)
+    return is_a_rule or allows_it or _is_an_answer(piece) or has_a_null_sign(piece.text)
 
 
 def _is_an_answer(piece: Piece) -> bool:
@@ -236,6 +243,7 @@ class _Reader:
         self._heading: Optional[Piece] = None
         self._blocks_read = 0
         self._pieces_up_to_a_table = 0
+        self._allowing: set[int] = set()  # the numbers of rows such as "Activity: OK after 2 weeks"
 
     def add_page_furniture(self, row: str) -> None:
         self._add_apart(row, Kind.page_furniture)
@@ -380,6 +388,8 @@ class _Reader:
             is_next_step=is_next_step(text) and not has_a_cross(text),
         )
         self.pieces.append(piece)
+        if may_allow_something(text):
+            self._allowing.add(piece.number)
         return piece
 
     def _heading_for(self, text: str, introductions: tuple[Introduction, ...]) -> Optional[int]:
@@ -399,10 +409,13 @@ class _Reader:
             certainty = _certainty(scope, block)
             if certainty is None:
                 break
+            if certainty is Certainty.likely and self._surely_allows(scope, block):
+                certainty = Certainty.sure
             if scope.is_unsure_for_some and certainty is not Certainty.no:
                 certainty = Certainty.unlikely  # so "Walk every day" is for everyone
             is_apart = certainty in (Certainty.unlikely, Certainty.no)
-            scope.is_in_doubt |= is_apart and not block.may_be_page_header
+            may_end_it = is_apart and not self._reads_each_row_by_itself(scope)
+            scope.is_in_doubt |= may_end_it and not block.may_be_page_header
             scope.add(block)
             still_open.append(scope)
             if certainty is not Certainty.no:
@@ -411,6 +424,15 @@ class _Reader:
                 introductions.append(Introduction(scope.piece.number, certainty))
         self._scopes = still_open
         return tuple(introductions)
+
+    def _surely_allows(self, scope: _Scope, block: Block) -> bool:
+        """ "Golf" below "Activity: OK after 2 weeks", even if "Rest at home." comes in between."""
+        is_open = not (scope.is_in_doubt or scope.may_have_ended)
+        reads_it = is_open and self._reads_each_row_by_itself(scope)
+        return reads_it and belongs_below(scope.piece.text, block.text)
+
+    def _reads_each_row_by_itself(self, scope: _Scope) -> bool:
+        return scope.piece.number in self._allowing and allows_one_thing(scope.piece.text)
 
     def _needed(self, introductions: tuple[Introduction, ...], text: str) -> Iterator[Introduction]:
         """Without those that the words after them make superfluous.
@@ -430,7 +452,8 @@ class _Reader:
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
             is_wanted = is_a_limit or not is_repeated
-            if is_wanted and not _is_about_another(words[index], text, is_answered):
+            allows_it = introduction.number in self._allowing
+            if is_wanted and not (allows_it and _is_about_another(words[index], text)):
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
@@ -449,15 +472,21 @@ class _Reader:
         return is_heading(block.text) and not _could_be_in(lists[-1], block, is_label_of_next)
 
 
-def _is_about_another(introduction: str, text: str, is_answered: bool) -> bool:
-    """ "Work: OK after 1 week" above "Lifting: No", which nobody may read as allowed."""
-    if is_avoid_line(text):
-        return says_ok(introduction)
-    return is_answered and says_ok_to_its_own(introduction)
+def _is_about_another(introduction: str, text: str) -> bool:
+    """ "Activity: OK after 2 weeks" above "Lifting: No" and "Take your pills with food."."""
+    if allows_one_thing(introduction):
+        return not belongs_below(introduction, text)
+    return is_avoid_line(text)
 
 
 def _opens_a_list(block: Block) -> bool:
-    return opens_a_list(block.text) or block.limits_its_rows
+    return opens_a_list(block.text) or block.limits_its_rows or _allows_what_is_below(block)
+
+
+def _allows_what_is_below(block: Block) -> bool:
+    """ "You may shower after 2 days" above "• Golf", even without its colon."""
+    is_finished = block.is_item or ends_sentence(block.text)
+    return allows_one_thing(block.text) and not is_finished
 
 
 def _sentences(block: Block) -> list[str]:

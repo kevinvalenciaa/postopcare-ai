@@ -75,6 +75,8 @@ _SAYS_OK_TO_ITS_OWN = re.compile(
     rf"(?!{_NAMES_A_GROUP}\s*:|{_KIND_OF_GROUP}{_BETWEEN})[^:?=(]*\w{_BETWEEN}{_YES}\b",
     re.IGNORECASE,
 )
+_SAYS_OK_TO_A_GROUP = re.compile(rf"{_KIND_OF_GROUP}{_BETWEEN}{_YES}\b", re.IGNORECASE)
+_ONLY_SAYS_OK = re.compile(rf"\W*(?>{TIME_WORDS})?\W*{_YES}\b", re.IGNORECASE)
 _LONGEST_END = 100  # characters
 # Or there are fewer than three words, and the answer may start further in front.
 _MAY_END_WITH_AN_ANSWER = re.compile(
@@ -129,6 +131,16 @@ def is_an_answer(row: str) -> bool:
 def says_ok(row: str) -> bool:
     """ "Work: OK after 1 week", "Driving is OK after 2 weeks" and "OK after 2 weeks:"."""
     return _SAYS_OK.match(row) is not None
+
+
+def only_says_ok(row: str) -> bool:
+    """ "OK after 2 weeks:" and "After 2 weeks: OK", which need the rows below them."""
+    return _ONLY_SAYS_OK.match(row) is not None
+
+
+def says_ok_to_a_group(row: str) -> bool:
+    """ "Activity - OK after 2 weeks", which can head a list of activities."""
+    return _SAYS_OK_TO_A_GROUP.match(row) is not None
 
 
 def says_ok_to_its_own(row: str) -> bool:
