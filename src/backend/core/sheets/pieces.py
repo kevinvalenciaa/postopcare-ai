@@ -15,12 +15,12 @@ from typing import Iterator, Optional
 
 from core.allowed_rows import allows_one_thing, belongs_below, may_allow_something
 from core.answers import has_an_answer, is_an_answer
-from core.avoid_rule import is_avoid_line
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.limiting_headings import names_a_limit
 from core.list_headings import side_of_items_below
+from core.rows_below import has_its_own_advice, may_be_nested_below, may_belong_below
 from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
@@ -367,7 +367,7 @@ class _Reader:
         for sentence in [block.text] if changes_its_meaning else _sentences(block):
             is_item = block.is_item or has_an_answer(sentence)
             piece = self._add_piece(sentence, Kind.text, introductions, is_item)
-        if block.is_item:
+        if block.is_item or has_its_own_advice(piece.text):
             self._scopes.append(_Scope(piece, block, opens=False))
 
     def _add_piece(
@@ -452,14 +452,16 @@ class _Reader:
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
             is_wanted = is_a_limit or not is_repeated
-            allows_it = introduction.number in self._allowing
-            if is_wanted and not (allows_it and _is_about_another(words[index], text)):
+            above = self.pieces[introduction.number - 1]
+            is_nested = above.kind is Kind.text and above.is_item
+            may_belong = may_be_nested_below if is_nested else may_belong_below
+            if is_wanted and may_belong(above.text, text):
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
         if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
             return False
-        if is_an_answer(block.text):
+        if is_an_answer(block.text) or has_its_own_advice(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True
@@ -472,15 +474,10 @@ class _Reader:
         return is_heading(block.text) and not _could_be_in(lists[-1], block, is_label_of_next)
 
 
-def _is_about_another(introduction: str, text: str) -> bool:
-    """ "Activity: OK after 2 weeks" above "Lifting: No" and "Take your pills with food."."""
-    if allows_one_thing(introduction):
-        return not belongs_below(introduction, text)
-    return is_avoid_line(text)
-
-
 def _opens_a_list(block: Block) -> bool:
-    return opens_a_list(block.text) or block.limits_its_rows or _allows_what_is_below(block)
+    could_open_one = opens_a_list(block.text) or block.limits_its_rows
+    is_finished = has_its_own_advice(block.text)
+    return _allows_what_is_below(block) or (could_open_one and not is_finished)
 
 
 def _allows_what_is_below(block: Block) -> bool:
@@ -524,6 +521,8 @@ def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
         return None
     if scope.block.is_item:
         return _certainty_under_item(scope, block)
+    if has_its_own_advice(scope.piece.text):
+        return Certainty.sure if may_belong_below(scope.piece.text, block.text) else None
     if _opens_a_list(block) and not block.is_item:
         return _certainty_for_opening(scope, block)
     if scope.piece.text.endswith("?") and scope.followers and not block.is_item:

@@ -40,6 +40,7 @@ from core.limiting_headings import (
 from core.list_headings import could_be_a_heading, names_an_activity
 from core.page_details import is_a_name, waits_for_a_number
 from core.permissions import allows_an_activity
+from core.rows_below import has_its_own_advice
 
 # A booklet's first section is about everyone, and advice that loses this heading stays true.
 _FROM_THE_FIRST_DAY_ON = re.compile(r"\bfirst\s+(?:few\s+)?days\b", re.IGNORECASE)
@@ -75,7 +76,8 @@ def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
 def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
     for index in range(len(sheet.rows) - 1):
         for cell in cells_of(sheet.rows, index):
-            if not _is_a_whole_heading(cell.text) or not may_limit_its_rows(cell.text):
+            limits_them = _is_a_whole_heading(cell.text) and may_limit_its_rows(cell.text)
+            if not (limits_them or has_its_own_advice(cell.text)):
                 continue
             is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, sheet)
             if not is_of_the_page and _stands_above_a_list(cell, sheet):
@@ -85,11 +87,12 @@ def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
 def _is_a_whole_heading(text: str) -> bool:
     """Whether it could be one, unlike "in the first week" and "You may drive after week"."""
     is_cut = waits_for_a_number(text) or (text[:1].islower() and not text.endswith(":"))
-    allows_it = allows_one_thing(text) and ENDS_A_SENTENCE.search(text) is None
-    return (reads_as_a_heading(text) or allows_it) and not is_cut
+    return (reads_as_a_heading(text) or allows_one_thing(text)) and not is_cut
 
 
 def _is_the_title(row: Row, sheet: LaidLines) -> bool:
+    if has_its_own_advice(row.text):
+        return False
     if row.index == 0 and not names_a_limit(row.text):
         return True
     above = [cells_of(sheet.rows, index)[0] for index in range(row.index)]
@@ -115,7 +118,7 @@ def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:
         is_decorated = not row.text[0].isalnum()  # "*** NEXT ***"
         is_of_a_page_end = is_decorated or _is_in_a_list(row, below, sheet)
         is_one = _is_set_apart(row, below) or _is_above_sentences(row, below, sheet)
-        return is_one and not is_of_a_page_end
+        return (is_one or has_its_own_advice(row.text)) and not is_of_a_page_end
     starts_a_part = row.index == 0 or sheet.follows_gap(row.index)
     return starts_a_part or starts_with_a_limit(row.text) or _is_set_apart(row, below)
 

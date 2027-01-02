@@ -24,6 +24,7 @@ from core.list_headings import (
     points_below,
     says_no,
 )
+from core.rows_below import has_its_own_advice
 from core.sheets.block import Block
 from core.sheets.wording import (
     ends_sentence,
@@ -49,6 +50,8 @@ def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
 
 def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
     if block.table or block.may_be_page_header or not below:
+        return False
+    if has_its_own_advice(block.text):
         return False
     if allows_one_thing(block.text) and not ends_sentence(block.text):
         return False

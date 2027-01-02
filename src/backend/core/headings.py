@@ -79,6 +79,11 @@ def without_topics(heading: str) -> str:
     return _TOPIC.sub("", heading)
 
 
+def names_a_topic(label: str) -> bool:
+    """ "Ice" and "Wound care", unlike "Week 1" and "Goals"."""
+    return _ONLY_A_TOPIC.fullmatch(label) is not None
+
+
 def is_heading(sentence: str) -> bool:
     """Whether a sentence is only a heading, as the first one in "LIFTING. Nothing over 10 lb."."""
     return sentence.isupper() and _ONLY_A_TOPIC.fullmatch(sentence.rstrip(" .")) is not None
