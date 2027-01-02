@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
+from core.often_banned import ACTIVITY, is_often_banned
 
+GIVES_A_REASON = r"if|when(?:ever)?|because|since|while|as|where|unless"
 _OK = r"(?:allowed|fine|ok|okay|safe|permitted|recommended)"
 _NOT_OK = rf"\s+not\s+(?:yet\s+)?{_OK}(?:\s+yet)?"
 _BANNED = r"(?:strictly\s+)?(?:off[\s-]limits|forbidden|prohibited)"
@@ -35,7 +37,8 @@ _TIME_OR_CASE = (
 )
 _ANSWERED_NO = re.compile(
     rf"(?P<before>(?:^|(?<=:\s))){_ASKS}(?P<item>{_ITEM})(?:{_BETWEEN}"
-    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT}|{_LATER})|{_BAN_BEHIND_A_SPACE})(?=\W*$)",
+    rf"(?:{_NO}(?:,?\s+not)?(?P<rest>{_UNTIL})?|{_WAIT}|(?P<later>{_LATER}))|{_BAN_BEHIND_A_SPACE})"
+    r"(?=\W*$)",
     re.IGNORECASE,
 )
 # Only right behind an activity, unlike "Driving is allowed and swimming is not OK"
@@ -44,6 +47,17 @@ _IS_A_NO = re.compile(
     rf"(?:\s+(?:is|are){_BAN_BEHIND_A_SPACE}|{_HAS_TO_WAIT})(?P<rest>{_UNTIL})?(?=\W*$)",
     re.IGNORECASE,
 )
+# "Stay home because driving is not allowed", unlike "Driving if you feel dizzy is not safe"
+_STEP_WITH_A_REASON = re.compile(
+    rf"(?:.*:\s)?(?!(?:hot\s+)?(?:{ACTIVITIES}|{ACTIVITY}|\w+ing)\b)[\w'-]+\b[^:;.?!]*"
+    rf"\s(?:{GIVES_A_REASON})\s[^:;.?!]*\s(?:is|are)(?:{_NOT_OK}|\s+{_BANNED})\W*",
+    re.IGNORECASE,
+)
+# "Driving has to wait" from "Driving has to wait, so take a taxi"
+_RULED_OUT = re.compile(
+    rf"(?:.*:\s)?{_ITEM}(?:\s+(?:is|are)(?:{_NOT_OK}|\s+{_BANNED})|{_HAS_TO_WAIT})\b", re.IGNORECASE
+)
+_LATER_ROW = re.compile(rf"(?:.*:\s)?(?P<item>[^:?=(]*\w){_BETWEEN}{_LATER}\W*", re.IGNORECASE)
 _IT_IS_NOT_OK_TO = re.compile(rf"(?:.*:\s)?it\s+is{_NOT_OK}\s+to\s+\w.*", re.IGNORECASE)
 _IS_NOT_OK = re.compile(rf"\b(?:is|are){_NOT_OK}\b", re.IGNORECASE)
 _ISNT = re.compile(rf"\b(is|are)n['’]t(?=\s+{_OK}\b)", re.IGNORECASE)
@@ -108,7 +122,16 @@ def read_answer(sentence: str) -> str:
     """ "Driving a car: No", "Driving isn't OK" and "Can I drive? Not yet." as "no ..."."""
     if _ONE_THING_ISNT.match(sentence):
         sentence = _without_contraction(sentence)
-    return _ANSWERED_NO.sub(r"\g<before>no \g<item>\g<rest>", _IS_A_NO.sub(_as_a_dont, sentence))
+    if _STEP_WITH_A_REASON.fullmatch(sentence):
+        return sentence
+    return _ANSWERED_NO.sub(_as_no, _IS_A_NO.sub(_as_a_dont, sentence))
+
+
+def _as_no(answer: re.Match[str]) -> str:
+    """ "no Driving" for "Driving: later", but "Eat: later" can also say when to start."""
+    if answer["later"] and not is_often_banned(answer["item"]):
+        return answer[0]
+    return f"{answer['before']}no {answer['item']}{answer['rest'] or ''}"
 
 
 def _as_a_dont(answer: re.Match[str]) -> str:
@@ -180,6 +203,20 @@ def rules_something_out(sentence: str) -> bool:
 def is_not_ok(sentence: str) -> bool:
     """ "Alcohol isn't safe with opioids", unlike "Alcohol: No"."""
     return _IS_NOT_OK.search(_without_contraction(sentence)) is not None
+
+
+def may_start_later(sentence: str) -> bool:
+    """ "Eat: later", unlike "Driving: later", which is a "no", and "Follow-up: later"."""
+    row = _LATER_ROW.fullmatch(sentence)
+    return row is not None and not (
+        is_often_banned(row["item"]) or _is_asked_on_a_form(row["item"])
+    )
+
+
+def words_behind_a_ban(sentence: str) -> str:
+    """ ", so take a taxi" from "Driving has to wait, so take a taxi"."""
+    ban = _RULED_OUT.match(sentence)
+    return sentence[ban.end() :] if ban else ""
 
 
 def points_back(sentence: str) -> bool:

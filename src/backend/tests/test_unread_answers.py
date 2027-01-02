@@ -116,6 +116,13 @@ def test_an_unread_answer_is_found_behind_other_marks(line: str):
     assert is_a_problem(line)
 
 
+@pytest.mark.parametrize(
+    "line", ["Breathing exercises: later", "Eat: later", "Walking - later", "Shower (later)"]
+)
+def test_later_may_say_when_to_start_what_is_rarely_forbidden(line: str):
+    assert not is_avoid_line(line) and is_a_problem(line)
+
+
 def test_a_doubtful_yes_to_something_unknown_is_a_problem():
     assert is_a_problem("Hot yoga class: OK?")
 

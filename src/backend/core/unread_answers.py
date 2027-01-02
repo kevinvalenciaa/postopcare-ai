@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from core.answers import may_start_later
 from core.known_steps import opens_like_an_order
 from core.quantities import NUMBER
 from core.reasons import only_says_why
@@ -48,6 +49,8 @@ _IS_CLEAR = re.compile(
 
 def has_an_unread_answer(sentence: str) -> bool:
     """ "Driving: maybe", unlike "Diet: regular", "Shower: after 2 days" and "Driving: ask us"."""
+    if may_start_later(sentence):
+        return True
     parts = _ACTIVITY_AND_ANSWER.fullmatch(sentence)
     if parts is None or not _is_one_activity(parts["activity"]):
         return False

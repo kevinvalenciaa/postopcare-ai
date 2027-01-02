@@ -575,6 +575,24 @@ DONTS_THAT_OPEN_LIKE_AN_ORDER = [
     "Remember not to drive.",
     "Try to not cough hard.",
 ]
+DONTS_ABOUT_ONE_THING = [
+    "Wear no jewelry.",
+    "Use no lotion on the cut for 2 weeks.",
+    "You cannot lift your baby for 6 weeks.",
+    "Please skip hot tubs until your visit.",
+    "Skip the gym for 2 weeks.",
+]
+# Only the reason says what isn't OK.
+STEPS_WITH_A_BAN_AS_THEIR_REASON = [
+    "Use a walker if walking is not safe.",
+    "Stay home because driving is not allowed.",
+    "Take a taxi while driving is off limits.",
+]
+STEPS_THAT_REASSURE = [
+    "Remember not to hesitate to call us.",
+    "Be sure not to forget your pills.",
+    "Try not to worry about the swelling.",
+]
 # The patient would miss the "don't" under Do, and the step under Avoid.
 DONTS_AND_STEPS_IN_ONE = [
     "Do not smoke, drink 8 glasses of water a day.",
@@ -793,6 +811,7 @@ def test_plain_dont_is_no_unsure_one(text: str):
         *DONTS_THAT_OPEN_LIKE_AN_ORDER,
         *DONTS_WITH_WHAT_COULD_HAPPEN,
         *DONTS_JOINED_TO_AN_UNKNOWN_REASON,
+        *DONTS_ABOUT_ONE_THING,
     ],
 )
 def test_dont_in_a_known_form_needs_no_question(text: str):
@@ -802,6 +821,25 @@ def test_dont_in_a_known_form_needs_no_question(text: str):
 @pytest.mark.parametrize("text", DONTS_AND_STEPS_IN_ONE)
 def test_dont_and_step_in_one_instruction_are_asked_about(text: str):
     assert read_line(text) == Reading(is_avoid=False, is_sure=False)
+
+
+@pytest.mark.parametrize("text", STEPS_WITH_A_BAN_AS_THEIR_REASON)
+def test_step_with_a_ban_as_its_reason_stays_a_step(text: str):
+    assert not is_avoid_line(text)
+
+
+@pytest.mark.parametrize("text", ["Skip the gym and rest.", "You cannot lift your arm."])
+def test_words_that_only_look_like_a_dont_stay_where_they_are(text: str):
+    assert not is_avoid_line(text)
+
+
+def test_ban_with_a_case_in_the_middle_stays_a_dont():
+    assert is_avoid_line("Golf if you feel dizzy is off limits.")
+
+
+@pytest.mark.parametrize("text", STEPS_THAT_REASSURE)
+def test_reassuring_words_forbid_nothing(text: str):
+    assert read_line(text) == Reading(is_avoid=False, is_sure=True)
 
 
 @pytest.mark.parametrize("text", STEPS_WITH_A_CLEAR_NO)
