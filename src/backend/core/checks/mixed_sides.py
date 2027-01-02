@@ -9,6 +9,7 @@ import re
 from typing import Optional
 
 from core.action_words import asks_for_help
+from core.allowed_rows import allows_one_thing
 from core.answers import (
     has_a_yes_and_a_no_in_front,
     has_two_answers,
@@ -25,6 +26,7 @@ from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, 
 from core.list_headings import heading_and_items, unclear_heading_of
 from core.named_stages import is_only_a_time
 from core.quantities import DASH, LONG_DASH
+from core.rows_below import is_a_bare_activity
 from core.sides import (
     has_a_tick_in_between,
     has_both_marks,
@@ -175,6 +177,15 @@ def _may_be_a_step(part: str) -> bool:
     return not (is_clear_dont(part) or is_only_a_time(part))
 
 
+def _names_more_behind_an_ok(text: str) -> bool:
+    """ "You may shower after 2 days. Golf", which doesn't say whether golf is OK too."""
+    in_order = sentences(text)
+    return any(
+        allows_one_thing(before) and is_a_bare_activity(after)
+        for before, after in zip(in_order, in_order[1:])
+    )
+
+
 def only_lacks_lines_of_its_own(text: str) -> bool:
     """ "Do not drive. Chew gum", where each part is clear as soon as it stands alone."""
     return what_is_mixed(text, ActionLevel.none) == _MAY_ADD_A_STEP
@@ -213,7 +224,7 @@ def what_is_mixed(text: str, level: ActionLevel) -> Optional[str]:
         return _UNCLEAR_NO
     if any(map(leaves_the_time_open, sentences(text))):
         return _UNCLEAR_TIME
-    if any(map(has_an_unread_answer, sentences(text))):
+    if any(map(has_an_unread_answer, sentences(text))) or _names_more_behind_an_ok(text):
         return _UNREAD_ANSWER
     has_unclear_cross = any(map(crosses_out_something, sentences(text)))
     if has_unclear_cross and level not in _SIGNS_CAN_BE_CROSSED:

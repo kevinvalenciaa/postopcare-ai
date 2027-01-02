@@ -62,10 +62,10 @@ def allows_one_thing(row: str) -> bool:
     """ "Activity: OK after 2 weeks" and "You may shower after 2 days:", unlike "You may:"."""
     says_it = says_ok(row) and not only_says_ok(row)
     allows_it = says_it or allows_an_activity(_TIME_IN_FRONT.sub("", row))
-    return allows_it and not _goes_on_below(row)
+    return allows_it and not goes_on_below(row)
 
 
-def _goes_on_below(row: str) -> bool:
+def goes_on_below(row: str) -> bool:
     """ "You may shower if:" and "You may shower, but do not:", which need the rows below them."""
     if _ENDS_IN_THE_MIDDLE.search(row) or _HAS_LIMITS.search(row):
         return True
@@ -79,7 +79,7 @@ def belongs_below(allowed: str, row: str) -> bool:
     """Whether "Lifting" or "Lifting: Yes" is part of what the row above it allows."""
     if _is_a_yes(row):
         return not says_ok_to_its_own(allowed)
-    return _names_what_can_be_allowed(row)
+    return names_what_can_be_allowed(row)
 
 
 @lru_cache(maxsize=4096)
@@ -88,7 +88,7 @@ def _is_a_yes(row: str) -> bool:
 
 
 @lru_cache(maxsize=4096)
-def _names_what_can_be_allowed(row: str) -> bool:
+def names_what_can_be_allowed(row: str) -> bool:
     """ "Lifting" and "Return to work", unlike "No lifting" and "Take Tylenol"."""
     if is_avoid_line(row) or allows_one_thing(row) or _HAS_MORE_SENTENCES.search(row):
         return False
