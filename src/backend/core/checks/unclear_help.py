@@ -1,8 +1,8 @@
 """A line that may be a reason to call the clinic, in words that no rule reads for sure.
 
 "The office will want to know about hives" names something that is wrong and someone who can help,
-but it isn't surely a call. So the reviewer is asked: a needless question costs one click, and a
-warning that patients don't find can hurt them.
+and "Come back with any redness" names nobody. Neither is surely a call. So the reviewer is asked:
+a needless question costs one click, and a warning that patients don't find can hurt them.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from typing import Iterator, Optional
 
 from core.checks import warning_signs
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
+from core.checks.going_for_help import may_go_for_help
 from core.checks.guide import CheckedGuide, Line
 from core.offered_help import CARE_TEAM, NO_NEED, is_planned, needs_care, offers_help
 from core.possible_help import ALREADY_DONE, may_send_for_help, names_a_helper, needs_no_call
@@ -73,9 +74,11 @@ def _is_under_get_help(line: Line) -> bool:
 
 def _may_be_a_reason_to_call(sentence: str) -> bool:
     plain = " ".join(straight_quotes(sentence).split())
-    if is_planned(plain) or _IS_PAPERWORK.search(plain):
+    if _IS_PAPERWORK.search(plain):
         return False
-    return _may_be_wrong(plain) and _names_someone_who_helps(plain)
+    if may_go_for_help(plain):
+        return True
+    return not is_planned(plain) and _may_be_wrong(plain) and _names_someone_who_helps(plain)
 
 
 def _may_be_wrong(sentence: str) -> bool:
