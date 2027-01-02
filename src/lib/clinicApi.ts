@@ -42,6 +42,9 @@ export class ItemsInNoLine extends Error {
   }
 }
 
+/** A text would keep the app busy, so nothing read it. It will be refused again as it is. */
+class TextNotRead extends Error {}
+
 /** The API has nothing with this id. */
 class NotFound extends Error {}
 
@@ -179,6 +182,11 @@ export async function searchSurgeries(name: string, signal: AbortSignal): Promis
   return response.json();
 }
 
+/** Whether the same request may go through later. */
+export function mayWorkLater(error: Error): boolean {
+  return !(error instanceof TextNotRead);
+}
+
 function readOnly(): RequestInit {
   return { signal: AbortSignal.timeout(READ_TIMEOUT_MS) };
 }
@@ -209,6 +217,7 @@ async function errorFrom(response: Response): Promise<Error> {
   if (body?.isNoRecoverySheet) return new NoRecoverySheet(body.detail);
   if (body?.isOtherVersion) return new OtherVersionOpen(body.detail);
   if (body?.isGroupMissing) return new GroupMissing(body.detail);
+  if (body?.isTextNotRead) return new TextNotRead(body.detail);
   if (body?.review) return new GuideHasChanged(body.detail, body.review);
   const said = typeof body?.detail === 'string' ? body.detail : null;
   const reason = said ?? `The app’s server had a problem (error ${response.status}).`;

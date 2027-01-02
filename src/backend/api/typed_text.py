@@ -1,4 +1,4 @@
-"""What a clinician types: how long it may be, and a stop when it may be about a patient.
+"""What a clinician types: how much of it we read, and a stop when it may be about a patient.
 
 The text must never be written to a log.
 """
@@ -15,6 +15,7 @@ from pydantic_core import PydanticCustomError
 
 from api.shared import CamelModel
 from core.patient_details import PatientDetail, find_patient_details, without_confirmed
+from core.sheets.limits import why_it_is_not_read
 
 MAX_TEXT_LENGTH = 12_000  # characters, about four full pages
 MIN_PHONE_DIGITS = 7
@@ -33,6 +34,23 @@ def _with_enough_digits(phone: str) -> str:
     return phone
 
 
+class TextNotRead(Exception):
+    """Reading the text would keep the server busy. Says why, for the person who typed it.
+
+    It is no ValueError, or Pydantic would put the reason in a list of errors for programmers.
+    """
+
+
+def _that_can_be_read(text: str) -> str:
+    if reason := why_it_is_not_read(text):
+        raise TextNotRead(reason)
+    return text
+
+
+def report_text_not_read(_request: Request, error: TextNotRead) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error), "isTextNotRead": True})
+
+
 PhoneNumber = Annotated[
     str,
     StringConstraints(
@@ -42,8 +60,17 @@ PhoneNumber = Annotated[
     ),
     AfterValidator(_with_enough_digits),
 ]
+# Our rules read any text that comes in as one of the next three. Phone numbers and names are short.
+_READABLE = AfterValidator(_that_can_be_read)
+_WITH_LETTERS = r"[A-Za-z]"  # not only symbols
+ReadableText = Annotated[str, StringConstraints(max_length=MAX_TEXT_LENGTH), _READABLE]
 TypedText = Annotated[
-    str, StringConstraints(max_length=MAX_TEXT_LENGTH, pattern=r"[A-Za-z]")  # not only symbols
+    str, StringConstraints(max_length=MAX_TEXT_LENGTH, pattern=_WITH_LETTERS), _READABLE
+]
+TypedLine = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=MAX_TEXT_LENGTH, pattern=_WITH_LETTERS),
+    _READABLE,
 ]
 SurgeryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 ConfirmedDetails = tuple[PatientDetail, ...]  # each one shown, and not about a patient

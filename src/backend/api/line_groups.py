@@ -12,7 +12,7 @@ from typing import Optional
 from fastapi import APIRouter
 
 from api.shared import CamelModel
-from api.typed_text import TypedText
+from api.typed_text import ReadableText, TypedText
 from core.review.audiences import Audience, audience_of, option_after_edit, option_for
 from core.review.line_groups import (
     group_after_edit,
@@ -26,7 +26,7 @@ router = APIRouter()
 
 
 class LineBefore(CamelModel):
-    text: str
+    text: ReadableText
     action_level: ActionLevel
     option: Optional[Option] = None
 

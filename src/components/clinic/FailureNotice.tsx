@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 
 interface FailureNoticeProps {
   title: string;
-  onRetry: () => void;
+  /** Empty if the same again can't help. */
+  onRetry?: () => void;
   retryLabel?: string;
   children: React.ReactNode;
 }
@@ -33,9 +34,16 @@ export function FailureNotice({
         {title}
       </p>
       <p className="mt-1">{children}</p>
-      <Button type="button" variant="outline" className="mt-3 h-11 text-gray-900" onClick={onRetry}>
-        {retryLabel}
-      </Button>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3 h-11 text-gray-900"
+          onClick={onRetry}
+        >
+          {retryLabel}
+        </Button>
+      )}
     </div>
   );
 }

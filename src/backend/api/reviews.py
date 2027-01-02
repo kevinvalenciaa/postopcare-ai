@@ -36,7 +36,7 @@ from typing import Annotated, Iterable, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import ConfigDict, Field, StringConstraints
+from pydantic import ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from api.live_ai import LiveAiToday
@@ -52,7 +52,13 @@ from api.review_shown import (
     version_shown,
 )
 from api.shared import CamelModel, DatabaseSession, ReadingSession
-from api.typed_text import ConfirmedDetails, PhoneNumber, TypedText, refuse_patient_details
+from api.typed_text import (
+    ConfirmedDetails,
+    PhoneNumber,
+    TypedLine,
+    TypedText,
+    refuse_patient_details,
+)
 from core.ai_check.checker import check_lines, with_earlier_findings
 from core.ai_check.record import ai_check_of
 from core.ai_check.shown import shown_guide
@@ -90,15 +96,13 @@ from db.models import (
 
 router = APIRouter(prefix="/api/guides/{public_id}")
 
-LineText = Annotated[TypedText, StringConstraints(strip_whitespace=True)]
-
 
 class _In(CamelModel):
     model_config = ConfigDict(extra="forbid")
 
 
 class LineIn(_In):
-    text: LineText
+    text: TypedLine
     topic: Topic
     action_level: Optional[ActionLevel] = None  # empty: the reviewer left the group alone
     audience: Optional[Audience] = None  # empty: the reviewer left alone whom it is for

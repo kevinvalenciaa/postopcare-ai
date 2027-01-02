@@ -898,6 +898,40 @@ test.describe('The sheet', () => {
   });
 });
 
+test.describe('A text that would keep the app busy', () => {
+  const TOO_LONG = `Walk${' \t'.repeat(4_000)}a little.`;
+  const WHAT_TO_DO =
+    'This text goes on too long without a period or a new row. ' +
+    'Start each instruction on a new row. Nothing was changed.';
+
+  test('stays in the form for a new line, which says what to do', async ({ page }) => {
+    await openSample(page);
+    await writeLine(page, TOO_LONG);
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(alert(page, 'We couldn’t save this')).toContainText(WHAT_TO_DO);
+    await expect(page.getByLabel(LINE_TEXT)).toHaveValue(TOO_LONG);
+  });
+
+  test('can’t be sent again as it is', async ({ page }) => {
+    await openSample(page);
+    await writeLine(page, TOO_LONG);
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(alert(page, 'We couldn’t save this')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+
+  test('stays in the form for an edited line, which says what to do', async ({ page }) => {
+    await openSample(page);
+    await editLine(page, 6, TOO_LONG);
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect(alert(page, 'We couldn’t save this')).toContainText(WHAT_TO_DO);
+    await expect(page.getByLabel(LINE_TEXT)).toHaveValue(TOO_LONG);
+  });
+});
+
 test.describe('What someone is still typing', () => {
   const NEW_WORDING = 'Eat small meals for 2 days.';
 

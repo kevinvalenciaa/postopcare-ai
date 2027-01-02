@@ -66,9 +66,11 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
 # A tick or a cross opens a sentence: "✓ Walk ✗ Drive".
+# A blank is only tried from its start: from each of 1,000 spaces, it takes 500 times as long.
 _SENTENCE_BREAK = re.compile(
     rf"(?<=[.!]){ENDS_NO_SHORT_FORM}[”\"’)]*\s+(?=[^a-z\s])"
-    rf"{NOT_A_LAST_MARK}|\s*\n\s*|\s+•\s+|(?<![\d:])\s+(?=[{TICKS}{CROSSES}]){NOT_A_LAST_MARK}",
+    rf"{NOT_A_LAST_MARK}|(?<!\s)\s*\n\s*|(?<!\s)\s+•\s+"
+    rf"|(?:(?<![\d:\s])|(?<=[\d:]\s))\s+(?=[{TICKS}{CROSSES}]){NOT_A_LAST_MARK}",
     re.MULTILINE,
 )
 _LIST_MARK = re.compile(r"^(?:[-*•]|\d{1,2}[.)])\s+")
@@ -83,7 +85,8 @@ def sentences(text: str) -> list[str]:
 
 # Where one instruction ends and another can start: "Avoid baths, but showers are fine."
 _INSTRUCTION_BREAK = re.compile(
-    r"[;:?]|(?<!\d)\s[-–—]\s|\s[-–—]\s(?!\d)|,?\s+(?:but|instead)\b"
+    r"[;:?]|(?<!\d)\s[-–—]\s|\s[-–—]\s(?!\d)"
+    r"|,?(?:(?<!\s)|(?<=[-–—]\s))\s+(?:but|instead)\b"  # "- " can take the start
     r"|,\s+so\s+(?=(?:please\s+)?(?:do\s+not|don't|no|never|avoid)\s)"
     r"|,\s+(?:(?:and|then|so)\s+)?(?=you\s+(?:can|may|should|must)\b(?!'t|\s+not))",
     re.IGNORECASE,
