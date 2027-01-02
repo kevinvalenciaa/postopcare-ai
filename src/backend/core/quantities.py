@@ -92,14 +92,17 @@ _RANGE = rf"(?P<low>{NUMBER})(?:\s*(?:{DASH}|to|or|and)\s*(?P<high>{NUMBER}))?"
 _TIME_UNIT = r"(?:minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|wks?|months?|years?)"
 _POUNDS = r"(?:pounds?|lbs?)"
 _KILOS = r"(?:kilograms?|kilos?|kgs?)"
+DOSE_UNIT = (
+    r"(?:mg|milligrams?|mcg|micrograms?|grams?|ml|milliliters?"
+    r"|tablets?|tabs?|pills?|caplets?|capsules?|drops?)"
+)
 _UNITS = rf"""
     (?P<time>{_TIME_UNIT})\b
     |(?P<pounds>{_POUNDS})\b
     |(?P<kilos>{_KILOS})\b
     |(?P<celsius>(?:degrees?\s*|°\s*)(?:celsius|c)\b|c\b)
     |(?P<fahrenheit>(?:degrees?|°)(?:\s*(?:fahrenheit|f)\b)?|f\b)
-    |(?P<dose>mg|milligrams?|mcg|micrograms?|grams?|ml|milliliters?
-        |tablets?|tabs?|pills?|caplets?|capsules?|drops?)\b
+    |(?P<dose>{DOSE_UNIT})\b
 """
 _AMOUNT = re.compile(
     rf"(?<![\w.]){_RANGE}(?:[\s-]*(?:more\s+)?(?:{_UNITS}))?", re.IGNORECASE | re.VERBOSE

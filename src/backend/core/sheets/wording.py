@@ -27,6 +27,7 @@ from core.introductions import (
 )
 from core.list_headings import side_of_items_below
 from core.quantities import (
+    DOSE_UNIT,
     ORDINAL_WORD,
     WORD_NUMBER,
     Measure,
@@ -191,6 +192,14 @@ _WORDS_ABOUT_TIME = re.compile(
     r"|onwards?|forward|later)\b|[\W\d]",
     re.IGNORECASE,
 )
+_HOW_MUCH_OR_HOW_OFTEN = rf"(?:{DOSE_UNIT}|times?|x|once|twice|daily|nightly|every|each|per)"
+_GIVES_A_DOSE = re.compile(rf"(?<![a-z]){_HOW_MUCH_OR_HOW_OFTEN}(?![a-z])", re.IGNORECASE)
+_WORDS_ABOUT_DOSES = re.compile(
+    rf"(?<![a-z])(?:{_HOW_MUCH_OR_HOW_OFTEN}|{WORD_NUMBER}|up|to|at|most|no|more|than"
+    r"|max(?:imum)?|of|an?|the|or|and|in|as|needed|minutes?|hours?|hrs?|days?|nights?|weeks?"
+    r"|morning|evening|bedtime)(?![a-z])|[\W\d]",
+    re.IGNORECASE,
+)
 
 
 def _points_ahead(text: str) -> bool:
@@ -250,6 +259,11 @@ def is_only_a_sign(text: str) -> bool:
 def only_gives_a_time(text: str) -> bool:
     """ "First 24 hours" and "After 2 weeks:", unlike "After 2 weeks you may:"."""
     return gives_a_time(text) and not _WORDS_ABOUT_TIME.sub("", text)
+
+
+def only_gives_a_dose(text: str) -> bool:
+    """ "2 pills every 6 hours" and "Twice a day", unlike "3 meals a day"."""
+    return _GIVES_A_DOSE.search(text) is not None and not _WORDS_ABOUT_DOSES.sub("", text)
 
 
 @lru_cache(maxsize=4096)

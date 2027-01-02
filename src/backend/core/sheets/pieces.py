@@ -521,9 +521,12 @@ def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
         return None
     if scope.block.is_item:
         return _certainty_under_item(scope, block)
+    starts_a_list = _opens_a_list(block) and not block.is_item
     if has_its_own_advice(scope.piece.text):
-        return Certainty.sure if may_belong_below(scope.piece.text, block.text) else None
-    if _opens_a_list(block) and not block.is_item:
+        is_apart = starts_a_list or block.is_unclear_heading
+        goes_on = not is_apart and may_belong_below(scope.piece.text, block.text)
+        return Certainty.sure if goes_on else None
+    if starts_a_list:
         return _certainty_for_opening(scope, block)
     if scope.piece.text.endswith("?") and scope.followers and not block.is_item:
         return None

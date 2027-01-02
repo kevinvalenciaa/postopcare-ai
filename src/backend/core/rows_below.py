@@ -43,6 +43,7 @@ from core.sheets.wording import (
     is_a_ban,
     is_title,
     needs_its_heading,
+    only_gives_a_dose,
     only_gives_a_time,
     only_names_a_subject,
     points_back,
@@ -108,9 +109,11 @@ def surely_needs_nothing_from(above: str, row: str) -> bool:
 
 @lru_cache(maxsize=4096)
 def _is_the_rest(row: str) -> bool:
-    """ "Every 6 hours", "With food" and "It can make you sleepy.", which say nothing alone."""
+    """ "2 pills a day", "With food" and "It can make you sleepy.", which say nothing alone."""
     if _has_its_own_label(row):
         return False
+    if only_gives_a_dose(row):
+        return True
     says_when_or_how = starts_with_a_limit(row) and needs_its_heading(row)
     return points_back(row) or (says_when_or_how and not names_an_activity(row))
 

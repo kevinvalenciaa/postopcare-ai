@@ -117,7 +117,17 @@ def test_the_title_of_a_sheet_is_no_advice():
     assert "Discharge Instructions: Total Hip Replacement" not in lines_of(sheet)
 
 
-@pytest.mark.parametrize("row", ["Every 6 hours", "With food", "It can make you sleepy."])
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Every 6 hours",
+        "With food",
+        "It can make you sleepy.",
+        "2 pills every 6 hours",
+        "500mg twice a day",
+        "No more than 4 times a day",
+    ],
+)
 def test_the_rest_of_a_rule_stays_with_it(row: str):
     above = "Pain: take Tylenol for 3 days"
     assert lines_of(f"{above}\n• {row}") == [f"{above}: {row}"]
@@ -127,6 +137,18 @@ def test_the_rest_of_a_rule_stays_with_it(row: str):
 def test_a_detail_set_further_in_stays_with_its_bullet(row: str):
     above = "Medicine: antibiotics"
     assert lines_of(f"• {above}\n   ◦ {row}") == [f"{above}: {row}"]
+
+
+@pytest.mark.parametrize("row", ["2 pills every 6 hours\nGolf", "Twice a day:\n• Golf\n• Rest"])
+def test_a_dose_above_rows_of_its_own_stays_in_the_guide(row: str):
+    dose = row.partition("\n")[0]
+    assert any(dose in line for line in lines_of(f"Ice: 20 minutes\n{row}"))
+
+
+@pytest.mark.parametrize("row", ["3 meals a day", "8 glasses of water a day"])
+def test_an_amount_of_something_else_is_no_rest(row: str):
+    above = "Pain: take Tylenol for 3 days"
+    assert lines_of(f"{above}\n• {row}") == [above, row]
 
 
 def test_the_rest_of_another_rule_stays_out():
