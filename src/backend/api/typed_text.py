@@ -48,7 +48,7 @@ def _that_can_be_read(text: str) -> str:
 
 
 def report_text_not_read(_request: Request, error: TextNotRead) -> JSONResponse:
-    return JSONResponse(status_code=422, content={"detail": str(error)})
+    return JSONResponse(status_code=422, content={"detail": str(error), "isTextNotRead": True})
 
 
 PhoneNumber = Annotated[

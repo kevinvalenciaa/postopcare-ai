@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { NoRecoverySheet } from '@/lib/clinicApi';
+import { mayWorkLater, NoRecoverySheet } from '@/lib/clinicApi';
 import { FailureNotice } from '../FailureNotice';
 import { GuidesEnd } from '../GuidesEnd';
 import { Panel } from '../Panel';
@@ -123,7 +123,9 @@ export function NewGuideForm({
             ) : (
               <FailureNotice
                 title={texts.failureTitle}
-                onRetry={() => form.current?.requestSubmit()}
+                onRetry={
+                  mayWorkLater(outcome.error) ? () => form.current?.requestSubmit() : undefined
+                }
               >
                 {outcome.error.message} Nothing was saved. What you typed is still here.
               </FailureNotice>
