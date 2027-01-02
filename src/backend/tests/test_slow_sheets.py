@@ -169,7 +169,7 @@ def test_empty_rows_do_not_count():
 @pytest.mark.parametrize("unit", SLOW_WITHOUT_A_BREAK.values(), ids=SLOW_WITHOUT_A_BREAK)
 def test_a_text_without_any_break_is_refused(unit: str):
     text = f"a{unit * MAX_SHEET_LENGTH}"[: MAX_SHEET_LENGTH - 1] + "a"
-    assert "goes on too long without a full stop" in why_it_is_not_read(text)
+    assert "goes on too long without a period" in why_it_is_not_read(text)
 
 
 def test_a_sheet_with_too_many_rows_never_reaches_the_model(

@@ -901,7 +901,7 @@ test.describe('The sheet', () => {
 test.describe('A text that would keep the app busy', () => {
   const TOO_LONG = `Walk${' \t'.repeat(4_000)}a little.`;
   const WHAT_TO_DO =
-    'This text goes on too long without a full stop or a new row. ' +
+    'This text goes on too long without a period or a new row. ' +
     'Start each instruction on a new row. Nothing was changed.';
 
   test('stays in the form for a new line, which says what to do', async ({ page }) => {
