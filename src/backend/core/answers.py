@@ -65,6 +65,16 @@ _ANSWER_ROW = re.compile(
     rf"|{_ITEM}(?:{_BAN_BEHIND_A_SPACE}|\s+(?:yes|ok|okay))|{_ACTIVITY}{_HAS_TO_WAIT}\W*",
     re.IGNORECASE,
 )
+_SAYS_OK = re.compile(
+    rf"(?:[^:?=(]*\w{_BETWEEN}|{_ITEM}\s+(?:(?:is|are)\s+)?)?{_YES}\b", re.IGNORECASE
+)
+_KIND_OF_GROUP = (  # "Light activity" and "Normal diet"
+    r"(?:[\w'-]+\s+){0,3}(?:activit(?:y|ies)|exercises?|diet|foods?|movements?)"
+)
+_SAYS_OK_TO_ITS_OWN = re.compile(
+    rf"(?!{_NAMES_A_GROUP}\s*:|{_KIND_OF_GROUP}{_BETWEEN})[^:?=(]*\w{_BETWEEN}{_YES}\b",
+    re.IGNORECASE,
+)
 _LONGEST_END = 100  # characters
 # Or there are fewer than three words, and the answer may start further in front.
 _MAY_END_WITH_AN_ANSWER = re.compile(
@@ -114,6 +124,16 @@ def is_an_answer(row: str) -> bool:
     """Whether a row holds its own answer, unlike "Activity: No" above a list."""
     may_be_one = _MAY_END_WITH_AN_ANSWER.search(row[-_LONGEST_END:]) is not None
     return may_be_one and _ANSWER_ROW.fullmatch(row) is not None
+
+
+def says_ok(row: str) -> bool:
+    """ "Work: OK after 1 week", "Driving is OK after 2 weeks" and "OK after 2 weeks:"."""
+    return _SAYS_OK.match(row) is not None
+
+
+def says_ok_to_its_own(row: str) -> bool:
+    """Unlike "Activity: OK after 2 weeks", whose time may be meant for a "Lifting: Yes" too."""
+    return _SAYS_OK_TO_ITS_OWN.match(row) is not None
 
 
 def has_an_answer(row: str) -> bool:

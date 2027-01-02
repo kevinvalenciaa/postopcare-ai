@@ -50,6 +50,68 @@ def test_a_no_with_a_time_does_not_take_in_the_step_below_it(time: str):
     ]
 
 
+@pytest.mark.parametrize(
+    "ok",
+    [
+        "Work: OK after 1 week",
+        "Work: fine after 2 days",
+        "Activity: OK after 2 weeks",
+        "Light activity: OK after 2 weeks",
+        "After 2 weeks: OK",
+    ],
+)
+@pytest.mark.parametrize("no", ["No for 6 weeks", "not until your visit", "off limits for 6 weeks"])
+@pytest.mark.parametrize("below", ["", "\nSwimming: No", "\nEat well."])
+def test_a_no_is_no_part_of_the_ok_above_it(ok: str, no: str, below: str):
+    lines = lines_of(f"{ok}\nLifting: {no}{below}")
+    assert f"Lifting: {no}" in lines
+
+
+@pytest.mark.parametrize("ok", ["Activity OK after 2 weeks", "OK after 2 weeks:"])
+def test_a_no_is_no_part_of_an_ok_without_a_colon(ok: str):
+    assert "Lifting: No for 6 weeks" in lines_of(f"{ok}\nLifting: No for 6 weeks")
+
+
+@pytest.mark.parametrize("dont", ["Do not lift.", "No lifting.", "Avoid lifting."])
+def test_a_dont_is_no_part_of_the_ok_above_it(dont: str):
+    ok = "Work: OK after 1 week"
+    assert lines_of(f"{ok}\n{dont}") == [ok, dont]
+
+
+@pytest.mark.parametrize("sign", ["You can't drink for 12 hours", "No bowel movement for 3 days"])
+def test_a_warning_sign_that_sounds_like_a_dont_stays_below_its_heading(sign: str):
+    assert lines_of(f"Call us if:\n{sign}") == [f"Call us if: {sign}"]
+
+
+def test_a_yes_is_no_part_of_the_ok_to_something_else():
+    ok = "Work: OK after 1 week"
+    assert lines_of(f"{ok}\nLifting: Yes") == [ok, "Lifting: Yes"]
+
+
+@pytest.mark.parametrize("below", ["Lifting: Yes", "• Lifting"])
+def test_an_ok_to_a_group_keeps_its_time_above_what_it_allows(below: str):
+    ok = "Activity: OK after 2 weeks"
+    assert lines_of(f"{ok}\n{below}") == [f"{ok}: {below.removeprefix('• ')}"]
+
+
+@pytest.mark.parametrize(
+    "ok",
+    [
+        "Light activity: OK after 2 weeks",
+        "Normal daily activities: OK after 2 weeks",
+        "Normal diet: OK after 2 days",
+        "Light exercise – OK after 3 weeks",
+    ],
+)
+def test_an_ok_to_a_kind_of_group_keeps_its_time_too(ok: str):
+    assert lines_of(f"{ok}\nLifting: Yes") == [f"{ok}: Lifting: Yes"]
+
+
+@pytest.mark.parametrize("limit", ["Week 1:", "For the first 2 weeks:"])
+def test_a_no_keeps_the_time_above_it(limit: str):
+    assert lines_of(f"{limit}\nDriving: No") == [f"{limit} Driving: No"]
+
+
 def test_a_no_still_opens_the_list_below_it():
     assert lines_of("Activity: No\n• driving\n• lifting") == [
         "Activity: No: driving",

@@ -13,7 +13,8 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
-from core.answers import has_an_answer, is_an_answer
+from core.answers import has_an_answer, is_an_answer, says_ok, says_ok_to_its_own
+from core.avoid_rule import is_avoid_line
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
@@ -428,7 +429,8 @@ class _Reader:
                 or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
-            if is_a_limit or not is_repeated:
+            is_wanted = is_a_limit or not is_repeated
+            if is_wanted and not _is_about_another(words[index], text):
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
@@ -445,6 +447,13 @@ class _Reader:
         if not lists or is_section_name(block.text):
             return is_heading(block.text) or is_label_of_next
         return is_heading(block.text) and not _could_be_in(lists[-1], block, is_label_of_next)
+
+
+def _is_about_another(introduction: str, text: str) -> bool:
+    """ "Work: OK after 1 week" above "Lifting: No", which nobody may read as allowed."""
+    if is_avoid_line(text):
+        return says_ok(introduction)
+    return has_an_answer(text) and says_ok_to_its_own(introduction)
 
 
 def _opens_a_list(block: Block) -> bool:

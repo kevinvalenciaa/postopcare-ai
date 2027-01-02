@@ -254,6 +254,17 @@ def test_marks_that_nobody_can_read_are_a_problem_to_settle(answers: str):
     assert Kind.mixed_sides in asks_about(f"Driving: {answers}")
 
 
+@pytest.mark.parametrize(
+    "row", ["Driving: Y N (circle one)", "Walking: [Y] N", "Walking: (Y) / N after 2 weeks"]
+)
+def test_a_y_and_an_n_are_a_problem_to_settle(row: str):
+    assert Kind.mixed_sides in asks_about(row)
+
+
+def test_initials_are_no_choice():
+    assert Kind.mixed_sides not in asks_about("Call our office in Albany, N.Y.")
+
+
 def test_a_no_behind_a_yes_is_no_choice():
     assert not leaves_its_boxes_open("Walking: Yes, no stairs")
 
