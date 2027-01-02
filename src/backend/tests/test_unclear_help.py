@@ -38,6 +38,50 @@ def test_plain_advice_raises_no_question(text: str):
     assert not any(map(is_a_question, asked_about(text)))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Come back with any redness.",
+        "Report back if you have a rash.",
+        "Bring your child back right away if she won't drink.",
+        "Return after 24 hours if you can't pee.",
+        "Come back after 2 days if the bleeding hasn't stopped.",
+        "If your toes turn blue, come straight back.",
+        "Hurry back if you have shaking chills.",
+        "Move your visit up if the wound smells.",
+        "Have someone look at it if it smells bad.",
+        "Bring your mother back if she gets confused.",
+        "Don't stay home if you have shortness of breath.",
+    ],
+)
+def test_going_for_help_without_naming_anyone_is_asked_about(text: str):
+    [question] = asked_about(text)
+    assert is_a_question(question)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Come back in 2 weeks for your stitches.",
+        "Come back in 10 days to have your stitches out.",
+        "Return in 7 days to check the swelling.",
+        "Bring your child back in 1 week for a check.",
+        "Return to sports after 6 weeks if you have no pain.",
+        "Go back to bed if you feel dizzy.",
+        "Go back to clear liquids if you throw up.",
+        "Have someone help you if you feel weak.",
+        "Slow down if the pain comes back.",
+        "Take them off if your toes feel numb.",
+        "Take your child's temperature if she feels hot.",
+        "Can I type? Yes, after 2 days if it does not hurt.",
+        "Strong pain pills only if those don't help.",
+        "Nap if you want, but not so much that you can't sleep at night.",
+    ],
+)
+def test_planned_visits_and_care_at_home_are_not_asked_about(text: str):
+    assert not any(map(is_a_question, asked_about(text)))
+
+
 def test_question_names_the_sentence_it_means():
     [question] = asked_about(f"Rest today. {HIVES} Drink a lot.")
     assert question.words == (HIVES,)
