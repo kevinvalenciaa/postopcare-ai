@@ -94,6 +94,19 @@ def test_an_ok_to_a_group_keeps_its_time_above_what_it_allows(below: str):
     assert lines_of(f"{ok}\n{below}") == [f"{ok}: {below.removeprefix('• ')}"]
 
 
+@pytest.mark.parametrize(
+    "ok",
+    [
+        "Light activity: OK after 2 weeks",
+        "Normal daily activities: OK after 2 weeks",
+        "Normal diet: OK after 2 days",
+        "Light exercise – OK after 3 weeks",
+    ],
+)
+def test_an_ok_to_a_kind_of_group_keeps_its_time_too(ok: str):
+    assert lines_of(f"{ok}\nLifting: Yes") == [f"{ok}: Lifting: Yes"]
+
+
 @pytest.mark.parametrize("limit", ["Week 1:", "For the first 2 weeks:"])
 def test_a_no_keeps_the_time_above_it(limit: str):
     assert lines_of(f"{limit}\nDriving: No") == [f"{limit} Driving: No"]

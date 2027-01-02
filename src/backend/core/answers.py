@@ -68,8 +68,12 @@ _ANSWER_ROW = re.compile(
 _SAYS_OK = re.compile(
     rf"(?:[^:?=(]*\w{_BETWEEN}|{_ITEM}\s+(?:(?:is|are)\s+)?)?{_YES}\b", re.IGNORECASE
 )
+_KIND_OF_GROUP = (  # "Light activity" and "Normal diet"
+    r"(?:[\w'-]+\s+){0,3}(?:activit(?:y|ies)|exercises?|diet|foods?|movements?)"
+)
 _SAYS_OK_TO_ITS_OWN = re.compile(
-    rf"(?!{_NAMES_A_GROUP}\s*:)[^:?=(]*\w{_BETWEEN}{_YES}\b", re.IGNORECASE
+    rf"(?!{_NAMES_A_GROUP}\s*:|{_KIND_OF_GROUP}{_BETWEEN})[^:?=(]*\w{_BETWEEN}{_YES}\b",
+    re.IGNORECASE,
 )
 _LONGEST_END = 100  # characters
 # Or there are fewer than three words, and the answer may start further in front.
