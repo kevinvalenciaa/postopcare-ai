@@ -54,6 +54,9 @@ def test_plain_advice_raises_no_question(text: str):
         "Have someone stay with you and bring you back if you faint.",
         "Bring your mother back if she gets confused.",
         "Don't stay home if you have shortness of breath.",
+        "Drive back if it bleeds again.",
+        "Until your visit, come back with any redness.",
+        "Let your driver bring you back if you throw up.",
     ],
 )
 def test_going_for_help_without_naming_anyone_is_asked_about(text: str):
@@ -83,6 +86,41 @@ def test_going_for_help_without_naming_anyone_is_asked_about(text: str):
 )
 def test_planned_visits_and_care_at_home_are_not_asked_about(text: str):
     assert not any(map(is_a_question, asked_about(text)))
+
+
+LABELS = ["You may:", "Activity: for 2 weeks:", "Follow-up:"]
+
+
+@pytest.mark.parametrize("label", LABELS)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Come back with any redness.",
+        "Head back if the cut opens.",
+        "Drive your child back if the cut opens.",
+    ],
+)
+def test_going_for_help_behind_a_label_is_asked_about(label: str, text: str):
+    [question] = asked_about(f"{label} {text}")
+    assert is_a_question(question)
+
+
+@pytest.mark.parametrize("label", LABELS)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Come back in 2 weeks for your stitches.",
+        "Go back to work if you feel well.",
+        "Go back to bed if you feel dizzy.",
+        "Drive back to work if you have no pain.",
+    ],
+)
+def test_planned_visits_and_care_at_home_behind_a_label_are_not_asked_about(label: str, text: str):
+    assert not any(map(is_a_question, asked_about(f"{label} {text}")))
+
+
+def test_what_is_banned_is_not_read_without_its_ban():
+    assert not any(map(is_a_question, asked_about("Do not: Rub your eye if it itches.")))
 
 
 def test_question_names_the_sentence_it_means():
