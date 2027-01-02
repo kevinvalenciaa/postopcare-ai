@@ -198,6 +198,13 @@ test.describe('A failure', () => {
     await expect(failure(page)).toContainText('The app’s server didn’t answer.');
     await expect(sheetField(page)).toHaveValue(SHORT_SHEET);
   });
+
+  test('of a text that would keep the app busy can’t be tried again as it is', async ({ page }) => {
+    await fillIn(page, { text: `Walk${' \t'.repeat(4_000)}a little.` });
+    await check(page);
+    await expect(failure(page)).toContainText('goes on too long without a period');
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
 });
 
 test('without an OpenAI key, the page says why nothing can be started', async ({ page }) => {

@@ -148,28 +148,41 @@ def _from_then_on(sentence: str, time: Quantity, rule: str) -> Optional[Stage]:
     return Stage(unit, math.nextafter(last, math.inf), math.inf, rule.strip())
 
 
-def share_a_time(earlier: Stage, later: Stage, stages: Iterable[Stage]) -> bool:
-    """Whether a week or a day is in both. "Weeks 1 to 2" and "weeks 2 to 6" share week 2."""
-    if earlier.unit != later.unit or earlier.last < later.first:
-        return False
-    only_touch = earlier.first < later.first == earlier.last
-    return not (only_touch and _ends_where_the_next_begins(earlier, stages))
+class NamedStages:
+    """The stages that a guide names for one thing. Each pair is compared, so answers are kept."""
 
+    def __init__(self, stages: Iterable[Stage]) -> None:
+        self._in_order = sorted(stages, key=lambda stage: stage.first)
+        self._counted_from_zero = {
+            stage.unit for stage in self._in_order if stage.is_numbered and stage.first == 0
+        }
+        self._reached: dict[tuple[str, float], float] = {}
 
-def _ends_where_the_next_begins(stage: Stage, stages: Iterable[Stage]) -> bool:
-    """After "for 3 days" comes day 3, and after "weeks 0 to 2" come "weeks 2 to 6"."""
-    is_a_length_in_days = stage.unit == "day" and not stage.is_numbered
-    same_unit = [each for each in stages if each.unit == stage.unit]
-    return is_a_length_in_days or any(each.is_numbered and each.first == 0 for each in same_unit)
+    def share_a_time(self, earlier: Stage, later: Stage) -> bool:
+        """Whether a week or a day is in both. "Weeks 1 to 2" and "weeks 2 to 6" share week 2."""
+        if earlier.unit != later.unit or earlier.last < later.first:
+            return False
+        only_touch = earlier.first < later.first == earlier.last
+        return not (only_touch and self._ends_where_the_next_begins(earlier))
 
+    def _ends_where_the_next_begins(self, stage: Stage) -> bool:
+        """After "for 3 days" comes day 3, and after "weeks 0 to 2" come "weeks 2 to 6"."""
+        is_a_length_in_days = stage.unit == "day" and not stage.is_numbered
+        return is_a_length_in_days or stage.unit in self._counted_from_zero
 
-def join_up(earlier: Stage, later: Stage, stages: Iterable[Stage]) -> bool:
-    """Whether no week is left open between two stages: other stages can fill the gap."""
-    reached = earlier.last
-    for stage in sorted(stages, key=lambda stage: stage.first):
-        if stage.unit == later.unit and stage.first < later.first and stage.first <= reached + 1:
-            reached = max(reached, stage.last)
-    return later.first <= reached + 1
+    def join_up(self, earlier: Stage, later: Stage) -> bool:
+        """Whether no week is left open between two stages: other stages can fill the gap."""
+        return later.first <= self._reached_from(earlier.last, later.unit) + 1
+
+    def _reached_from(self, last: float, unit: str) -> float:
+        """The end of the stages that follow a week or a day without a gap."""
+        if (unit, last) not in self._reached:
+            reached = last
+            for stage in self._in_order:
+                if stage.unit == unit and stage.first <= reached + 1:
+                    reached = max(reached, stage.last)
+            self._reached[unit, last] = reached
+        return self._reached[unit, last]
 
 
 def _only_time_in(sentence: str) -> Optional[Quantity]:

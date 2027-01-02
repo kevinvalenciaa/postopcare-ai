@@ -7,6 +7,7 @@ these again.
 from __future__ import annotations
 
 import re
+from functools import cached_property
 from typing import Iterator, Optional
 
 from core.blanks import blanks
@@ -18,7 +19,7 @@ from core.checks.number_boxes import boxes_for_a_fever, boxes_for_gaps
 from core.checks.subjects import Subject, mentions, subjects_in, words_on
 from core.quantities import Measure, vague_lengths
 from core.wording import donts, straight_quotes
-from db.models import ActionLevel
+from db.models import ActionLevel, Option
 
 # Things a patient goes back to, so a ban on them has to say when it ends.
 _PAUSED = {
@@ -68,14 +69,33 @@ _IN_WORDS = {
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
+    told: dict[Optional[Option], _Told] = {}
     for line in guide.lines:
-        gaps = _gaps(line, guide.lines_read_with(line))
+        option = line.statement.option
+        if option not in told:
+            told[option] = _Told(guide.lines_read_with(line))
+        gaps = _gaps(line, told[option])
         if gaps:
             yield _vague(line, gaps, guide)
     yield from _fever_without_a_temperature(guide)
 
 
-def _gaps(line: Line, read_with: list[Line]) -> dict[Need, str]:
+class _Told:
+    """What the lines that some patients read supply for each other."""
+
+    def __init__(self, lines: list[Line]) -> None:
+        self._lines = lines
+
+    @cached_property
+    def gives_a_weight(self) -> bool:
+        return any(_gives_a_weight(line) for line in self._lines)
+
+    @cached_property
+    def subjects_with_an_end(self) -> frozenset[Subject]:
+        return _subjects_with_an_end(self._lines)
+
+
+def _gaps(line: Line, told: _Told) -> dict[Need, str]:
     """What the clinician has to supply, each with the sentence that lacks it.
 
     Another line may supply it, if everyone who reads this line reads that one too.
@@ -84,14 +104,14 @@ def _gaps(line: Line, read_with: list[Line]) -> dict[Need, str]:
         return {}  # "sore for a few days" describes, and a warning sets no limit
     gaps: dict[Need, str] = {}
     heavy = _heavy_without_pounds(line)
-    if heavy and not any(_gives_a_weight(other) for other in read_with):
+    if heavy and not told.gives_a_weight:
         gaps[Need.pounds] = heavy
     if changed_numbers.lost_limit(line):
         return gaps  # already reported, with the source's own limit
     length = length_without_a_number(line)
     if length:
         gaps[Need.length] = length
-    elif ban := _ban_without_an_end(line, _subjects_with_an_end(read_with)):
+    elif ban := _ban_without_an_end(line, told.subjects_with_an_end):
         gaps[Need.end] = ban
     return gaps
 
@@ -161,8 +181,8 @@ def _subjects_with_an_end(lines: list[Line]) -> frozenset[Subject]:
     return frozenset(
         subject
         for line in lines
-        for sentence in line.sentences
         if line.level is ActionLevel.none and _has_an_end(line)
+        for sentence in line.sentences
         for subject in subjects_in(without_labels(sentence, _PAUSED)) & _PAUSED
     )
 
@@ -199,15 +219,8 @@ def _fever_without_a_temperature(guide: CheckedGuide) -> Iterator[Problem]:
         for line in guide.lines
         if line.level is not ActionLevel.normal and mentions(Subject.fever, line.text)
     ]
-    lines = [
-        line
-        for line in about_fever
-        if not any(
-            _gives_a_temperature(other)
-            for other in guide.lines_read_with(line)
-            if other in about_fever
-        )
-    ]
+    told = {line.statement.option for line in about_fever if _gives_a_temperature(line)}
+    lines = [line for line in about_fever if not told & {None, line.statement.option}]
     if lines:
         statements = tuple(line.statement for line in lines)
         yield Problem(

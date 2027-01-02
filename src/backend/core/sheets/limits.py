@@ -3,7 +3,7 @@
 The rules compare the rows of a sheet with each other, and look back over the words of a row, so
 twice as many take four times as long. Ordinary sheets stay far below these limits: one of 12,000
 characters has about 400 rows if each is a bullet of 30 characters. One that lost its line breaks
-has up to 420 words and signs between two breaks, if no full stop has a space after it either.
+has up to 420 words and signs between two breaks, if no period has a space after it either.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ def why_it_is_not_read(text: str) -> Optional[str]:
     longest = max(len(_WORD_OR_SIGN.findall(stretch)) for stretch in _BREAK.split(text))
     if longest > MAX_WORDS_AND_SIGNS_WITHOUT_A_BREAK:
         return (
-            "This text goes on too long without a full stop or a new row. "
+            "This text goes on too long without a period or a new row. "
             "Start each instruction on a new row."
         )
     return None

@@ -42,7 +42,12 @@ from api.reviews import (
 from api.reviews import router as reviews_router
 from api.shared import report_guide_has_ended
 from api.surgeries import router as surgeries_router
-from api.typed_text import PatientDetailsFound, report_patient_details
+from api.typed_text import (
+    PatientDetailsFound,
+    TextNotRead,
+    report_patient_details,
+    report_text_not_read,
+)
 from api.whole_requests import WholeRequests
 from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
@@ -90,6 +95,7 @@ app.include_router(patient_guides_router)
 app.include_router(surgeries_router)
 app.add_exception_handler(ChangeRefused, report_refusal)
 app.add_exception_handler(PatientDetailsFound, report_patient_details)
+app.add_exception_handler(TextNotRead, report_text_not_read)
 app.add_exception_handler(NoRecoverySheet, report_no_recovery_sheet)
 app.add_exception_handler(RewordingNotAllowed, report_wording_not_allowed)
 app.add_exception_handler(GroupNotChosen, report_group_not_chosen)

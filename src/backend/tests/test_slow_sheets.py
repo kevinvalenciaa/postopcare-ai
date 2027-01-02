@@ -1,4 +1,7 @@
-"""No text may keep the server busy, since everyone else waits meanwhile."""
+"""No text may keep the server busy, neither when it is cut nor when its guide is checked.
+
+Everyone else waits meanwhile.
+"""
 
 from __future__ import annotations
 
@@ -15,16 +18,21 @@ from core.sheets.limits import (
     why_it_is_not_read,
 )
 from core.sheets.pieces import split_into_pieces
+from db.models import GuideVersion
 from tests.fake_openai import FakeModel
+from tests.pasted_sheets import problems_in, sorted_guides
 
 MAX_SHEET_LENGTH = 12_000
-# A CI machine takes more than twice as long as a laptop, which cuts each of these in about 1.
-MAX_SECONDS = 4
+# A CI machine takes up to three times as long as a laptop, which needs less than 2 to cut each of
+# these, and less than 3 to check a guide.
+MAX_SECONDS = 6
+MAX_SECONDS_TO_CHECK = 12
 MAX_SECONDS_FOR_AN_ORDINARY_SHEET = 2
 ROW_ENDS = ["\n", "\r\n", "\r", "\v", "\f", "\u2028", "\u2029"]
 SHEETS = sorted((Path(__file__).parent / "evals/sheets/texts").glob("*.txt"))
 
-# The slowest ones found by trying thousands. "#" stands for a word that no other row has.
+# The slowest ones found by trying thousands. "#" stands for a word that no other row has, and
+# "@" for the number of the row.
 SLOW_ROWS = {
     "short rows": ["drive"],
     "different short rows": ["drive #"],
@@ -40,7 +48,15 @@ SLOW_ROWS = {
     "one long paragraph": ["drive and do not #,"],
     "one long heading": ["  For your family #,"],
     "lists in lists": ["1. drive # ✗", "• drink or.", "\tdrive and Diet #.", "Ø Wound care:"],
+    "the same case": ["if pain:"],
     "ticks below bans": ["✓ OK to!", "Do not take Tylenol with #,", "✓ Never #,"],
+}
+# Each rule for these is compared with every other one.
+SLOW_RULES = {
+    "numbered weeks": ["Week @: Do not drive."],
+    "numbered weeks with an amount": ["Week @: Do not lift more than 10 pounds."],
+    "crosses behind amounts": ["1. 10 lb @ ✗"],
+    "fevers without a temperature": ["Ø Fever # or"],
 }
 # Words that could open a don't, each time anew, in a sentence that goes on below this row.
 LONG_ROW = "Before you take the medicine that your doctor has given you for the pain and the\n"
@@ -49,6 +65,7 @@ SLOW_BELOW_A_LONG_ROW = [
     "before surgery until the",
     "for and",
     "if before the or",
+    "after",
 ]
 SLOW_WITHOUT_A_BREAK = {
     "dates": "1/2/",
@@ -65,9 +82,12 @@ SLOW_SENTENCES = {
 
 
 def sheet_of(rows: list[str], row_count: int = MAX_ROWS) -> str:
-    numbered = (row.replace("#", _word(number)) for row, number in zip(cycle(rows), count()))
-    text = "\n".join(next(numbered) for _ in range(row_count))
-    return text[:MAX_SHEET_LENGTH]
+    told_apart = (_told_apart(row, number) for row, number in zip(cycle(rows), count()))
+    return "\n".join(islice(told_apart, row_count))[:MAX_SHEET_LENGTH]
+
+
+def _told_apart(row: str, number: int) -> str:
+    return row.replace("#", _word(number)).replace("@", str(number + 1))
 
 
 def _word(number: int) -> str:
@@ -91,12 +111,25 @@ def seconds_to_cut(sheet: str) -> float:
     return perf_counter() - start
 
 
+def seconds_to_check(guide: GuideVersion) -> float:
+    start = perf_counter()
+    problems_in(guide)
+    return perf_counter() - start
+
+
 @pytest.mark.parametrize("rows", SLOW_ROWS.values(), ids=SLOW_ROWS)
 def test_slowest_sheets_are_cut_in_seconds(rows: list[str]):
     sheet = sheet_of(rows)
 
     assert why_it_is_not_read(sheet) is None
     assert seconds_to_cut(sheet) < MAX_SECONDS
+
+
+@pytest.mark.parametrize("rows", SLOW_RULES.values(), ids=SLOW_RULES)
+def test_guides_of_many_rules_are_checked_in_seconds(rows: list[str]):
+    guide = next(sorted_guides(sheet_of(rows)))
+
+    assert seconds_to_check(guide) < MAX_SECONDS_TO_CHECK
 
 
 @pytest.mark.parametrize("row", SLOW_BELOW_A_LONG_ROW)
@@ -131,6 +164,14 @@ def test_an_ordinary_sheet_of_short_rows_is_read(row_count: int):
 
     assert why_it_is_not_read(sheet) is None
     assert seconds_to_cut(sheet) < MAX_SECONDS_FOR_AN_ORDINARY_SHEET
+
+
+def test_real_sheets_up_to_the_longest_length_are_cut_and_checked_in_seconds():
+    sheet = "\n".join(text.read_text(encoding="utf-8") for text in SHEETS)[:MAX_SHEET_LENGTH]
+
+    assert why_it_is_not_read(sheet) is None
+    assert seconds_to_cut(sheet) < MAX_SECONDS_FOR_AN_ORDINARY_SHEET
+    assert seconds_to_check(next(sorted_guides(sheet))) < MAX_SECONDS_FOR_AN_ORDINARY_SHEET
 
 
 @pytest.mark.parametrize("between_rows", [". ", "."], ids=["with spaces", "without spaces"])
@@ -169,7 +210,7 @@ def test_empty_rows_do_not_count():
 @pytest.mark.parametrize("unit", SLOW_WITHOUT_A_BREAK.values(), ids=SLOW_WITHOUT_A_BREAK)
 def test_a_text_without_any_break_is_refused(unit: str):
     text = f"a{unit * MAX_SHEET_LENGTH}"[: MAX_SHEET_LENGTH - 1] + "a"
-    assert "goes on too long without a full stop" in why_it_is_not_read(text)
+    assert "goes on too long without a period" in why_it_is_not_read(text)
 
 
 def test_a_sheet_with_too_many_rows_never_reaches_the_model(

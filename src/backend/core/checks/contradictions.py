@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, replace
 from functools import cached_property
 from itertools import combinations
-from typing import Iterator, Optional
+from typing import Iterable, Iterator, Optional
 
 from core.checks.findings import Amount, FillIn, Kind, Need, Problem, key_for
 from core.checks.guide import CheckedGuide, Line
@@ -20,11 +20,11 @@ from core.checks.stages import (
 )
 from core.checks.steps_up import only_takes_back_a_part
 from core.checks.subjects import Subject, mentions, places_of, subjects_in
-from core.named_stages import is_only_a_time, stage_since_surgery
+from core.named_stages import NamedStages, is_only_a_time, stage_since_surgery
 from core.permissions import allows_an_activity
 from core.quantities import DASH, Measure, Quantity, quantities, vague_lengths
 from core.wording import donts
-from db.models import ActionLevel
+from db.models import ActionLevel, Option
 
 _COMPARED = {
     Subject.getting_wet: "getting the cuts wet",
@@ -155,16 +155,55 @@ class _Limit:
         return _place(self.line, self.amount(measure), self.start)
 
 
+class _Limits:
+    """All limits on one subject. Each pair is compared, so what a pair needs is at hand."""
+
+    def __init__(self, limits: Iterable[_Limit]) -> None:
+        self._all = tuple(limits)
+        self._by_sentence: dict[int, list[_Limit]] = {}
+        for limit in self._all:
+            self._by_sentence.setdefault(id(limit.sentence), []).append(limit)
+        self._stages_for: dict[frozenset[Optional[Option]], NamedStages] = {}
+        self._contradicted: dict[int, bool] = {}
+
+    def __iter__(self) -> Iterator[_Limit]:
+        return iter(self._all)
+
+    def in_the_sentence_of(self, limit: _Limit) -> list[_Limit]:
+        """Not those of another line that says the same."""
+        return self._by_sentence[id(limit.sentence)]
+
+    @cached_property
+    def stages(self) -> NamedStages:
+        return NamedStages(limit.stage_rule.stage for limit in self._all if limit.stage_rule)
+
+    def stages_for(self, options: frozenset[Optional[Option]]) -> NamedStages:
+        """Those that hold for all patients with one of the options."""
+        if options not in self._stages_for:
+            named = [
+                each for each in self._all if each.stage_rule and not each.holds_only_sometimes
+            ]
+            self._stages_for[options] = NamedStages(
+                limit.stage_rule.stage for limit in named if limit.line.statement.option in options
+            )
+        return self._stages_for[options]
+
+    def may_contradict(self, staged: _Limit) -> bool:
+        if id(staged) not in self._contradicted:
+            self._contradicted[id(staged)] = any(each.may_contradict(staged) for each in self._all)
+        return self._contradicted[id(staged)]
+
+
 def check(guide: CheckedGuide) -> Iterator[Problem]:
     for subject, name in _COMPARED.items():
-        limits = [limit for line in guide.lines for limit in _limits_on(subject, line)]
+        limits = _Limits(limit for line in guide.lines for limit in _limits_on(subject, line))
         yield from _conflict(subject, name, limits, guide)
         yield from _opposite_stages(subject, name, limits, guide)
     yield from _different_fevers(guide)
 
 
 def _conflict(
-    subject: Subject, name: str, limits: list[_Limit], guide: CheckedGuide
+    subject: Subject, name: str, limits: _Limits, guide: CheckedGuide
 ) -> Iterator[Problem]:
     clashing: list[_Limit] = []
     measures: set[Measure] = set()
@@ -189,7 +228,7 @@ def _conflict(
 
 
 def _opposite_stages(
-    subject: Subject, name: str, limits: list[_Limit], guide: CheckedGuide
+    subject: Subject, name: str, limits: _Limits, guide: CheckedGuide
 ) -> Iterator[Problem]:
     """Rules that can't both hold in one week, though their numbers fit together."""
     clashing = [
@@ -206,18 +245,19 @@ def _opposite_stages(
         yield _problem(subject, difference, given, None, guide)
 
 
-def _rule_each_other_out(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+def _rule_each_other_out(one: _Limit, other: _Limit, limits: _Limits) -> bool:
     if one.holds_only_sometimes or other.holds_only_sometimes:
         return False
     if one.stage_rule is None or other.stage_rule is None:
         return False
     options = {one.line.statement.option, other.line.statement.option} - {None}
     have_the_same_readers = len(options) < 2
-    stages = [limit.stage_rule.stage for limit in limits if limit.stage_rule]
-    return have_the_same_readers and rule_each_other_out(one.stage_rule, other.stage_rule, stages)
+    return have_the_same_readers and rule_each_other_out(
+        one.stage_rule, other.stage_rule, limits.stages
+    )
 
 
-def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+def _sentences_clash(one: _Limit, other: _Limit, limits: _Limits) -> bool:
     if one.holds_only_sometimes or other.holds_only_sometimes:
         return False
     if _are_for_different_stages(one, other, limits):
@@ -226,21 +266,21 @@ def _sentences_clash(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
         return _clauses_clash(one, other)
     if one.is_a_stage_before(other) or other.is_a_stage_before(one):
         return False
-    of_one = [limit for limit in limits if limit.sentence is one.sentence]
-    of_other = [limit for limit in limits if limit.sentence is other.sentence]
-    return all(a.differs_from(b) for a in of_one for b in of_other)
+    return all(
+        a.differs_from(b)
+        for a in limits.in_the_sentence_of(one)
+        for b in limits.in_the_sentence_of(other)
+    )
 
 
-def _are_for_different_stages(one: _Limit, other: _Limit, limits: list[_Limit]) -> bool:
+def _are_for_different_stages(one: _Limit, other: _Limit, limits: _Limits) -> bool:
     if one.stage_rule is None or other.stage_rule is None:
         return False
-    if any(limit.may_contradict(rule) for limit in limits for rule in (one, other)):
+    if limits.may_contradict(one) or limits.may_contradict(other):
         return False
     # Patients who read both lines read these too.
-    options = {None, one.line.statement.option, other.line.statement.option}
-    named = [limit for limit in limits if limit.stage_rule and not limit.holds_only_sometimes]
-    stages = [limit.stage_rule.stage for limit in named if limit.line.statement.option in options]
-    return follow_each_other(one.stage_rule, other.stage_rule, stages)
+    options = frozenset({None, one.line.statement.option, other.line.statement.option})
+    return follow_each_other(one.stage_rule, other.stage_rule, limits.stages_for(options))
 
 
 def _gives_choices(limits: list[_Limit]) -> bool:

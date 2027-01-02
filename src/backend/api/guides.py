@@ -37,7 +37,6 @@ from core.ai_check.shown import shown_guide
 from core.drafting.drafter import draft_guide
 from core.llm_client import has_api_key
 from core.public_demo import DemoRules
-from core.sheets.limits import why_it_is_not_read
 from core.sheets.recognizer import is_surely_something_else
 from core.sheets.sorter import sort_sheet
 from core.surgeries import surgery_by_id
@@ -150,8 +149,6 @@ def create_sample_guide(session: DatabaseSession) -> NewGuideOut:
 def create_guide(
     pasted: PastedSheetIn, session: DatabaseSession, live_ai: LiveAiToday
 ) -> NewGuideOut:
-    if reason := why_it_is_not_read(pasted.sheet):
-        raise HTTPException(status_code=422, detail=reason)
     typed = (pasted.surgery, pasted.daytime_phone, pasted.after_hours_phone, pasted.sheet)
     refuse_patient_details(typed, pasted.confirmed_details)
     if not has_api_key():

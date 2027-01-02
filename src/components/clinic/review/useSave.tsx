@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GuideHasChanged, ItemsInNoLine } from '@/lib/clinicApi';
+import { GuideHasChanged, ItemsInNoLine, mayWorkLater } from '@/lib/clinicApi';
 import { GuideChange, withLeftOut } from '@/lib/guideChanges';
 import { FailureNotice } from '../FailureNotice';
 import { PatientDetailsWarning } from '../PatientDetailsWarning';
@@ -48,7 +48,10 @@ export function useSave({
           <LeftOutQuestion items={outcome.error.items} onLeaveOut={leaveOut} />
         )}
         {outcome.status === 'failed' && !hasItsOwnNotice(outcome.error) && (
-          <FailureNotice title={failureTitle} onRetry={() => submit(answered)}>
+          <FailureNotice
+            title={failureTitle}
+            onRetry={mayWorkLater(outcome.error) ? () => submit(answered) : undefined}
+          >
             {outcome.error.message} Nothing was changed.
           </FailureNotice>
         )}
