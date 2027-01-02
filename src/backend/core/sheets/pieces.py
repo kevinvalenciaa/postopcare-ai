@@ -13,14 +13,24 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
-from core.allowed_rows import allows_one_thing, belongs_below, may_allow_something
+from core.allowed_rows import (
+    allows_it_with_limits,
+    allows_one_thing,
+    belongs_below,
+    may_allow_something,
+)
 from core.answers import has_an_answer, is_an_answer
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.limiting_headings import names_a_limit
 from core.list_headings import side_of_items_below
-from core.rows_below import has_its_own_advice, may_be_nested_below, may_belong_below
+from core.rows_below import (
+    has_its_own_advice,
+    has_words_of_its_own,
+    may_be_nested_below,
+    may_belong_below,
+)
 from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
@@ -140,7 +150,9 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
     finished_rules = {
         piece.number
         for piece in pieces
-        if is_advice_for_a_case(piece.text) or allows_one_thing(piece.text)
+        if is_advice_for_a_case(piece.text)
+        or allows_one_thing(piece.text)
+        or has_words_of_its_own(piece.text)
     }
     introducing = {
         introduction.number
@@ -161,8 +173,9 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
 
 
 def _says_something(piece: Piece) -> bool:
-    is_a_rule = stands_alone(piece.text) or is_advice_for_a_case(piece.text.rstrip(" :"))
-    allows_it = allows_one_thing(piece.text)
+    is_for_a_case = is_advice_for_a_case(piece.text.rstrip(" :"))
+    is_a_rule = stands_alone(piece.text) or is_for_a_case or has_words_of_its_own(piece.text)
+    allows_it = allows_one_thing(piece.text) or allows_it_with_limits(piece.text)
     return is_a_rule or allows_it or _is_an_answer(piece) or has_a_null_sign(piece.text)
 
 

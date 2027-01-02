@@ -16,6 +16,13 @@ FINISHED = [
     "Brace: wear it at night",
     "Follow-up: March 3 at 10 am",
 ]
+# No rule can read each of these, and a row below it could still turn it around.
+WITH_WORDS_OF_THEIR_OWN = [
+    "Smoking: quit for 6 weeks",
+    "Bandage: keep it on for 48 hours",
+    "Sex: wait 6 weeks",
+    "Stairs: one at a time until your visit",
+]
 LIMITS = [
     "OK after 2 weeks:",
     "After 2 weeks: OK",
@@ -36,6 +43,37 @@ REASONS_TO_GET_HELP = [
 @pytest.mark.parametrize("row", REASONS_TO_GET_HELP)
 def test_a_reason_to_get_help_never_waits(above: str, bullet: str, row: str):
     assert row in lines_of(f"{above}\n{bullet}{row}")
+
+
+@pytest.mark.parametrize("above", WITH_WORDS_OF_THEIR_OWN)
+@pytest.mark.parametrize("bullet", ["", "• "])
+@pytest.mark.parametrize("row", ["Do not soak.", "No lifting for 6 weeks", *REASONS_TO_GET_HELP])
+def test_donts_and_reasons_to_get_help_leave_a_label_its_own_words(
+    above: str, bullet: str, row: str
+):
+    assert lines_of(f"{above}\n{bullet}{row}") == [above, row]
+
+
+@pytest.mark.parametrize("above", WITH_WORDS_OF_THEIR_OWN)
+def test_a_dont_set_further_in_stands_alone_too(above: str):
+    assert lines_of(f"• {above}\n   ◦ Do not soak.") == [above, "Do not soak."]
+
+
+def test_a_label_stays_in_the_guide_without_its_rows():
+    sheet = "Smoking: quit for 6 weeks\n• Do not soak.\n• Golf"
+    assert "Smoking: quit for 6 weeks" in lines_of(sheet)
+
+
+def test_a_dont_that_points_back_to_its_label_is_asked_about():
+    sheet = "Bandage: keep it on for 48 hours\nDo not get it wet."
+    assert Kind.lost_words in asks_about(sheet)
+
+
+@pytest.mark.parametrize(
+    "heading", ["Work: OK with restrictions", "Stairs: OK with these precautions:"]
+)
+def test_an_ok_with_limits_stays_in_the_guide_without_its_rows(heading: str):
+    assert heading in lines_of(f"{heading}\n• Do not drive.")
 
 
 @pytest.mark.parametrize("above", FINISHED + LIMITS)
