@@ -74,12 +74,36 @@ def test_a_row_that_may_have_to_wait_is_asked_about(row: str):
         "You can walk, but you cannot:",
         "You may eat anything except:",
         "Exercise: OK, without:",
+        "You may exercise but skip",
     ],
 )
 def test_what_is_banned_stays_with_its_ban(heading: str):
     sheet = f"{heading}\n• Take aspirin"
     assert "Take aspirin" not in lines_of(sheet)
     assert Kind.mixed_sides in asks_about(sheet)
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "You may return to work with restrictions",
+        "You may return to work after 1 week with restrictions:",
+        "You may return to sports with a few exceptions:",
+        "Work: Yes, with limits",
+        "Work: Yes (restrictions below)",
+    ],
+)
+def test_limits_stay_with_the_heading_that_announces_them(heading: str):
+    sheet = f"{heading}\n• Kneeling\n• Night shifts"
+    assert not {"Kneeling", "Night shifts"} & set(lines_of(sheet))
+    assert Kind.mixed_sides in asks_about(sheet)
+
+
+def test_an_ok_without_limits_is_a_whole_permission():
+    heading = "You may return to work after 2 weeks without restrictions:"
+    assert lines_of(f"{heading}\n• Take your pills with food.")[1:] == [
+        "Take your pills with food."
+    ]
 
 
 @pytest.mark.parametrize(

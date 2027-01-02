@@ -32,7 +32,11 @@ _TIME_IN_FRONT = re.compile(
 _ENDS_IN_THE_MIDDLE = re.compile(  # "You may shower if", "with" and "except for"
     r"\b(?:if|when|whenever|once|while|until|unless|after|before|as|that|provided|with|without"
     r"|wearing|using|by|from|to|for|of|and|or|but|only|except|than|include|includes|including"
-    r"|you|your|the|an?|may|can|must|should|cannot|not|no|never|avoid)\W*$",
+    r"|you|your|the|an?|may|can|must|should|cannot|not|no|never|avoid|skip|about)\W*$",
+    re.IGNORECASE,
+)
+_HAS_LIMITS = re.compile(  # "You may return to work with restrictions", not "without restrictions"
+    r"(?<!\bno )(?<!\bwithout )(?<!\bany )\b(?:restriction|limit|limitation|exception)s?\b",
     re.IGNORECASE,
 )
 _PART_BREAK = re.compile(r"[.,;(]\s*(?=\w)|\s[-–—]\s|\bbut\b", re.IGNORECASE)
@@ -62,7 +66,9 @@ def allows_one_thing(row: str) -> bool:
 
 def _goes_on_below(row: str) -> bool:
     """ "You may shower if:" and "You may shower, but do not:", which need the rows below them."""
-    if _ENDS_IN_THE_MIDDLE.search(row) or stops_in_a_dont(row) or points_below(row):
+    if _ENDS_IN_THE_MIDDLE.search(row) or _HAS_LIMITS.search(row):
+        return True
+    if stops_in_a_dont(row) or points_below(row):
         return True
     *before, last_part = _PART_BREAK.split(row)
     return bool(before) and row.endswith(":") and may_head_donts(last_part)
