@@ -74,13 +74,14 @@ def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
 
 
 def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
+    end_of_the_top = _end_of_the_top(sheet.rows)
     for index in range(len(sheet.rows) - 1):
         for cell in cells_of(sheet.rows, index):
             may_limit_them = may_limit_its_rows(cell.text) or _allows_a_list(cell, sheet)
             limits_them = _is_a_whole_heading(cell.text) and may_limit_them
             if not (limits_them or has_its_own_advice(cell.text)):
                 continue
-            is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, sheet)
+            is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, end_of_the_top)
             if not is_of_the_page and _stands_above_a_list(cell, sheet):
                 yield cell
 
@@ -97,14 +98,21 @@ def _is_a_whole_heading(text: str) -> bool:
     return (reads_as_a_heading(text) or allows_one_thing(text)) and not is_cut
 
 
-def _is_the_title(row: Row, sheet: LaidLines) -> bool:
+def _end_of_the_top(rows: list[str]) -> int:
+    """The first row that has a mark or ends a sentence. Only titles stand above it."""
+    first_cells = (cells_of(rows, index)[0] for index in range(len(rows)))
+    below_the_titles = (
+        cell.index for cell in first_cells if cell.mark or ENDS_A_SENTENCE.search(cell.text)
+    )
+    return next(below_the_titles, len(rows))
+
+
+def _is_the_title(row: Row, end_of_the_top: int) -> bool:
     if has_its_own_advice(row.text) or allows_one_thing(row.text):
         return False
     if row.index == 0 and not names_a_limit(row.text):
         return True
-    above = [cells_of(sheet.rows, index)[0] for index in range(row.index)]
-    is_on_top = not any(each.mark or ENDS_A_SENTENCE.search(each.text) for each in above)
-    return is_on_top and names_the_operation(row.text)
+    return row.index <= end_of_the_top and names_the_operation(row.text)
 
 
 def _stands_above_a_list(row: Row, sheet: LaidLines) -> bool:

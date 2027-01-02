@@ -10,14 +10,13 @@ import math
 import re
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Iterable, Optional
+from typing import Optional
 
 from core.checks.steps_up import allows_more_than, says_nothing_new
 from core.checks.subjects import Subject, mentions
 from core.named_stages import (
+    NamedStages,
     Stage,
-    join_up,
-    share_a_time,
     stage_after,
     stage_from_surgery,
     stage_in_front,
@@ -231,17 +230,17 @@ def _begins_something(rule: str) -> bool:
     return allows_an_activity(rule) or is_surely_for_later(rule)
 
 
-def follow_each_other(one: StageRule, other: StageRule, stages: Iterable[Stage]) -> bool:
+def follow_each_other(one: StageRule, other: StageRule, stages: NamedStages) -> bool:
     """Whether they can both be right, with no week between them left open."""
     earlier, later = sorted((one, other), key=lambda rule: rule.stage.first)
     return (
         earlier.stage.ends_before(later.stage)
-        and join_up(earlier.stage, later.stage, stages)
+        and stages.join_up(earlier.stage, later.stage)
         and earlier.leads_to(later)
     )
 
 
-def rule_each_other_out(one: StageRule, other: StageRule, stages: Iterable[Stage]) -> bool:
+def rule_each_other_out(one: StageRule, other: StageRule, stages: NamedStages) -> bool:
     """ "Do not drive for 6 weeks." and "Week 6: You may drive."."""
     earlier, later = sorted((one, other), key=lambda rule: rule.stage.first)
-    return share_a_time(earlier.stage, later.stage, stages) and earlier.rules_out(later)
+    return stages.share_a_time(earlier.stage, later.stage) and earlier.rules_out(later)

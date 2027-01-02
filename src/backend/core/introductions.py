@@ -34,13 +34,16 @@ LEAD_IN = (
     rf"|(?:while|when|if)\s+(?:you\s+are\s+|you're\s+)?(?:taking|on|using)\s+{_DRUGS_TAKEN})?"
     r"(?:for\s+your\s+(?:own\s+)?safety,?\s+)?(?:(?:please|kindly|absolutely|strictly)\s+)?"
 )
+# "(?>" keeps the whole time. No ban of a heading starts with one of its words, so trying a shorter
+# time only takes longer. "Surgery is not allowed", in a sentence, does start with one.
+_LEAD_IN_OF_A_HEADING = LEAD_IN.replace(TIME_WORDS, f"(?>{TIME_WORDS})")
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
 # It names nothing itself, or only a verb: "Do not:", "Things to avoid:", "Do not take:".
 _DONT = re.compile(
     rf"""{_START}
     (?=[^:]*:)  # most sentences have no colon, so don't look any further
-    (?:(?:for|after|before|during)\b[^:;.?!]*?\s+)?{LEAD_IN}
+    (?:(?:for|after|before|during)\b[^:;.?!]*?\s+)?{_LEAD_IN_OF_A_HEADING}
     (?:{BANS_ITEMS}|no)
     (?P<verb>\s+(?:take|taking|use|using|wear|wearing|apply|applying))?
     {AFTER_A_BAN}
