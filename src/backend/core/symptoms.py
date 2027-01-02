@@ -46,9 +46,9 @@ _LOOKS_FOR_IT = re.compile(
     r"\b(?:look|watch|check|monitor|examin|inspect|screen|test|out|alert|risk)\w* (?:.+ )?for\b",
     re.IGNORECASE,
 )
-_IS_AN_OPERATION = re.compile(  # "Breast Lump Removal", unlike "Pain after surgery"
-    r"(?!.*\b(?:after|at|before|during|following|from|in|near|of|on|since|until|with)\b)"
-    r"[^,:;]*\b(?:removal|repair|surgery)\W*",
+_ENDS_IN_AN_OPERATION = re.compile(  # "Breast" before "Lump Removal"
+    r"(?P<before>.*?)(?:(?<![\w'’-])(?!\w+(?:ed|en|ful|ing)\b)[\w'’-]+\s+)?"
+    r"(?:\b(?:removal|repair)\s+)?\b(?:removal|repair|surgery)\W*",
     re.IGNORECASE,
 )
 _NAMES_NONE_YET = re.compile(  # "Side effects", above the symptoms themselves
@@ -70,8 +70,14 @@ def only_names_a_symptom(text: str) -> bool:
     if says_more or names_another_thing or _NAMES_NONE_YET.fullmatch(text):
         return False
     subject = text if _LOOKS_FOR_IT.search(text) else _WHAT_IT_IS_FOR.sub("", text)
-    return names_a_symptom(subject) or names_something_wrong(subject)
+    return _names_what_to_notice(subject)
 
 
 def names_an_operation(text: str) -> bool:
-    return _IS_AN_OPERATION.fullmatch(text) is not None
+    """ "Breast Lump Removal", unlike "Pain after surgery" and "Redness around the repair"."""
+    operation = _ENDS_IN_AN_OPERATION.fullmatch(text)
+    return operation is not None and not _names_what_to_notice(operation["before"])
+
+
+def _names_what_to_notice(text: str) -> bool:
+    return names_a_symptom(text) or names_something_wrong(text)

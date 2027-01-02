@@ -96,6 +96,11 @@ def test_a_sign_beside_one_page_number_and_near_the_end_of_the_text_stays():
         "Racing Heart",
         "Blurry Vision",
         "Pain Following Surgery",
+        "Redness Around the Repair",
+        "Bulge Over the Hernia Repair",
+        "Fever Post-Surgery",
+        "Chest Pain / Heart Surgery",
+        "Infected Repair",
     ],
 )
 def test_a_symptom_is_never_taken_for_a_header(row: str):
@@ -141,6 +146,7 @@ def test_a_date_that_the_row_above_needs_stays(above: str):
         "Harbor Pain Center",
         "Discharge Instructions: Total Hip Replacement",
         "Breast Lump Removal",
+        "Breast Lump Removal Surgery",
         "Phone: 402-555-0136",
         "Questions? 402-555-0136",
         "Printed 12/29/2026 10:32 AM",
