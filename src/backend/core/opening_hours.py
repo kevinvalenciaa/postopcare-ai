@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+from core.one_rule import SYMPTOM
 from core.wording import sentences, straight_quotes
 
 _PLACE = (
@@ -22,8 +23,13 @@ _WHO = (
 _OPENING_HOURS = re.compile(rf"{_WHO} (?:is|are|stays?) (?:\w+ )?open\b", re.IGNORECASE)
 
 # "The ER at Mercy is always open", unlike "The ER at Mercy if you faint is always open". A capital
-# letter only shows a name if the words around it are in small ones.
-_NAME = r"(?-i:[A-Z][\w'.-]*|\d[\w-]*)"
+# letter only shows a name if the words around it are in small ones, and a reason can have some too:
+# "The ER at Mercy If You Faint never closes".
+_NO_NAME = (
+    r"(?!(?:if|when|while|for|in|during|after|because|once|with|as|until|unless|should|or|and|an?"
+    rf"|you|faint\w*|{SYMPTOM})\b)"
+)
+_NAME = rf"{_NO_NAME}(?-i:[A-Z][\w'.-]*|\d[\w-]*)"
 _NAMED_PLACE = (
     rf"(?:(?:{_NAME} ){{0,3}}?{_NAME}|you|town"
     r"|(?:the|our) (?:hospital|lobby|(?:first|second|third|ground|main) floor))"
