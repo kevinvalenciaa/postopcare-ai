@@ -32,7 +32,12 @@ _STAYS_AT_HOME = re.compile(
     rf" (?:to (?!{_THE_CLINIC}\b)|(?:off|out|up|down|on|some|plenty|dressed|your|the|an?|more)\b)"
     r"|go for an? (?:ride|walk)\b|be (?:careful|gentle|patient|sure)\b"
     r"|check (?!back\b|in\b)|show (?!up\b)|slow down\b|(?:hug|tap)\b"
-    r"|(?:have|let) some(?:one|body) (?:help|stay with) you\b)",
+    r"|(?:have|let) some(?:one|body) (?:(?:help|stay with) you|drive you home)\b)",
+    re.IGNORECASE,
+)
+_AND_BACK = re.compile(  # "Have someone drive you home, or back if you faint"
+    r"\b(?:and|or|then) (?:come |(?:bring|drive|take) you )?(?:back|in)\b"
+    rf"(?! (?:to (?!{_THE_CLINIC}\b)|the\b|your\b|an?\b))",
     re.IGNORECASE,
 )
 _IS_ROUTINE = re.compile(r"\b(?:each|every|daily)\b", re.IGNORECASE)
@@ -58,7 +63,7 @@ _TELLS_SOMETHING = re.compile(  # "Your doctor may give you medicine for nausea"
 def may_go_for_help(sentence: str) -> bool:
     order = _order_in(sentence)
     asks_for_nothing = _IS_ROUTINE.search(sentence) or _NO_NEED.search(sentence)
-    if order is None or asks_for_nothing or _STAYS_AT_HOME.match(order):
+    if order is None or asks_for_nothing or _stays_at_home(order):
         return False
     if _MAY_GO_THERE.match(order):
         return has_a_reason(sentence) or _is_about_something_wrong(sentence)
@@ -66,6 +71,10 @@ def may_go_for_help(sentence: str) -> bool:
     if is_known or _TELLS_SOMETHING.match(order):
         return False
     return has_a_reason(sentence) and (names_something_wrong(sentence) or names_a_sign(sentence))
+
+
+def _stays_at_home(order: str) -> bool:
+    return _STAYS_AT_HOME.match(order) is not None and _AND_BACK.search(order) is None
 
 
 def _order_in(sentence: str) -> Optional[str]:
