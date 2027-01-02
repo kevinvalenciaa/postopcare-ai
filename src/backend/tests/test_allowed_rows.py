@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from core.checks.findings import Kind
+from tests.pasted_sheets import guides_of_many_answers
 from tests.test_sheet_tables import lines_of
 from tests.test_tick_boxes import asks_about
 
@@ -37,14 +38,19 @@ def test_what_counts_from_the_first_day_on_stands_alone(allows: str, bullet: str
     assert Kind.lost_words not in asks_about(sheet)
 
 
-def test_each_row_below_it_is_read_by_itself():
+@pytest.mark.parametrize("allows", ALLOWS)
+def test_no_model_can_put_a_reason_to_call_into_its_line(allows: str):
+    help_row = "Call 911 if you have chest pain."
+    for guide in guides_of_many_answers(f"{allows}\n{help_row}"):
+        assert [line.text for line in guide.statements] == [allows, help_row]
+
+
+@pytest.mark.parametrize("bullet", ["", "• "])
+def test_each_row_below_it_is_read_by_itself(bullet: str):
     allows = "Showering is OK after 2 days"
-    sheet = f"{allows}\n• Do not lift.\n• Rest at home.\n• Driving"
-    assert lines_of(sheet) == [
-        "Do not lift.",
-        "Rest at home.",
-        f"{allows}: Driving",
-    ]
+    rows = ["Do not lift.", "Rest at home.", "Driving"]
+    sheet = "\n".join([allows, *(bullet + row for row in rows)])
+    assert lines_of(sheet) == ["Do not lift.", "Rest at home.", f"{allows}: Driving"]
 
 
 @pytest.mark.parametrize("allows", OK_TO_A_GROUP)

@@ -150,7 +150,8 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
         or introduction.number not in finished_rules
     }
     return [
-        replace(piece, kind=Kind.text)
+        # As an item, so that no model can put the next row into its line.
+        replace(piece, kind=Kind.text, is_item=piece.is_item or allows_one_thing(piece.text))
         if piece.kind is Kind.introduction
         and piece.number not in introducing
         and _says_something(piece)
@@ -413,7 +414,8 @@ class _Reader:
             if scope.is_unsure_for_some and certainty is not Certainty.no:
                 certainty = Certainty.unlikely  # so "Walk every day" is for everyone
             is_apart = certainty in (Certainty.unlikely, Certainty.no)
-            scope.is_in_doubt |= is_apart and not block.may_be_page_header
+            may_end_it = is_apart and not self._reads_each_row_by_itself(scope)
+            scope.is_in_doubt |= may_end_it and not block.may_be_page_header
             scope.add(block)
             still_open.append(scope)
             if certainty is not Certainty.no:
@@ -425,10 +427,12 @@ class _Reader:
 
     def _surely_allows(self, scope: _Scope, block: Block) -> bool:
         """ "Golf" below "Activity: OK after 2 weeks", even if "Rest at home." comes in between."""
-        if scope.piece.number not in self._allowing or scope.is_in_doubt or scope.may_have_ended:
-            return False
-        allowed = scope.piece.text
-        return allows_one_thing(allowed) and belongs_below(allowed, block.text)
+        is_open = not (scope.is_in_doubt or scope.may_have_ended)
+        reads_it = is_open and self._reads_each_row_by_itself(scope)
+        return reads_it and belongs_below(scope.piece.text, block.text)
+
+    def _reads_each_row_by_itself(self, scope: _Scope) -> bool:
+        return scope.piece.number in self._allowing and allows_one_thing(scope.piece.text)
 
     def _needed(self, introductions: tuple[Introduction, ...], text: str) -> Iterator[Introduction]:
         """Without those that the words after them make superfluous.
