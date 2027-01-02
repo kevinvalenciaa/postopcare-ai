@@ -13,6 +13,7 @@ from typing import Collection
 
 from core.blanks import blanks
 from core.checks.guide import Line
+from core.checks.narrower import is_narrower
 from core.checks.subjects import Subject, subjects_in
 from core.checks.surgeons_limits import (
     PAIN_PILLS,
@@ -210,6 +211,10 @@ def _ends(part: SaidLimit) -> bool:
 def _has_its_terms(limit: SaidLimit, said: SaidLimit) -> bool:
     """Whether a line holds for as long as the limit, and in the same case."""
     if _is_the_opposite(limit, said) or _allows_each_alone(limit, said):
+        return False
+    if limit.forbids and is_narrower(
+        _ALCOHOL_WITH_SOMETHING.sub("", said.text), limit.subjects, limit.text
+    ):
         return False
     if limit.is_for_good:
         return not _ends(said)
