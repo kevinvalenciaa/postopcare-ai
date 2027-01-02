@@ -11,6 +11,7 @@ from typing import Optional
 
 from core.checks.sure_advice import is_surely_advice
 from core.checks.warning_signs import names_a_sign
+from core.introductions import introduces_donts
 from core.known_steps import opens_like_an_order
 from core.offered_help import NO_NEED, is_planned
 from core.reasons_for_help import has_a_reason
@@ -20,15 +21,16 @@ _POLITE = r"\W*(?:(?:please|then|also|just|always)\b,? )*"
 _CHILD = r"(?:him|her|(?:your|the) (?:child|baby|son|daughter)(?!'s))"
 # These verbs open plain advice too, so that other lists take them for care at home.
 _MAY_GO_THERE = re.compile(
-    rf"{_POLITE}(?:(?:come|go|get|head|be|show|check|report|return)\b"
+    rf"{_POLITE}(?:(?:come|go|get|head|be|show|check|report|return|drive back(?! home))\b"
     rf"|(?:bring|take|drive) (?:{_CHILD}\b|your \w+ (?:back|in)\b)|(?:stop|drop|swing) (?:by|in)\b"
-    r"|(?:have|let) some(?:one|body)\b|(?:have|get) it\b|move your (?:visit|appointment)\b"
+    r"|(?:have|let) (?:some(?:one|body)|your \w+ (?:bring|drive|take) you (?:back|in))\b"
+    r"|(?:have|get) it\b|move your (?:visit|appointment)\b"
     r"|(?:do not|don't|never) (?:stay|sit|wait) (?:at )?home\b)",
     re.IGNORECASE,
 )
 _THE_CLINIC = r"(?:us|(?:(?:the|our|your) )?(?:clinic|office|hospital)|(?:an? )?urgent care)"
 _STAYS_AT_HOME = re.compile(
-    rf"{_POLITE}(?:(?:come|go|get|return)(?: back)?"
+    rf"{_POLITE}(?:(?:(?:come|go|get|return)(?: back)?|drive back)"
     rf" (?:to (?!{_THE_CLINIC}\b)|(?:off|out|up|down|on|some|plenty|dressed|your|the|an?|more)\b)"
     r"|go for an? (?:ride|walk)\b|be (?:careful|gentle|patient|sure)\b"
     r"|check (?!back\b|in\b)|show (?!up\b)|slow down\b|(?:hug|tap)\b"
@@ -42,6 +44,11 @@ _AND_BACK = re.compile(  # "Have someone drive you home, or back if you faint"
 )
 _IS_ROUTINE = re.compile(r"\b(?:each|every|daily)\b", re.IGNORECASE)
 _NO_NEED = re.compile(NO_NEED, re.IGNORECASE)
+
+# "You may: Come back with any redness" and "Until your visit, come back with any redness"
+_LABEL = re.compile(
+    r"(?P<label>(?:[^:.]{1,40}: )*(?:until [^,:.]{1,40}, )?)(?P<rest>.+)", re.IGNORECASE
+)
 
 _CASE = r"(?:if|when|whenever|for|with)\b"
 _CASE_AND_ORDER = re.compile(
@@ -61,6 +68,15 @@ _TELLS_SOMETHING = re.compile(  # "Your doctor may give you medicine for nausea"
 
 
 def may_go_for_help(sentence: str) -> bool:
+    return any(map(_may_send_there, (sentence, _behind_its_label(sentence))))
+
+
+def _behind_its_label(sentence: str) -> str:
+    parts = _LABEL.fullmatch(sentence)
+    return sentence if parts is None or introduces_donts(parts["label"]) else parts["rest"]
+
+
+def _may_send_there(sentence: str) -> bool:
     order = _order_in(sentence)
     asks_for_nothing = _IS_ROUTINE.search(sentence) or _NO_NEED.search(sentence)
     if order is None or asks_for_nothing or _stays_at_home(order):
