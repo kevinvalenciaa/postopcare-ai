@@ -8,10 +8,11 @@ without its "Do not" says the opposite of the sheet.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Optional
 
 from core.action_words import asks_for_help
-from core.answers import is_an_answer, is_only_a_yes, rules_something_out
+from core.answers import is_an_answer, is_only_a_yes, rules_something_out, says_ok_to_a_group
 from core.blanks import blanks
 from core.cases import is_surely_advice_for_a_case
 from core.checks.subjects import subjects_in
@@ -26,6 +27,7 @@ from core.introductions import (
 )
 from core.list_headings import side_of_items_below
 from core.quantities import (
+    DOSE_UNIT,
     ORDINAL_WORD,
     WORD_NUMBER,
     Measure,
@@ -140,6 +142,14 @@ def is_unfinished(text: str) -> bool:
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 
 
+_NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell|visit|contact|at|to|from)$", re.IGNORECASE)
+
+
+def may_go_on(cell: str) -> bool:
+    """ "Drive until you see", which only a name can end, and whatever is surely unfinished."""
+    return bool(cell) and (is_unfinished(cell) or _NEEDS_A_NAME.search(cell) is not None)
+
+
 # Words that open a list
 
 _POINTS_AHEAD = re.compile(
@@ -182,6 +192,14 @@ _WORDS_ABOUT_TIME = re.compile(
     r"|onwards?|forward|later)\b|[\W\d]",
     re.IGNORECASE,
 )
+_HOW_MUCH_OR_HOW_OFTEN = rf"(?:{DOSE_UNIT}|times?|x|once|twice|daily|nightly|every|each|per)"
+_GIVES_A_DOSE = re.compile(rf"(?<![a-z]){_HOW_MUCH_OR_HOW_OFTEN}(?![a-z])", re.IGNORECASE)
+_WORDS_ABOUT_DOSES = re.compile(
+    rf"(?<![a-z])(?:{_HOW_MUCH_OR_HOW_OFTEN}|{WORD_NUMBER}|up|to|at|most|no|more|than"
+    r"|max(?:imum)?|of|an?|the|or|and|in|as|needed|minutes?|hours?|hrs?|days?|nights?|weeks?"
+    r"|morning|evening|bedtime)(?![a-z])|[\W\d]",
+    re.IGNORECASE,
+)
 
 
 def _points_ahead(text: str) -> bool:
@@ -203,10 +221,13 @@ def refers_to_a_list(text: str) -> bool:
     return _REFERS_TO_A_LIST.search(text) is not None
 
 
+@lru_cache(maxsize=4096)
 def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
     if is_an_answer(text):
         return False
+    if says_ok_to_a_group(text) and not ends_sentence(text):
+        return True
     text = straight_quotes(_last_sentence(text))
     if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True
@@ -240,6 +261,12 @@ def only_gives_a_time(text: str) -> bool:
     return gives_a_time(text) and not _WORDS_ABOUT_TIME.sub("", text)
 
 
+def only_gives_a_dose(text: str) -> bool:
+    """ "2 pills every 6 hours" and "Twice a day", unlike "3 meals a day"."""
+    return _GIVES_A_DOSE.search(text) is not None and not _WORDS_ABOUT_DOSES.sub("", text)
+
+
+@lru_cache(maxsize=4096)
 def gives_a_time(text: str) -> bool:
     return any(quantity.measure is Measure.time for quantity in quantities(text)) or bool(
         vague_lengths(text)
@@ -258,10 +285,12 @@ _BAN = re.compile(
 _OWN_BAN = re.compile(r"(?:do not|don't|never|no)\b", re.IGNORECASE)
 
 
+@lru_cache(maxsize=4096)
 def is_a_ban(text: str) -> bool:
     return _BAN.search(straight_quotes(text)) is not None or side_of_items_below(text) is Side.dont
 
 
+@lru_cache(maxsize=4096)
 def has_its_own_ban(text: str) -> bool:
     """ "No driving" under the heading "Avoid" is clear, and "Avoid: No driving" isn't."""
     return _OWN_BAN.match(straight_quotes(text)) is not None
@@ -273,6 +302,7 @@ _SAYS_WHAT_TO_DO = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def says_what_to_do(introduction: str) -> bool:
     """Whether it is enough on its own. "Exercise:" isn't, in a list of things to avoid."""
     return bool(
@@ -304,6 +334,7 @@ def starts_a_new_rule(text: str, opener: str) -> bool:
     return bool(_NEW_RULE.match(text)) or (is_a_ban(opener) and bool(_CONDITION.match(text)))
 
 
+@lru_cache(maxsize=4096)
 def sends_for_help(text: str) -> bool:
     return asks_for_help(text)
 
@@ -389,6 +420,7 @@ def may_be_page_header(repeated: str) -> bool:
     return not (is_subject or opens_a_list(repeated) or reads_like_advice(repeated))
 
 
+@lru_cache(maxsize=4096)
 def is_label(text: str, following: str) -> bool:
     """ "Drain" above "Empty it twice a day.", and "Driving" above "No driving for 2 weeks." """
     is_short = len(text.split()) <= _MAX_LABEL_WORDS and text[0].isupper()

@@ -311,6 +311,24 @@ def test_line_with_a_tick_and_a_cross_is_a_problem(text: str):
     assert problem.message.startswith("This line has both a ✓ and a ✗")
 
 
+@pytest.mark.parametrize("text", ["Avoid lifting, walking 3 times a day.", "Do not smoke, nap."])
+def test_dont_that_may_add_a_step_is_a_problem(text: str):
+    [problem] = [each for each in problems(line(text)) if each.kind is Kind.mixed_sides]
+    assert problem.message.startswith("It isn’t clear whether all of this line says what not to do")
+    assert "Join a reason to its don’t with “because”." in problem.message
+
+
+@pytest.mark.parametrize("text", ["Cannot pee", "Bleeding won't stop", "Not able to drink"])
+def test_symptom_below_a_reason_to_call_is_no_unclear_dont(text: str):
+    found = problems(line(text, action_level=ActionLevel.call_clinic))
+    assert Kind.mixed_sides not in [each.kind for each in found]
+
+
+@pytest.mark.parametrize("text", ["Avoid gum, fish oil.", "Do not smoke or nap."])
+def test_dont_that_adds_no_step_is_not_unclear(text: str):
+    assert Kind.mixed_sides not in [each.kind for each in problems(line(text))]
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -440,7 +458,6 @@ def test_crosses_can_mark_the_signs_of_an_emergency():
         "✗ Stop smoking",
         "Do not:\nSmoke\nKneel",
         "Do not: drive for 6 weeks. We will talk about it at your visit.",
-        "Do not: lift a child, and ask a neighbor to help.",
         "DON'T DO\nLift a child",
         "✗ Lift a child",
         "OK to do:\n✓ Rest\n✓ Walk",
@@ -763,6 +780,7 @@ def test_one_line_can_contradict_itself():
         ("Walk 3 times a day.", "Do your breathing exercises 10 times a day."),
         ("Stitches come out after 10 days.", "No pools until 3 days after the stitches come out."),
         ("Your first visit is 2 weeks after surgery.", "Your second visit is at 6 weeks."),
+        ("Take only sponge baths for 5 days.", "Do not take a bath or swim for 4 weeks."),
     ],
     ids=[
         "same time",
@@ -773,6 +791,7 @@ def test_one_line_can_contradict_itself():
         "how often",
         "after the stitches",
         "two visits",
+        "sponge baths",
     ],
 )
 def test_limits_that_fit_together_are_not_a_contradiction(one: str, other: str):
@@ -1109,6 +1128,41 @@ def test_sign_of_an_emergency_needs_911(sign: str):
 def test_emergency_sign_that_says_to_call_the_clinic_is_a_problem():
     weak = line("Call us if you have chest pain.", action_level="call_clinic")
     assert kinds(weak) == [Kind.warning_level]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Thoughts of suicide",
+        "Feeling suicidal",
+        "Call us if you think about harming yourself.",
+        "Thoughts of hurting yourself or your baby",
+    ],
+)
+@pytest.mark.parametrize("level", ["call_clinic", "normal"])
+def test_thoughts_of_suicide_need_911(text: str, level: str):
+    [problem] = problems(line(text, action_level=level))
+    assert "doesn’t tell the patient to call 911" in problem.message
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"text": "Thoughts of suicide", "action_level": "call_911"},
+        {"text": "Call 988 if you think about suicide.", "action_level": "call_clinic"},
+    ],
+)
+def test_thoughts_of_suicide_with_911_or_the_crisis_line_are_no_problem(fields: dict[str, str]):
+    assert kinds(line(**fields)) == []
+
+
+def test_an_injury_is_not_taken_for_self_harm():
+    fall = line("Call us if you fall and think you hurt yourself.", action_level="call_clinic")
+    assert kinds(fall) == []
+
+
+def test_no_guide_has_to_name_thoughts_of_suicide():
+    assert not [key for key in missing() if "self_harm" in key]
 
 
 def test_severe_sign_called_normal_is_a_problem():

@@ -156,6 +156,8 @@ def test_forgotten_piece_becomes_a_line_of_its_own():
         "Call us with questions.",
         "Fever over 101",
         "Bleeding that does not stop",
+        "Black stools",
+        "Slurred speech",
         "Page ____",
     ],
 )

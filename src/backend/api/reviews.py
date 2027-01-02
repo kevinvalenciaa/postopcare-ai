@@ -39,6 +39,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
+from api.live_ai import LiveAiToday
 from api.model_answers import answer_from_the_model
 from api.review_shown import (
     EditOut,
@@ -403,7 +404,7 @@ def undo_decision(
 
 @router.post("/ai-check", response_model=ReviewOut)
 def check_with_ai(
-    public_id: str, review: ReviewOnScreen, session: DatabaseSession
+    public_id: str, review: ReviewOnScreen, session: DatabaseSession, live_ai: LiveAiToday
 ) -> VersionShown:
     """The findings of the last check stay, whether or not the model gives an answer."""
     if not has_api_key():
@@ -412,6 +413,7 @@ def check_with_ai(
         )
     guide = shown_guide(review.draft)
     session.rollback()  # the guide can change while the model works
+    live_ai.count_one()
     check = answer_from_the_model("check a guide", lambda: check_lines(guide))
     begin_change(session)
     draft = _draft(public_id, session)

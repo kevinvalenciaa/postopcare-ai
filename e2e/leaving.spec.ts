@@ -4,6 +4,7 @@ import {
   expectGoodPage,
   fillIn,
   GUIDES_API,
+  holdRequest,
   openSample,
   REVIEW_PAGE,
   sheetField,
@@ -179,11 +180,6 @@ test.describe('Leaving the page for a new guide', () => {
 
 test.describe('Leaving while a guide is being made', () => {
   const questionMeanwhile = (page: Page) => page.getByRole('dialog', { name: 'Leave this page?' });
-
-  /** The test then lets the request go on, or fail. */
-  function holdRequest(page: Page, api: string) {
-    return new Promise<Route>((resolve) => page.route(api, resolve, { times: 1 }));
-  }
 
   async function sendSheet(page: Page) {
     await fillIn(page);

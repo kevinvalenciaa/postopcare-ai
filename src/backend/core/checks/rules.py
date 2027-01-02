@@ -17,6 +17,7 @@ from datetime import date
 from typing import Iterable, Iterator, Optional
 
 from core.checks import (
+    bare_symptoms,
     changed_numbers,
     contradictions,
     counts_from_today,
@@ -32,6 +33,7 @@ from core.checks import (
     lost_words,
     medicines,
     missing_topics,
+    names_in_sentences,
     no_source,
     other_numbers,
     parted_sentences,
@@ -57,6 +59,7 @@ from ingestion.source_importer import Packet
 _RULES_FOR_EVERY_LINE = (
     warning_signs.check,
     unclear_help.check,
+    bare_symptoms.check,
     left_out_signs.check,
     drug_warnings.check,
     loose_signs.check,
@@ -64,6 +67,7 @@ _RULES_FOR_EVERY_LINE = (
     lost_words.check,
     lost_limits.check,
     parted_sentences.check,
+    names_in_sentences.check,
     torn_donts.check,
     missing_topics.check,
     unfilled_blanks.check,

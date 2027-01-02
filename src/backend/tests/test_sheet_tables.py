@@ -90,7 +90,7 @@ def test_a_mark_on_every_item_shows_the_columns(layout: str, do: str, dont: str)
         "DO\nDON'T\nWalk\n✗ Drive\nShower\n✗ Swim",
         "DON'T    DO\nDrive    Walk\nSwim    Shower",
         "Activity\tOK\tNot OK\nDrive\t\t✗\nWalk\t✓\t",
-        "\tDO\tDON'T\nWeek 1\tWalk\tDrive\nWeek 2\tShower\tSwim",
+        "\tDO\tDON'T\n2 weeks\tWalk\tDrive\n4 weeks\tShower\tSwim",
     ],
 )
 def test_a_table_that_lost_its_columns_stays_whole_below_both_headings(sheet: str):
@@ -288,7 +288,10 @@ def test_every_word_of_a_table_is_in_a_line_or_was_left_out(layout: str, marks: 
         "Walk every day\tLift your child\nRest often\tClimb a ladder",
         "One list\tThe other list\nRest often\tClimb a ladder",
         "Activity\tWhen to stop\nIbuprofen\tAfter 3 days",
-        "Activity\tWhen you can start\nShower\tAfter 2 days\nDrive\t2 weeks",
+        "Activity\tWhen\nShower\tAfter 2 days\nDrive\t2 weeks",
+        "Activity\tHow long\nDriving\t1 week",
+        "Activity\tWhen you can stop\nWearing the sling\t4 weeks",
+        "Activity\tWhen you can start\nDriving\tUntil week 2",
         "Activity\tWhen you can start\nNo driving\tAfter 2 weeks",
         "Activity\tOK?\nDriving\tNot until you\nsee your surgeon",
         "Activity\tOK?\nDriving\nWalking\tYes",
@@ -307,6 +310,13 @@ def test_a_table_with_wide_gaps_for_columns_stays_whole():
 def test_a_table_goes_row_by_row_if_every_row_says_it_all(header: str):
     sheet = f"{header}Shower\tAfter 2 days\nDriving\tNot until your visit"
     assert lines_of(sheet) == ["Shower: After 2 days", "Driving: Not until your visit"]
+
+
+@pytest.mark.parametrize("start", ["When you can start", "When it’s safe to go back to it"])
+def test_a_length_below_a_heading_for_the_start_goes_with_the_heading(start: str):
+    """ "Driving: 1 week" alone could mean for 1 week."""
+    sheet = f"Activity\t{start}\nDriving\t1 week\nTub baths\t4–6 weeks"
+    assert lines_of(sheet) == [f"{start}: Driving: 1 week", f"{start}: Tub baths: 4–6 weeks"]
 
 
 def test_the_headings_of_a_table_that_goes_row_by_row_are_left_out():

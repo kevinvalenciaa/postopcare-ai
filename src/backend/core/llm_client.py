@@ -12,6 +12,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from openai.types.chat import ChatCompletion
 
+from core.public_demo import demo_rules
+
 load_dotenv()
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,10 @@ class UnusableReplyError(Exception):
 
 class RefusedError(UnusableReplyError):
     """The model declined to answer. Its reason isn't kept, because it can quote the request."""
+
+
+class RequestTooLongError(UnusableReplyError):
+    """The public demo didn't send the request, because it could cost too much."""
 
 
 @dataclass(frozen=True)
@@ -75,8 +81,10 @@ def generate_json(
 
     Raises:
         UnusableReplyError: The reply was a refusal, empty or unfinished.
+        RequestTooLongError: The public demo sends nothing this long.
         openai.OpenAIError: The request failed or took too long.
     """
+    _refuse_if_too_long(system + prompt)
     client = _client().with_options(timeout=timeout_seconds, max_retries=0)
     completion = client.chat.completions.create(
         model=_model_to_ask(default_model),
@@ -90,6 +98,12 @@ def generate_json(
         store=False,
     )
     return _reply_from(completion)
+
+
+def _refuse_if_too_long(text: str) -> None:
+    rules = demo_rules()
+    if rules and len(text.encode(errors="surrogatepass")) > rules.longest_request_bytes:
+        raise RequestTooLongError("The request is too long for the public demo.")
 
 
 def _reply_from(completion: ChatCompletion) -> ModelReply:

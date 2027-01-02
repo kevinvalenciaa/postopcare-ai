@@ -1,6 +1,7 @@
-"""A row of the pasted sheet that was taken for a page's header, and that may be advice.
+"""A row of the pasted sheet that was taken for a header or a heading, and that may be advice.
 
-"Racing Heart" can come back beside every page number because it stands in a list on each page.
+"Metallic Taste" can come back beside every page number because it stands in a list on each page. And
+"Blurry Vision" above "Call us right away." is the reason to call.
 """
 
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Iterator
 
+from core.action_words import says_it_is_normal
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.licences import Licence
@@ -31,14 +33,17 @@ _IS_A_CLINIC = re.compile(  # unlike "Sore Joint" and "Weight Bearing Group"
 
 
 def check(guide: CheckedGuide) -> Iterator[Problem]:
-    from core.sheets.doubtful_heads import doubtful_heads  # reading a sheet needs our lists
+    # Reading a sheet needs our lists.
+    from core.sheets.doubtful_heads import doubtful_heads, symptoms_taken_for_headings
 
     for source in guide.sources:
         if source.licence != Licence.clinic:
             continue
-        for row in doubtful_heads(source.text):
+        taken_for = dict.fromkeys(symptoms_taken_for_headings(source.text), "a heading")
+        taken_for |= dict.fromkeys(doubtful_heads(source.text), "a page header or footer")
+        for row, what in taken_for.items():
             if not (_only_names_the_page(row) or _is_in_a_line(row, guide)):
-                yield _problem(row)
+                yield _problem(row, what)
 
 
 def _only_names_the_page(row: str) -> bool:
@@ -54,7 +59,9 @@ def _names_a_clinic(name: str) -> bool:
 
 
 def _is_in_a_line(row: str, guide: CheckedGuide) -> bool:
-    return any(line.is_for_everyone and _says_the_same(line.text, row) for line in guide.lines)
+    # "Some swelling is normal." doesn't say to call about it.
+    lines = (each for each in guide.lines if not says_it_is_normal(each.text))
+    return any(line.is_for_everyone and _says_the_same(line.text, row) for line in lines)
 
 
 def _says_the_same(line: str, row: str) -> bool:
@@ -66,13 +73,12 @@ def _amounts_in(text: str) -> set[tuple]:
     return {(each.measure, each.low, each.high, each.bound) for each in quantities(text)}
 
 
-def _problem(row: str) -> Problem:
+def _problem(row: str, taken_for: str) -> Problem:
     return Problem(
         key=key_for(Kind.missing, "page_header", words_key(row)),
         kind=Kind.missing,
         message=(
-            f"“{row}” is in no line. We took it for a page header or footer in your sheet. "
-            "Do patients need it?"
+            f"“{row}” is in no line. We took it for {taken_for} in your sheet. Do patients need it?"
         ),
         needs=(Need.line,),
         missing=Topic.other,

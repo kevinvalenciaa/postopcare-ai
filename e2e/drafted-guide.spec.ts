@@ -1,9 +1,10 @@
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import type { DraftReview } from '../src/types/clinicGuide';
 import { DEVICES } from './accessibility';
-import { expectGoodPage, openSample } from './clinic';
+import { expectGoodPage, holdRequest, openSample } from './clinic';
 import { group, openGuide } from './patient';
 import { joined, printedPages, withoutSpaces } from './printout';
+import { MAY_FREEZE } from './tags';
 
 const GUIDES_URL = 'http://127.0.0.1:8000/api/guides';
 const GALLBLADDER = 'keyhole-gallbladder-removal';
@@ -109,7 +110,7 @@ async function approve(page: Page): Promise<string> {
 }
 
 for (const [surgeryId, pageCount] of Object.entries(SURGERIES)) {
-  test(`a draft for ${surgeryId} can be settled, confirmed, approved and printed`, async ({
+  test(`a draft for ${surgeryId} can be settled, confirmed, approved and printed`, MAY_FREEZE, async ({
     page,
     request,
   }) => {
@@ -189,6 +190,20 @@ test.describe('A topic', () => {
 
     const inOneGo = visited.filter((each, index) => each !== visited[index - 1]);
     expect(inOneGo).toEqual(steps.map((step) => `topic-${step.topic}`));
+  });
+
+  test('leaves open what someone went on to while it was being confirmed', async ({
+    page,
+    request,
+  }) => {
+    await openDraft(page, request);
+    const confirmation = holdRequest(page, '**/topics/confirm');
+    await confirmButton(topic(page, 'Medicines')).click();
+    const lifting = topic(page, 'Lifting');
+    await lifting.getByRole('button', { name: 'Problem: Blank' }).click();
+    await (await confirmation).continue();
+    await expect(topic(page, 'Medicines')).toContainText('Confirmed');
+    await expect(lifting.getByRole('article')).toBeFocused();
   });
 
   test('can only be confirmed once nothing on it is open', async ({ page, request }) => {

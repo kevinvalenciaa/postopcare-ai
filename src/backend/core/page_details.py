@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+MAX_ROWS_OF_A_BREAK = 8  # between two pages, empty rows too
+
 PHONE = r"\(?\b\d{3}\)?[-. ]\s?\d{3}[-. ]\d{4}\b"
 _MONTH_NAME = (
     r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"

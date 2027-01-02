@@ -25,12 +25,22 @@ def _disagreement_about(problem: Problem, packet: Packet) -> Optional[Disagreeme
 
 
 def _is_about(problem: Problem, disagreement: Disagreement) -> bool:
-    if not problem.lines:
-        return problem.missing == disagreement.topic
-    # The topic of a line isn't enough. Baths are filed under showering, but sources that disagree
-    # about the first shower say nothing about the first bath.
-    is_on_topic = disagreement.topic in {line.topic for line in problem.lines}
-    return is_on_topic and any(_shown(passage, problem) for passage in disagreement.passages)
+    """The topic isn't enough. Baths are filed under showering, but sources that disagree about the
+    first shower say nothing about the first bath.
+    """
+    topics = {line.topic for line in problem.lines} or {problem.missing}
+    return disagreement.topic in topics and any(
+        _shown(passage, problem) or _is_left_out(passage, problem)
+        for passage in disagreement.passages
+    )
+
+
+def _is_left_out(passage: Passage, problem: Problem) -> bool:
+    return any(
+        part.source.url == passage.source.url and part.text in passage.text
+        for left_out in problem.left_out
+        for part in left_out.passages
+    )
 
 
 def _shown(passage: Passage, problem: Problem) -> Optional[SourcePassage]:

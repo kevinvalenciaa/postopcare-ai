@@ -1,15 +1,18 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { loadStartOptions } from '@/lib/clinicApi';
 import { checkWithAi } from '@/lib/guideChanges';
 import { AiCheck } from '@/types/clinicGuide';
+import { useLoaded } from '../start/useLoaded';
 import { useDraft } from './ReviewContext';
 import { AI_CHECK } from './anchors';
 import { useSave } from './useSave';
 
 /** Whether an AI model has checked the guide as it is now, and a button to do it again. */
 export function AiCheckStatus() {
-  const { aiCheck, drafting } = useDraft().review;
+  const { aiCheck, drafting, isLiveAiLimited } = useDraft().review;
   const isUpToDate = aiCheck.outcome === 'done' && aiCheck.changedLines === 0;
+  const Check = isLiveAiLimited ? LimitedCheckButton : CheckButton;
 
   return (
     <section
@@ -25,10 +28,18 @@ export function AiCheckStatus() {
           : 'Only the app’s own rules have checked this guide.'}
       </p>
       {aiCheck.canRun && !isUpToDate && (
-        <CheckButton label={aiCheck.outcome === 'done' ? 'Check again' : 'Check with AI'} />
+        <Check label={aiCheck.outcome === 'done' ? 'Check again' : 'Check with AI'} />
       )}
     </section>
   );
+}
+
+/** Asks for the limit itself: the review comes from the page's server, not from this visitor. */
+function LimitedCheckButton({ label }: { label: string }) {
+  const { value: options, failure } = useLoaded(loadStartOptions);
+  if (options?.limit) return <p className="basis-full text-gray-700">{options.limit.reason}</p>;
+  if (!options && !failure) return null;
+  return <CheckButton label={label} />;
 }
 
 function CheckButton({ label }: { label: string }) {

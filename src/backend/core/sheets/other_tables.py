@@ -58,12 +58,12 @@ def _with_tabs(lines: list[str]) -> list[str]:
 def _length(lines: list[str]) -> int:
     """Up to an empty line, or up to a row that starts something else."""
     for index, (above, line) in enumerate(zip(lines, lines[1:]), 1):
-        if not line.strip() or not (is_in_columns(line) or _lost_its_tabs(above, line)):
+        if not line.strip() or not (is_in_columns(line) or lost_its_tabs(above, line)):
             return index
     return len(lines)
 
 
-def _lost_its_tabs(above: str, row: str) -> bool:
+def lost_its_tabs(above: str, row: str) -> bool:
     """ "see your surgeon" goes on with a cell, and "Swimming" may be one more row."""
     text = " ".join(row.split())
     if text[0].islower() or is_unfinished(above):

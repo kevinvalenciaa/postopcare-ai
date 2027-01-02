@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ClinicMessage } from '@/components/clinic/ClinicMessage';
 import { ClinicPage } from '@/components/clinic/ClinicPage';
+import { GuideHasEnded } from '@/components/clinic/GuideHasEnded';
 import { GuideReviewView } from '@/components/clinic/review/GuideReviewView';
 import { loadGuideReview } from '@/lib/loadGuideReview';
 
@@ -16,6 +17,7 @@ interface ReviewPageProps {
 export default async function ReviewPage({ params }: ReviewPageProps) {
   const { id } = await params;
   const review = await loadGuideReview(id);
+  if (review === 'ended') return <GuideHasEnded />;
   if (review === null) {
     return (
       <ClinicMessage title="We can’t find this guide">
