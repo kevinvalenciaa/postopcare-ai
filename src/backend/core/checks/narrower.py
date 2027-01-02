@@ -9,6 +9,7 @@ import re
 from functools import lru_cache
 from itertools import takewhile
 
+from core.blanks import blanks
 from core.checks.subjects import Subject, places_of, words_on
 from core.drafting.same_meaning import words_of
 from core.quantities import quantities
@@ -70,7 +71,8 @@ def _adds_a_phrase(rule: str, subjects: frozenset[Subject], limit: str) -> bool:
 
 
 def _has_a_time(phrase: str) -> bool:
-    return any(amount.is_time_limit for amount in quantities(phrase))
+    """A time, or the blank for one."""
+    return any(amount.is_time_limit for amount in quantities(phrase)) or bool(blanks(phrase))
 
 
 def _narrows(phrase: str, limit: str) -> bool:

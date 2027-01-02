@@ -200,10 +200,10 @@ def covers(subject: Subject, text: str, limit: str) -> bool:
         return True
     if sets_the_limit(subject, limit):
         return False
-    wanted = _all_cases_in(subject, limit)
-    if not wanted:  # "Do not drive at night"
+    wanted, said = (_all_cases_in(subject, each) for each in (limit, text))
+    if not (wanted or said):  # "Do not drive at night"
         return not is_narrower(text, frozenset({subject}), limit)
-    return bool(wanted & _all_cases_in(subject, text))
+    return bool(wanted & said)
 
 
 def _all_cases_in(subject: Subject, text: str) -> frozenset[re.Pattern[str]]:
