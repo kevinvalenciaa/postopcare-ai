@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from functools import lru_cache
+from itertools import zip_longest
+from typing import Optional
 
+from core.checks.sure_advice import is_surely_advice
 from core.list_headings import hints_at_a_limit
+from core.possible_help import may_send_for_help
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import (
     is_a_contact,
@@ -14,8 +19,9 @@ from core.sheets.page_rows import (
     names_the_clinic,
     without_page_number,
 )
+from core.sheets.pieces import Kind, Piece, split_into_pieces
 from core.sheets.wording import is_set_like_a_heading, reads_like_advice
-from core.symptoms import names_a_symptom
+from core.symptoms import names_a_symptom, names_an_operation, only_names_a_symptom
 
 _LIMITS = re.compile(
     r"\b(?:weight[- ]?bearing|only|until|allerg\w+|caution|danger\w*|warnings?)\b", re.IGNORECASE
@@ -24,7 +30,7 @@ _LIMITS = re.compile(
 
 @lru_cache(maxsize=32)  # the checks run again after each edit, and the sheet stays the same
 def doubtful_heads(text: str) -> tuple[str, ...]:
-    """ "Racing Heart" below "Call us if:", unlike "Rivertown Ortho" above it."""
+    """ "Metallic Taste" below "Call us if:", unlike "Rivertown Ortho" above it."""
     rows = text.splitlines()
     taken = set(on_one_page(text).page_furniture)
     doubtful = [
@@ -33,6 +39,42 @@ def doubtful_heads(text: str) -> tuple[str, ...]:
         if " ".join(row.split()) in taken and _may_be_advice(rows, index)
     ]
     return tuple(dict.fromkeys(doubtful))
+
+
+@lru_cache(maxsize=32)
+def symptoms_taken_for_headings(text: str) -> tuple[str, ...]:
+    """ "Blurry Vision" above "Call us right away.", which patients then read without it."""
+    pieces = split_into_pieces(text)
+    times_seen = Counter(each.text for each in pieces)
+    at_the_end_of_a_list = _rows_above_a_gap(text)
+    signs = [
+        each.text
+        for each, below in zip_longest(pieces, pieces[1:])
+        if each.kind is Kind.heading
+        and only_names_a_symptom(each.text)
+        and (
+            times_seen[each.text] > 1
+            or each.text in at_the_end_of_a_list
+            or not _says_what_helps(below)
+        )
+    ]
+    return tuple(dict.fromkeys(signs))
+
+
+def _rows_above_a_gap(text: str) -> set[str]:
+    """ "Swelling" right below "Pus". A heading stands right above what it is about."""
+    rows = [" ".join(row.split()) for row in text.splitlines()]
+    return {
+        row
+        for above, row, below in zip_longest(["", *rows], rows, rows[1:], fillvalue="")
+        if above and row and not below
+    }
+
+
+def _says_what_helps(below: Optional[Piece]) -> bool:
+    """ "Put ice on it." below "Swelling", unlike "Call us." and unlike another heading."""
+    is_advice = below is not None and below.kind is Kind.text and is_surely_advice(below.text)
+    return is_advice and not may_send_for_help(below.text)
 
 
 def _may_be_advice(rows: list[str], index: int) -> bool:
@@ -48,4 +90,6 @@ def _may_be_advice(rows: list[str], index: int) -> bool:
 
 def _may_warn_or_limit(row: str) -> bool:
     names_a_limit = hints_at_a_limit(row) or _LIMITS.search(row) is not None
-    return names_a_symptom(row) or names_a_limit or reads_like_advice(row)
+    may_be_a_symptom = names_a_symptom(row) or only_names_a_symptom(row)
+    is_a_symptom = may_be_a_symptom and not names_an_operation(row)
+    return is_a_symptom or names_a_limit or reads_like_advice(row)

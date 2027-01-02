@@ -99,12 +99,35 @@ class CheckedGuide:
     def source_lines(self) -> list[Line]:
         return [line for line in self.lines if line.is_from_source]
 
+    @property
+    def reviewers_lines(self) -> list[Line]:
+        """The lines that were written or reworded in this review."""
+        changed = [edit.statement for edit in self._version.edits]
+        return [
+            line
+            for line in self.lines
+            if line.statement in changed and line.statement.origin is Origin.clinician
+        ]
+
+    @property
+    def replaced_lines(self) -> list[Line]:
+        """What the lines said first that were reworded or deleted in this review."""
+        first = (edit.before or edit.added_as for edit in self._version.edits)
+        return [
+            Line(Statement(text=fields["text"], action_level=ActionLevel(fields["action_level"])))
+            for fields in first
+            if fields
+        ]
+
     @cached_property
     def laid_sheets(self) -> list[LaidLines]:
         """The clinic's own sheet, if the guide was made from one, under the guide's lines."""
+        # core.sheets needs the words for symptoms from core.checks, which needs this module first
+        from core.sheets.ticked_answers import with_ticked_answers
+
         lines = [line.statement for line in self.lines]
         return [
-            LaidLines(source.text, lines, self._former_texts())
+            LaidLines(with_ticked_answers(source.text), lines, self._former_texts())
             for source in self.sources
             if source.licence == Licence.clinic
         ]

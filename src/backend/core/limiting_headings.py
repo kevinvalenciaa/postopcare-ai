@@ -97,7 +97,8 @@ _AROUND_A_TIME = (
     rf"(?:an?|the|your|our|in|on|at|by|for|from|to|of|and|or|through|about|least|{ORDINAL_WORD}|\d+"
     rf"|{AN_OPERATION}|visits?|appointments?|check-?ups?|discharge|meals?|breakfast|lunch|dinner|bed)"
 )
-_ONLY_A_TIME = re.compile(rf"(?:\W*(?:{_A_TIME}|{_AROUND_A_TIME})\b)*\W*", re.IGNORECASE)
+# "(?>" reads "first" once, though it is in both lists.
+_ONLY_A_TIME = re.compile(rf"(?:\W*(?>(?:{_A_TIME}|{_AROUND_A_TIME})\b))*\W*", re.IGNORECASE)
 _ONLY_A_CASE = re.compile(  # "Until your stitches are out", unlike "If needed take a pill"
     r"\W*(?:only\s+)?(?:after|before|during|until|till|while|when(?:ever)?|once|if|unless|in\s+case"
     r"|as\s+(?:soon|long)\s+as)\s+"
@@ -114,6 +115,12 @@ _TELLS_SOMETHING = re.compile(  # "You may shower after 2 days", unlike "After 2
 )
 _HANDS_IT_ON = re.compile(  # "Give this to your therapist"
     r"(?:bring|give|show|take)\s+(?:(?:this|these)\s+(?:\w+\s+)?)?to\b", re.IGNORECASE
+)
+_SOMEBODY = re.compile(rf"\b(?:{_SOMEBODY_ELSE}|{_PEOPLE})\b", re.IGNORECASE)
+_NAMES_WHAT_IS_BELOW = re.compile(  # "Goals for your third month", unlike "Ice for 2 weeks"
+    r"\W*(?:(?:the|your|our|my)\s+)?(?:\w+\s+)?"
+    r"(?:goals?|milestones?|plans?|instructions|rules|schedule|things|to-?dos?|what)\b",
+    re.IGNORECASE,
 )
 _ASKS_WHO_HAS_IT = re.compile(  # "Had an emergency C-section?", unlike "Have questions?"
     r"(?:had|have|having|taking|using|wearing|missed|(?:are|did|do)\s+you)\b"
@@ -203,6 +210,16 @@ def _is_only_a_time(heading: str) -> bool:
     for time in reversed(times):
         around = around[: time.start] + around[time.end :]
     return starts_with_a_limit(heading) and _ONLY_A_TIME.fullmatch(around) is not None
+
+
+def names_what_is_below(heading: str) -> bool:
+    """ "Goals for your third month" and "Give this to your dentist", even as one of the items.
+
+    "Bring this to your next visit" is an item itself.
+    """
+    is_for_somebody = _HANDS_IT_ON.match(heading) and _SOMEBODY.search(heading)
+    is_a_part = _NAMES_WHAT_IS_BELOW.match(heading) and names_a_limit(heading)
+    return bool(is_for_somebody or is_a_part)
 
 
 def names_only_some(heading: str) -> bool:

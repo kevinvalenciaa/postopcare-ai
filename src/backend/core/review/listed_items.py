@@ -65,17 +65,20 @@ class ListedItem(NamedTuple):
 
 
 def items_of(text: str) -> tuple[str, ...]:
-    """ "Walk" and "Drive: 2 weeks" from a table's cells, without headings and answers.
+    """What a table or a list names. Empty if it is about one thing: a sentence to reword."""
+    items = all_items_of(text)
+    return items if len(items) > 1 or is_a_table(text) else ()
 
-    None if the text names a single thing and isn't a table. It is a sentence to reword then.
-    """
+
+def all_items_of(text: str) -> tuple[str, ...]:
+    """ "Walk" and "Drive: 2 weeks" from a table's cells, without headings and answers."""
     items: list[str] = []
     for cell in chain.from_iterable(map(_items_in, _rows_of_cells(straight_quotes(text)))):
         if not _SAYS_WHEN.fullmatch(cell):
             items.append(cell)
         elif items:
             items[-1] = f"{items[-1]}: {cell}"
-    return tuple(dict.fromkeys(items)) if len(items) > 1 or is_a_table(text) else ()
+    return tuple(dict.fromkeys(items))
 
 
 def in_no_line(items: Iterable[ListedItem], lines: Sequence[Statement]) -> tuple[str, ...]:
@@ -134,11 +137,12 @@ def _rows_of_cells(text: str) -> Iterator[list[str]]:
     for row in _rows_with_items(text):
         cells = [cell for part in _MARKS.split(row) for cell in cells_in(part)]
         if lost_its_columns:
-            cells = [each for cell in cells for each in _split_into_cells(cell)]
+            cells = [each for cell in cells for each in split_into_cells(cell)]
         yield [_ANSWERS_BEHIND_IT.sub("", cell).strip(" .:;,") for cell in cells]
 
 
-def _split_into_cells(cell: str) -> list[str]:
+def split_into_cells(cell: str) -> list[str]:
+    """ "Rest often" and "Lift a child" from "Rest often Lift a child"."""
     return [cell] if _is_a_heading(cell) else _NEXT_CELL.split(cell)
 
 

@@ -169,6 +169,24 @@ def test_ticks_and_crosses_open_a_sentence():
     assert sentences("✓ Walk ✗ Drive") == ["✓ Walk", "✗ Drive"]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not take St. John's wort.",
+        "Lift no more than approx. 10 lb.",
+        "Take a pain pill, e.g. Tylenol.",
+        "Know a cold vs. COVID-19.",
+    ],
+)
+def test_short_form_does_not_end_a_sentence(text: str):
+    assert sentences(text) == [text]
+
+
+@pytest.mark.parametrize("first", ["Go to 5 Main St.", "Do not eat after 10 p.m."])
+def test_sentence_can_end_with_a_short_form(first: str):
+    assert sentences(f"{first} Bring your medicines.") == [first, "Bring your medicines."]
+
+
 def test_doctors_title_does_not_end_a_sentence():
     text = "See Dr. Lee in 2 weeks. Bring your medicines."
     assert sentences(text) == ["See Dr. Lee in 2 weeks.", "Bring your medicines."]
@@ -189,3 +207,16 @@ def test_answer_stays_with_its_question():
 
 def test_endings_do_not_change_the_subject():
     assert content_words("Don't drive") == content_words("driving")
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["cross crosses crossed crossing", "press pressing", "pass passing", "loss lose losing"],
+)
+def test_word_that_ends_with_ss_is_the_same_with_an_ending(words: str):
+    assert len(word_stems(words)) == 1
+
+
+@pytest.mark.parametrize("words", ["dress dressing", "glass glasses"])
+def test_other_thing_with_the_same_beginning_is_another_word(words: str):
+    assert len(word_stems(words)) == 2

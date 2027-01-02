@@ -5,7 +5,7 @@ All endpoints are JSON unless noted.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Shows that the API is running. |
-| `GET` | `/api/guides/options` | Whether a model can be asked, so that drafting and pasting are on, and the longest sheet. |
+| `GET` | `/api/guides/options` | Whether a model can be asked, so that drafting and pasting are on, and the longest sheet. At the daily limit of the public demo, `limit` has the reason and the example guides. |
 | `POST` | `/api/guides/sample` | Save the sample sheet as a draft guide. Uses no model. |
 | `POST` | `/api/guides` | Sort a pasted sheet into a draft guide, and check it with AI. Answers 409 with a list if the text may hold patient details, 409 with `isNoRecoverySheet` if it is surely no recovery sheet, and 422 if it has too many rows or goes on too long without a break. |
 | `POST` | `/api/guides/drafts` | Draft a guide from the published pages on a surgery, given its id and the clinic's phone numbers, and check it with AI. Answers 404 if the surgery isn't on the list, 409 if it has no sources or a phone number may be a patient detail, and 503 without a key, before any model is asked. |
@@ -34,5 +34,7 @@ All endpoints are JSON unless noted.
 | `GET` | `/api/surgeries` | The list of surgeries, with every name. No screen uses it. |
 | `GET` | `/api/surgeries/{id}` | One surgery and every published page on it: title, publisher, date, licence, link, whether it is past its review date, and whether a draft uses it. |
 | `POST` | `/api/surgeries/search` | What the app has for a typed name. See [How a surgery is found](surgery-search.md). Saves nothing. |
+
+In the [public demo](running.md#run-it-in-public), the three endpoints that ask a model answer 429 once the daily limit is reached: `POST /api/guides`, `POST /api/guides/drafts` and `POST /api/guides/{id}/ai-check`. A day after a visitor's guide was started, everything under `/api/guides/{id}` and its patient links answer 410 with `hasEnded`.
 
 Every change to a draft sends the `revision` of the review it was made on in an `If-Match` header, and gets the new review back. It answers 412 if the guide has changed since, or if the line isn't what `was` says any more, and 409 if the guide is approved, a problem is still open, a topic isn't confirmed or the text may hold patient details.

@@ -11,6 +11,7 @@ import re
 from core.checks.medicines import names_a_medicine
 from core.checks.warning_signs import names_a_sign
 from core.one_rule import SYMPTOM
+from core.opening_hours import says_only_opening_hours
 from core.wording import sentences, straight_quotes
 
 _911 = r"(?:\b(?:911|9-1-1|9 1 1)\b|\bnine[- ]one[- ]one\b)"
@@ -123,6 +124,8 @@ def sends_to_emergency_care(text: str) -> bool:
 
 def _sentences_about_care(text: str) -> list[str]:
     """Each sentence without the words that surely send nobody to emergency care."""
+    if says_only_opening_hours(text):
+        return []
     plain = (" ".join(sentence.split()) for sentence in sentences(straight_quotes(text)))
     return [_SENDS_NOBODY.sub("_", _without_pills(sentence)) for sentence in plain]
 

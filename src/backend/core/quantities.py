@@ -85,16 +85,24 @@ _ORDINALS = {
 WORD_NUMBER = "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
 ORDINAL_WORD = "|".join(_ORDINALS)
 NUMBER = rf"(?:\d[\d,]*(?:\.\d+)?|\b(?:{WORD_NUMBER})\b)"
-_RANGE = rf"(?P<low>{NUMBER})(?:\s*(?:-|–|—|to|or|and)\s*(?P<high>{NUMBER}))?"
+# Word and PDFs have more of them than a keyboard, and some people type two hyphens.
+LONG_DASH = r"(?:--|[‒–—―])"
+DASH = rf"(?:{LONG_DASH}|[-‐‑−])"
+_RANGE = rf"(?P<low>{NUMBER})(?:\s*(?:{DASH}|to|or|and)\s*(?P<high>{NUMBER}))?"
 _TIME_UNIT = r"(?:minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|wks?|months?|years?)"
+_POUNDS = r"(?:pounds?|lbs?)"
+_KILOS = r"(?:kilograms?|kilos?|kgs?)"
+DOSE_UNIT = (
+    r"(?:mg|milligrams?|mcg|micrograms?|grams?|ml|milliliters?"
+    r"|tablets?|tabs?|pills?|caplets?|capsules?|drops?)"
+)
 _UNITS = rf"""
     (?P<time>{_TIME_UNIT})\b
-    |(?P<pounds>pounds?|lbs?)\b
-    |(?P<kilos>kilograms?|kilos?|kgs?)\b
+    |(?P<pounds>{_POUNDS})\b
+    |(?P<kilos>{_KILOS})\b
     |(?P<celsius>(?:degrees?\s*|°\s*)(?:celsius|c)\b|c\b)
     |(?P<fahrenheit>(?:degrees?|°)(?:\s*(?:fahrenheit|f)\b)?|f\b)
-    |(?P<dose>mg|milligrams?|mcg|micrograms?|grams?|ml|milliliters?
-        |tablets?|tabs?|pills?|caplets?|capsules?|drops?)\b
+    |(?P<dose>{DOSE_UNIT})\b
 """
 _AMOUNT = re.compile(
     rf"(?<![\w.]){_RANGE}(?:[\s-]*(?:more\s+)?(?:{_UNITS}))?", re.IGNORECASE | re.VERBOSE
@@ -112,7 +120,9 @@ _ONE_UNIT_AFTER = re.compile(
     rf"\b(?P<amount>an?\s+(?P<unit>{_TIME_UNIT}))\s+(?:after|following)\b", re.IGNORECASE
 )
 _DAY_NUMBER = re.compile(
-    rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b(?!\s*(?:{_TIME_UNIT}|times))", re.IGNORECASE
+    rf"\b(?P<unit>day|week|month)s?\s+{_RANGE}\b"
+    rf"(?!\s*(?:{_TIME_UNIT}|times|(?:{_POUNDS}|{_KILOS})\b))",
+    re.IGNORECASE,
 )
 _ORDINAL_DAY = re.compile(
     rf"\b(?P<ordinal>{ORDINAL_WORD}|\d+(?:st|nd|rd|th))\s+(?P<unit>day|week|month)\b",
@@ -195,14 +205,22 @@ def sets_a_limit(text: str) -> bool:
 def quantities(text: str) -> tuple[Quantity, ...]:
     """Every amount in a text, in order."""
     text = _blank_out_non_amounts(text)
-    found: list[Quantity] = []
-    for read in (_read_days, _read_single_units, _read_amounts):
+    found = _read_days(text)
+    text_without_days = _without(found, text)
+    for read in (_read_single_units, _read_amounts):
         found += [
             quantity
-            for quantity in read(text)
+            for quantity in read(text, text_without_days)
             if not any(quantity.start < other.end and other.start < quantity.end for other in found)
         ]
     return tuple(sorted(found, key=lambda quantity: quantity.start))
+
+
+def _without(found: list[Quantity], text: str) -> str:
+    """ "###### – 10 pounds" for "Week 2 – 10 pounds", which is no range from 2 to 10."""
+    for quantity in found:
+        text = text[: quantity.start] + "#" * (quantity.end - quantity.start) + text[quantity.end :]
+    return text
 
 
 def _blank_out_non_amounts(text: str) -> str:
@@ -225,9 +243,9 @@ def _read_days(text: str) -> list[Quantity]:
     return found
 
 
-def _read_amounts(text: str) -> list[Quantity]:
+def _read_amounts(text: str, text_without_days: str) -> list[Quantity]:
     found = []
-    for match in _AMOUNT.finditer(text):
+    for match in _AMOUNT.finditer(text_without_days):
         low, high = _range(match)
         span = match.span()
         if match["time"]:
@@ -249,15 +267,15 @@ def _read_amounts(text: str) -> list[Quantity]:
     return found
 
 
-def _read_single_units(text: str) -> list[Quantity]:
+def _read_single_units(text: str, text_without_days: str) -> list[Quantity]:
     """ "a week", "the first day" and "a day or two"."""
     found = []
-    for match in _ONE_UNIT.finditer(text):
+    for match in _ONE_UNIT.finditer(text_without_days):
         high = 2 if (match["or_two"] or "").lower().endswith("two") else 1
         if match["unit"].lower().endswith("s"):  # "for weeks" gives no number
             continue
         found.append(_time(text, match.span("amount"), 1, high, match["unit"]))
-    for match in _ONE_UNIT_AFTER.finditer(text):
+    for match in _ONE_UNIT_AFTER.finditer(text_without_days):
         found.append(_time(text, match.span("amount"), 1, 1, match["unit"]))
     return found
 

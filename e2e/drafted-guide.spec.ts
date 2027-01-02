@@ -1,15 +1,17 @@
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import type { DraftReview } from '../src/types/clinicGuide';
 import { DEVICES } from './accessibility';
-import { expectGoodPage, openSample } from './clinic';
+import { expectGoodPage, holdRequest, openSample } from './clinic';
 import { group, openGuide } from './patient';
 import { joined, printedPages, withoutSpaces } from './printout';
+import { MAY_FREEZE } from './tags';
 
 const GUIDES_URL = 'http://127.0.0.1:8000/api/guides';
 const GALLBLADDER = 'keyhole-gallbladder-removal';
 const KNEE = 'knee-replacement';
+const HERNIA = 'inguinal-hernia-repair';
 /** How many published pages each surgery's draft stands on. */
-const SURGERIES = { [GALLBLADDER]: 6, [KNEE]: 5, 'inguinal-hernia-repair': 3 };
+const SURGERIES = { [GALLBLADDER]: 6, [KNEE]: 5, [HERNIA]: 3 };
 
 const REWORDED_LINE =
   'Eat a normal, healthy diet. You may find it easier to eat small meals for the first few days.';
@@ -80,9 +82,14 @@ async function finish(page: Page, act: () => Promise<void>) {
   await expect(page.locator(':focus')).toHaveAttribute('id', /^(problem-|topic-|approve$)/);
 }
 
+/** A draft takes up to 40 clicks, and the server checks the whole guide again after each. */
+const TIME_TO_FINISH = 90_000;
+/** The knee's takes the most clicks and the longest checks: over 90 seconds on a slow day in CI. */
+const TIME_TO_FINISH_THE_KNEE = 150_000;
+
 /** Settles and confirms what the focus moves to, until nothing is left. Returns its topics. */
-async function finishDraft(page: Page): Promise<string[]> {
-  test.slow(); // it takes about 40 clicks, and the guide is checked again after each
+async function finishDraft(page: Page, timeLimit = TIME_TO_FINISH): Promise<string[]> {
+  test.setTimeout(timeLimit);
   const topics: string[] = [];
   await finish(page, () => settle(page)); // the phone numbers, which are in no topic
   while (await approveButton(page).isDisabled()) {
@@ -103,7 +110,7 @@ async function approve(page: Page): Promise<string> {
 }
 
 for (const [surgeryId, pageCount] of Object.entries(SURGERIES)) {
-  test(`a draft for ${surgeryId} can be settled, confirmed, approved and printed`, async ({
+  test(`a draft for ${surgeryId} can be settled, confirmed, approved and printed`, MAY_FREEZE, async ({
     page,
     request,
   }) => {
@@ -114,7 +121,7 @@ for (const [surgeryId, pageCount] of Object.entries(SURGERIES)) {
       )
     ).toBeVisible();
 
-    await finishDraft(page);
+    await finishDraft(page, surgeryId === KNEE ? TIME_TO_FINISH_THE_KNEE : TIME_TO_FINISH);
     const path = await approve(page);
 
     const { credits } = await openGuide(request, path);
@@ -185,10 +192,24 @@ test.describe('A topic', () => {
     expect(inOneGo).toEqual(steps.map((step) => `topic-${step.topic}`));
   });
 
+  test('leaves open what someone went on to while it was being confirmed', async ({
+    page,
+    request,
+  }) => {
+    await openDraft(page, request);
+    const confirmation = holdRequest(page, '**/topics/confirm');
+    await confirmButton(topic(page, 'Medicines')).click();
+    const lifting = topic(page, 'Lifting');
+    await lifting.getByRole('button', { name: 'Problem: Blank' }).click();
+    await (await confirmation).continue();
+    await expect(topic(page, 'Medicines')).toContainText('Confirmed');
+    await expect(lifting.getByRole('article')).toBeFocused();
+  });
+
   test('can only be confirmed once nothing on it is open', async ({ page, request }) => {
-    await openDraft(page, request, KNEE);
+    await openDraft(page, request, HERNIA);
     const activity = topic(page, 'Activity');
-    await expect(activity).toContainText('These 8 lines say what their sources say.');
+    await expect(activity).toContainText('This line says what its source says.');
     await expect(confirmButton(activity)).toBeHidden();
 
     await activity.getByRole('button', { name: 'Problem: Blank' }).click();
