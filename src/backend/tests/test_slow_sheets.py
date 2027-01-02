@@ -35,6 +35,7 @@ SLOW_ROWS = {
     "questions": ["  Try #?"],
     "the same question": ["Rest?"],
     "crosses": ["and # ✗"],
+    "rows that allow something": ["Work #: OK after 1 week", "Lifting #"],
     "one long paragraph": ["drive and do not #,"],
     "one long heading": ["  For your family #,"],
     "lists in lists": ["1. drive # ✗", "• drink or.", "\tdrive and Diet #.", "Ø Wound care:"],

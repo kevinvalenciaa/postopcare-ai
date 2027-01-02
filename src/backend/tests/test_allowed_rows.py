@@ -1,0 +1,70 @@
+"""Only an activity waits with the "OK after 2 weeks" above it. A reason to call never does."""
+
+from __future__ import annotations
+
+import pytest
+
+from core.checks.findings import Kind
+from tests.test_sheet_tables import lines_of
+from tests.test_tick_boxes import asks_about
+
+ALLOWS = [
+    "Activity: OK after 2 weeks",
+    "Activity - OK after 2 weeks",
+    "Activities (OK after 2 weeks)",
+    "Work: OK after 1 week",
+    "Showering is OK after 2 days",
+    "You may shower after 2 days:",
+    "After 2 days, you may shower:",
+]
+OK_TO_A_GROUP = ALLOWS[:3]
+
+
+@pytest.mark.parametrize("allows", ALLOWS)
+@pytest.mark.parametrize("bullet", ["", "• "])
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Call 911 if you have chest pain.",
+        "Take your pills with food.",
+        "Rest at home.",
+        "Do not soak in a tub for 2 weeks.",
+    ],
+)
+def test_what_counts_from_the_first_day_on_stands_alone(allows: str, bullet: str, row: str):
+    sheet = f"{allows}\n{bullet}{row}"
+    assert lines_of(sheet) == [allows, row]
+    assert Kind.lost_words not in asks_about(sheet)
+
+
+def test_each_row_below_it_is_read_by_itself():
+    allows = "Showering is OK after 2 days"
+    sheet = f"{allows}\n• Do not lift.\n• Rest at home.\n• Driving"
+    assert lines_of(sheet) == [
+        "Do not lift.",
+        "Rest at home.",
+        f"{allows}: Driving",
+    ]
+
+
+@pytest.mark.parametrize("allows", OK_TO_A_GROUP)
+@pytest.mark.parametrize("row", ["Walking: Yes", "• Lifting", "• Return to work", "• Short walks"])
+def test_an_activity_keeps_the_time_above_it(allows: str, row: str):
+    assert lines_of(f"{allows}\n{row}") == [f"{allows}: {row.removeprefix('• ')}"]
+
+
+@pytest.mark.parametrize("row", ["Gentle stretching", "Walk every day.", "Stop if it hurts"])
+def test_a_row_that_may_have_to_wait_is_asked_about(row: str):
+    sheet = f"Activity: OK after 2 weeks\n• {row}"
+    assert row in lines_of(sheet)
+    assert Kind.lost_words in asks_about(sheet)
+
+
+@pytest.mark.parametrize("allows", ["After 2 weeks you may:", "OK after 2 weeks:"])
+def test_a_heading_that_names_nothing_keeps_all_that_is_below_it(allows: str):
+    assert lines_of(f"{allows}\n• Eat soft foods") == [f"{allows} Eat soft foods"]
+
+
+def test_a_dont_keeps_how_long_it_lasts():
+    lasts = "You may be drowsy for 24 hours:"
+    assert lines_of(f"{lasts}\n• Do not drive.") == [f"{lasts} Do not drive."]

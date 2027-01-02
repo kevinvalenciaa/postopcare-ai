@@ -10,6 +10,7 @@ import re
 from dataclasses import replace
 from itertools import takewhile
 
+from core.allowed_rows import allows_one_thing
 from core.cases import is_surely_advice_for_a_case
 from core.clear_questions import is_a_clear_answer
 from core.list_headings import (
@@ -48,6 +49,8 @@ def with_unclear_headings_marked(blocks: list[Block]) -> list[Block]:
 
 def _is_unclear_heading(block: Block, below: list[Block]) -> bool:
     if block.table or block.may_be_page_header or not below:
+        return False
+    if allows_one_thing(block.text) and not ends_sentence(block.text):
         return False
     if is_surely_advice_for_a_case(block.text) or _is_a_whole_answer(block, below[0]):
         return False

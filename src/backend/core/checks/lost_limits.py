@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Iterator
 
+from core.allowed_rows import allows_one_thing, is_surely_apart_from
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.checks.laid_lines import LaidLines, words_in
@@ -65,6 +66,8 @@ def _has_words_apart(part: Part, with_heading: frozenset[Statement], sheet: Laid
 
 
 def _needs(heading: Row, part: Part) -> bool:
+    if allows_one_thing(heading.text) and is_surely_apart_from(heading.text, part.text):
+        return False
     can_stay = starts_at_once(heading.text) and _can_stay(part.text)
     return not (can_stay or asks_for_help(part.text))
 
