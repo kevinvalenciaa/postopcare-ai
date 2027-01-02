@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum, auto
+from functools import lru_cache
 from typing import Optional
 
 from core.heading_words import ALLOWS_ITEMS, BANS_ITEMS
@@ -54,6 +55,7 @@ _BOTH_IN_FRONT = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def side_of_heading(text: str) -> Optional[Side]:
     """ "✓ OK to do" and "Not allowed", by their words. A mark only counts where there are none."""
     plain = " ".join(straight_quotes(text).split())
@@ -73,6 +75,7 @@ def is_a_lone_sign(row: str) -> bool:
     return _LONE_SIGN.fullmatch(row) is not None
 
 
+@lru_cache(maxsize=4096)
 def has_a_cross(text: str) -> bool:
     return any(mark in text for mark in CROSSES)
 

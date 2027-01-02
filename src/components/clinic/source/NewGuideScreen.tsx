@@ -6,19 +6,48 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { loadStartOptions, loadSurgery } from '@/lib/clinicApi';
 import { keepTypedName, sourcePagePath, TypedName, useTypedName } from '@/lib/typedName';
+import { DemoLimit } from '@/types/clinicGuide';
 import { SurgeryWithPages } from '@/types/surgery';
+import { AskBeforeLeaving } from '../AskBeforeLeaving';
 import { FailureNotice } from '../FailureNotice';
+import { LimitIsReached } from '../start/LimitIsReached';
 import { ModelIsOff } from '../start/ModelIsOff';
 import { useLoaded } from '../start/useLoaded';
 import { ChooseSurgery } from './ChooseSurgery';
 import { NewGuideForm } from './NewGuideForm';
 import { NOTHING_TYPED, SurgeryForGuide, Typed } from './sources';
+import { OrderGuide, useGuideOrders } from './useGuideOrders';
 
-/** `surgeryId` comes from the address, so it may be missing or wrong. */
-export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
+interface NewGuideScreenProps {
+  /** From the address, so it may be missing or wrong. */
+  surgeryId: string | null;
+}
+
+export function NewGuideScreen({ surgeryId }: NewGuideScreenProps) {
+  const [typed, setTyped] = useState(NOTHING_TYPED);
+  const { orderGuide, question } = useGuideOrders(typed);
+  return (
+    <>
+      <NewGuide
+        surgeryId={surgeryId}
+        typed={typed}
+        onChange={(changes) => setTyped((before) => ({ ...before, ...changes }))}
+        orderGuide={orderGuide}
+      />
+      <AskBeforeLeaving question={question} />
+    </>
+  );
+}
+
+interface NewGuideProps extends NewGuideScreenProps {
+  typed: Typed;
+  onChange: (changes: Partial<Typed>) => void;
+  orderGuide: OrderGuide;
+}
+
+function NewGuide({ surgeryId, typed, onChange, orderGuide }: NewGuideProps) {
   const router = useRouter();
   const typedName = useTypedName();
-  const [typed, setTyped] = useState(NOTHING_TYPED);
   const [isChanging, setIsChanging] = useState(false);
   const [hasChosenHere, setHasChosenHere] = useState(false);
   const load = useCallback(
@@ -29,7 +58,7 @@ export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
 
   function choose(chosenId: string | null, newTypedName: TypedName | null) {
     keepTypedName(newTypedName);
-    setTyped((before) => ({ ...before, usesOwnName: false }));
+    onChange({ usesOwnName: false });
     setIsChanging(false);
     setHasChosenHere(true);
     router.replace(sourcePagePath(chosenId));
@@ -44,9 +73,9 @@ export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
   }
   if (!value) return <p className="text-gray-700">Loading…</p>;
 
-  const [{ canAskModel, maxSheetLength }, listed] = value;
+  const [{ canAskModel, maxSheetLength, limit, guidesLastHours }, listed] = value;
   const surgery = surgeryForGuide(surgeryId, listed, typedName);
-  if (!canAskModel) return <NothingToStart />;
+  if (!canAskModel) return <NothingToStart limit={limit} />;
   if (!surgery || isChanging) {
     return (
       <>
@@ -74,8 +103,10 @@ export function NewGuideScreen({ surgeryId }: { surgeryId: string | null }) {
         surgery={surgery}
         ownName={ownNameFor(listed, typedName)}
         maxSheetLength={maxSheetLength}
+        guidesLastHours={guidesLastHours}
         typed={typed}
-        onChange={(changes: Partial<Typed>) => setTyped((before) => ({ ...before, ...changes }))}
+        onChange={onChange}
+        orderGuide={orderGuide}
       />
     </>
   );
@@ -139,11 +170,11 @@ function ConfirmedSurgery({ name, isListed, takesFocus, onChange }: ConfirmedSur
   );
 }
 
-function NothingToStart() {
+function NothingToStart({ limit }: { limit: DemoLimit | null }) {
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold sm:text-3xl">New guide</h1>
-      <ModelIsOff />
+      {limit ? <LimitIsReached limit={limit} /> : <ModelIsOff />}
       <Link href="/" className="mt-6 inline-block text-blue-800 underline">
         Go to the start page
       </Link>

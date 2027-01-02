@@ -8,6 +8,7 @@ unknown word must never make a "don't" look like a "do".
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Optional
 
 from core.harmless_words import HINTS_AT_A_LIMIT, SOMETHING_GOOD, has_only_harmless_words
@@ -146,6 +147,7 @@ _LEADS_TO_ITEMS = re.compile(r"\b(?:from|of|with|for)$", re.IGNORECASE)  # "Take
 _ENDS_WITH_AN_ACTIVITY = re.compile(rf"\b(?!activit|exercise|food){ACTIVITIES}\W*$", re.IGNORECASE)
 
 
+@lru_cache(maxsize=4096)
 def side_of_items_below(heading: str) -> Optional[Side]:
     """Do or don't, if the heading says so itself: "First 2 weeks: Do not:", "Today you may:"."""
     nearest = _nearest(heading)
@@ -258,9 +260,10 @@ def is_clear_about_it(heading: str) -> bool:
     return bool(allows or gives_leave) or side_of_items_below(nearest) is not None
 
 
+@lru_cache(maxsize=4096)
 def may_be_banned(item: str, heading: str) -> bool:
     """Whether "Drive" could be what not to do, below a heading that is unclear."""
-    return not _reads_as_a_dont(item, heading) and _has_no_side(item, heading)
+    return _has_no_side(item, heading) and not _reads_as_a_dont(item, heading)
 
 
 def _has_no_side(item: str, heading: str) -> bool:

@@ -5,6 +5,15 @@
 /* Tall enough for a bar that stays in view. At 200% zoom, a laptop's window isn't. */
 @custom-variant tall-window (@media (min-height: 32rem));
 
+/* Paper from a browser that prints a table's header again on every page. See PrintedGuide.tsx. */
+@custom-variant headings-repeat {
+  @media print {
+    &:is([data-headings-repeat] *) {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

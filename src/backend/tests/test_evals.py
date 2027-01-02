@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from core.ai_check.exact_words import find_words
@@ -71,8 +73,13 @@ def test_contradiction_is_not_caught_by_a_finding_on_one_line(case: Case):
 
 @pytest.fixture
 def score_with_a_question() -> Score:
-    """Of a long sheet. A rule asks whether six lines with other mistakes are reasons to call."""
+    """Of a long sheet that lost the empty lines between its sections.
+
+    A rule asks whether six lines with other mistakes are reasons to call.
+    """
     case = next(case for case in read_cases("real_guides") if case.id == "sheet/long")
+    [source] = case.version.sources
+    source.text = re.sub(r"\n+", "\n", source.text)
     return score(case, NOTHING_FOUND)
 
 
@@ -80,7 +87,8 @@ QUESTION = "Do they belong to that rule?"
 
 
 def test_question_about_a_call_catches_no_other_mistake(score_with_a_question: Score):
-    assert "9:30" in [fault.words for fault in score_with_a_question.missed]
+    a_line_it_asks_about = "Have your blood checked 3 days after you go home"
+    assert a_line_it_asks_about in [fault.words for fault in score_with_a_question.missed]
 
 
 def test_question_about_a_call_is_a_false_alarm(score_with_a_question: Score):

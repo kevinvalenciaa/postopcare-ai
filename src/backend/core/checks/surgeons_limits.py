@@ -67,7 +67,9 @@ _DRINKING = r"\b(?:alcohol|drink(?:ing)?|drank|beer|wine)\b"
 _IMPACT_SPORTS = r"impact (?:sports?|exercises?|activit\w+)\b"
 _HIGH_IMPACT = _any(rf"\bhigh-{_IMPACT_SPORTS}")
 _LOW_IMPACT = _any(rf"\blow-{_IMPACT_SPORTS}")
-_ASKS_WHEN = _any(r"\bwhen you (?:can|may)\b")
+# "Find out when you can do them", unlike "Do them when you can".
+_ASKS_WHEN = _any(r"\bwhen you (?:can|may) (?!manage|without)\w+")
+_HOLDS_BACK = _any(r"\b(?:not|never|no|avoid|wait|only|stick to|keep to)\b", r"n't\b")
 RUNNING = r"\b(?:run|jog)(?:n?ing|ging)?\b"
 SWIMMING = r"\bsw(?:im|ims|imming|am)\b|\bpools?\b|\blakes?\b|\boceans?\b"
 _SAYS_WHEN = (
@@ -95,7 +97,13 @@ _ONE_CASE = {
     ),
     Subject.bathing: (_any(SWIMMING), _any(r"\bhot tubs?\b")),
     # "Keep the wound dry for 48 hours" says when a shower is fine, and "Keep it dry" doesn't.
-    Subject.getting_wet: (_any(r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*"),),
+    # Nor does "Shower with warm water, not hot".
+    Subject.getting_wet: (
+        _any(
+            r"^(?!.*(?:\d|\buntil\b)).*\b(?:keep|stay)\b.*\bdry\b.*",
+            rf"^(?!.*(?:\d|\b(?:{_SAYS_WHEN}|{_SAYS_IT_IS_FINE})\b)).*\b(?:warm|cool|hot) water\b.*",
+        ),
+    ),
 }
 # Things that only have the subject in their name: "Do not use bath salts for 2 weeks".
 _ITS_THINGS = {
@@ -170,9 +178,14 @@ def _are_on_every_impact(texts: Sequence[str]) -> bool:
     """High-impact sports can be off limits for good. Low-impact ones are allowed at some time."""
     rules = [rule for text in texts for rule in said_apart(text)]
     return any(_HIGH_IMPACT.search(rule) for rule in rules) and any(
-        _LOW_IMPACT.search(rule) and (_ASKS_WHEN.search(rule) or _has_an_end(rule))
+        _LOW_IMPACT.search(rule) and (_ASKS_WHEN.search(rule) or _has_a_start(rule))
         for rule in rules
     )
+
+
+def _has_a_start(rule: str) -> bool:
+    """ "Do low-impact exercise until you feel tired" says how long each time, not from when."""
+    return _has_a_number(rule) or bool(_HOLDS_BACK.search(rule) and _HAS_AN_END.search(rule))
 
 
 def sets_the_limit(subject: Subject, text: str) -> bool:
@@ -240,5 +253,9 @@ def _is_on_the_whole(subject: Subject, rule: str) -> bool:
 
 
 def _has_an_end(rule: str) -> bool:
-    has_a_time = any(amount.is_time_limit for amount in quantities(rule))
-    return has_a_time or bool(blanks(rule) or _HAS_AN_END.search(rule))
+    return _has_a_number(rule) or _HAS_AN_END.search(rule) is not None
+
+
+def _has_a_number(rule: str) -> bool:
+    """A time, or the blank for one."""
+    return any(amount.is_time_limit for amount in quantities(rule)) or bool(blanks(rule))

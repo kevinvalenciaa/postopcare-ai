@@ -9,6 +9,7 @@ import pytest
 
 from core.checks import Kind
 from tests.pasted_sheets import pasted, problems_in, sorted_guides
+from tests.test_sheet_tables import lines_of
 
 ITEMS = ("Climb a ladder.", "Ride a bike.")
 
@@ -104,6 +105,20 @@ def test_next_item_with_the_mark_of_a_heading_ends_its_list():
 
 
 # The don'ts that are whole beside one that is cut off
+
+
+@pytest.mark.parametrize("above", ["You may shower after 2 days", "Rest at home for 2 days"])
+def test_dont_in_small_letters_is_no_rest_of_a_finished_row(above: str):
+    assert lines_of(f"{above}\nno lifting for 6 weeks") == [above, "no lifting for 6 weeks"]
+
+
+def test_dont_in_small_letters_between_two_steps_is_a_line():
+    rows = ["You may shower after 2 days", "no lifting for 6 weeks", "Rest at home."]
+    assert lines_of("\n".join(rows)) == rows
+
+
+def test_dont_in_small_letters_goes_on_from_an_unfinished_row():
+    assert lines_of("You can eat\nno solid food") == ["You can eat no solid food"]
 
 
 CUT_OFF = "Keep your cut dry. Do not smoke. Do not\ndrive for 2 weeks."

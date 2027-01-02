@@ -156,7 +156,7 @@ def _stops_mid_row(block: Block) -> bool:
     """ "Keep it dry. Do not", unlike "Do not" on a row of its own, which can head a list."""
     if stops_in_a_dont(block.text):
         return not can_head_a_list(block.text)
-    is_a_heading = opens_a_list(block.text) and not is_in_a_paragraph(block.text)
+    is_a_heading = not is_in_a_paragraph(block.text) and opens_a_list(block.text)
     return _has_no_end(block) and not is_a_heading
 
 

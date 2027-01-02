@@ -2,8 +2,11 @@ import { expect, Locator, Page, test } from '@playwright/test';
 import { DEVICES, expectNoViolations } from './accessibility';
 import { expectGoodPage, openSample, turnModelOff } from './clinic';
 import { pressTabTo } from './keyboard';
+import { MAY_FREEZE } from './tags';
 
 const PROBLEMS_IN_THE_SAMPLE = 4;
+/** One of the suggested lines names ibuprofen, so its label's two warnings are asked for. */
+const PROBLEMS_AFTER_THE_SUGGESTIONS = 2;
 
 const bar = (page: Page) => page.getByRole('region', { name: 'Guided example' });
 const approve = (page: Page) => page.getByRole('button', { name: 'Approve', exact: true });
@@ -14,9 +17,14 @@ async function expectStep(page: Page, number: number, title: string) {
   await expect(bar(page)).toContainText(`Step ${number} of 6: ${title}.`);
 }
 
-async function settleProblems(page: Page, press = (button: Locator) => button.click()) {
+const click = (button: Locator) => button.click();
+
+async function settleProblems(
+  page: Page,
+  { problems = PROBLEMS_IN_THE_SAMPLE, press = click } = {}
+) {
   const whatIsLeft = page.getByRole('region', { name: 'Approve' }).getByRole('status');
-  for (let left = PROBLEMS_IN_THE_SAMPLE; left > 0; left--) {
+  for (let left = problems; left > 0; left--) {
     await expect(whatIsLeft).toContainText(`${left} problem`);
     const settle = { name: /^(Not needed|Both are right|Keep )/ };
     await press(page.getByRole('article').getByRole('button', settle));
@@ -52,8 +60,11 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   test.describe(`On a ${device}`, () => {
     test.use({ viewport });
 
-    test('it leads from the start page to the patient page without a key', async ({ page }) => {
+    test('it leads from the start page to the patient page without a key', MAY_FREEZE, async ({
+      page,
+    }) => {
       await turnModelOff(page);
+      test.slow(); // it takes 18 changes, and the server checks the whole guide again after each
       await openSample(page);
       await expectStep(page, 1, 'Settle the problems');
       await expectGoodPage(page);
@@ -61,6 +72,8 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       await settleProblems(page);
       await expectStep(page, 2, 'Answer the suggested lines');
       await answerSuggestions(page);
+      await expectStep(page, 1, 'Settle the problems');
+      await settleProblems(page, { problems: PROBLEMS_AFTER_THE_SUGGESTIONS });
       await expectStep(page, 3, 'Approve the guide');
       await approve(page).click();
       await expectStep(page, 4, 'Fit it to a patient');
@@ -84,13 +97,13 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   });
 }
 
-test('Nobody has to answer the suggested lines first', async ({ page }) => {
+test('Nobody has to answer the suggested lines first', MAY_FREEZE, async ({ page }) => {
   await approveSample(page);
   await goToPatientPage(page);
   await expectStep(page, 6, 'Read it as the patient');
 });
 
-test('It leads to the patient page with the keyboard alone', async ({ page }) => {
+test('It leads to the patient page with the keyboard alone', MAY_FREEZE, async ({ page }) => {
   const press = async (target: Locator) => {
     await expect(target).toBeVisible();
     await pressTabTo(page, target);
@@ -98,7 +111,7 @@ test('It leads to the patient page with the keyboard alone', async ({ page }) =>
   };
   await page.goto('/');
   await press(page.getByRole('button', { name: 'Try the sample sheet' }));
-  await settleProblems(page, press);
+  await settleProblems(page, { press });
   await press(approve(page));
   await press(page.getByRole('link', { name: 'Fit to a patient' }));
   await press(page.getByRole('button', { name: 'Hand over this copy' }));
@@ -106,7 +119,7 @@ test('It leads to the patient page with the keyboard alone', async ({ page }) =>
   await expectStep(page, 6, 'Read it as the patient');
 });
 
-test('Closing it lasts on every page and after a reload', async ({ page }) => {
+test('Closing it lasts on every page and after a reload', MAY_FREEZE, async ({ page }) => {
   await approveSample(page);
   await closeButton(page).click();
   await expect(bar(page)).toBeHidden();
@@ -134,7 +147,7 @@ test('It scrolls with the page, so it covers nothing', async ({ page }) => {
   await expect(bar(page)).not.toBeInViewport();
 });
 
-test('It isn’t printed with the patient’s guide', async ({ page }) => {
+test('It isn’t printed with the patient’s guide', MAY_FREEZE, async ({ page }) => {
   await approveSample(page);
   await goToPatientPage(page);
   await expect(bar(page)).toBeVisible();
@@ -142,7 +155,7 @@ test('It isn’t printed with the patient’s guide', async ({ page }) => {
   await expect(bar(page)).toBeHidden();
 });
 
-test('A patient who opens the same page doesn’t see it', async ({ page, browser }) => {
+test('A patient who opens the same page doesn’t see it', MAY_FREEZE, async ({ page, browser }) => {
   await approveSample(page);
   await goToPatientPage(page);
   const patient = await (await browser.newContext()).newPage();

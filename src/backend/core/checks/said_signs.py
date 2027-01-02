@@ -2,7 +2,8 @@
 
 "Pain that is severe or doesn't get better" is two signs, so "call us if your pain is severe" says
 only one of them. A line may be broader than a sign, never narrower: "pain in your leg" covers
-cramping pain there, and "severe pain" doesn't cover pain that lasts.
+cramping pain there, and "severe pain" doesn't cover pain that lasts. Neither does "a fever over
+101 °F" cover any fever.
 """
 
 from __future__ import annotations
@@ -10,9 +11,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from typing import Iterator, NamedTuple
+from typing import Iterator, NamedTuple, Optional
 
+from core.checks.warning_signs import LOWEST_FEVER
 from core.drafting.same_meaning import share_of_words
+from core.quantities import Bound, Measure, quantities
 from core.wording import content_words, sentences, straight_quotes
 
 
@@ -26,7 +29,7 @@ def _patterns(rows: str) -> dict[str, re.Pattern[str]]:
 
 _SYMPTOMS = _patterns(r"""
     coughing up blood: cough\w* up\b(?: .*?\bblood\b)?|cough\w* .*?\bblood\b
-    pain: pain\w*|hurt\w*|sore\w*|ach(?:e|es|ing)|tender\w*|cramp\w*|throbbing|burn\w*
+    pain: pain\w*|hurt\w*|sore\w*|ach(?:e|es|ing)|tender\w*|cramp\w*|throb\w*|burn\w*
     swelling: swell\w*|swollen
     redness: red|redness|redder
     fever: fevers?|temp(?:erature)?|(?:^|you |you're )feel(?:ing)? hot
@@ -39,7 +42,7 @@ _SYMPTOMS = _patterns(r"""
     vomiting: vomit\w*|(?:can't|cannot|can not) keep (?:\w+ ){1,2}down|thr[eo]w(?:ing|s)? up|being sick
     breathing: breath\w*|gasping|choking
     cough: cough\w*
-    heartbeat: heart\w*|beat\w*|pulse|palpitations
+    heartbeat: heart(?! (?:surg|doctor|nurse|clinic|team|operation))\w*|beat\w*|pulse|palpitations
     urinating: urin\w+|pee|peeing
     bloating: bloat\w*
     diarrhea: diarrh\w+|loose stools
@@ -51,6 +54,7 @@ _SYMPTOMS = _patterns(r"""
     yellow: yellow\w*|jaundice
     bruise: bruis\w+
     bulge: bulg\w*|lumps?
+    anything else: (?:other|any(?: other)?)\s+(?:\w+\s+){0,2}?(?:problems?|symptoms?|concerns?)(?! (?:of|with|in|from|when|\w+ing)\b)|(?:any|some)thing(?:'s| is| feels| seems)?(?: \w+)? wrong|(?:in|for|have) an(?:y|other)? (?:[\w-]+ )?emergency(?! (?:room|department))
 """)
 # "A fever or pain in your leg" is no fever in the leg.
 _IN_NO_PLACE = frozenset({"fever", "chills", "nausea", "vomiting", "bloating", "diarrhea"}) | {
@@ -58,8 +62,10 @@ _IN_NO_PLACE = frozenset({"fever", "chills", "nausea", "vomiting", "bloating", "
     "bruise",
     "cough",
     "coughing up blood",
+    "fainting",
     "heartbeat",
     "urinating",
+    "anything else",
 }
 _PLACES = _patterns(r"""
     wound: wounds?|cuts?|incisions?|stitches|bandages?|dressings?|area(?! of)
@@ -69,7 +75,7 @@ _PLACES = _patterns(r"""
     calf: calf|calves
     thigh: thighs?
     foot: ankles?|foot|feet
-    belly: belly|abdom\w+|tummy
+    belly: belly|abdom\w+|tummy|stomach
     chest: chests?
     shoulder: shoulders?|neck
     back: upper back|(?:your|lower) back
@@ -81,6 +87,10 @@ _PLACES = _patterns(r"""
     eyes: eyes?
     genitals: vagina\w*|penis|sanitary (?:towels?|pads?)
     bottom: bottom|rectum
+    stool: (?<!no )(?<!t )(?<!to )(?:stools?|poop?s?)|(?<=in your )bowel movements?
+    gums: gums?
+    ears: ears?
+    breasts: breasts?(?!.?feed)|nipples?
 """)
 _KINDS = _patterns(r"""
     lasting: (?:doesn't|does not|don't|not|won't|isn't|aren't) (?:\w+ ){0,2}?(?:better|improv\w*|away|stop\w*)|still|keeps?(?! (?:\w+ ){1,2}down)|lasts?|continu\w+|persist\w*|ongoing|more than [\d ]+|\d+ hours after
@@ -97,6 +107,18 @@ _KINDS = _patterns(r"""
     skipping: skip\w*
     stuck: (?:used to )?go(?:es)? back(?: inside)?|no longer
 """)
+# One sort of a symptom. A line on "throbbing pain" doesn't say pain, nor "you feel hot" a fever.
+_SORTS = {
+    "pain": _patterns(r"""
+    throbbing: throb\w*
+    cramping: cramp\w*
+    burning: burn\w*(?! when you)
+    tender: tender\w*
+"""),
+    "fever": _patterns(r"""
+    felt: feel(?:ing)? hot
+"""),
+}
 _IS_NEW = re.compile(r"\bnew\b", re.IGNORECASE)
 
 # "Swollen, warm or red – redness may be harder to see on brown skin"
@@ -134,9 +156,15 @@ _TELLS_WHAT_TO_DO = re.compile(
     r" someone|do not|don't|take|keep|press|look|use)\b",
     re.IGNORECASE,
 )
+# "You vomit blood or have pain that doesn't get better": only the pain doesn't.
+_HAS_ITS_OWN_VERB = re.compile(
+    r"(?:you(?:'re| are)? )?(?:have|feel|get|notice|see)\b", re.IGNORECASE
+)
 _STREAKS = re.compile(r"\b(?:flecks?|streaks?)(?: of blood)?\b", re.IGNORECASE)
 _LOSSES = frozenset({"bleeding", "vomiting", "diarrhea"})
 _TOO_MUCH = frozenset({"severe", "heavy", "lasting"})
+_A_FEVER = re.compile(r"\bfevers?\b", re.IGNORECASE)
+_ROUNDING = 0.1  # °F. 38 °C is 100.4 °F
 _ENOUGH = 0.5
 _NEARLY_ALL = 0.7
 
@@ -147,6 +175,8 @@ class Sign:
     symptoms: frozenset[str]
     places: frozenset[str]  # empty: anywhere
     kinds: frozenset[str]  # "severe" or "lasting". Empty: any
+    lowest: Optional[float] = None  # the temperature a fever starts at, in °F. None: any
+    is_any_fever: bool = False  # "a fever", also if the text says elsewhere what counts as one
 
     def covers(self, other: Sign) -> bool:
         """A line that asks for more than the other sign has, such as "severe", is narrower."""
@@ -154,7 +184,13 @@ class Sign:
             _is_the_same_symptom(self.symptoms, other.symptoms)
             and (not self.places or bool(self.places & other.places))
             and self._kinds_asked_for <= other._kinds_it_has
+            and self._starts_as_low_as(other)
         )
+
+    def _starts_as_low_as(self, other: Sign) -> bool:
+        if self.lowest is None or (self.is_any_fever and other.lowest is None):
+            return True
+        return self.lowest <= (other.lowest or LOWEST_FEVER) + _ROUNDING
 
     @property
     def _kinds_asked_for(self) -> frozenset[str]:
@@ -197,17 +233,43 @@ def says(line: str, sign: Sign) -> bool:
 
 @lru_cache(maxsize=4096)
 def signs_in(text: str) -> tuple[Sign, ...]:
-    without_notes = (" ".join(_NOTE.sub("", sentence).split()) for sentence in sentences(text))
     found = (
-        sign
-        for sentence in without_notes
-        if not (_only_informs(sentence) or _IS_FOR_SOME.match(straight_quotes(sentence)))
-        for sign in _signs_in_a_sentence(_NAMES_ITS_EXAMPLES.sub("", sentence))
+        _with_its_temperature(sign, sentence, text)
+        for sentence in sentences(text)
+        for sign in _signs_without_notes(sentence)
     )
-    by_meaning: dict[tuple[frozenset[str], ...], Sign] = {}
+    by_meaning: dict[Sign, Sign] = {}
     for sign in found:
-        by_meaning.setdefault((sign.symptoms, sign.places, sign.kinds), sign)
+        by_meaning.setdefault(replace(sign, text=""), sign)
     return tuple(by_meaning.values())
+
+
+def _signs_without_notes(sentence: str) -> list[Sign]:
+    plain = " ".join(_NOTE.sub("", sentence).split())
+    if _only_informs(plain) or is_for_some(plain):
+        return []
+    return _signs_in_a_sentence(_NAMES_ITS_EXAMPLES.sub("", plain))
+
+
+def is_for_some(sentence: str) -> bool:
+    return _IS_FOR_SOME.match(straight_quotes(sentence)) is not None
+
+
+def _with_its_temperature(sign: Sign, sentence: str, text: str) -> Sign:
+    """The number can be in a note, "a fever (over 101 °F)", or in a sentence of its own."""
+    if sign.symptoms != {"fever"} or "felt" in sign.kinds:
+        return sign
+    in_the_sentence = _lowest_temperature(sentence)
+    return replace(
+        sign,
+        lowest=in_the_sentence or _lowest_temperature(text),
+        is_any_fever=in_the_sentence is None and _A_FEVER.search(sentence) is not None,
+    )
+
+
+def _lowest_temperature(text: str) -> Optional[float]:
+    degrees = (each for each in quantities(text) if each.measure is Measure.temperature)
+    return min((each.low for each in degrees if each.bound is not Bound.at_most), default=None)
 
 
 def _only_informs(sentence: str) -> bool:
@@ -281,7 +343,8 @@ def _words_in(text: str) -> Sign:
         symptoms -= {"ooze"}  # "pus is oozing"
     without_places, places = _taken_out(_PLACES, rest)
     unknown = content_words(without_places) - _NAMES_NO_SIGN
-    return Sign(text.strip(" ."), symptoms or unknown, places, kinds)
+    sorts = (_taken_out(_SORTS.get(symptom, {}), rest)[1] for symptom in symptoms)
+    return Sign(text.strip(" ."), symptoms or unknown, places, kinds.union(*sorts))
 
 
 def _taken_out(patterns: dict[str, re.Pattern[str]], text: str) -> tuple[str, frozenset[str]]:
@@ -297,11 +360,17 @@ def _last_without_a_kind(signs: list[Sign], latest: list[Sign]) -> list[Sign]:
     """What "that gets worse" is about in "swelling in your belly, or pain in your leg that"."""
     found: list[Sign] = []
     for sign in reversed(signs):
-        is_elsewhere = sign not in latest and sign.places and sign.places != signs[-1].places
-        if sign.kinds or is_elsewhere:
+        is_earlier = sign not in latest
+        is_elsewhere = is_earlier and sign.places and sign.places != signs[-1].places
+        is_in_another_clause = is_earlier and any(map(_has_its_own_verb, found))
+        if sign.kinds or is_elsewhere or is_in_another_clause:
             break
         found.append(sign)
     return found[::-1]
+
+
+def _has_its_own_verb(sign: Sign) -> bool:
+    return _HAS_ITS_OWN_VERB.match(straight_quotes(sign.text)) is not None
 
 
 def _and(sign: Sign, more: Sign, sentence: str) -> Sign:
@@ -338,7 +407,7 @@ def _with_places(signs: list[Sign]) -> list[Sign]:
         for index, sign in enumerate(signs)
     ]
     return [
-        replace(sign, places=frozenset()) if sign.symptoms <= _IN_NO_PLACE else sign
+        replace(sign, places=frozenset()) if sign.symptoms & _IN_NO_PLACE else sign
         for sign in placed
     ]
 

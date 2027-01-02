@@ -11,6 +11,7 @@ from core.list_headings import names_an_activity
 from core.page_details import (
     ADDRESS,
     DATE,
+    MAX_ROWS_OF_A_BREAK,
     PHONE,
     is_a_name,
     names_a_phone,
@@ -28,10 +29,8 @@ from core.sheets.wording import (
     sends_for_help,
     splits_an_amount,
 )
-from core.symptoms import names_a_symptom
+from core.symptoms import names_a_symptom, names_an_operation
 from core.wording import donts
-
-MAX_ROWS_OF_A_BREAK = 8  # between two pages, empty rows too
 
 # Page numbers
 
@@ -282,7 +281,8 @@ def _could_come_back(row: str) -> bool:
     text = " ".join(row.split())
     is_an_item = read_row(row).is_item or names_an_activity(text) or _HAS_A_DOSE.search(text)
     has_words = any(map(str.isalpha, text))
-    is_a_symptom = names_a_symptom(text) and not names_the_clinic(row)
+    is_a_title = names_the_clinic(row) or names_an_operation(text)
+    is_a_symptom = names_a_symptom(text) and not is_a_title
     return has_words and not (is_an_item or is_a_symptom) and may_be_page_header(text)
 
 

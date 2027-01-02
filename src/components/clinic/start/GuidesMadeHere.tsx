@@ -17,6 +17,7 @@ const STATUS_TAGS: Record<GuideStatus, { tone: Tone; label: string }> = {
   draft: { tone: 'gray', label: 'Draft' },
   published: { tone: 'green', label: 'Approved' },
   gone: { tone: 'amber', label: 'No longer exists' },
+  ended: { tone: 'amber', label: 'Ended after a day' },
 };
 
 export function GuidesMadeHere() {
@@ -54,7 +55,7 @@ function GuideRow({ guide, onRemove }: { guide: GuideMadeHere; onRemove: () => v
   return (
     <li className="flex items-center gap-3 py-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-        {status === 'gone' ? (
+        {status === 'gone' || status === 'ended' ? (
           <span className="font-medium wrap-anywhere">{name}</span>
         ) : (
           <Link

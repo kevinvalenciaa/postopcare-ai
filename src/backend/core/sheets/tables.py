@@ -13,6 +13,7 @@ from operator import itemgetter
 from typing import Iterable, Iterator, NamedTuple, Optional
 
 from core.introductions import CROSSES, TICKS
+from core.sheets.table_rows import bans_nothing, says_it_all
 from core.sheets.wording import (
     is_a_sentence_of_advice,
     is_section_name,
@@ -121,7 +122,7 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
         is_gap = _is_empty(line) and _next_row(rows) != ""
         if is_gap and not _goes_on(rows, _next_paragraph(below[index:])):
             break
-        if _is_next_heading(line, header, rows):
+        if _is_next_heading(line, header, rows) or _is_time_of_next_table(below[index:]):
             break
         rows.append(line)
     while rows and _is_empty(rows[-1]):
@@ -131,7 +132,7 @@ def _rows_below(header: _Header, lines: list[str]) -> list[str]:
 
 def _goes_on(rows: list[str], paragraph: list[str]) -> bool:
     """Whether the rows after an empty line are more of the table, going by the rows before it."""
-    if not paragraph:
+    if not paragraph or _is_a_table_of_its_own(paragraph):
         return False
     first = paragraph[0]
     tabbed = next((row for row in paragraph if "\t" in row), None)
@@ -140,6 +141,18 @@ def _goes_on(rows: list[str], paragraph: list[str]) -> bool:
     may_have_lost_its_tab = tabbed or _CAPITAL_INSIDE.search(first)
     comparable = [row for row in rows if may_have_lost_its_tab or "\t" not in row]
     return first == tabbed or any(_is_one_more_like(row, first) for row in comparable)
+
+
+def _is_a_table_of_its_own(paragraph: list[str]) -> bool:
+    """ "Medicine<tab>How much" above "Tylenol<tab>500 mg every 6 hours"."""
+    headings, *rows = ([_plain(cell) for cell in row.split("\t")] for row in paragraph)
+    is_regular = len(headings) > 1 and all(len(row) == len(headings) for row in rows)
+    return (
+        is_regular
+        and bool(rows)
+        and bans_nothing(headings, rows)
+        and all(says_it_all(row, headings) for row in rows)
+    )
 
 
 def _is_one_more_like(row: str, following: str) -> bool:
@@ -159,12 +172,17 @@ def _next_row(lines: list[str]) -> str:
     return next((line for line in lines if not _is_empty(line)), "")
 
 
+def _is_time_of_next_table(lines: list[str]) -> bool:
+    """ "Weeks 2 to 4" above another "DO<tab>DON'T"."""
+    return only_gives_a_time(_plain(lines[0])) and _tabbed_header(lines[1:] or [""]) is not None
+
+
 def _is_next_heading(line: str, header: _Header, rows: list[str]) -> bool:
     text = _plain(line)
     if _header_on_one_line(line):
         return True
-    if "\t" in line:
-        return False
+    if "\t" in line:  # "Do not<tab>Do" below "Do<tab>Do not"
+        return set(map(side_of_heading, line.split("\t"))) == set(Side)
     is_new_style = text.isupper() and not any(map(str.isupper, rows))
     is_section = is_section_name(text) and (header.tabs > 0 or is_new_style)
     return text.endswith(":") or is_section or bool(side_of_heading(text)) or names_warnings(text)
@@ -193,7 +211,7 @@ def _with_wrapped_rows_joined(rows: list[str]) -> list[str]:
 
 def _cells_by_tabs(header: _Header, rows: list[str]) -> list[Cell]:
     cells: list[Cell] = []
-    whole_rows = _with_split_cells_joined(header, rows)
+    whole_rows = with_split_cells_joined(header.tabs, rows)
     for shows_columns, group in groupby(_with_columns_checked(header, whole_rows), itemgetter(0)):
         some_rows = [row for _, row in group]
         if shows_columns:
@@ -208,11 +226,11 @@ def _cells_by_tabs(header: _Header, rows: list[str]) -> list[Cell]:
     return cells
 
 
-def _with_split_cells_joined(header: _Header, rows: list[str]) -> list[str]:
+def with_split_cells_joined(tabs: int, rows: list[str]) -> list[str]:
     """ "<tab>see your surgeon" joins the cell above it, "Drive until you"."""
     joined: list[str] = []
     for above, row in zip(["", *rows], rows):
-        can_go_on = not _is_empty(above) and _has_all_tabs(header, joined[-1], row)
+        can_go_on = not _is_empty(above) and _has_all_tabs(tabs, joined[-1], row)
         if can_go_on and all(_cells_that_go_on(joined[-1], row)):
             pairs = zip(joined[-1].split("\t"), row.split("\t"))
             joined[-1] = "\t".join(f"{cell} {rest.strip()}".strip() for cell, rest in pairs)
@@ -221,8 +239,8 @@ def _with_split_cells_joined(header: _Header, rows: list[str]) -> list[str]:
     return joined
 
 
-def _has_all_tabs(header: _Header, *rows: str) -> bool:
-    return header.tabs > 0 and all(row.count("\t") == header.tabs for row in rows)
+def _has_all_tabs(tabs: int, *rows: str) -> bool:
+    return tabs > 0 and all(row.count("\t") == tabs for row in rows)
 
 
 def _cells_that_go_on(above: str, row: str) -> list[Optional[bool]]:
@@ -249,7 +267,7 @@ def _with_columns_checked(header: _Header, rows: list[str]) -> Iterator[tuple[bo
 
 def _is_one_row(header: _Header, above: str, row: str) -> bool:
     """Whether "14 days" may go on with a cell above it, "Take aspirin for"."""
-    if _has_all_tabs(header, above, row):
+    if _has_all_tabs(header.tabs, above, row):
         is_full = all(map(str.strip, row.split("\t")))
         go_on = _cells_that_go_on(above, row)
         return True in go_on or (None in go_on and not is_full)

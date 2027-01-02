@@ -16,6 +16,7 @@ from core.wording import straight_quotes
 _ENDS_A_SENTENCE = re.compile(r"[.!?]\W*$")
 _ITEM_BREAK = re.compile(rf"(?<=[.!?])\s+|[;:]\s+|\s+(?=[{TICKS}]\s*\w|[-–•·]\s)")
 _STEP = re.compile(STEP, re.IGNORECASE)  # "Avoid: baths; take showers"
+_NUMBERS_A_STEP = re.compile(r"\W*step\s+\d", re.IGNORECASE)  # nobody counts don'ts like this
 # "Do not: drive for 6 weeks. We'll talk about it." and "... Check with your insurance."
 _EXPLAINS = re.compile(
     r"\W*(?:check|and|or|but)\b|.*\b(?:you|we|it|this|that|these|they|is|are|will|can|may)\b",
@@ -80,6 +81,7 @@ def _reads_like_a_rule(item: str) -> bool:
     return bool(
         _ENDS_A_SENTENCE.search(item)
         or _STEP.match(item)
+        or _NUMBERS_A_STEP.match(item)
         or speaks_for_itself(item)
         or side_of_heading(item) is Side.do
     )

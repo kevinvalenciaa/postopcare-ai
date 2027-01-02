@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from core.wording import straight_quotes
+from core.quotes import straight_quotes
 
 _SPORTS = (
     r"(?:sports?|gym|golf|tennis|pickleball|bowling|soccer|football(?!\s+hold)|basketball|baseball|softball"

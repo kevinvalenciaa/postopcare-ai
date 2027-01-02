@@ -18,6 +18,7 @@ from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from core.licences import RewordingNotAllowed, is_unchanged, may_reword
+from db.ended_guides import refuse_ended
 from db.example_addresses import EXAMPLE_ADDRESSES, is_example
 from db.models import Approver, Guide, GuideVersion, Statement, VersionState, utc_now
 from db.random_ids import random_id
@@ -48,6 +49,15 @@ class ExampleIsFixed(Exception):
     """Every visitor shares the examples, so nobody can change one or close its link."""
 
 
+def begin_reading(session: Session) -> None:
+    """Read one state of the database from here on, whatever others save in the meantime.
+
+    SQLite would otherwise give each query the newest state, so an answer could mix two of them.
+    It refuses to save from a state that is no longer the newest, so roll back before a change.
+    """
+    session.execute(text("BEGIN"))
+
+
 def begin_change(session: Session) -> None:
     """Take the database's write lock now, so nothing read from here on changes before the commit.
 
@@ -62,7 +72,7 @@ def begin_change_if_unchanged(session: Session, version: GuideVersion) -> bool:
     Only then does what was worked out from it before the lock, such as its problems, still count.
     """
     as_read = _stored_state(version)
-    session.expire_all()
+    session.rollback()  # ends the reading, so that all of it is read again under the lock
     begin_change(session)
     return _stored_state(version) == as_read
 
@@ -75,7 +85,7 @@ def _stored_state(version: GuideVersion) -> list[tuple[Any, ...]]:
 
 
 def _values(row: Any) -> tuple[Any, ...]:
-    return tuple(getattr(row, name) for name in _columns(row))
+    return tuple(getattr(row, name) for name in columns_of(row))
 
 
 def start_draft(
@@ -176,14 +186,21 @@ def approve(session: Session, version: GuideVersion, approver_id: int) -> None:
 
 
 def latest_version(session: Session, public_id: str) -> Optional[GuideVersion]:
-    """The version behind a guide's address: its draft, or the last one published."""
-    return session.scalar(
+    """The version behind a guide's address: its draft, or the last one published.
+
+    Raises:
+        GuideHasEnded: It was a visitor's, in the public demo.
+    """
+    version = session.scalar(
         select(GuideVersion)
         .join(Guide)
         .where(Guide.public_id == public_id)
         .order_by(GuideVersion.number.desc())
         .limit(1)
     )
+    if version:
+        refuse_ended(version.guide)
+    return version
 
 
 def newest_open_version(guide: Guide) -> Optional[GuideVersion]:
@@ -236,9 +253,15 @@ def open_patient_link(session: Session, slug: str) -> GuideVersion | WithdrawnGu
     """Find what a patient link shows. None means no such link.
 
     A closed link gives the phone numbers of the newest version, since its own may be out of use.
+
+    Raises:
+        GuideHasEnded: It was a visitor's, in the public demo.
     """
     version = _version_behind(session, slug)
-    if version is None or version.state in OPEN_STATES:
+    if version is None:
+        return None
+    refuse_ended(version.guide)
+    if version.state in OPEN_STATES:
         return version
     published = [each for each in version.guide.versions if each.state is not VersionState.draft]
     daytime_phone, after_hours_phone = _phones(max(published, key=_number))
@@ -314,9 +337,9 @@ def _phones(version: GuideVersion) -> tuple[Optional[str], Optional[str]]:
 
 def _copy(row: Any, **links: Any) -> Any:
     not_copied = {"id", "version_id", "source_id"}
-    values = {name: getattr(row, name) for name in _columns(row) if name not in not_copied}
+    values = {name: getattr(row, name) for name in columns_of(row) if name not in not_copied}
     return type(row)(**values, **links)
 
 
-def _columns(row: Any) -> list[str]:
+def columns_of(row: Any) -> list[str]:
     return inspect(type(row)).column_attrs.keys()

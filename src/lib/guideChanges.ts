@@ -1,4 +1,12 @@
-import { PatientDetail, Phones, Topic, WrittenLine } from '@/types/clinicGuide';
+import {
+  Edit,
+  PatientDetail,
+  Phones,
+  SheetLine,
+  Topic,
+  WrittenLine,
+} from '@/types/clinicGuide';
+import { asShown } from './shownLine';
 
 /** A request that changes one guide. See src/backend/api/reviews.py. */
 export interface GuideChange {
@@ -11,14 +19,23 @@ export interface GuideChange {
   timeoutMs?: number;
 }
 
+/** New words for a line, with the line as it was when the clinician started on them. */
+export interface LineChange {
+  line: SheetLine;
+  written: WrittenLine;
+}
+
 // The API gives the model 45 seconds.
 const AI_CHECK_TIMEOUT_MS = 60_000;
 
 export const addLine = (line: WrittenLine) => post('/lines', line);
-export const changeLines = (lines: (WrittenLine & { id: number })[]) => put('/lines', { lines });
-export const writeOutLine = (id: number, written: Pick<WrittenLine, 'text' | 'topic'>) =>
-  post(`/lines/${id}/write-out`, written);
-export const deleteLine = (id: number) => remove(`/lines/${id}`);
+export const changeLines = (changes: LineChange[]) =>
+  put('/lines', {
+    lines: changes.map(({ line, written }) => ({ id: line.id, was: asShown(line), ...written })),
+  });
+export const writeOutLine = (line: SheetLine, written: Pick<WrittenLine, 'text' | 'topic'>) =>
+  post(`/lines/${line.id}/write-out`, { was: asShown(line), ...written });
+export const deleteLine = (line: SheetLine) => remove(`/lines/${line.id}`, { was: asShown(line) });
 export const changePhones = (phones: Phones) => put('/phones', phones);
 export const keepProblem = (key: string) => post('/problems/keep', { key });
 export const addSuggestion = (key: string) => post('/suggestions/add', { key });
@@ -26,9 +43,10 @@ export const skipSuggestion = (key: string) => post('/suggestions/skip', { key }
 export const addLeftOut = (key: string) => post('/left-out/add', { key });
 export const leaveOut = (key: string) => post('/left-out/confirm', { key });
 export const confirmTopic = (topic: Topic) => post('/topics/confirm', { topic });
-export const undoEdit = (id: number) => undo(`/edits/${id}`);
-export const undoDecision = (id: number) => undo(`/decisions/${id}`);
-export const takeOutSuggestion = (lineId: number) => undo(`/lines/${lineId}`);
+export const undoEdit = ({ id, before, after }: Edit) =>
+  asUndo(remove(`/edits/${id}`, { before, after }));
+export const undoDecision = (id: number) => asUndo(remove(`/decisions/${id}`));
+export const takeOutSuggestion = (line: SheetLine) => asUndo(deleteLine(line));
 export const checkWithAi = () => ({ ...post('/ai-check'), timeoutMs: AI_CHECK_TIMEOUT_MS });
 export const startNewDraft = () => post('/draft');
 
@@ -58,10 +76,10 @@ function put(path: string, body: object): GuideChange {
   return { method: 'PUT', path, body };
 }
 
-function remove(path: string): GuideChange {
-  return { method: 'DELETE', path };
+function remove(path: string, body?: object): GuideChange {
+  return { method: 'DELETE', path, body };
 }
 
-function undo(path: string): GuideChange {
-  return { ...remove(path), isUndo: true };
+function asUndo(change: GuideChange): GuideChange {
+  return { ...change, isUndo: true };
 }

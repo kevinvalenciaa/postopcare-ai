@@ -1,8 +1,8 @@
 """A line that may be a reason to call the clinic, in words that no rule reads for sure.
 
 "The office will want to know about hives" names something that is wrong and someone who can help,
-but it isn't surely a call. So the reviewer is asked: a needless question costs one click, and a
-warning that patients don't find can hurt them.
+and "Come back with any redness" names nobody. Neither is surely a call. So the reviewer is asked:
+a needless question costs one click, and a warning that patients don't find can hurt them.
 """
 
 from __future__ import annotations
@@ -12,9 +12,10 @@ from typing import Iterator, Optional
 
 from core.checks import warning_signs
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
+from core.checks.going_for_help import may_go_for_help
 from core.checks.guide import CheckedGuide, Line
 from core.offered_help import CARE_TEAM, NO_NEED, is_planned, needs_care, offers_help
-from core.possible_help import ALREADY_DONE, may_send_for_help, names_a_helper
+from core.possible_help import ALREADY_DONE, may_send_for_help, names_a_helper, needs_no_call
 from core.something_wrong import names_something_wrong
 from core.wording import straight_quotes
 from db.models import ActionLevel
@@ -25,8 +26,12 @@ _MAY_BE_WRONG = re.compile(
     r"|opens|pops?|digs|cannot|can't|unable|(?:will not|won't) stay)",
     re.IGNORECASE,
 )
+# "If you can't swallow, don't wait"
+_CANNOT_WAIT = (
+    r"(?:not|don't|never) (?:wait|delay|hesitate|put (?:it|this) off|ignore (?:it|this))|act fast"
+)
 _NAMES_CARE = re.compile(
-    r"\b(?:\w+ologist|on[- ]call|on duty|trip to|phone (?:in|call)|(?:not|never) wait|x-?rays?"
+    rf"\b(?:\w+ologist|on[- ]call|on duty|trip to|phone (?:in|call)|{_CANNOT_WAIT}|x-?rays?"
     r"|scans?|ultrasounds?|blood tests?|(?:antibiotics|catheter|stitches) (?:may|might|will) be needed)\b",
     re.IGNORECASE,
 )
@@ -58,6 +63,8 @@ def possible_reason_to_call(line: Line) -> Optional[str]:
     """The first sentence that may be one. None if the line's words are clear."""
     if may_send_for_help(line.text):
         return None  # a reviewer took it off "Get help"
+    if needs_no_call(line.text):
+        return None
     return next(filter(_may_be_a_reason_to_call, line.sentences), None)
 
 
@@ -67,9 +74,11 @@ def _is_under_get_help(line: Line) -> bool:
 
 def _may_be_a_reason_to_call(sentence: str) -> bool:
     plain = " ".join(straight_quotes(sentence).split())
-    if is_planned(plain) or _IS_PAPERWORK.search(plain):
+    if _IS_PAPERWORK.search(plain):
         return False
-    return _may_be_wrong(plain) and _names_someone_who_helps(plain)
+    if may_go_for_help(plain):
+        return True
+    return not is_planned(plain) and _may_be_wrong(plain) and _names_someone_who_helps(plain)
 
 
 def _may_be_wrong(sentence: str) -> bool:

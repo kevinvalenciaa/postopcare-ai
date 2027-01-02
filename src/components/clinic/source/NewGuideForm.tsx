@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NoRecoverySheet } from '@/lib/clinicApi';
 import { FailureNotice } from '../FailureNotice';
+import { GuidesEnd } from '../GuidesEnd';
 import { Panel } from '../Panel';
 import { PatientDetailsWarning } from '../PatientDetailsWarning';
 import { PhoneFields } from '../PhoneFields';
@@ -15,27 +16,32 @@ import { NoSheetWarning } from './NoSheetWarning';
 import { PublishedPages } from './PublishedPages';
 import { SheetField } from './SheetField';
 import { SourceChoice } from './SourceChoice';
-import { canBeDrafted, Order, sendOrder, SOURCE_TEXTS, SurgeryForGuide, Typed } from './sources';
+import { canBeDrafted, Order, SOURCE_TEXTS, SurgeryForGuide, Typed } from './sources';
+import { OrderGuide } from './useGuideOrders';
 
 interface NewGuideFormProps {
   surgery: SurgeryForGuide;
   /** The clinic's own name for the surgery, if it typed another one than the list has. */
   ownName: string | null;
   maxSheetLength: number;
+  guidesLastHours: number | null;
   typed: Typed;
   onChange: (changes: Partial<Typed>) => void;
+  orderGuide: OrderGuide;
 }
 
 export function NewGuideForm({
   surgery,
   ownName,
   maxSheetLength,
+  guidesLastHours,
   typed,
   onChange,
+  orderGuide,
 }: NewGuideFormProps) {
   const openNewGuide = useOpenNewGuide();
   const { outcome, submit, confirm } = useConfirmedSend<Order>(async (order, confirmed) =>
-    openNewGuide(await sendOrder(order, confirmed))
+    openNewGuide(await orderGuide(order, confirmed))
   );
   /** The text that someone said is a recovery sheet. Any other text is looked at again. */
   const [acceptedSheet, setAcceptedSheet] = useState<string | null>(null);
@@ -138,6 +144,7 @@ export function NewGuideForm({
             <p className="mt-3 text-sm text-gray-700">
               The checks compare wording and numbers. They don’t judge medical advice.
             </p>
+            <GuidesEnd afterHours={guidesLastHours} />
           </div>
         </Panel>
       </fieldset>

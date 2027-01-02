@@ -18,6 +18,7 @@ from core.cut_donts import stops_in_a_dont
 from core.guide_days import Days, days_in
 from core.list_headings import is_a_shouted_ban
 from core.own_conditions import option_opening
+from core.rows_below import may_belong_below
 from core.sheets.pieces import Certainty, Introduction, Kind, Piece
 from core.sheets.reply import SortedLine, SortReply
 from core.sheets.wording import (
@@ -30,6 +31,7 @@ from core.sheets.wording import (
     points_back,
     reads_like_advice,
 )
+from core.symptoms import only_names_a_symptom
 from db.models import ActionLevel, Option, Topic
 
 
@@ -108,7 +110,9 @@ class _Sheet:
             for introduction in piece.introductions
         )
         needs_a_look = "\n" in piece.text or stops_in_a_dont(piece.text)
-        is_advice = reads_like_advice(piece.text) and not only_names_a_subject(piece.text)
+        is_a_symptom = only_names_a_symptom(piece.text)
+        only_names_it = only_names_a_subject(piece.text) and not (is_a_symptom and piece.is_item)
+        is_advice = (reads_like_advice(piece.text) or is_a_symptom) and not only_names_it
         has_to_stay = is_in_a_list or needs_a_look or is_advice
         return piece.number in self._not_wanted and not has_to_stay
 
@@ -120,7 +124,9 @@ class _Sheet:
         is_in_a_list = any(
             (before.is_item, piece.is_item, before.introductions, piece.introductions)
         )
-        return is_one_line and (piece.block == before.block or not is_in_a_list)
+        if piece.block == before.block:
+            return is_one_line
+        return is_one_line and not is_in_a_list and may_belong_below(before.text, piece.text)
 
     def part_from(self, group: list[Piece]) -> _Part:
         first, last = group[0], group[-1]
@@ -170,10 +176,14 @@ class _Sheet:
         return points_back(text) if introductions else needs_its_heading(text)
 
     def _list_kept_whole(self, first: int, last: int) -> _Part:
-        around = self._pieces[first].introductions
+        opening = self._pieces[first]
+        rows = [self._pieces[number] for number in range(first + 1, last + 1)]
+        body = [opening, *(row for row in rows if _may_be_in_its_list(opening, row))]
         return _Part(
-            introductions=tuple(i.number for i in around if i.certainty is Certainty.sure),
-            body=tuple(n for n in range(first, last + 1) if not self._stays_out(self._pieces[n])),
+            introductions=tuple(
+                each.number for each in opening.introductions if each.certainty is Certainty.sure
+            ),
+            body=tuple(piece.number for piece in body if not self._stays_out(piece)),
             is_kept_whole=True,
         )
 
@@ -224,6 +234,11 @@ class _Sheet:
 
     def _text(self, number: int) -> str:
         return self._pieces[number].text
+
+
+def _may_be_in_its_list(opening: Piece, row: Piece) -> bool:
+    """Any other heading stays in, for the rows below it have no other line that could hold it."""
+    return row.kind is not Kind.text or may_belong_below(opening.text, row.text)
 
 
 def _without_overlaps(parts: list[_Part]) -> list[_Part]:

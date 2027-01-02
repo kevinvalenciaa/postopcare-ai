@@ -1,6 +1,7 @@
 """SQLAlchemy ORM schema.
 
-Tables: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers.
+Tables: guides, guide_versions, statements, sources, statement_edits, review_decisions, approvers,
+and for the public demo demo_days and live_guides.
 
 The tables are created by the migrations in db/migrations, which also hold the
 rules on guide versions. SQLite is the only supported database: those rules are
@@ -36,6 +37,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
+from db.locks import keep_trying_while_locked
 from db.random_ids import random_id
 
 load_dotenv()
@@ -188,7 +190,7 @@ class GuideVersion(Base):
 
     guide: Mapped["Guide"] = relationship(back_populates="versions")
     sources: Mapped[list["Source"]] = relationship(
-        back_populates="version", cascade="all, delete-orphan"
+        back_populates="version", cascade="all, delete-orphan", order_by="Source.id"
     )
     statements: Mapped[list["Statement"]] = relationship(
         back_populates="version",
@@ -293,6 +295,31 @@ class ReviewDecision(Base):
     version: Mapped["GuideVersion"] = relationship(back_populates="decisions")
 
 
+class LiveGuideState(StrEnum):
+    counted = auto()
+    may_go_on = auto()  # the model took the sheet for something else, and the visitor may answer
+    went_on = auto()
+
+
+class DemoDay(Base):
+    """One day of the public demo. Its salt changes the hash of every visitor from day to day."""
+
+    __tablename__ = "demo_days"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)  # in UTC
+    salt: Mapped[str] = mapped_column(String(32))
+    live_guides: Mapped[list["LiveGuide"]] = relationship(order_by="LiveGuide.id")
+
+
+class LiveGuide(Base):
+    """A new guide with its AI check, or one more check. It says who asked, but not which guide."""
+
+    __tablename__ = "live_guides"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(ForeignKey("demo_days.day", ondelete="CASCADE"), index=True)
+    visitor: Mapped[str] = mapped_column(String(64))  # a hash of the address with the day's salt
+    state: Mapped[LiveGuideState] = mapped_column(_growing_list(LiveGuideState))
+
+
 def make_engine(database_url: str) -> Engine:
     # An error would otherwise quote the row it failed on, and put a pasted sheet in the log.
     engine = create_engine(
@@ -326,7 +353,9 @@ def migrate(engine: Engine, to: str = "head") -> None:
 def _let_readers_in_while_someone_saves(engine: Engine) -> None:
     """The file keeps this setting. The newest changes are then in a second file, "….db-wal"."""
     with engine.connect() as connection:
-        connection.exec_driver_sql("PRAGMA journal_mode = WAL")
+        keep_trying_while_locked(
+            lambda: connection.exec_driver_sql("PRAGMA journal_mode = WAL"), LOCK_TIMEOUT_SECONDS
+        )
 
 
 def init_db() -> None:

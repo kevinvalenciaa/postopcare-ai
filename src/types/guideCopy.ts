@@ -35,4 +35,6 @@ export interface GuideCopy {
   guide: OpenGuide;
   patientPath: string;
   teachBack: TeachBack;
+  /** Null unless it is a visitor's guide in the public demo. */
+  endsAt: string | null;
 }

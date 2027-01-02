@@ -28,6 +28,20 @@ export const NOTHING_TYPED: Typed = {
   usesOwnName: false,
 };
 
+/** What was typed that isn't in `saved`, as in "You haven't saved your sheet". */
+export function unsavedName(typed: Typed, saved: Typed): string | undefined {
+  const isUnsaved = (name: 'sheet' | keyof Phones) =>
+    typed[name] !== '' && typed[name] !== saved[name];
+  if (isUnsaved('sheet')) return 'your sheet';
+  const hasNewPhone = isUnsaved('daytimePhone') || isUnsaved('afterHoursPhone');
+  return hasNewPhone ? 'the phone numbers' : undefined;
+}
+
+/** A sheet stays behind if the guide is made from published pages. */
+export function sentWith(source: SourceName, typed: Typed): Typed {
+  return source === 'own-sheet' ? typed : { ...typed, sheet: '' };
+}
+
 /** What is sent to the API. */
 export type Order =
   | { source: 'own-sheet'; pasted: PastedSheet }
@@ -51,6 +65,8 @@ interface SourceText {
   pagesTitle: string;
   /** What the server does in its one request, and how long that usually takes. */
   progress: string;
+  /** For someone who left before it failed, as in "you'll have to start again". */
+  startOver: string;
 }
 
 export const SOURCE_TEXTS: Record<SourceName, SourceText> = {
@@ -62,6 +78,7 @@ export const SOURCE_TEXTS: Record<SourceName, SourceText> = {
     pagesTitle: 'We’ll compare your sheet with',
     progress:
       'Sorting your sheet into lines, then checking them with AI. This usually takes between 10 seconds and a good minute, depending on its length.',
+    startOver: 'paste your sheet again',
   },
   published: {
     label: 'Published sources',
@@ -71,5 +88,6 @@ export const SOURCE_TEXTS: Record<SourceName, SourceText> = {
     pagesTitle: 'We’ll draft from these pages',
     progress:
       'Drafting lines from the pages, then checking them with AI. This usually takes about 20 seconds.',
+    startOver: 'start again',
   },
 };
