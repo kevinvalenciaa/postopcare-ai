@@ -19,6 +19,7 @@ from core.checks.surgeons_limits import (
     RUNNING,
     SURGEONS_LIMITS,
     SWIMMING,
+    WHILE_ON_PAIN_PILLS,
     covers,
     has_a_rule_on,
     said_apart,
@@ -225,8 +226,18 @@ def _has_its_terms(limit: SaidLimit, said: SaidLimit) -> bool:
 
 def _has_the_condition(limit: SaidLimit, said: SaidLimit) -> bool:
     """ "With your pain pills" is the same as "while you still take any pain medication"."""
-    are_on_pain_pills = all(map(_PAIN_PILLS.search, (limit.condition, said.text)))
+    are_on_pain_pills = _PAIN_PILLS.search(limit.condition) is not None and any(
+        _is_on_pain_pills(rule, limit.named) for rule in said_apart(said.text)
+    )
     return are_on_pain_pills or share_of_words(limit.condition, said.text) >= _ENOUGH
+
+
+def _is_on_pain_pills(rule: str, subjects: frozenset[Subject]) -> bool:
+    """Unlike "No alcohol until your visit, and take your pain pills": each holds on its own."""
+    own = SaidLimit(rule)
+    is_on_both = WHILE_ON_PAIN_PILLS.search(rule) or own.is_only_on_both_at_once
+    is_about_them = own.named & subjects and _PAIN_PILLS.search(rule)
+    return bool(own.forbids and is_on_both and is_about_them and not own.times)
 
 
 def _is_the_opposite(limit: SaidLimit, said: SaidLimit) -> bool:

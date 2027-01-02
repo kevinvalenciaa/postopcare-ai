@@ -161,6 +161,12 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
         ),
         (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol with ibuprofen."),
         (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol for 48 hours."),
+        (WHILE_ON_PAIN_MEDICINE, "No alcohol for 48 hours. Take your pain pills with food."),
+        (WHILE_ON_PAIN_MEDICINE, "No alcohol for 48 hours, even if you take no pain pills."),
+        (
+            WHILE_ON_PAIN_MEDICINE,
+            "Do not drink alcohol until your visit, and take your pain pills with food.",
+        ),
     ],
 )
 def test_line_says_something_else(passage: str, line: str):
