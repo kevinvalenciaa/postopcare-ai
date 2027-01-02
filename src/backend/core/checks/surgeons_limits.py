@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import Sequence
 
 from core.blanks import blanks
+from core.checks.narrower import is_narrower
 from core.checks.subjects import ONLY_SPONGE_BATHS, Subject, mentions, places_of
 from core.quantities import quantities
 from core.wording import instructions, sentences, straight_quotes
@@ -199,8 +200,10 @@ def covers(subject: Subject, text: str, limit: str) -> bool:
         return True
     if sets_the_limit(subject, limit):
         return False
-    wanted = _all_cases_in(subject, limit)
-    return bool(wanted & _all_cases_in(subject, text))
+    wanted, said = (_all_cases_in(subject, each) for each in (limit, text))
+    if not (wanted or said):  # "Do not drive at night"
+        return not is_narrower(text, frozenset({subject}), limit)
+    return bool(wanted & said)
 
 
 def _all_cases_in(subject: Subject, text: str) -> frozenset[re.Pattern[str]]:
@@ -247,7 +250,7 @@ def _is_on_the_whole(subject: Subject, rule: str) -> bool:
     """ "Don't drive for 2 weeks, or while you take opioids" is, and "Don't swim" isn't."""
     cases = _cases_in(subject, rule)
     if not cases:
-        return True
+        return not is_narrower(rule, frozenset({subject}))
     for case in cases:
         rule = case.sub("", rule)
     # Without its case, "Never drive on opioids" still names driving, but not until when.
