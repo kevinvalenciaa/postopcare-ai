@@ -6,13 +6,22 @@ export const DEVICES = {
   desktop: { width: 1280, height: 900 },
 };
 
-/** The automated part of WCAG 2.1 AA. */
+const SECONDS_TO_SETTLE = 10;
+
+/**
+ * The automated part of WCAG 2.1 AA. A page that loads its data again has no <title> for a moment,
+ * so it gets some seconds to settle. A real problem is still there after that.
+ */
 export async function expectNoViolations(page: Page) {
+  await expect.poll(() => violationsOf(page), { timeout: SECONDS_TO_SETTLE * 1_000 }).toEqual([]);
+}
+
+async function violationsOf(page: Page) {
   await finishTransitions(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  expect(violations).toEqual([]);
+  return violations;
 }
 
 /** The colour of a button that is still fading in would count as too pale. */
