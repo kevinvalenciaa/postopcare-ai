@@ -48,6 +48,7 @@ class Subject(StrEnum):
     chest_pain = auto()
     leg = auto()
     blood_clot = auto()
+    self_harm = auto()
 
 
 TOPIC_OF: dict[Subject, Topic] = {
@@ -270,6 +271,11 @@ _PATTERNS: dict[Subject, str] = {
     Subject.chest_pain: _near(r"chest", _CHEST_HURTS, 4),
     Subject.leg: _near(_LEG, _HURTS, 6),
     Subject.blood_clot: r"\bblood clots?\b|\bclots?\b",
+    Subject.self_harm: (  # unlike "if you fall and think that you have hurt yourself"
+        r"\bsuicid\w+\b|\bend(?:ing)? your (?:own )?life\b"
+        r"|\b(?:thoughts?|ideas?|think|thinking|urges?|want|plans?|feel(?:ing)? like)"
+        r" (?:(?:about|of|to) )?(?:hurt|harm|kill)(?:ing)? yourself\b"
+    ),
 }
 _COMPILED = {subject: re.compile(pattern, re.IGNORECASE) for subject, pattern in _PATTERNS.items()}
 _COMPILED_OTHER_MEANINGS = {

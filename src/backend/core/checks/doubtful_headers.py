@@ -1,6 +1,6 @@
 """A row of the pasted sheet that was taken for a header or a heading, and that may be advice.
 
-"Loss of Taste" can come back beside every page number because it stands in a list on each page. And
+"Metallic Taste" can come back beside every page number because it stands in a list on each page. And
 "Blurry Vision" above "Call us right away." is the reason to call.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Iterator
 
+from core.action_words import says_it_is_normal
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide
 from core.licences import Licence
@@ -58,7 +59,9 @@ def _names_a_clinic(name: str) -> bool:
 
 
 def _is_in_a_line(row: str, guide: CheckedGuide) -> bool:
-    return any(line.is_for_everyone and _says_the_same(line.text, row) for line in guide.lines)
+    # "Some swelling is normal." doesn't say to call about it.
+    lines = (each for each in guide.lines if not says_it_is_normal(each.text))
+    return any(line.is_for_everyone and _says_the_same(line.text, row) for line in lines)
 
 
 def _says_the_same(line: str, row: str) -> bool:

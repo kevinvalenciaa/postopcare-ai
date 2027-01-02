@@ -1,4 +1,5 @@
-"""The warning signs every guide needs, each with the right action beside it.
+"""The warning signs every guide needs, each with the right action beside it, and a few that only
+some guides name.
 
 This list is ours, and a clinician has to confirm it before real use.
 """
@@ -7,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Iterator
+from typing import Iterator, Optional
 
 from core.checks.findings import Kind, Need, Problem, key_for, words_key
 from core.checks.guide import CheckedGuide, Line
@@ -23,6 +24,7 @@ class Sign:
     topic: Topic
     level: ActionLevel  # the least urgent one it may have
     name: str
+    other_number: Optional[str] = None  # a number to call that is right for it, too
 
 
 SIGNS = (
@@ -35,6 +37,16 @@ SIGNS = (
     Sign(Subject.nausea, Topic.nausea, ActionLevel.call_clinic, "throwing up that won’t stop"),
     Sign(Subject.worse_pain, Topic.pain, ActionLevel.call_clinic, "pain that gets worse"),
 )
+SIGNS_OF_SOME_GUIDES = (
+    Sign(
+        Subject.self_harm,
+        Topic.other,
+        ActionLevel.call_911,
+        "thoughts of suicide or self-harm",
+        other_number="988",  # the crisis line
+    ),
+)
+_ALL_SIGNS = (*SIGNS, *SIGNS_OF_SOME_GUIDES)
 TOPICS_WITH_SIGNS = frozenset(sign.topic for sign in SIGNS)
 
 URGENCY = {
@@ -66,11 +78,13 @@ _IS_A_WARNING = re.compile(
 
 
 def names_a_sign(text: str) -> bool:
-    return any(mentions(sign.subject, text) for sign in SIGNS)
+    return any(mentions(sign.subject, text) for sign in _ALL_SIGNS)
 
 
 def needs_911(text: str) -> bool:
-    return any(mentions(sign.subject, text) for sign in SIGNS if sign.level is ActionLevel.call_911)
+    return any(
+        mentions(sign.subject, text) for sign in _ALL_SIGNS if sign.level is ActionLevel.call_911
+    )
 
 
 def asks_about(line: Line, guide: CheckedGuide) -> bool:
@@ -99,6 +113,8 @@ def is_covered(sign: Sign, guide: CheckedGuide) -> bool:
 
 
 def _gives_action_for(sign: Sign, text: str, level: ActionLevel) -> bool:
+    if sign.other_number and re.search(rf"\b{sign.other_number}\b", text):
+        return mentions(sign.subject, text)
     return (
         URGENCY[level] >= URGENCY[sign.level]
         and mentions(sign.subject, text)
@@ -113,7 +129,7 @@ def _signs_with_the_wrong_action(line: Line, guide: CheckedGuide) -> list[Sign]:
     """
     return [
         sign
-        for sign in SIGNS
+        for sign in _ALL_SIGNS
         if mentions(sign.subject, line.text)
         and not _gives_action_for(sign, line.text, line.level)
         and (

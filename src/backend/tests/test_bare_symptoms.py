@@ -5,6 +5,9 @@ from __future__ import annotations
 import pytest
 
 from core.checks import Kind, Need, Problem
+from core.sheets.assembly import assemble
+from core.sheets.pieces import split_into_pieces
+from core.sheets.reply import SortReply
 from core.symptoms import only_names_a_symptom
 from db.models import ActionLevel
 from tests.pasted_sheets import pasted, problems_in, sorted_guides
@@ -51,7 +54,7 @@ def questions_about_a_line(text: str, level: ActionLevel = ActionLevel.none) -> 
         "Bring up at your visit",
     ],
 )
-@pytest.mark.parametrize("sign", ["Black stools", "Blurry vision", "Fainting"])
+@pytest.mark.parametrize("sign", ["Black stools", "Fainting", "Thoughts of suicide"])
 def test_a_sign_below_an_opening_that_is_not_urgent_is_asked_about(opening: str, sign: str):
     sheet = f"{ABOVE}\n\n{opening}\n• {sign}\n• Vomiting\n\n{BELOW}"
     assert is_always_asked(sheet, sign)
@@ -110,10 +113,47 @@ def test_a_symptom_above_what_helps_is_a_heading():
     assert is_never_asked(f"{ABOVE}\n\nSwelling\nRaise your leg.\n\nDRIVING\n{BELOW}", "Swelling")
 
 
+@pytest.mark.parametrize("sign", ["Swelling", "Constipation", "FAINTING"])
+def test_a_sign_at_the_end_of_a_list_is_no_heading(sign: str):
+    sheet = f"{ABOVE}\n\nCall 911 if you have:\nHives\n{sign}\n\n{BELOW}"
+    assert is_always_asked(sheet, f"“{sign}” is in no line")
+
+
+def test_a_sign_is_asked_about_beside_a_line_that_calls_it_normal():
+    sheet = f"{ABOVE}\n\nCall us if:\nPus\nSwelling\n\nSome swelling is normal."
+    assert is_always_asked(sheet, "“Swelling” is in no line")
+
+
+@pytest.mark.parametrize("sign", ["Vomiting", "Swelling", "PUS"])
+def test_a_sign_in_a_list_stays_if_the_model_leaves_it_out(sign: str):
+    pieces = split_into_pieces(f"Side effects\n• {sign}\n• Black stools")
+    everything = SortReply(lines=[], left_out=[piece.number for piece in pieces])
+    assert sign in [line.text for line in assemble(pieces, everything).lines]
+
+
 # The words
 
 
-@pytest.mark.parametrize("text", ["Black stools", "Slurred speech", "A stiff neck", "Yellow skin"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Black stools",
+        "Slurred speech",
+        "A stiff neck",
+        "Yellow skin",
+        "Thoughts of suicide",
+        "Seeing double",
+        "Hearing loss",
+        "Loss of taste",
+        "Foot drop",
+        "Shaking",
+        "Dry mouth",
+        "Crackling under the skin",
+        "No urine for 8 hours",
+        "Monitor for dizziness",
+        "Pain after surgery",
+    ],
+)
 def test_words_that_only_name_a_symptom(text: str):
     assert only_names_a_symptom(text)
 
@@ -124,6 +164,9 @@ def test_words_that_only_name_a_symptom(text: str):
         "Side effects",
         "Blood thinner",
         "When you cough",
+        "Tylenol for pain",
+        "Cold packs for swelling",
+        "Breast Lump Removal",
         "You may have black stools from the iron pills.",
     ],
 )

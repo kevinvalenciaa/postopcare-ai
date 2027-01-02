@@ -24,7 +24,9 @@ _NOTICES = re.compile(
     r"|(?:racing|pounding|irregular|fast|rapid) (?:heart\w*|pulse|breathing)|spasms?|slurred"
     r"|droop(?:s|y|ing)|(?:stiff|sore) neck|ringing in|dehydrat\w+|(?:very|too|unusually) sleepy"
     r"|(?:black|bloody|dark|cloudy) (?:stools?|urine|pee|poop)|burning (?:when|while) you"
-    r"|thoughts of (?:hurting|harming|killing)|(?:can't|cannot|not) wak(?:e|ing))\b",
+    r"|thoughts of (?:hurting|harming|killing)|(?:can't|cannot|not) wak(?:e|ing)|see(?:ing)? double"
+    r"|hearing loss|loss of (?:taste|smell|hearing|sight|vision|feeling|balance)|foot drop|shaking"
+    r"|dry mouth|crackl(?:es|ing))\b",
     re.IGNORECASE,
 )
 _PAIN_PILLS = re.compile(r"\bpain ?(?:pills?|killers?|relievers?|medic\w+|meds)\b", re.IGNORECASE)
@@ -37,6 +39,16 @@ _DEALS_WITH_IT = re.compile(  # "Drainage bag" and "Pain control"
     r"\b(?:bags?|cuffs?|thinners?|pumps?|patch(?:es)?|medic\w+|meds|pills?|tablets?|drops|cream"
     r"|control|care|relief|management|prevention|precautions|checks?|tests?|scale|scores?|diary"
     r"|log|chart|exercises)\W*$",
+    re.IGNORECASE,
+)
+_WHAT_IT_IS_FOR = re.compile(r" for [^,;:.\n]+$", re.IGNORECASE)  # "Tylenol for pain"
+_LOOKS_FOR_IT = re.compile(
+    r"\b(?:look|watch|check|monitor|examin|inspect|screen|test|out|alert|risk)\w* (?:.+ )?for\b",
+    re.IGNORECASE,
+)
+_IS_AN_OPERATION = re.compile(  # "Breast Lump Removal", unlike "Pain after surgery"
+    r"(?!.*\b(?:after|at|before|during|from|in|near|of|on|since|with)\b)"
+    r".*\b(?:removal|repair|surgery)\W*",
     re.IGNORECASE,
 )
 _NAMES_NONE_YET = re.compile(  # "Side effects", above the symptoms themselves
@@ -54,6 +66,12 @@ def names_a_symptom(text: str) -> bool:
 def only_names_a_symptom(text: str) -> bool:
     """ "Black stools" and "Blurry Vision", which don't tell the patient what to do about it."""
     says_more = _IS_A_SENTENCE.search(text) or _SAYS_WHEN.match(text)
-    if says_more or _DEALS_WITH_IT.search(text) or _NAMES_NONE_YET.fullmatch(text):
+    names_another_thing = _DEALS_WITH_IT.search(text) or names_an_operation(text)
+    if says_more or names_another_thing or _NAMES_NONE_YET.fullmatch(text):
         return False
-    return names_a_symptom(text) or names_something_wrong(text)
+    subject = text if _LOOKS_FOR_IT.search(text) else _WHAT_IT_IS_FOR.sub("", text)
+    return names_a_symptom(subject) or names_something_wrong(subject)
+
+
+def names_an_operation(text: str) -> bool:
+    return _IS_AN_OPERATION.fullmatch(text) is not None

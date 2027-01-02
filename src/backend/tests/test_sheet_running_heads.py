@@ -139,6 +139,7 @@ def test_a_date_that_the_row_above_needs_stays(above: str):
         "Harbor Joint Institute • 402-555-0136",
         "Harbor Pain Center",
         "Discharge Instructions: Total Hip Replacement",
+        "Breast Lump Removal",
         "Phone: 402-555-0136",
         "Questions? 402-555-0136",
         "Printed 12/29/2026 10:32 AM",
@@ -166,7 +167,10 @@ def test_a_name_we_do_not_know_goes_from_the_top_of_every_page():
 @pytest.mark.parametrize(
     ("row", "sheet"),
     [
-        ("Loss of Taste", pages("Call us if:\nPus\nLoss of Taste", "Call 911 if:\nLoss of Taste")),
+        (
+            "Metallic Taste",
+            pages("Call us if:\nPus\nMetallic Taste", "Call 911 if:\nMetallic Taste"),
+        ),
         ("Fall Risk", pages("Fall Risk\nRest at home.", "Fall Risk\nSit up.")),
         ("Up to 2 pillows", pages("Rest.\n\nUp to 2 pillows", "Sit up.\n\nUp to 2 pillows")),
         ("Arm goes limp", "Call us if:\nPus\nArm goes limp    Page 1 of 2\nSit up.\nPage 2 of 2"),
@@ -234,6 +238,7 @@ def test_a_line_for_some_patients_does_not_answer_the_question():
         "Harbor Pain Center - hip replacement",
         "Lakeshore Orthopedics, left knee replacement, form 118",
         "knee replacement",
+        "Breast Lump Removal",
         "booklet HB-12",
     ],
 )
@@ -245,7 +250,7 @@ def test_name_of_the_clinic_the_surgery_or_the_booklet_is_no_question(row: str):
     "row",
     [
         "Lakeshore Orthopedics, fall risk",
-        "Lakeshore Orthopedics, loss of taste",
+        "Lakeshore Orthopedics, metallic taste",
         "Lakeshore Orthopedics, knee precautions",
         "Lakeshore Orthopedics, up to 2 pillows",
         "Lakeshore Orthopedics, latex allergy",

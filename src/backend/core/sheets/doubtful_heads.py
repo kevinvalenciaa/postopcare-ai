@@ -21,7 +21,7 @@ from core.sheets.page_rows import (
 )
 from core.sheets.pieces import Kind, Piece, split_into_pieces
 from core.sheets.wording import is_set_like_a_heading, reads_like_advice
-from core.symptoms import names_a_symptom, only_names_a_symptom
+from core.symptoms import names_a_symptom, names_an_operation, only_names_a_symptom
 
 _LIMITS = re.compile(
     r"\b(?:weight[- ]?bearing|only|until|allerg\w+|caution|danger\w*|warnings?)\b", re.IGNORECASE
@@ -30,7 +30,7 @@ _LIMITS = re.compile(
 
 @lru_cache(maxsize=32)  # the checks run again after each edit, and the sheet stays the same
 def doubtful_heads(text: str) -> tuple[str, ...]:
-    """ "Loss of Taste" below "Call us if:", unlike "Rivertown Ortho" above it."""
+    """ "Metallic Taste" below "Call us if:", unlike "Rivertown Ortho" above it."""
     rows = text.splitlines()
     taken = set(on_one_page(text).page_furniture)
     doubtful = [
@@ -46,14 +46,29 @@ def symptoms_taken_for_headings(text: str) -> tuple[str, ...]:
     """ "Blurry Vision" above "Call us right away.", which patients then read without it."""
     pieces = split_into_pieces(text)
     times_seen = Counter(each.text for each in pieces)
+    at_the_end_of_a_list = _rows_above_a_gap(text)
     signs = [
         each.text
         for each, below in zip_longest(pieces, pieces[1:])
         if each.kind is Kind.heading
         and only_names_a_symptom(each.text)
-        and (times_seen[each.text] > 1 or not _says_what_helps(below))
+        and (
+            times_seen[each.text] > 1
+            or each.text in at_the_end_of_a_list
+            or not _says_what_helps(below)
+        )
     ]
     return tuple(dict.fromkeys(signs))
+
+
+def _rows_above_a_gap(text: str) -> set[str]:
+    """ "Swelling" right below "Pus". A heading stands right above what it is about."""
+    rows = [" ".join(row.split()) for row in text.splitlines()]
+    return {
+        row
+        for above, row, below in zip_longest(["", *rows], rows, rows[1:], fillvalue="")
+        if above and row and not below
+    }
 
 
 def _says_what_helps(below: Optional[Piece]) -> bool:
@@ -64,7 +79,7 @@ def _says_what_helps(below: Optional[Piece]) -> bool:
 
 def _may_be_advice(rows: list[str], index: int) -> bool:
     row = without_page_number(rows[index])
-    if not any(map(str.isalpha, row)) or names_the_clinic(row):
+    if not any(map(str.isalpha, row)) or names_the_clinic(row) or names_an_operation(row):
         return False
     if _may_warn_or_limit(row):
         return True
