@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from core.answers import MORE_ABOUT_IT, SHOULD_BE, TO_BE_AVOIDED
+from core.clauses import IS_OR_HAS_TO, is_a_subject, main_sentence
 from core.headings import ACTIVITY_VERBS
 from core.wording import ADVICE, CAN_BE_FORBIDDEN, NO_WITHOUT_A_BAN, REASSURANCE
 
@@ -38,17 +40,12 @@ _ITS_TIME_HAS_NOT_COME = (
 _NEGATION = re.compile(
     r"\b(?:no|not|never|none|nothing|neither|nor|cannot|\w+n't|dont|off[\s-]limits"
     r"|on\s+(?:hold|pause)|too\s+(?:soon|early|many)|forbidden|prohibited"
-    rf"|{_ITS_TIME_HAS_NOT_COME}"
+    rf"|{_ITS_TIME_HAS_NOT_COME}|{TO_BE_AVOIDED}"
     r"|(?:is|are)\s+(?:all\s+)?out(?=\s+for\b|\W*$)"  # "until your visit" is taken out before
     r"|banned|illegal|unsafe)\b",
     re.IGNORECASE,
 )
 
-_CLAUSE = (  # "if it does not hurt" and "pain that won't go away"
-    r"\b(?:as|because|how|if|in\s+case|once|since|that|unless|until|what|when(?:ever)?|where|whether"
-    r"|which|who)\b"
-    r"[^,;:.()]*"
-)
 _NOT = r"(?:\s+not|n't)"
 _CANNOT = r"(?:can't|cannot|can\s+not|won't|will\s+not)"
 _FEELS = (
@@ -67,6 +64,11 @@ _MAY_FAIL = (
     r"|stand|stop|straighten|swallow|take\s+(?:a\s+)?deep|talk|taste|tell|think|turn|urinate|wake"
     r"|walk)\b"
 )
+# "Work with your drain is not advised" and, without its clause, "Golf is on hold"
+_SUBJECT_AND_BAN = re.compile(
+    rf"\W*(?P<subject>\w+(?:\s+\w+)?)(?:\s+{MORE_ABOUT_IT})?\s+(?P<ban>{IS_OR_HAS_TO}\s.*)",
+    re.IGNORECASE | re.DOTALL,
+)
 _DESCRIBES = (
     rf"(?:may|might|will|would|could|should|do|does|did|can){_NOT}\s+(?:\w+ly\s+)?{_FEELS}"
     rf"|(?:does|did|has|have|had|was|were|would|could){_NOT}\s+(?!{_FORBIDS})\w+"
@@ -76,12 +78,16 @@ _DESCRIBES = (
     rf"|\bnot\s+(?:get|(?:being\s+)?able\s+to(?!\s+{CAN_BE_FORBIDDEN}))\b"
 )
 _SAYS_NOTHING_ELSE = (
-    rf"(?:do{_NOT}|never|not\s+to|to\s+not)\s+{REASSURANCE}|no\s+(?:{NO_WITHOUT_A_BAN})"
+    # "Some pain can't be avoided" and "aspirin no longer needs to be avoided"
+    rf"(?:{_CANNOT}\s+(?:always\s+)?|no\s+longer\s+(?:has|have|needs?)\s+to\s+)be\s+avoided"
+    rf"|(?:do{_NOT}|never|not\s+to|to\s+not)\s+{REASSURANCE}|no\s+(?:{NO_WITHOUT_A_BAN})"
     r"|(?:no|not)\s+(?:more|less|later|fewer)\s+than|not\s+(?:only|just|so\s+much\s+that)\b"
     r"|\(not\s+\w+\)"
     r"|nothing\s+(?:is\s+wrong|to\s+worry)"
 )
-_KNOWN = re.compile(rf"{_DESCRIBES}|{_SAYS_NOTHING_ELSE}|{_CLAUSE}", re.IGNORECASE)
+_KNOWN = re.compile(rf"{_DESCRIBES}|{_SAYS_NOTHING_ELSE}", re.IGNORECASE)
+
+_CUTS_DOWN = re.compile(rf"{SHOULD_BE}\s+(?:limited|skipped|stopped)\b", re.IGNORECASE)
 
 
 def orders_none(instruction: str) -> bool:
@@ -89,7 +95,25 @@ def orders_none(instruction: str) -> bool:
     return _ORDERS_NONE.match(instruction) is not None
 
 
+def bans_its_subject(instruction: str) -> bool:
+    """ "Work when you have a drain is on hold", which opens like "Work on your balance"."""
+    sentence = _SUBJECT_AND_BAN.fullmatch(_without_harmless_words(instruction))
+    if sentence is None or not is_a_subject(sentence["subject"]):
+        return False
+    return _NEGATION.search(sentence["ban"]) is not None
+
+
+def asks_for_less(instruction: str) -> bool:
+    """ "Salt should be limited", which can read as a step and as a don't."""
+    return _CUTS_DOWN.search(main_sentence(instruction)) is not None
+
+
 def may_forbid_something(instruction: str) -> bool:
     """ "Ice should never touch bare skin" and "Work is on hold", unlike "It may not hurt"."""
     is_told_to = _COMMAND.search(instruction) is not None or orders_none(instruction)
-    return is_told_to or _NEGATION.search(_KNOWN.sub(" ", instruction)) is not None
+    return is_told_to or _NEGATION.search(_without_harmless_words(instruction)) is not None
+
+
+def _without_harmless_words(instruction: str) -> str:
+    """Without "if it does not hurt", "that won't go away" and "you may not feel hungry"."""
+    return main_sentence(_KNOWN.sub(" ", instruction))

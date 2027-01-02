@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
-from core.answers import GIVES_A_REASON
+from core.answers import GIVES_A_REASON, ONCE, TO_BE_AVOIDED
 from core.introductions import (
     CROSSES,
     LEAD_IN,
@@ -168,12 +168,16 @@ _DONT = re.compile(
     rf"{_COMMAND_START}(?:{_COMMAND}|{_WEAR_NO}|{_COMMAND_TO_SKIP})|{ADVICE}|{_LESS_CLEAR}",
     re.IGNORECASE,
 )
+# "Ask us which medicines are off limits" and "Nothing is off limits" ban nothing.
+_NO_SUBJECT = (
+    rf"and|or|but|so|{ONCE}|in\s+case|is|are|whether|that|until|what|which|who|how|no|none|nothing"
+)
 # "Driving is not allowed for 2 days", "Any sports where you could fall are off limits"
 _IS_NOT_ALLOWED = (
-    rf"(?:(?:(?!(?:and|or|but|is|are|whether|that|until|{GIVES_A_REASON})\b)[\w'/-]+\s+){{1,4}}"
-    rf"|\w+ing\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?\s"
-    rf"|(?:any|all)\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?)(?:is|are)\s+"
-    r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
+    rf"(?:(?:(?!(?:{_NO_SUBJECT}|{GIVES_A_REASON})\b)[\w'/-]+\s+){{1,4}}"
+    rf"|\w+ing\s+(?:(?!\b(?:and|but|is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?\s"
+    rf"|(?:any|all)\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?)"
+    rf"(?:(?:is|are)\s+(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)|{TO_BE_AVOIDED})\b"
 )
 _OPENS_WITH_A_DONT = re.compile(
     rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}"
