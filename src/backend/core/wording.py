@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
-from core.answers import GIVES_A_REASON, TO_BE_AVOIDED
+from core.answers import GIVES_A_REASON, ONCE, TO_BE_AVOIDED
 from core.introductions import (
     CROSSES,
     LEAD_IN,
@@ -170,7 +170,7 @@ _DONT = re.compile(
 )
 # "Ask us which medicines are off limits" and "Nothing is off limits" ban nothing.
 _NO_SUBJECT = (
-    r"and|or|but|so|once|in\s+case|is|are|whether|that|until|what|which|who|how|no|none|nothing"
+    rf"and|or|but|so|{ONCE}|in\s+case|is|are|whether|that|until|what|which|who|how|no|none|nothing"
 )
 # "Driving is not allowed for 2 days", "Any sports where you could fall are off limits"
 _IS_NOT_ALLOWED = (

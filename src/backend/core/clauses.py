@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import re
 
-from core.answers import OPENS_A_CLAUSE, SHOULD_BE, is_not_ok
+from core.answers import ONCE, OPENS_A_CLAUSE, SHOULD_BE, is_not_ok
 from core.headings import ACTIVITIES
 from core.known_steps import asks_for_something, may_give_something
 from core.often_banned import ACTIVITY
 
 # Without "while": "Driving while not fully awake" can stand in a list of don'ts.
 _STARTS_A_CLAUSE = re.compile(
-    rf"\b(?:{OPENS_A_CLAUSE}|how|in\s+case|once|that|until|what|whether|which|who)\b", re.IGNORECASE
+    rf"\b(?:{OPENS_A_CLAUSE}|how|in\s+case|{ONCE}|that|until|what|whether|which|who)\b", re.IGNORECASE
 )
 _CLAUSE = re.compile(r"[^,;:.()]*")
 _PUNCTUATION = re.compile(r"[,;:.()]")

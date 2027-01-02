@@ -49,6 +49,20 @@ def test_a_sport_that_is_off_limits_is_a_clear_dont(text: str):
     assert is_clear_dont(text)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Two pills at once are not safe.",
+        "Two patches at once are off limits.",
+        "Big meals at once are not recommended.",
+        "Two kinds of pain pills at once should be avoided.",
+        "Aspirin more than once a day is off limits.",
+    ],
+)
+def test_once_that_counts_opens_no_clause(text: str):
+    assert is_avoid_line(text)
+
+
 @pytest.mark.parametrize("join", ["if", "when", "because", "in case"])
 @pytest.mark.parametrize("ban", ["driving is not allowed", "stairs are off limits"])
 @pytest.mark.parametrize(
@@ -88,6 +102,7 @@ def test_a_dont_with_while_keeps_its_question():
     [
         ("Nuts when you have a drain are off limits", "Nuts are off limits"),
         ("Use a walker when driving is off limits", "Use a walker"),
+        ("Shower once the cut is not open", "Shower"),
         ("It may hurt if walking is not safe, so rest", "It may hurt , so rest"),
     ],
 )

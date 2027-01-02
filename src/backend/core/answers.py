@@ -11,6 +11,8 @@ from core.often_banned import ACTIVITY, is_often_banned
 _AS = r"(?<!\bsuch\s)(?<!\bwell\s)as(?!\s+well\b)"
 OPENS_A_CLAUSE = rf"if|when(?:ever)?|because(?!\s+of\b)|since|{_AS}|where|unless"
 GIVES_A_REASON = rf"{OPENS_A_CLAUSE}|while"
+# "Once the drain is out", unlike "two pills at once" and "more than once a day"
+ONCE = r"(?<!\bat\s)(?<!\bthan\s)once"
 _OK = r"(?:allowed|fine|ok|okay|safe|permitted|recommended)"
 _NOT_OK = rf"\s+not\s+(?:yet\s+)?{_OK}(?:\s+yet)?"
 # "Should be", "are to be" and "is best", unlike "does not need to be"
