@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from core.answers import OPENS_A_CLAUSE, is_not_ok
+from core.answers import OPENS_A_CLAUSE, SHOULD_BE, is_not_ok
 from core.headings import ACTIVITIES
 from core.known_steps import asks_for_something, may_give_something
 from core.often_banned import ACTIVITY
@@ -19,9 +19,9 @@ _STARTS_A_CLAUSE = re.compile(
 )
 _CLAUSE = re.compile(r"[^,;:.()]*")
 _PUNCTUATION = re.compile(r"[,;:.()]")
-_IS_OR_HAS_TO = r"(?:(?:is|are)(?:n['’]t)?|will\s+(?:not\s+)?be|ha(?:s|ve)\s+to)"
+IS_OR_HAS_TO = rf"(?:(?:is|are)(?:n['’]t)?|will\s+(?:not\s+)?be|ha(?:s|ve)\s+to|{SHOULD_BE})"
 # "you have a drain" and "are off limits" from "when you have a drain are off limits"
-_CLAUSE_AND_BAN = re.compile(rf"(?P<clause>.*\S)\s+(?P<ban>{_IS_OR_HAS_TO}\s.*)", re.IGNORECASE)
+_CLAUSE_AND_BAN = re.compile(rf"(?P<clause>.*\S)\s+(?P<ban>{IS_OR_HAS_TO}\s.*)", re.IGNORECASE)
 # "you think swelling" and "you have a fever and your arm" need the words behind them.
 _NEEDS_THE_REST = re.compile(
     r"(?:.*\s)?(?:it|this|that|these|those|they|there|you|we|he|she"
@@ -32,7 +32,7 @@ _NEEDS_THE_REST = re.compile(
 _IS_WHOLE = re.compile(
     r"(?:(?:you|we|they|it|\w+ing|on|at)\s+\S.*|.*\b(?:visit|appointment|surgery))", re.IGNORECASE
 )
-_MAY_DESCRIBE = re.compile(rf"{_IS_OR_HAS_TO}\s+out\b|.*(?:\bnot\b|n['’]t\b)", re.IGNORECASE)
+_MAY_DESCRIBE = re.compile(rf"{IS_OR_HAS_TO}\s+out\b|.*(?:\bnot\b|n['’]t\b)", re.IGNORECASE)
 # These open an order too: "Golf", "Work" and "Ice"
 _NAMES_A_THING = re.compile(
     rf"(?:{ACTIVITIES}|{ACTIVITY}|contact\s+lens(?:es)?|heat|ice|sleep)", re.IGNORECASE

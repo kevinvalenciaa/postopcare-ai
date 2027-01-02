@@ -13,6 +13,13 @@ OPENS_A_CLAUSE = rf"if|when(?:ever)?|because(?!\s+of\b)|since|{_AS}|where|unless
 GIVES_A_REASON = rf"{OPENS_A_CLAUSE}|while"
 _OK = r"(?:allowed|fine|ok|okay|safe|permitted|recommended)"
 _NOT_OK = rf"\s+not\s+(?:yet\s+)?{_OK}(?:\s+yet)?"
+# "Should be", "are to be" and "is best", unlike "does not need to be"
+SHOULD_BE = (
+    r"(?<!\bnot\s)(?<!n['’]t\s)(?<!\blonger\s)"
+    r"(?:(?:should|must|ought\s+to|(?:is|are|has|have|needs?)\s+to)"
+    r"(?:\s+(?:also|always|\w+ly))?\s+be(?:\s+\w+ly)?|(?:is|are|would\s+be)\s+(?:best|better))"
+)
+TO_BE_AVOIDED = rf"{SHOULD_BE}\s+avoided\b"
 _BANNED = r"(?:strictly\s+)?(?:off[\s-]limits|forbidden|prohibited)"
 _NO = (
     rf"(?:nope|no|never|avoid|{_BANNED}|unsafe|too\s+(?:soon|early)"
@@ -50,10 +57,18 @@ MORE_ABOUT_IT = (
     r"|while(?=\s+(?:you|taking|on)\b)|with|without)"
     r"(?:\s+(?!(?:and|or|but|so)\b)[\w'-]+){1,3}"
 )
+_ONE_OF_THEM = rf"(?:{_ACTIVITY}|{ACTIVITY})"
 # Only right behind an activity, unlike "Driving is allowed and swimming is not OK"
 _IS_A_NO = re.compile(
-    rf"(?P<before>^|(?<=:\s))(?P<item>(?:{_ACTIVITY}|{ACTIVITY})(?:\s+{MORE_ABOUT_IT})?)"
-    rf"(?:\s+(?:is|are){_BAN_BEHIND_A_SPACE}|{_HAS_TO_WAIT})(?P<rest>{_UNTIL})?(?=\W*$)",
+    rf"(?P<before>^|(?<=:\s))(?P<item>{_ONE_OF_THEM}(?:\s+{MORE_ABOUT_IT})?)"
+    rf"(?:\s+(?:is|are){_BAN_BEHIND_A_SPACE}|{_HAS_TO_WAIT}|\s+{TO_BE_AVOIDED})(?P<rest>{_UNTIL})?(?=\W*$)",
+    re.IGNORECASE,
+)
+# "Alcohol and nuts are", because "no alcohol and nuts are" would state a fact
+_SUBJECT_AND_IS = re.compile(
+    rf"(?!{ACTIVITY_VERBS}\b){_ONE_OF_THEM}\b"
+    r"(?:(?!\b(?:is|are|after|because|before|for|if|since|so|once|that|unless|until|when|where"
+    r"|which|while|who)\b).)*\b(?:is|are)",
     re.IGNORECASE,
 )
 # "Stay home because driving is not allowed", unlike "Driving if you feel dizzy is not safe"
@@ -65,7 +80,9 @@ _STEP_WITH_A_REASON = re.compile(
 )
 # "Driving has to wait" from "Driving has to wait, so take a taxi"
 _RULED_OUT = re.compile(
-    rf"(?:.*:\s)?{_ITEM}(?:\s+(?:is|are)(?:{_NOT_OK}|\s+{_BANNED})|{_HAS_TO_WAIT})\b", re.IGNORECASE
+    rf"(?:.*:\s)?{_ITEM}"
+    rf"(?:\s+(?:is|are)(?:{_NOT_OK}|\s+{_BANNED})|{_HAS_TO_WAIT}|\s+{TO_BE_AVOIDED})\b",
+    re.IGNORECASE,
 )
 _LATER_ROW = re.compile(rf"(?:.*:\s)?(?P<item>[^:?=(]*\w){_BETWEEN}{_LATER}\W*", re.IGNORECASE)
 _IT_IS_NOT_OK_TO = re.compile(rf"(?:.*:\s)?it\s+is{_NOT_OK}\s+to\s+\w.*", re.IGNORECASE)
@@ -139,7 +156,8 @@ def read_answer(sentence: str) -> str:
 
 def _as_no(answer: re.Match[str]) -> str:
     """ "no Driving" for "Driving: later", but "Eat: later" can also say when to start."""
-    if answer["later"] and not is_often_banned(answer["item"]):
+    only_starts_later = answer["later"] and not is_often_banned(answer["item"])
+    if only_starts_later or _SUBJECT_AND_IS.fullmatch(answer["item"]):
         return answer[0]
     return f"{answer['before']}no {answer['item']}{answer['rest'] or ''}"
 
