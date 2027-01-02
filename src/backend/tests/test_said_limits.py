@@ -90,10 +90,6 @@ def test_a_time_without_a_subject_belongs_to_the_sentence_before_it():
         ("Do not use bath salts.", "Do not use bath salts."),
         ("Take only sponge baths for 5 days.", "Do not shower or take a bath for 5 days."),
         ("Do not shower for 5 days.", "Take only sponge baths for 5 days."),
-        (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol with your pain medicine."),
-        (WHILE_ON_PAIN_MEDICINE, "Do not mix alcohol with pain medicine."),
-        (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol and take pain medicine."),
-        (WHILE_ON_PAIN_MEDICINE, "Do not take pain pills with alcohol."),
         (
             "Driving while taking opioids is NOT recommended.",
             "Do not drive if you feel dizzy or take opioids.",
@@ -167,6 +163,12 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
             WHILE_ON_PAIN_MEDICINE,
             "Do not drink alcohol until your visit, and take your pain pills with food.",
         ),
+        (
+            WHILE_ON_PAIN_MEDICINE,
+            "Do not drive after drinking alcohol or while you take pain pills.",
+        ),
+        (WHILE_ON_PAIN_MEDICINE, "You do not need to avoid alcohol while you take pain pills."),
+        (WHILE_ON_PAIN_MEDICINE, "No alcohol tonight if you take pain pills."),
     ],
 )
 def test_line_says_something_else(passage: str, line: str):

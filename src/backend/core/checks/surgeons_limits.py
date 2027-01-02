@@ -58,7 +58,6 @@ def _while_on(cause: str) -> str:
     )
 
 
-WHILE_ON_PAIN_PILLS = _any(_while_on(PAIN_PILLS))
 _DROWSY_MEDICINE = (
     r"\b(?:sleeping pills?|sleep(?:ing)? (?:aids?|medicines?|medications?)|sedatives?"
     r"|muscle relax\w+|allergy (?:pills?|medicines?|medications?))\b"
@@ -84,7 +83,7 @@ _SAYS_IT_IS_FINE = (
 # One part of the subject. A rule on it leaves the rest open.
 _ONE_CASE = {
     Subject.driving: (
-        WHILE_ON_PAIN_PILLS,
+        _any(_while_on(PAIN_PILLS)),
         _any(_while_on(_DROWSY_MEDICINE)),
         _any(_while_on(_DROWSY)),
         _any(_while_on(_DRINKING), rf"{_DRINKING}[^,.;]{{0,20}}\band (?:then )?driv(?:e|ing)\b"),
