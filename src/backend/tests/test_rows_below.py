@@ -64,8 +64,10 @@ def test_a_label_stays_in_the_guide_without_its_rows():
     assert "Smoking: quit for 6 weeks" in lines_of(sheet)
 
 
-def test_a_dont_that_points_back_to_its_label_is_asked_about():
-    sheet = "Bandage: keep it on for 48 hours\nDo not get it wet."
+@pytest.mark.parametrize("above", ["Bandage: keep it on for 48 hours", "Shower: after 2 days"])
+def test_a_dont_that_points_back_to_its_label_is_a_line_and_asked_about(above: str):
+    sheet = f"{above}\nDo not get it wet."
+    assert lines_of(sheet) == [above, "Do not get it wet."]
     assert Kind.lost_words in asks_about(sheet)
 
 

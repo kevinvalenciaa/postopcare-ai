@@ -148,6 +148,8 @@ def has_its_own_advice(row: str) -> bool:
 @lru_cache(maxsize=4096)
 def has_words_of_its_own(above: str) -> bool:
     """ "Sex: wait 6 weeks", even if no rule can read it, unlike "Activity: Week 1" and "Do not:"."""
+    if has_its_own_advice(above):
+        return True
     parts = _LABEL_AND_ADVICE.fullmatch(above)
     if parts is None or above.endswith((":", "?")) or goes_on_below(above):
         return False
