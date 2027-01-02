@@ -30,6 +30,7 @@ from api.live_ai import report_limit_reached
 from api.patient_copies import OtherVersionOpen, report_other_version
 from api.patient_copies import router as patient_copies_router
 from api.patient_guides import router as patient_guides_router
+from api.request_queue import RequestQueue
 from api.reviews import (
     ChangeRefused,
     report_example_is_fixed,
@@ -47,22 +48,37 @@ from api.typed_text import (
     report_patient_details,
     report_text_not_read,
 )
+from api.whole_requests import WholeRequests
 from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
 from core.review.listed_items import ItemsInNoLine
 from db.ended_guides import GuideHasEnded
 from db.guides import ExampleIsFixed
 from db.live_guides import LimitReached
-from db.models import get_session, init_db
+from db.models import MOST_CONNECTIONS, get_session, init_db
 from ingestion.example_guides import shipped_examples
 from ingestion.example_updater import update_examples
 
 logging.basicConfig(level=logging.INFO)
 
 ONLY_THIS_COMPUTER = "127.0.0.1"
+# Our pages wait ten seconds for a guide. That leaves three to read it after the longest wait.
+LONGEST_WAIT_SECONDS = 7
+# Several times what a page sends when every line of a long guide changes at once.
+MOST_BYTES_IN_A_REQUEST = 1_000_000
+HEALTH = "/api/health"
 
 app = FastAPI(title="PostOpCare API", version="0.1.0")
 
+# The last one added is the first to get a request.
+app.add_middleware(
+    RequestQueue,
+    at_once=MOST_CONNECTIONS,
+    longest_wait_seconds=LONGEST_WAIT_SECONDS,
+    never_waiting={HEALTH},
+)
+app.add_middleware(WholeRequests, most_bytes=MOST_BYTES_IN_A_REQUEST)
+# In front of both, so that the browser may also read what they answer.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=pages_that_may_call(),
@@ -98,8 +114,8 @@ def _startup():
         session.commit()
 
 
-@app.get("/api/health")
-def health():
+@app.get(HEALTH)
+async def health():
     return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
 
 
