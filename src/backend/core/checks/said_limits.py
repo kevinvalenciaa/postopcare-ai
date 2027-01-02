@@ -61,6 +61,17 @@ _ONLY_IF_NAMED = tuple(
     re.compile(words, re.IGNORECASE)
     for words in (RUNNING, SWIMMING, PAIN_PILLS, r"\bemergency room\b")
 )
+_ALCOHOL = r"(?:alcohol|beer|wine|liquor)"
+_MEDICINE = r"(?:\w+ ){0,3}(?:medicines?|medications?|pills?|drugs?|opioids?|painkillers?)"
+# "Do not drink alcohol and drive" allows each of the two on its own.
+_ALCOHOL_WITH_SOMETHING = re.compile(
+    rf"\b(?:drink(?:ing)?|have) (?:\w+ )?{_ALCOHOL} (?:and|with|before) (?:(?:then|you) )?"
+    rf"(?:driv\w+|(?:tak(?:e|ing) )?{_MEDICINE}|(?:us|operat)(?:e|ing) (?:\w+ )?(?:machine\w*|tools))\b"
+    rf"|\bdriv(?:e|ing) and (?:then )?drink(?:ing)? {_ALCOHOL}\b"
+    rf"|\b(?:mix|combine)\b[^.;]*\b{_ALCOHOL}\b(?:[^.;]*{_MEDICINE}\b)?"
+    rf"|\btak(?:e|ing) {_MEDICINE} with {_ALCOHOL}\b",
+    re.IGNORECASE,
+)
 # "Do not sit for long periods" is about how long, and "Do not sit in a bathtub" isn't.
 _FOR_LONG = re.compile(r"\b(?:(?<!as )long|at a time|at once)\b", re.IGNORECASE)
 
@@ -97,6 +108,12 @@ class SaidLimit:
     @property
     def is_for_good(self) -> bool:
         return _FOR_GOOD.search(self.text) is not None
+
+    @property
+    def is_only_on_both_at_once(self) -> bool:
+        rest = _ALCOHOL_WITH_SOMETHING.sub("", self.text)
+        names_it_apart = Subject.alcohol in subjects_in(rest)
+        return rest != self.text and not (names_it_apart or self.times)
 
     @property
     def has_an_end(self) -> bool:
@@ -191,11 +208,11 @@ def _ends(part: SaidLimit) -> bool:
 
 def _has_its_terms(limit: SaidLimit, said: SaidLimit) -> bool:
     """Whether a line holds for as long as the limit, and in the same case."""
-    if _is_the_opposite(limit, said):
+    if _is_the_opposite(limit, said) or _allows_each_alone(limit, said):
         return False
     if limit.is_for_good:
         return not _ends(said)
-    if limit.forbids and said.forbids and not _ends(said):
+    if limit.forbids and said.forbids and not (_ends(said) or said.is_only_on_both_at_once):
         return True  # "Don't smoke" is stricter than "Don't smoke for 4 weeks"
     if not limit.forbids and not sets_a_limit(said.text):
         return False
@@ -212,6 +229,12 @@ def _is_the_opposite(limit: SaidLimit, said: SaidLimit) -> bool:
         return False
     allows = said if limit.forbids else limit
     return not _starts_later(allows.text)
+
+
+def _allows_each_alone(limit: SaidLimit, said: SaidLimit) -> bool:
+    """ "Do not drink alcohol". "Do not drink alcohol and drive" is only about both at once."""
+    is_on_both = limit.is_only_on_both_at_once or limit.condition
+    return said.is_only_on_both_at_once and not is_on_both
 
 
 def _starts_later(text: str) -> bool:
