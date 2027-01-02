@@ -69,6 +69,7 @@ SLOW_BELOW_A_LONG_ROW = [
     "before surgery until the",
     "for and",
     "if before the or",
+    "after",
 ]
 SLOW_WITHOUT_A_BREAK = {
     "dates": "1/2/",
