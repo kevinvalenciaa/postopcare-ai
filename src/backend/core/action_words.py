@@ -93,11 +93,11 @@ def least_urgent_level(text: str, chosen: Optional[ActionLevel]) -> ActionLevel:
     if says_to_call_the_clinic(text):
         is_no_warning = chosen is ActionLevel.none and not names_a_sign(text)
         return ActionLevel.none if is_no_warning else ActionLevel.call_clinic
-    if chosen is ActionLevel.normal and _says_it_is_normal(text):
+    if chosen is ActionLevel.normal and says_it_is_normal(text):
         return ActionLevel.normal
     return ActionLevel.none
 
 
-def _says_it_is_normal(text: str) -> bool:
+def says_it_is_normal(text: str) -> bool:
     plain = straight_quotes(text)
     return bool(_SAYS_NORMAL.search(plain)) and not _SAYS_NOT_NORMAL.search(plain)

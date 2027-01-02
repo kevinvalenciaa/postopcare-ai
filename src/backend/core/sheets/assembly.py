@@ -31,6 +31,7 @@ from core.sheets.wording import (
     points_back,
     reads_like_advice,
 )
+from core.symptoms import only_names_a_symptom
 from db.models import ActionLevel, Option, Topic
 
 
@@ -109,7 +110,9 @@ class _Sheet:
             for introduction in piece.introductions
         )
         needs_a_look = "\n" in piece.text or stops_in_a_dont(piece.text)
-        is_advice = reads_like_advice(piece.text) and not only_names_a_subject(piece.text)
+        is_a_symptom = only_names_a_symptom(piece.text)
+        only_names_it = only_names_a_subject(piece.text) and not (is_a_symptom and piece.is_item)
+        is_advice = (reads_like_advice(piece.text) or is_a_symptom) and not only_names_it
         has_to_stay = is_in_a_list or needs_a_look or is_advice
         return piece.number in self._not_wanted and not has_to_stay
 

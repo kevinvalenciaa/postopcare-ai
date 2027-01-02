@@ -1128,6 +1128,41 @@ def test_emergency_sign_that_says_to_call_the_clinic_is_a_problem():
     assert kinds(weak) == [Kind.warning_level]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Thoughts of suicide",
+        "Feeling suicidal",
+        "Call us if you think about harming yourself.",
+        "Thoughts of hurting yourself or your baby",
+    ],
+)
+@pytest.mark.parametrize("level", ["call_clinic", "normal"])
+def test_thoughts_of_suicide_need_911(text: str, level: str):
+    [problem] = problems(line(text, action_level=level))
+    assert "doesn’t tell the patient to call 911" in problem.message
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"text": "Thoughts of suicide", "action_level": "call_911"},
+        {"text": "Call 988 if you think about suicide.", "action_level": "call_clinic"},
+    ],
+)
+def test_thoughts_of_suicide_with_911_or_the_crisis_line_are_no_problem(fields: dict[str, str]):
+    assert kinds(line(**fields)) == []
+
+
+def test_an_injury_is_not_taken_for_self_harm():
+    fall = line("Call us if you fall and think you hurt yourself.", action_level="call_clinic")
+    assert kinds(fall) == []
+
+
+def test_no_guide_has_to_name_thoughts_of_suicide():
+    assert not [key for key in missing() if "self_harm" in key]
+
+
 def test_severe_sign_called_normal_is_a_problem():
     called_normal = line("Bleeding that soaks the bandage is normal.", action_level="normal")
     assert kinds(called_normal) == [Kind.warning_level]
