@@ -76,13 +76,19 @@ def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
 def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
     for index in range(len(sheet.rows) - 1):
         for cell in cells_of(sheet.rows, index):
-            may_limit_them = may_limit_its_rows(cell.text) or allows_one_thing(cell.text)
+            may_limit_them = may_limit_its_rows(cell.text) or _allows_a_list(cell, sheet)
             limits_them = _is_a_whole_heading(cell.text) and may_limit_them
             if not (limits_them or has_its_own_advice(cell.text)):
                 continue
             is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, sheet)
             if not is_of_the_page and _stands_above_a_list(cell, sheet):
                 yield cell
+
+
+def _allows_a_list(row: Row, sheet: LaidLines) -> bool:
+    """ "You may shower" above "• Golf", unlike "YOU MAY DRIVE" above the name of a clinic."""
+    has_a_list = row.text.endswith(":") or bool(row_below(row, sheet.rows, row.index + 1).mark)
+    return has_a_list and allows_one_thing(row.text)
 
 
 def _is_a_whole_heading(text: str) -> bool:
