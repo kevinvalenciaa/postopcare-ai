@@ -430,7 +430,7 @@ class _Reader:
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
             is_wanted = is_a_limit or not is_repeated
-            if is_wanted and not _is_about_another(words[index], text):
+            if is_wanted and not _is_about_another(words[index], text, is_answered):
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
@@ -449,11 +449,11 @@ class _Reader:
         return is_heading(block.text) and not _could_be_in(lists[-1], block, is_label_of_next)
 
 
-def _is_about_another(introduction: str, text: str) -> bool:
+def _is_about_another(introduction: str, text: str, is_answered: bool) -> bool:
     """ "Work: OK after 1 week" above "Lifting: No", which nobody may read as allowed."""
     if is_avoid_line(text):
         return says_ok(introduction)
-    return has_an_answer(text) and says_ok_to_its_own(introduction)
+    return is_answered and says_ok_to_its_own(introduction)
 
 
 def _opens_a_list(block: Block) -> bool:
