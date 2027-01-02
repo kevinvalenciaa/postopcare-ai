@@ -6,6 +6,7 @@ POST /api/guides/{id}/copy/code    the code for what staff chose
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -23,8 +24,9 @@ from core.patient_copies import (
     lines_in_copy,
 )
 from core.teach_back import reasons_to_call_911, reasons_to_call_us, ruled_out_this_week
+from db.ended_guides import end_of
 from db.guides import latest_version, newest_open_version
-from db.models import GuideVersion, Option, Statement
+from db.models import Guide, GuideVersion, Option, Statement
 
 router = APIRouter(prefix="/api/guides/{public_id}/copy")
 
@@ -74,6 +76,7 @@ class CopyOut(CamelModel):
     guide: OpenGuideOut  # as the patient gets it
     patient_path: str
     teach_back: TeachBackOut
+    ends_at: Optional[datetime]  # only a visitor's guide in the public demo ends
 
 
 class OtherVersionOut(CamelModel):
@@ -128,6 +131,7 @@ def show_copy(version: OpenVersion, code: str = "") -> CopyOut:
             call_911=shown(reasons_to_call_911(lines)),
             not_this_week=shown(ruled_out_this_week(lines)),
         ),
+        ends_at=_end_for_browsers(version.guide),
     )
 
 
@@ -141,6 +145,12 @@ def make_code(chosen: CodeIn, version: OpenVersion) -> CodeOut:
         reader=chosen.reader,
     )
     return CodeOut(code=code_for(version.patient_slug, choices))
+
+
+def _end_for_browsers(guide: Guide) -> Optional[datetime]:
+    """Marked as UTC, or a browser would take it for its own time."""
+    end = end_of(guide)
+    return end.replace(tzinfo=timezone.utc) if end else None
 
 
 def _in_order(options: frozenset[Option]) -> list[Option]:

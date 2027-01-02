@@ -22,8 +22,27 @@ The backend reads these variables:
 | `PUBLIC_BASE_URL` | no | Used to build the patient link on the printed guide and its QR code. Defaults to `http://localhost:3000`, which a phone can't open: see [Open a guide on a phone](#open-a-guide-on-a-phone) |
 | `API_HOST` | no | The address that `python -m api.main` listens on. Without it, only this computer can reach the API. The `uvicorn` command takes `--host` instead. There is no sign-in, so with any other address, whoever reaches the API can spend money with your key |
 | `PUBMED_API_KEY` | no | Higher PubMed rate limit |
+| `PUBLIC_DEMO` | before anyone else can reach the app | `1` limits live AI. Off by default: see [Run it in public](#run-it-in-public) |
+| `VISITOR_ADDRESS_HEADER` | in public, behind a proxy | The header in which the host's proxy gives the visitor's address |
 
 The frontend reads `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000`.
+
+## Run it in public
+
+`PUBLIC_DEMO=1` turns on every limit. They are all in [`core/public_demo.py`](../src/backend/core/public_demo.py). Any value but `0`, `false`, `no` and `off` turns it on, so a typing mistake can't take the limits away.
+
+- **What counts:** a new guide counts once, together with its AI check. Checking a guide again counts like a new one. It is counted before the model is asked, and stays counted if the request fails. If the model takes a sheet for something else, the visitor can try once more without using up another. A day starts at midnight UTC.
+- **What it can cost:** one live guide sends at most five requests, and at most three of them to the dearer model. The demo sends none with more than 60,000 bytes, and a model reads at most one token per byte. It writes at most 25,000 tokens. With the default models, that is at most 57 cents for a live guide and $1.72 for a day. `OPENAI_MODEL` changes this.
+
+- **What ends:** every guide but the three examples, a day after it was started. The page for handing over names that time. A new version doesn't start the day again. This also hides guides that you made before you turned the demo on. They stay in the database, and are back as soon as it is off.
+- **Who can open a guide:** anyone with its address, since there is no sign-in. An address has 12 random letters and digits, so nobody can guess it or count up to it. The patient link doesn't give away the address of the review page. Search engines are asked not to list either.
+
+A server also needs this:
+
+- **The addresses:** `PUBLIC_BASE_URL` is the address of the pages, such as `https://demo.example`, and the API then accepts calls from there. `NEXT_PUBLIC_API_URL` is the address of the API, and has to be set before `npm run build`.
+- **The visitor's address:** behind a host's proxy, every request seems to come from the proxy. The real address is in a header, which anyone can send too. Set `VISITOR_ADDRESS_HEADER` to the one that your host always sets itself, such as `Fly-Client-IP` or `CF-Connecting-IP`. If it is a list, such as `X-Forwarded-For`, the last address counts. Without this setting no header is trusted, and all visitors behind the proxy share one live guide a day.
+- **A disk that stays:** the count is in the database. If a restart empties it, the day starts again.
+- **A log without addresses:** uvicorn writes the address of every request to its log. `--no-access-log` turns that off.
 
 ## Back up the guides
 

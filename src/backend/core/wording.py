@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Iterable
+from typing import Iterable, Optional
 
+from core.answers import GIVES_A_REASON, ONCE, TO_BE_AVOIDED
 from core.introductions import (
     CROSSES,
     LEAD_IN,
@@ -18,6 +19,9 @@ from core.introductions import (
     read_through_introduction,
     without_listed_signs,
 )
+from core.often_banned import is_often_banned
+from core.quotes import straight_quotes
+from core.short_forms import ENDS_NO_SHORT_FORM
 
 
 def same_words(one: str, other: str) -> bool:
@@ -61,9 +65,9 @@ def mentions_any(line: str, phrases: Iterable[str]) -> bool:
 
 
 # A question stays with its answer: "How long will I be off work? Three weeks."
-# "Dr." and "ext." end no sentence. A tick or a cross opens one: "✓ Walk ✗ Drive".
+# A tick or a cross opens a sentence: "✓ Walk ✗ Drive".
 _SENTENCE_BREAK = re.compile(
-    r"(?<=[.!])(?<!\b[Dd][Rr]\.)(?<!\b[Ee]xt\.)[”\"’)]*\s+(?=[^a-z\s])"
+    rf"(?<=[.!]){ENDS_NO_SHORT_FORM}[”\"’)]*\s+(?=[^a-z\s])"
     rf"{NOT_A_LAST_MARK}|\s*\n\s*|\s+•\s+|(?<![\d:])\s+(?=[{TICKS}{CROSSES}]){NOT_A_LAST_MARK}",
     re.MULTILINE,
 )
@@ -80,38 +84,43 @@ def sentences(text: str) -> list[str]:
 # Where one instruction ends and another can start: "Avoid baths, but showers are fine."
 _INSTRUCTION_BREAK = re.compile(
     r"[;:?]|(?<!\d)\s[-–—]\s|\s[-–—]\s(?!\d)|,?\s+(?:but|instead)\b"
+    r"|,\s+so\s+(?=(?:please\s+)?(?:do\s+not|don't|no|never|avoid)\s)"
     r"|,\s+(?:(?:and|then|so)\s+)?(?=you\s+(?:can|may|should|must)\b(?!'t|\s+not))",
     re.IGNORECASE,
 )
 
 # "Don't worry" and "you don't need to" do not ask the patient to avoid anything.
-_REASSURANCE = (
+REASSURANCE = (
     r"(?:worry|forget|hesitate|panic|mind|need|have\s+to|wait(?!\s+until)"
     r"|be\s+(?:able|afraid|alarmed|concerned|surprised))\b"
 )
 # "No stitches are used" states a fact. "No driving while you are sore" doesn't.
 _STATES_A_FACT = (
-    r"(?:(?!\b(?:until|if|while|when|unless|after|before|for)\b)[^.])*"
+    r"(?:(?!\b(?:until|if|while|when|where|that|who|which|unless|after|before|for|because|since)\b)[^.])*"
     r"\b(?:is|are|was|were)\b(?!\s+(?:allowed|permitted|recommended|safe)\b)"
 )
-_NO_WITHOUT_A_BAN = (
+NO_WITHOUT_A_BAN = (
     r"(?:need|longer|more|less|later|matter|problem|one|sign|other"
-    r"|restrictions?|limits?|limitations?)\b"
+    r"|(?:\w+\s+)?(?:restrictions?|limits?|limitations?))\b"
     r"|[^,.]*\b(?:needed|required|necessary|needs?\s+to)\b"
     rf"|{_STATES_A_FACT}"
 )
 
 _ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
+_TOO_HEAVY = (
+    r"(?:baby|child(?:ren)?|kids?|toddler|grandchild(?:ren)?|pets?|dog|cat|groceries|laundry)\b"
+)
 # "You can't drive" forbids it. "You can't feel your arm" and "you can't lift your arm" describe.
-_CAN_BE_FORBIDDEN = (
+CAN_BE_FORBIDDEN = (
     r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel"
-    r"|climb|travel|operate|sign|return\s+to|play|lift(?!\s+(?:your|the)\b)|run(?!\s+(?:as|out)\b)"
+    r"|climb|travel|operate|sign|return\s+to|play|run(?!\s+(?:as|out)\b)"
+    rf"|lift(?!\s+(?:your|the)\b(?!\s+{_TOO_HEAVY}))"
     r"|drink(?!\s+(?:enough|much)\b)|eat(?!\s+(?:much|enough|as|well)\b)"
     r"|have\s+(?:sex|alcohol|intercourse)|take\s+(?:an?\s+)?(?:\w+\s+)?(?:baths?|showers?)"
     r"|go\s+(?:back\s+to|swimming|in(?:to)?|to\s+(?:work|school|the\s+gym))"
     r"|get\s+(?:[\w']+\s+){1,3}wet|work(?=\s+(?:for|until)\b|\W*$))\b)"
 )
-_FORBIDDEN = rf"(?:you\s+)?(?:{_ABILITY}|may\s+not)\s+(?={_CAN_BE_FORBIDDEN})"
+_FORBIDDEN = rf"(?:you\s+)?(?:{_ABILITY}|may\s+not)\s+(?={CAN_BE_FORBIDDEN})"
 # "Nothing over 10 lb". "Nothing is wrong" states a fact.
 _NOTHING = (
     r"nothing\s+(?=(?:over|above|heavier|bigger|larger|heavy|strenuous|by\s+mouth"
@@ -120,21 +129,26 @@ _NOTHING = (
 )
 # What tells the patient not to do something, wherever a command can start.
 _COMMAND = (
-    rf"(?:do\s+not|don't|dont|never)\s+(?!{_REASSURANCE})|no\s+(?!{_NO_WITHOUT_A_BAN})"
+    rf"(?:do\s+not|don't|dont|never)\s+(?!{REASSURANCE})|no\s+(?!{NO_WITHOUT_A_BAN})"
+    r"|under\s+no\s+circumstances\s+(?:(?:should|may|must|can)\s+you\s+)?"
     rf"|{_FORBIDDEN}|{_NOTHING}|you(?:'re|\s+are)\s+not\s+to\s+(?!blame\b)"
 )
+_WEAR_NO = rf"(?:wear|use|apply|put|bring)\s+no\s+(?!{NO_WITHOUT_A_BAN})"  # "Wear no jewelry"
 # "You should not feel pain" describes.
 _HOW_IT_FEELS = (
     r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
 )
 _YOU_SHOULD = r"you\s+(?:should|must)\s+"
 # The same as advice, which can come later in a sentence. "To avoid infection" is a reason.
-_ADVICE = (
+ADVICE = (
     rf"(?:\b{_YOU_SHOULD}|(?<!\bto\s)\b)avoid(?:ing)?\s+"
     rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
+    r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
-    r"\b(?:try|best|important|sure|careful|care)\s+not\s+to\s+"
-    rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+not|n't)\s+(?!{_HOW_IT_FEELS})"
+    rf"\b(?:try|best|important|sure|careful|care|remember)\s+(?:not\s+to|to\s+not)\s+(?!{REASSURANCE})"
+    r"|\b(?:make|be)\s+sure\s+(?:that\s+)?you\s+(?:do\s+not|don't|never)\s+"
+    rf"(?!{REASSURANCE}|{_HOW_IT_FEELS})"
+    rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+(?:not|never)|n't)\s+(?!{_HOW_IT_FEELS})"
 )
 # These too, but some only describe ("you can't feel your arm yet"), and under a heading that
 # says "Avoid", "Skip a dose" or "Stay off your feet" could be read as the opposite.
@@ -151,23 +165,29 @@ _COMMAND_START = (
     rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
 )
 _DONT = re.compile(
-    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{_ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
+    rf"{_COMMAND_START}(?:{_COMMAND}|{_WEAR_NO}|{_COMMAND_TO_SKIP})|{ADVICE}|{_LESS_CLEAR}",
+    re.IGNORECASE,
 )
-# "Driving is not allowed for 2 days"
+# "Ask us which medicines are off limits" and "Nothing is off limits" ban nothing.
+_NO_SUBJECT = (
+    rf"and|or|but|so|{ONCE}|in\s+case|is|are|whether|that|until|what|which|who|how|no|none|nothing"
+)
+# "Driving is not allowed for 2 days", "Any sports where you could fall are off limits"
 _IS_NOT_ALLOWED = (
-    r"(?:(?!(?:and|or|but|is|are|if|when|whether|that|until)\b)[\w'/]+\s+){1,4}(?:is|are)\s+"
-    r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
+    rf"(?:(?:(?!(?:{_NO_SUBJECT}|{GIVES_A_REASON})\b)[\w'/-]+\s+){{1,4}}"
+    rf"|\w+ing\s+(?:(?!\b(?:and|but|is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?\s"
+    rf"|(?:any|all)\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?)"
+    rf"(?:(?:is|are)\s+(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)|{TO_BE_AVOIDED})\b"
 )
 _OPENS_WITH_A_DONT = re.compile(
-    rf"{LEAD_IN}(?:{_COMMAND}|{_ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
+    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}"
+    rf"(?:{_COMMAND}|{_WEAR_NO}|{ADVICE}|{_IS_NOT_ALLOWED})",
+    re.IGNORECASE,
 )
-# "Do not soak the cut, pat it dry" and "No baths (showers are OK)". In "Do not drive, take a
-# bath or swim", the last "or" shows that every step is part of the "do not".
-_GOES_ON_TO_A_STEP = re.compile(
-    rf"(?:,|\band|\bso)\s+(?:(?:and|so|just|please)\s+)*{STEP}(?!.*\bor\b)"
-    r"|(?:,|\band)\s+then\b|\bby\s+\w+ing\b"
-    r"|[,(]\s*(?:(?!(?:or|unless|until|if)\b)\w+\s+){1,3}(?:(?:is|are)\s+)?"
-    r"(?:ok|okay|fine|allowed|permitted|good)\b",
+# "Skip hot tubs for 2 weeks", unlike "skip the gym and rest"
+_SKIPS_ONE_THING = re.compile(
+    rf"(?P<opening>{LEAD_IN}skip\s+)(?P<thing>(?:(?!\b(?:and|or|but|for|until)\b)[^,;])+)"
+    r"(?:\s*\b(?:for|until)\b[^,;]*)?",
     re.IGNORECASE,
 )
 # "Call us if you can't stop vomiting" describes a symptom.
@@ -183,10 +203,14 @@ def donts(text: str) -> tuple[str, ...]:
     return tuple(dont for part in instructions(text) if (dont := _dont_in(part)) is not None)
 
 
-def is_only_a_dont(instruction: str) -> bool:
-    """Whether an instruction is a clear "don't" from its first words to its last."""
-    opens_with_a_dont = _OPENS_WITH_A_DONT.match(instruction) is not None
-    return opens_with_a_dont and not _GOES_ON_TO_A_STEP.search(instruction)
+def split_dont(instruction: str) -> Optional[tuple[str, str]]:
+    """ "Do not " and "drive for 2 days", if a clear "don't" opens the instruction."""
+    if opening := _OPENS_WITH_A_DONT.match(instruction):
+        return opening[0], instruction[opening.end() :]
+    skips = _SKIPS_ONE_THING.fullmatch(instruction)
+    if skips is None or not is_often_banned(skips["thing"]):
+        return None
+    return skips["opening"], instruction[skips.end("opening") :]
 
 
 def instructions(text: str) -> list[str]:
@@ -222,6 +246,7 @@ _COMMON_WORDS = frozenset(
     """.split()
 )
 _ENDINGS = ("ing", "ed", "es", "s", "e")
+_OTHER_THINGS = {"dressing", "glasses"}  # than "Dress yourself" and "a glass of water"
 
 
 @lru_cache(maxsize=4096)
@@ -233,20 +258,20 @@ def content_words(text: str) -> frozenset[str]:
 @lru_cache(maxsize=4096)
 def word_stems(text: str) -> frozenset[str]:
     """All the words of a text, without their endings."""
-    return frozenset(map(_stem, re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", ""))))
+    return frozenset(
+        map(_stem, re.findall(r"[a-z]+", straight_quotes(text).lower().replace("'", "")))
+    )
 
 
 def _stem(word: str) -> str:
+    if word in _OTHER_THINGS:
+        return word
     for ending in _ENDINGS:
         if word.endswith(ending) and len(word) - len(ending) >= 3:
             word = word.removesuffix(ending)
             break
-    # "swimming" and "swim"
-    return word[:-1] if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls" else word
+    # "swimming" and "swim", "crossing" and "cros" from "cross"
+    return word[:-1] if len(word) > 3 and word[-1] == word[-2] and word[-1] != "l" else word
 
 
 _COMMON_STEMS = frozenset(_stem(word) for word in _COMMON_WORDS)
-
-
-def straight_quotes(text: str) -> str:
-    return text.translate({ord("’"): "'", ord("‘"): "'", ord("“"): '"', ord("”"): '"'})

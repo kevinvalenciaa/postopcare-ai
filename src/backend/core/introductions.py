@@ -7,6 +7,7 @@ other colon is left alone: in "Avoid ibuprofen: take acetaminophen", each half s
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from core.answers import read_answer
 from core.heading_words import AFTER_A_BAN, ASKS_FOR_HELP, BANS_ITEMS, TIME_TAIL
@@ -15,7 +16,7 @@ from core.headings import ACTIVITIES, TIME_WORDS, read_without_heading
 # What a patient is asked to do, unless "you", "to" or "the" comes first: "while you rest".
 STEP = (
     r"(?<!\byou\s)(?<!\byour\s)(?<!\bto\s)(?<!\bthe\s)(?<!\ba\s)(?<!\bwe\s)(?<!\bbed\s)"
-    r"(?<!\bafter\s)(?<!\bbefore\s)(?<!\bduring\s)(?<!\bfor\s)(?<!\bat\s)(?<!not\s)(?<!n't\s)"
+    r"(?<!\byou\sstill\s)(?<!\bafter\s)(?<!\bbefore\s)(?<!\bduring\s)(?<!\bfor\s)(?<!\bat\s)(?<!not\s)(?<!n't\s)"
     r"\b(?:take|call|keep|remove|apply|wear|ask|pat|rest|stay|elevate|start|resume|place|hold"
     r"|walk|eat|let|use|stop|try|change|sit|lie|sleep|put|wash|shower|arrange|have\s+(?:someone|a)"
     r"|drink\s+(?:plenty|lots|water|fluids)|you\s+(?:may|should|must))\b(?!\s+not\b)"
@@ -25,10 +26,13 @@ _DRUGS_TAKEN = r"(?:(?!(?:that|which|who|and|or|but|you)\b)[\w-]+\s+){1,4}?"
 # only a time or a medicine can. "If your cuts do not hurt" bans nothing.
 LEAD_IN = (
     r"(?:(?:and|also),?\s+)?"
-    rf"(?:(?:for|until|unless|while|when|if|after|before|during)\b(?:(?!{STEP})[^,]){{0,200}},\s*"
+    r"(?:(?:for|until|unless|while|when|if|after|before|during|because|since|even\s+(?:if|though)"
+    r"|as\s+long\s+as|at|in|on|from)\b"
+    r"(?=[^,]{0,200},)"  # most have no comma, so don't look any further
+    rf"(?:(?!{STEP})[^,]){{0,200}},\s*"
     rf"|(?:for|until|after|before|during)\s+{TIME_WORDS}"
     rf"|(?:while|when|if)\s+(?:you\s+are\s+|you're\s+)?(?:taking|on|using)\s+{_DRUGS_TAKEN})?"
-    r"(?:(?:please|absolutely|strictly)\s+)?"
+    r"(?:for\s+your\s+(?:own\s+)?safety,?\s+)?(?:(?:please|kindly|absolutely|strictly)\s+)?"
 )
 _START = r"(?:^|(?<=[:.]\s))"
 _COLON = r"\s*:\s*(?:[-*•]\s+)?(?=\S)"
@@ -45,6 +49,9 @@ _DONT = re.compile(
     """,
     re.IGNORECASE | re.VERBOSE,
 )
+
+_ENDS_AN_INTRODUCTION = ":;,.?!()"
+_ENOUGH_WORDS = 60  # at the start and at the end
 
 _RESTRICTIONS = (
     rf"{_START}(?:[\w/&'-]+\s+){{0,3}}(?:restrictions?|precautions?|limitations?|limits?)"
@@ -112,6 +119,7 @@ _SIGNS = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def read_through_introduction(sentence: str) -> str:
     """ "Do not: drive", "✗ Drive" and "Drive ✗" as "do not drive"."""
     sentence = _CROSS_BEHIND.sub(r"\g<before>\g<cross> \g<item>", sentence)
@@ -123,9 +131,25 @@ def read_through_introduction(sentence: str) -> str:
 
 def introduces_donts(text: str) -> bool:
     """Whether a text is only an introduction, as "Do not:" and "Things to avoid" are."""
-    introduction = f"{text.rstrip(' :')}: "
+    introduction = f"{_without_its_middle(text).rstrip(' :')}: "
     match = _DONT.search(f"{introduction}x")
     return match is not None and match.end() == len(introduction)
+
+
+def _without_its_middle(text: str) -> str:
+    """ "For 2 weeks after you come home ... avoid", since all of a long text would take minutes.
+
+    An introduction starts behind the last full stop or colon. The signs of the middle stay,
+    because it can't go on behind them.
+    """
+    words = text.split()
+    if len(words) <= 2 * _ENOUGH_WORDS:
+        return text
+    before, end = words[:-_ENOUGH_WORDS], words[-_ENOUGH_WORDS:]
+    first = max((at for at, word in enumerate(before, start=1) if word[-1] in ".:"), default=0)
+    start, middle = before[first:][:_ENOUGH_WORDS], "".join(before[first:][_ENOUGH_WORDS:])
+    signs = "".join(sign for sign in _ENDS_AN_INTRODUCTION if sign in middle)
+    return " ".join([*start, f"{signs}…", *end])
 
 
 def speaks_for_itself(item: str) -> bool:
@@ -157,6 +181,7 @@ def without_listed_signs(sentence: str) -> str:
     return sentence[: signs.end()] if signs else sentence
 
 
+@lru_cache(maxsize=4096)
 def words_it_is_about(text: str) -> str:
     """The text without what an introduction adds, at the same length so that positions hold.
 

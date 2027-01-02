@@ -7,6 +7,7 @@ no line covers, whatever the layout was.
 from __future__ import annotations
 
 import re
+from itertools import accumulate
 from typing import Iterable, Iterator, NamedTuple, Sequence
 
 from core.checks.sentence_ends import ENDS_A_SENTENCE
@@ -14,6 +15,7 @@ from core.checks.sheet_rows import Row
 from core.wording import content_words, straight_quotes
 from db.models import Statement
 
+_NEW_PAGE = "\f"
 _WORD = re.compile(r"\d+(?:[.,/:]\d+)*|[^\W\d_]+(?:'[^\W\d_]+)*")
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"))
 _VERBS = {"cannot": "can", "dont": "do", "can't": "can", "won't": "will"}
@@ -52,9 +54,11 @@ class _Run(NamedTuple):
 class LaidLines:
     def __init__(self, sheet: str, lines: Sequence[Statement], former_texts: Iterable[str]) -> None:
         """The former texts are those that a reviewer has changed or deleted since."""
-        rows = sheet.translate(_NOT_SHOWN).splitlines()
+        sheet = sheet.translate(_NOT_SHOWN)
+        rows = sheet.splitlines()
         self.rows = [row for row in rows if row.strip()]
         self._below_a_gap = _rows_below_a_gap(rows)
+        self._on_top_of_a_page = _rows_on_top_of_a_page(sheet)
         self.words = [word for index, row in enumerate(self.rows) for word in words_in(row, index)]
         self._places: dict[str, list[int]] = {}
         self._words_of_row: dict[int, list[int]] = {}
@@ -92,6 +96,10 @@ class LaidLines:
     def follows_gap(self, row: int) -> bool:
         """Whether an empty line comes before a row."""
         return row in self._below_a_gap
+
+    def starts_a_page(self, row: int) -> bool:
+        """Whether a page ends right above a row, so that an empty line there says nothing."""
+        return row in self._on_top_of_a_page
 
     def words_in_row(self, row: int) -> list[int]:
         return self._words_of_row.get(row, [])
@@ -183,6 +191,16 @@ class LaidLines:
 
     def _says_what_it_is_about(self, run: _Run) -> bool:
         return bool(content_words(" ".join(self.words[index].text for index in run.of_the_sheet)))
+
+
+def _rows_on_top_of_a_page(sheet: str) -> set[int]:
+    """Their numbers without the empty rows."""
+    *pages, _ = sheet.split(_NEW_PAGE)
+    return set(accumulate(_count_rows(page) for page in pages))
+
+
+def _count_rows(page: str) -> int:
+    return sum(1 for row in page.splitlines() if row.strip())
 
 
 def _rows_below_a_gap(rows: list[str]) -> set[int]:

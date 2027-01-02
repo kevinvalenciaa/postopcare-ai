@@ -18,6 +18,7 @@ from core.limiting_headings import asks_for_help, is_only_right_today, names_a_l
 from core.list_headings import starts_at_once
 from core.permissions import says_what_to_expect
 from core.quantities import quantities
+from core.rows_below import surely_needs_nothing_from
 from db.models import Origin, Statement
 
 _SAYS_LITTLE = frozenset(
@@ -65,6 +66,8 @@ def _has_words_apart(part: Part, with_heading: frozenset[Statement], sheet: Laid
 
 
 def _needs(heading: Row, part: Part) -> bool:
+    if surely_needs_nothing_from(heading.text, part.text):
+        return False
     can_stay = starts_at_once(heading.text) and _can_stay(part.text)
     return not (can_stay or asks_for_help(part.text))
 

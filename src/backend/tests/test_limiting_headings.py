@@ -9,6 +9,7 @@ from core.limiting_headings import (
     may_limit_its_rows,
     names_a_limit,
     names_the_operation,
+    names_what_is_below,
     reads_as_a_heading,
     starts_with_a_limit,
 )
@@ -77,6 +78,22 @@ def test_text_that_names_what_is_below_reads_as_a_heading(text: str):
 )
 def test_advice_does_not_read_as_a_heading(text: str):
     assert not reads_as_a_heading(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Goals for your third month", "Your plan for the first month", "What to do in week 2"]
+    + ["Give this to your dentist", "Show this to your pharmacist"],
+)
+def test_item_can_name_what_is_below(text: str):
+    assert names_what_is_below(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["Bring this to your next visit", "Ice for 2 weeks", "Follow the plan for week 1"]
+)
+def test_item_that_is_advice_names_nothing_below(text: str):
+    assert not names_what_is_below(text)
 
 
 def test_limit_can_be_at_the_start_or_later_on():

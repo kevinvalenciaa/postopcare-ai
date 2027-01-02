@@ -11,6 +11,7 @@ from core.list_headings import names_an_activity
 from core.page_details import (
     ADDRESS,
     DATE,
+    MAX_ROWS_OF_A_BREAK,
     PHONE,
     is_a_name,
     names_a_phone,
@@ -30,8 +31,6 @@ from core.sheets.wording import (
 )
 from core.symptoms import names_a_symptom, names_an_operation
 from core.wording import donts
-
-MAX_ROWS_OF_A_BREAK = 8  # between two pages, empty rows too
 
 # Page numbers
 
