@@ -780,6 +780,7 @@ def test_one_line_can_contradict_itself():
         ("Walk 3 times a day.", "Do your breathing exercises 10 times a day."),
         ("Stitches come out after 10 days.", "No pools until 3 days after the stitches come out."),
         ("Your first visit is 2 weeks after surgery.", "Your second visit is at 6 weeks."),
+        ("Take only sponge baths for 5 days.", "Do not take a bath or swim for 4 weeks."),
     ],
     ids=[
         "same time",
@@ -790,6 +791,7 @@ def test_one_line_can_contradict_itself():
         "how often",
         "after the stitches",
         "two visits",
+        "sponge baths",
     ],
 )
 def test_limits_that_fit_together_are_not_a_contradiction(one: str, other: str):

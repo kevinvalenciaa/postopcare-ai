@@ -8,6 +8,8 @@ from core.checks.guide import Line
 from core.checks.said_limits import is_said_in, limits_in
 from db.models import Option, Statement
 
+WHILE_ON_PAIN_MEDICINE = "Do NOT drink alcohol while you still take any pain medication."
+
 
 def is_said(passage: str, *lines: str) -> bool:
     written = [Line(Statement(text=text)) for text in lines]
@@ -88,6 +90,14 @@ def test_a_time_without_a_subject_belongs_to_the_sentence_before_it():
         ("Do not use bath salts.", "Do not use bath salts."),
         ("Take only sponge baths for 5 days.", "Do not shower or take a bath for 5 days."),
         ("Do not shower for 5 days.", "Take only sponge baths for 5 days."),
+        (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol with your pain medicine."),
+        (WHILE_ON_PAIN_MEDICINE, "Do not mix alcohol with pain medicine."),
+        (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol and take pain medicine."),
+        (WHILE_ON_PAIN_MEDICINE, "Do not take pain pills with alcohol."),
+        (
+            "Driving while taking opioids is NOT recommended.",
+            "Do not drive if you feel dizzy or take opioids.",
+        ),
     ],
 )
 def test_line_says_it(passage: str, line: str):
@@ -145,6 +155,12 @@ def test_line_for_the_surgeon_to_fill_in_needs_no_time_from_a_page(passage: str,
         ("Do not drink alcohol for 48 hours.", "Do not mix alcohol with your pills."),
         ("Do not drink alcohol.", "Do not drink alcohol with your pain medicine."),
         ("Do not take a bath for 2 weeks.", "Do not use bath salts."),
+        (
+            "Do not take a bath for 2 weeks.",
+            "Take only sponge baths for 2 days. Then you may shower.",
+        ),
+        (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol with ibuprofen."),
+        (WHILE_ON_PAIN_MEDICINE, "Do not drink alcohol for 48 hours."),
     ],
 )
 def test_line_says_something_else(passage: str, line: str):

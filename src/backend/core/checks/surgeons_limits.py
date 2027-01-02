@@ -54,7 +54,7 @@ PAIN_PILLS = (
 def _while_on(cause: str) -> str:
     return (
         r"(?:\bfor (?:(?!or\b)\w+ ){1,4})?\b(?:while|if|when|as long as|after|on|with|under)\b"
-        rf"(?:(?!\b(?:or|if|while|when|off|not?|stop\w*|finish\w*)\b)[^,.;])*?{cause}"
+        rf"(?:(?!\b(?:or(?! take\b)|if|while|when|off|not?|stop\w*|finish\w*)\b)[^,.;])*?{cause}"
     )
 
 
@@ -123,15 +123,15 @@ _HOW = {
         rf"\b{_LENGTH_OR_HEAT}(?:,? (?:or |and )?{_LENGTH_OR_HEAT})* (?:showers?|ones)\b",
         rf"\bshowers? (?:that are |are |should be )?{_LENGTH_OR_HEAT}\b",
         r"(?<!get )(?<!go )(?<!step )(?<!getting )\bin the shower\b",
-        r"\b(?:shower|wash)\b[^.;]*? with\b",
-        ONLY_SPONGE_BATHS,
+        r"\b(?:shower|wash)\b[^.;]*? with\b(?! (?:the|your) \w+ on\b)",
     ),
-    Subject.bathing: _any(ONLY_SPONGE_BATHS),
     Subject.visit: _any(
         r"\b(?:bring|take|write|ask(?! for\b)|have|wear|tell|show|drive)\b[^.;]*?"
         rf" (?:to|for|at) {_VISIT_NAMED}\b"
     ),
 }
+# "Take only sponge baths every day" doesn't say until when.
+_NEEDS_AN_END = {Subject.getting_wet: _any(ONLY_SPONGE_BATHS)}
 _GIVES_A_START = _any(rf"\d|\b(?:{_SAYS_WHEN}|{_SAYS_IT_IS_FINE})\b")
 _GIVES_NONE = _any(r"\b(?:until|before) then\b", rf"\b(?:every|each) (?:\w+ )?{_VISIT}\b")
 # "When you shower, use mild soap" and "after showering", but not "Ask when you can shower".
@@ -229,10 +229,13 @@ def _is_its_matter(subject: Subject, instruction: str) -> bool:
 def _cases_in(subject: Subject, rule: str) -> list[re.Pattern[str]]:
     cases = [case for case in _ONE_CASE.get(subject, ()) if case.search(rule)]
     things, how = _ITS_THINGS.get(subject), _HOW.get(subject)
+    without_end = _NEEDS_AN_END.get(subject)
     if things and things.search(rule):
         cases.append(things)
     if how and how.search(rule) and not _gives_a_start(rule):
         cases.append(how)
+    if without_end and without_end.search(rule) and not _has_an_end(_GIVES_NONE.sub("", rule)):
+        cases.append(without_end)
     return cases
 
 

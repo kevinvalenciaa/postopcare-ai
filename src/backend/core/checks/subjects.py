@@ -122,10 +122,8 @@ CARE = (
     r"|(?:medical|health|surgery|surgical|spine) center|\w+ology|orthop\w+)"
 )
 
-# "Take only sponge baths" rules out showers and baths. "Take sponge baths" is about neither.
-_ONLY = ("only ", "only a ", "only take ", "only take a ")
+# "Take only sponge baths for 5 days" is about showers. Baths can have a limit of their own.
 ONLY_SPONGE_BATHS = r"(?:\bonly (?:take )?(?:a )?sponge baths?\b|\bsponge baths? only\b)"
-_OTHER_SPONGE_BATHS = rf"{''.join(rf'(?<!{only})' for only in _ONLY)}\bsponge baths?\b(?! only\b)"
 
 # Uses of a word that say nothing about the subject. "Have someone drive you home" doesn't say
 # when the patient may drive.
@@ -181,7 +179,7 @@ _OTHER_MEANINGS: dict[Subject, str] = {
         r"\bwash(?:ing)? (?:your |the )?(?:hands?|clothes|sheets)\b"
         r"|\b(?:except|off)(?: only)? to wash\b"
     ),
-    Subject.bathing: _OTHER_SPONGE_BATHS,
+    Subject.bathing: r"\bsponge baths?\b",
 }
 
 _PATTERNS: dict[Subject, str] = {

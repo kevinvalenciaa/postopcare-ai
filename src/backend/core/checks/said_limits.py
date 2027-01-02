@@ -61,6 +61,7 @@ _ONLY_IF_NAMED = tuple(
     re.compile(words, re.IGNORECASE)
     for words in (RUNNING, SWIMMING, PAIN_PILLS, r"\bemergency room\b")
 )
+_PAIN_PILLS = re.compile(PAIN_PILLS, re.IGNORECASE)
 _ALCOHOL = r"(?:alcohol|beer|wine|liquor)"
 _MEDICINE = r"(?:\w+ ){0,3}(?:medicines?|medications?|pills?|drugs?|opioids?|painkillers?)"
 # "Do not drink alcohol and drive" allows each of the two on its own.
@@ -219,8 +220,13 @@ def _has_its_terms(limit: SaidLimit, said: SaidLimit) -> bool:
     is_long_enough = all(any(own.high >= time.low for own in said.times) for time in limit.times)
     # "Don't drink alcohol while you take pain medicine", but not "Walk without a cane after 6
     # weeks if you feel ready".
-    has_the_condition = share_of_words(limit.condition, said.text) >= _ENOUGH
-    return is_long_enough and (has_the_condition or not limit.forbids)
+    return is_long_enough and (_has_the_condition(limit, said) or not limit.forbids)
+
+
+def _has_the_condition(limit: SaidLimit, said: SaidLimit) -> bool:
+    """ "With your pain pills" is the same as "while you still take any pain medication"."""
+    are_on_pain_pills = all(map(_PAIN_PILLS.search, (limit.condition, said.text)))
+    return are_on_pain_pills or share_of_words(limit.condition, said.text) >= _ENOUGH
 
 
 def _is_the_opposite(limit: SaidLimit, said: SaidLimit) -> bool:
