@@ -90,6 +90,13 @@ def test_a_text_without_a_break_is_refused(sample: ReviewScreen, type_in: Callab
 
 
 @in_every_place
+def test_the_page_learns_that_the_text_was_refused(
+    sample: ReviewScreen, type_in: Callable  # noqa: F811
+):
+    assert type_in(sample, TOO_LONG).json()["isTextNotRead"]
+
+
+@in_every_place
 def test_a_text_with_too_many_rows_is_refused(
     sample: ReviewScreen, type_in: Callable  # noqa: F811
 ):
