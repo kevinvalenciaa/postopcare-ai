@@ -36,7 +36,8 @@ _ENDS_IN_THE_MIDDLE = re.compile(  # "You may shower if", "with" and "except for
     re.IGNORECASE,
 )
 _HAS_LIMITS = re.compile(  # "You may return to work with restrictions", not "without restrictions"
-    r"(?<!\bno )(?<!\bwithout )(?<!\bany )\b(?:restriction|limit|limitation|exception)s?\b",
+    r"(?<!\bno )(?<!\bwithout )(?<!\bany )"
+    r"\b(?:restriction|limit|limitation|exception|precaution|condition|rule)s?\b",
     re.IGNORECASE,
 )
 _PART_BREAK = re.compile(r"[.,;(]\s*(?=\w)|\s[-–—]\s|\bbut\b", re.IGNORECASE)

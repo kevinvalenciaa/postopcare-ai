@@ -91,11 +91,20 @@ def test_what_is_banned_stays_with_its_ban(heading: str):
         "You may return to sports with a few exceptions:",
         "Work: Yes, with limits",
         "Work: Yes (restrictions below)",
+        "You may walk with hip precautions:",
+        "You may drive under certain conditions",
+        "You may return to work with some rules:",
     ],
 )
 def test_limits_stay_with_the_heading_that_announces_them(heading: str):
     sheet = f"{heading}\n• Kneeling\n• Night shifts"
     assert not {"Kneeling", "Night shifts"} & set(lines_of(sheet))
+    assert Kind.mixed_sides in asks_about(sheet)
+
+
+def test_a_precaution_never_reads_like_a_step():
+    sheet = "You may walk with hip precautions\n• Crossing your legs"
+    assert "Crossing your legs" not in lines_of(sheet)
     assert Kind.mixed_sides in asks_about(sheet)
 
 
