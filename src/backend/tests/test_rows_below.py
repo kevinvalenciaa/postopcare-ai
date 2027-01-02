@@ -73,6 +73,20 @@ def test_a_bare_activity_below_finished_advice_is_asked_about(above: str, bullet
     assert Kind.lost_words in asks_about(sheet)
 
 
+@pytest.mark.parametrize(
+    "allows",
+    ["You may return to normal activities", "Driving: Yes", "Activity: OK, no restrictions"],
+)
+@pytest.mark.parametrize("title", ["", "After your surgery\n\n"])
+def test_a_symptom_below_a_permission_without_a_time_is_asked_about(allows: str, title: str):
+    assert Kind.lost_words in asks_about(f"{title}{allows}\n• Chest pain")
+
+
+def test_a_step_below_a_permission_without_a_time_is_not_asked_about():
+    asked = asks_about("You may return to normal activities\n• Take your pills with food.")
+    assert Kind.lost_words not in asked
+
+
 def test_a_dont_stands_alone_below_a_full_sentence():
     sheet = "You may shower after 2 days.\n• Do not soak.\n• Golf"
     assert "Do not soak." in lines_of(sheet)

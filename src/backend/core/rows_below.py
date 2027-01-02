@@ -103,7 +103,8 @@ def surely_needs_nothing_from(above: str, row: str) -> bool:
         return True
     if takes is _Takes.only_its_rest and _has_its_own_label(row):
         return True
-    could_be_a_heading = names_a_limit(above) and not ends_sentence(above)
+    limits_them = names_a_limit(above) or takes is _Takes.its_own_activities
+    could_be_a_heading = limits_them and not ends_sentence(above)
     return not (could_be_a_heading or is_a_bare_activity(row))
 
 

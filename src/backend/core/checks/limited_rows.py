@@ -76,7 +76,8 @@ def limited_lists(sheet: LaidLines) -> Iterator[LimitedList]:
 def _limiting_headings(sheet: LaidLines) -> Iterator[Row]:
     for index in range(len(sheet.rows) - 1):
         for cell in cells_of(sheet.rows, index):
-            limits_them = _is_a_whole_heading(cell.text) and may_limit_its_rows(cell.text)
+            may_limit_them = may_limit_its_rows(cell.text) or allows_one_thing(cell.text)
+            limits_them = _is_a_whole_heading(cell.text) and may_limit_them
             if not (limits_them or has_its_own_advice(cell.text)):
                 continue
             is_of_the_page = is_of_a_page(sheet.rows, index) or _is_the_title(cell, sheet)
@@ -91,7 +92,7 @@ def _is_a_whole_heading(text: str) -> bool:
 
 
 def _is_the_title(row: Row, sheet: LaidLines) -> bool:
-    if has_its_own_advice(row.text):
+    if has_its_own_advice(row.text) or allows_one_thing(row.text):
         return False
     if row.index == 0 and not names_a_limit(row.text):
         return True
