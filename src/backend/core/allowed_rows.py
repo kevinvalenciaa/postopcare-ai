@@ -12,10 +12,16 @@ from functools import lru_cache
 
 from core.answers import has_an_answer, only_says_ok, says_ok, says_ok_to_its_own
 from core.avoid_rule import is_avoid_line
+from core.cut_donts import stops_in_a_dont
 from core.headings import TIME_WORDS
 from core.known_steps import asks_for_something
 from core.limiting_headings import asks_for_help
-from core.list_headings import is_surely_good, names_an_activity
+from core.list_headings import (
+    is_surely_good,
+    may_head_donts,
+    names_an_activity,
+    points_below,
+)
 from core.often_banned import is_often_banned
 from core.permissions import allows_an_activity, says_what_to_expect
 
@@ -23,6 +29,13 @@ from core.permissions import allows_an_activity, says_what_to_expect
 _TIME_IN_FRONT = re.compile(
     rf"^\W*(?>(?:(?:in|starting|beginning)\s+|{TIME_WORDS})+)(?=you\b|it\b)", re.IGNORECASE
 )
+_ENDS_IN_THE_MIDDLE = re.compile(  # "You may shower if", "with" and "except for"
+    r"\b(?:if|when|whenever|once|while|until|unless|after|before|as|that|provided|with|without"
+    r"|wearing|using|by|from|to|for|of|and|or|but|only|except|than|include|includes|including"
+    r"|you|your|the|an?|may|can|must|should|cannot|not|no|never|avoid)\W*$",
+    re.IGNORECASE,
+)
+_PART_BREAK = re.compile(r"[.,;(]\s*(?=\w)|\s[-–—]\s|\bbut\b", re.IGNORECASE)
 _STOPS = re.compile(r"\W*(?:stop|discontinue)\b", re.IGNORECASE)
 _WALK = re.compile(
     r"\W*(?:(?:take|an?|short|long|daily|regular|gentle|light|slow|brief)\s+)*walk(?:s|ing)?\b",
@@ -42,8 +55,17 @@ def may_allow_something(row: str) -> bool:
 @lru_cache(maxsize=4096)
 def allows_one_thing(row: str) -> bool:
     """ "Activity: OK after 2 weeks" and "You may shower after 2 days:", unlike "You may:"."""
-    allows_it = says_ok(row) and not only_says_ok(row)
-    return allows_it or allows_an_activity(_TIME_IN_FRONT.sub("", row))
+    says_it = says_ok(row) and not only_says_ok(row)
+    allows_it = says_it or allows_an_activity(_TIME_IN_FRONT.sub("", row))
+    return allows_it and not _goes_on_below(row)
+
+
+def _goes_on_below(row: str) -> bool:
+    """ "You may shower if:" and "You may shower, but do not:", which need the rows below them."""
+    if _ENDS_IN_THE_MIDDLE.search(row) or stops_in_a_dont(row) or points_below(row):
+        return True
+    *before, last_part = _PART_BREAK.split(row)
+    return bool(before) and row.endswith(":") and may_head_donts(last_part)
 
 
 def belongs_below(allowed: str, row: str) -> bool:

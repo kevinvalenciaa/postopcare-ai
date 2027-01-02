@@ -66,6 +66,41 @@ def test_a_row_that_may_have_to_wait_is_asked_about(row: str):
     assert Kind.lost_words in asks_about(sheet)
 
 
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "You may shower, but do not:",
+        "You may shower but avoid:",
+        "You can walk, but you cannot:",
+        "You may eat anything except:",
+        "Exercise: OK, without:",
+    ],
+)
+def test_what_is_banned_stays_with_its_ban(heading: str):
+    sheet = f"{heading}\n• Take aspirin"
+    assert "Take aspirin" not in lines_of(sheet)
+    assert Kind.mixed_sides in asks_about(sheet)
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "You may shower if:",
+        "You may drive when:",
+        "You may shower as long as:",
+        "You may shower with:",
+    ],
+)
+@pytest.mark.parametrize("row", ["Your wound is dry", "You have no fever"])
+def test_a_condition_stays_with_what_it_allows(heading: str, row: str):
+    assert lines_of(f"{heading}\n• {row}") == [f"{heading} {row}"]
+
+
+def test_a_dont_stands_alone_below_a_finished_heading_with_a_no_in_it():
+    heading = "You may drive once you no longer take pain pills:"
+    assert lines_of(f"{heading}\n• Do not soak.") == [heading, "Do not soak."]
+
+
 @pytest.mark.parametrize("allows", ["After 2 weeks you may:", "OK after 2 weeks:"])
 def test_a_heading_that_names_nothing_keeps_all_that_is_below_it(allows: str):
     assert lines_of(f"{allows}\n• Eat soft foods") == [f"{allows} Eat soft foods"]
