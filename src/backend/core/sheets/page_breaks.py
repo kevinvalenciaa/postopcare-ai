@@ -18,7 +18,7 @@ from core.cut_donts import (
     needs_a_verb,
     stops_in_a_dont,
 )
-from core.page_details import asks_for, is_a_notice, takes_a_number
+from core.page_details import MAX_ROWS_OF_A_BREAK, asks_for, is_a_notice, takes_a_number
 from core.sheets.blocks import read_row
 from core.sheets.cut_lists import (
     is_in_a_list_for_some,
@@ -27,7 +27,6 @@ from core.sheets.cut_lists import (
 )
 from core.sheets.cut_numbers import with_numbers_in_their_sentences
 from core.sheets.page_rows import (
-    MAX_ROWS_OF_A_BREAK,
     find_page_numbers,
     find_repeated,
     find_running_heads,
@@ -37,6 +36,7 @@ from core.sheets.page_rows import (
     is_surely_letterhead,
     names_a_place,
 )
+from core.sheets.table_breaks import with_tables_whole
 from core.sheets.wording import (
     ends_sentence,
     is_heading,
@@ -64,10 +64,9 @@ class OnePage(NamedTuple):
 
 
 def on_one_page(text: str) -> OnePage:
-    rows = _with_do_and_not_together(text.splitlines())
+    rows, furniture = with_tables_whole(_with_do_and_not_together(text.splitlines()))
     pages = _Pages(rows)
     kept: list[str] = []
-    furniture: list[str] = []
     for is_between_pages, stretch in groupby(range(len(rows)), key=pages.may_be_between_pages):
         indexes = list(stretch)
         out = pages.furniture_in(indexes, kept) if is_between_pages else set()

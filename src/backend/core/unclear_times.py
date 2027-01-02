@@ -34,6 +34,10 @@ def leaves_the_time_open(sentence: str) -> bool:
     parts = _ACTIVITY_AND_LENGTH.fullmatch(sentence)
     if parts is None or is_clear_about_it(parts["heading"] or ""):
         return False
-    activity = parts["activity"]
+    return may_have_to_wait(parts["activity"])
+
+
+def may_have_to_wait(activity: str) -> bool:
+    """ "Driving" and "Return to work", unlike "Off work" and "Walking"."""
     is_one = is_often_banned(activity) or _ENDS_WITH_AN_ACTIVITY.search(activity) is not None
     return is_one and _IS_CLEAR.search(activity) is None

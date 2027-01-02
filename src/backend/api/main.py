@@ -15,14 +15,18 @@ Endpoints:
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime, timezone
 
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.allowed_pages import pages_that_may_call
 from api.guides import NoRecoverySheet, report_no_recovery_sheet
 from api.guides import router as guides_router
 from api.line_groups import router as line_groups_router
+from api.live_ai import report_limit_reached
 from api.patient_copies import OtherVersionOpen, report_other_version
 from api.patient_copies import router as patient_copies_router
 from api.patient_guides import router as patient_guides_router
@@ -35,6 +39,7 @@ from api.reviews import (
     report_wording_not_allowed,
 )
 from api.reviews import router as reviews_router
+from api.shared import report_guide_has_ended
 from api.surgeries import router as surgeries_router
 from api.typed_text import (
     PatientDetailsFound,
@@ -45,18 +50,22 @@ from api.typed_text import (
 from core.licences import RewordingNotAllowed
 from core.review.line_groups import GroupNotChosen
 from core.review.listed_items import ItemsInNoLine
+from db.ended_guides import GuideHasEnded
 from db.guides import ExampleIsFixed
+from db.live_guides import LimitReached
 from db.models import get_session, init_db
 from ingestion.example_guides import shipped_examples
 from ingestion.example_updater import update_examples
 
 logging.basicConfig(level=logging.INFO)
 
+ONLY_THIS_COMPUTER = "127.0.0.1"
+
 app = FastAPI(title="PostOpCare API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=pages_that_may_call(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -77,6 +86,8 @@ app.add_exception_handler(GroupNotChosen, report_group_not_chosen)
 app.add_exception_handler(OtherVersionOpen, report_other_version)
 app.add_exception_handler(ExampleIsFixed, report_example_is_fixed)
 app.add_exception_handler(ItemsInNoLine, report_items_in_no_line)
+app.add_exception_handler(LimitReached, report_limit_reached)
+app.add_exception_handler(GuideHasEnded, report_guide_has_ended)
 
 
 @app.on_event("startup")
@@ -92,6 +103,11 @@ def health():
     return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
 
 
+def serve() -> None:
+    """There is no sign-in, so whoever reaches the API can spend money with the owner's key."""
+    host = os.getenv("API_HOST") or ONLY_THIS_COMPUTER
+    uvicorn.run("api.main:app", host=host, port=8000, reload=True)
+
+
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("api.main:app", host="0.0.0.0", port=8000, reload=True)
+    serve()

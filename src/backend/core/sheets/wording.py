@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Optional
 
 from core.action_words import asks_for_help
-from core.answers import is_an_answer, is_only_a_yes, rules_something_out
+from core.answers import is_an_answer, is_only_a_yes, rules_something_out, says_ok_to_a_group
 from core.blanks import blanks
 from core.cases import is_surely_advice_for_a_case
 from core.checks.subjects import subjects_in
@@ -27,6 +27,7 @@ from core.introductions import (
 )
 from core.list_headings import side_of_items_below
 from core.quantities import (
+    DOSE_UNIT,
     ORDINAL_WORD,
     WORD_NUMBER,
     Measure,
@@ -141,6 +142,14 @@ def is_unfinished(text: str) -> bool:
     return _UNFINISHED.search(straight_quotes(last_word)) is not None
 
 
+_NEEDS_A_NAME = re.compile(r"\b(?:see|call|ask|tell|visit|contact|at|to|from)$", re.IGNORECASE)
+
+
+def may_go_on(cell: str) -> bool:
+    """ "Drive until you see", which only a name can end, and whatever is surely unfinished."""
+    return bool(cell) and (is_unfinished(cell) or _NEEDS_A_NAME.search(cell) is not None)
+
+
 # Words that open a list
 
 _POINTS_AHEAD = re.compile(
@@ -183,6 +192,14 @@ _WORDS_ABOUT_TIME = re.compile(
     r"|onwards?|forward|later)\b|[\W\d]",
     re.IGNORECASE,
 )
+_HOW_MUCH_OR_HOW_OFTEN = rf"(?:{DOSE_UNIT}|times?|x|once|twice|daily|nightly|every|each|per)"
+_GIVES_A_DOSE = re.compile(rf"(?<![a-z]){_HOW_MUCH_OR_HOW_OFTEN}(?![a-z])", re.IGNORECASE)
+_WORDS_ABOUT_DOSES = re.compile(
+    rf"(?<![a-z])(?:{_HOW_MUCH_OR_HOW_OFTEN}|{WORD_NUMBER}|up|to|at|most|no|more|than"
+    r"|max(?:imum)?|of|an?|the|or|and|in|as|needed|minutes?|hours?|hrs?|days?|nights?|weeks?"
+    r"|morning|evening|bedtime)(?![a-z])|[\W\d]",
+    re.IGNORECASE,
+)
 
 
 def _points_ahead(text: str) -> bool:
@@ -209,6 +226,8 @@ def opens_a_list(text: str) -> bool:
     """Whether what follows needs these words: "Do not:", "Call 911 if", "AVOID", "First week"."""
     if is_an_answer(text):
         return False
+    if says_ok_to_a_group(text) and not ends_sentence(text):
+        return True
     text = straight_quotes(_last_sentence(text))
     if _points_ahead(text) or text.endswith("?") or is_only_a_sign(text) or is_only_a_yes(text):
         return True
@@ -240,6 +259,11 @@ def is_only_a_sign(text: str) -> bool:
 def only_gives_a_time(text: str) -> bool:
     """ "First 24 hours" and "After 2 weeks:", unlike "After 2 weeks you may:"."""
     return gives_a_time(text) and not _WORDS_ABOUT_TIME.sub("", text)
+
+
+def only_gives_a_dose(text: str) -> bool:
+    """ "2 pills every 6 hours" and "Twice a day", unlike "3 meals a day"."""
+    return _GIVES_A_DOSE.search(text) is not None and not _WORDS_ABOUT_DOSES.sub("", text)
 
 
 @lru_cache(maxsize=4096)

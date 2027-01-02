@@ -145,11 +145,26 @@ def test_operation_keeps_the_name_it_was_published_with(session: Session):
 # Nothing to do
 
 
+def everything_stored(database: Path) -> list[bytes]:
+    """The newest changes stay in the second file until SQLite moves them into the first."""
+    return [database.read_bytes(), Path(f"{database}-wal").read_bytes()]
+
+
 def test_start_without_a_newer_example_writes_nothing(session: Session, database: Path):
     start(session)
-    before = database.read_bytes()
+    before = everything_stored(database)
     start(session)
-    assert database.read_bytes() == before
+    assert everything_stored(database) == before
+
+
+def test_unchanged_example_is_not_newer_when_its_pages_are_read_in_another_order(
+    session: Session,
+):
+    start(session)
+    session.connection().exec_driver_sql("PRAGMA reverse_unordered_selects = ON")
+    start(session)
+    numbers = [versions_of(session, address) for address in EXAMPLE_ADDRESSES.values()]
+    assert numbers == [[1, 2]] * len(EXAMPLE_ADDRESSES)
 
 
 # What was there before

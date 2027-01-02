@@ -53,6 +53,25 @@ def test_harmless_heading_can_stay_behind(heading: str):
     assert not lost(f"{heading}\n• Take a bath.", "Take a bath.")
 
 
+@pytest.mark.parametrize("heading", ["Goals for your third month", "Give this to your dentist"])
+def test_item_that_names_what_is_below_is_a_heading(heading: str):
+    assert lost(f"• {heading}\n• Drive", heading, "Drive")
+
+
+@pytest.mark.parametrize("item", ["Bring this to your next visit", "Ice for 20 minutes"])
+def test_item_that_says_what_to_do_is_no_heading(item: str):
+    assert not lost(f"• {item}\n• Drive", item, "Drive")
+
+
+def test_heading_of_a_numbered_section_counts_for_its_rows():
+    sheet = "16. BATHING\nShower daily.\n17. WHEN YOU HAVE A COLD OR COUGH\nDrink warm fluids."
+    assert lost(sheet, "Shower daily.", "Drink warm fluids.")
+
+
+def test_first_section_of_a_booklet_is_about_everyone():
+    assert not lost("1. YOUR FIRST DAYS AT HOME\nGet up every morning.", "Get up every morning.")
+
+
 def test_other_time_is_no_part_of_the_heading():
     assert lost("SECOND WEEK\n• Take a bath.", "FIRST WEEK: Take a bath.")
 
@@ -168,6 +187,58 @@ def test_item_that_says_more_than_when_is_no_heading(items: tuple[str, ...]):
     assert not lost(sheet, *items)
 
 
+def lost_by_all(rows: list[str]) -> list[Problem]:
+    """What a flat list loses if each of its bullets becomes a line."""
+    items = [row.removeprefix("• ") for row in rows if row.startswith("• ")]
+    return lost("\n".join(rows), *items)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        ["• Constipation", "• Take a stool softener"],
+        ["• Constipation", "• Take a stool softener twice a day", "• Do not drive for 2 weeks"],
+        ["• Rest", "• Constipation", "• Use a stool softener", "• You may shower after 2 days"],
+        ["• With food", "• Do not take ibuprofen"],
+        ["• Take Tylenol", "• With food", "• Do not take Advil or Motrin", "• Walk every day"],
+        ["Take your pills:", "• With food", "• At bedtime", "• Do not drink alcohol"],
+        ["When to take your medicine", "• In the morning", "• Do not drive"],
+    ],
+)
+def test_item_of_a_flat_list_that_no_row_below_can_need_is_no_heading(rows: list[str]):
+    assert not lost_by_all(rows)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        ["• Constipation", "• Take Miralax"],
+        ["• Constipation", "• Do not strain"],
+        ["• Constipation", "• Take a stool softener", "• Take Miralax"],
+        ["• Constipation", "• Take a stool softener", "• Drink prune juice"],
+        ["• Constipation", "• Take a stool softener only if you need it"],
+        ["• Constipation", "• Do not take a stool softener"],
+        ["• Constipation:", "• Take a stool softener", "• Take Miralax"],
+        ["• Diarrhea", "• Take a stool softener"],
+        ["• With food", "• Take ibuprofen"],
+        ["• With food", "• Do not take your antibiotic"],
+        ["• With food", "• Do not take ibuprofen", "• Take Tylenol"],
+        ["• With meals", "• Do not drink water"],
+        ["• With a drain", "• Do not take ibuprofen"],
+        ["• At night", "• Do not take ibuprofen"],
+        ["Take your pills:", "• In the morning", "• Take metformin"],
+        ["Take your pills:", "• With a drain", "• Do not shower"],
+        ["Take your pills:", "• Second week", "• Do not drive"],
+        ["Rest at home.", "• In the morning", "• Do not drive"],
+        ["Take all your pills.", "• At bedtime", "• Remove your sling"],
+        ["Take your medicine", "• At night", "• Loosen your brace", "• Wear a sling"],
+        ["Take your pills.", "• In the morning", "• You may remove the bandage"],
+    ],
+)
+def test_item_of_a_flat_list_that_a_row_below_may_need_is_a_problem(rows: list[str]):
+    assert lost_by_all(rows)
+
+
 def test_heading_with_the_same_mark_ends_the_list():
     sheet = "1. Second week:\n- Take a bath\n2. Third week:\n- Drive"
     assert not lost(sheet, "Second week: Take a bath", "Third week: Drive")
@@ -175,6 +246,24 @@ def test_heading_with_the_same_mark_ends_the_list():
 
 def test_empty_row_below_the_heading_does_not_end_the_list():
     assert lost("SECOND WEEK\n\n• Take a bath.", "Take a bath.")
+
+
+@pytest.mark.parametrize(
+    "page_end",
+    ["\f\n", "\nPage 1 of 2\n\n", "\nRivertown Ortho\n\f\n", "\nPage 1 of 2\nRivertown Ortho\n\n"]
+    + ["\nContinued on next page\n\n"],
+)
+def test_heading_counts_for_the_rows_on_the_next_page(page_end: str):
+    assert lost(f"SECOND WEEK\nFly\n{page_end}Drive", "SECOND WEEK: Fly", "Drive")
+
+
+def test_empty_row_does_not_part_an_item_from_those_like_it():
+    assert lost("SECOND WEEK\nFly\n\nDrive", "SECOND WEEK: Fly", "Drive")
+
+
+@pytest.mark.parametrize("below", ["Keep the bandage dry.", "Rivertown Ortho"])
+def test_empty_row_ends_a_list_above_something_else(below: str):
+    assert not lost(f"SECOND WEEK\nFly\n\n{below}", "SECOND WEEK: Fly", below)
 
 
 def test_columns_of_a_table_are_each_below_their_own_heading():
@@ -202,6 +291,23 @@ def test_call_for_help_counts_at_any_time():
 @pytest.mark.parametrize("title", ["Rivertown Ortho", "Caring for your child after tonsil surgery"])
 def test_title_of_the_sheet_is_no_limit(title: str):
     assert not lost(f"{title}\n• Eat slowly.", "Eat slowly.")
+
+
+@pytest.mark.parametrize("item", ["No Brace", "Ice Packs", "Xarelto 10 Mg"])
+def test_item_with_nothing_around_it_is_no_clinic(item: str):
+    sheet = f"SECOND WEEK\n\nRest\n\n{item}\n\nDrive"
+    assert lost(sheet, "SECOND WEEK: Rest", item, "SECOND WEEK: Drive")
+
+
+def test_advice_in_capitals_below_a_page_number_is_no_clinic():
+    sheet = "IF YOU HAVE A DRAIN\nNO HOT TUBS\nPage 1 of 2\nSTOP THE BLOOD THINNER\n\nREST"
+    assert lost(sheet, "IF YOU HAVE A DRAIN: NO HOT TUBS", "STOP THE BLOOD THINNER", "REST")
+
+
+@pytest.mark.parametrize("heading", ["FOR DIABETICS", "COLD PACKS"])
+def test_heading_of_the_next_section_is_no_clinic(heading: str):
+    sheet = f"SECOND WEEK\n• Drive\n\n{heading}\n\n• Drink water"
+    assert not lost(sheet, "SECOND WEEK: Drive", f"{heading}: Drink water")
 
 
 # What a reviewer does about it

@@ -54,13 +54,17 @@ interface HelpLevelProps {
 function HelpLevel({ level, lines, children }: HelpLevelProps) {
   const { title, icon } = GROUPS[level];
   const styles = LEVEL_STYLES[level];
+  const endsWithLink = Boolean(lines.at(-1)?.quotedFrom?.link);
   return (
     <div className={cn('rounded-xl border-2 p-4 sm:p-5', styles.card)}>
       <IconHeading as="h2" icon={icon} iconClass={styles.icon}>
         {title}
       </IconHeading>
       {lines.length > 0 && <LineList lines={lines} />}
-      {children && <div className="mt-4 flex flex-wrap gap-3">{children}</div>}
+      {children && (
+        // A finger that aims at the link must not call someone.
+        <div className={cn('mt-4 flex flex-wrap gap-3', endsWithLink && 'mt-12')}>{children}</div>
+      )}
     </div>
   );
 }

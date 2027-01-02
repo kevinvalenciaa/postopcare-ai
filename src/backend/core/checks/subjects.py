@@ -48,6 +48,7 @@ class Subject(StrEnum):
     chest_pain = auto()
     leg = auto()
     blood_clot = auto()
+    self_harm = auto()
 
 
 TOPIC_OF: dict[Subject, Topic] = {
@@ -85,8 +86,11 @@ def subjects_of_topic(topic: Topic) -> frozenset[Subject]:
 
 def _near(one: str, other: str, words_between: int, *, across_commas: bool = True) -> str:
     """Two things in either order, a few words apart in one sentence."""
-    space = r"[^\w.;:!]+" if across_commas else r"[^\w.;:!,]+"
-    gap = rf"{space}(?:[\w'°]+{space}){{0,{words_between}}}"
+    # An apostrophe fits both a word and a space. "++" and "*+" keep what they read, or a row of them
+    # would be read in every possible way. Only the last word may stop early: "chest 'n'tight".
+    space = r"[^\w.;:!]++" if across_commas else r"[^\w.;:!,]++"
+    word = rf"\w[\w'°]*+{space}"
+    gap = rf"{space}(?:{word}){{0,{words_between - 1}}}(?:{word}|\w[\w'°]*['°])?"
     return rf"\b(?:{one})\b{gap}(?:{other})\b|\b(?:{other})\b{gap}(?:{one})\b"
 
 
@@ -117,6 +121,9 @@ CARE = (
     r"(?:clinic|(?<!your )office(?! (?:work|jobs?)\b)|hospital|surgeon|doctor|physician|nurse"
     r"|(?:medical|health|surgery|surgical|spine) center|\w+ology|orthop\w+)"
 )
+
+# "Take only sponge baths for 5 days" is about showers. Baths can have a limit of their own.
+ONLY_SPONGE_BATHS = r"(?:\bonly (?:take )?(?:a )?sponge baths?\b|\bsponge baths? only\b)"
 
 # Uses of a word that say nothing about the subject. "Have someone drive you home" doesn't say
 # when the patient may drive.
@@ -179,6 +186,7 @@ _PATTERNS: dict[Subject, str] = {
     Subject.getting_wet: (
         r"\bshower\w*|\bwash(?:es|ing)?\b|\b(?:get|gets|getting)\b[^.;]{0,30}\bwet\b"
         r"|\b(?:keep|keeping|leave|stay|stays|remain)\b[^.;]{0,40}\bdry\b"
+        rf"|{ONLY_SPONGE_BATHS}"
     ),
     Subject.bathing: (
         r"\bbath(?:s|e|es|ing|tubs?)?\b|\b(?:hot )?tubs?\b|\bpools?\b|\bsw(?:im|ims|imming|am)\b"
@@ -267,6 +275,11 @@ _PATTERNS: dict[Subject, str] = {
     Subject.chest_pain: _near(r"chest", _CHEST_HURTS, 4),
     Subject.leg: _near(_LEG, _HURTS, 6),
     Subject.blood_clot: r"\bblood clots?\b|\bclots?\b",
+    Subject.self_harm: (  # unlike "if you fall and think that you have hurt yourself"
+        r"\bsuicid\w+\b|\bend(?:ing)? your (?:own )?life\b"
+        r"|\b(?:thoughts?|ideas?|think|thinking|urges?|want|plans?|feel(?:ing)? like)"
+        r" (?:(?:about|of|to) )?(?:hurt|harm|kill)(?:ing)? yourself\b"
+    ),
 }
 _COMPILED = {subject: re.compile(pattern, re.IGNORECASE) for subject, pattern in _PATTERNS.items()}
 _COMPILED_OTHER_MEANINGS = {

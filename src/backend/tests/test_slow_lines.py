@@ -84,9 +84,16 @@ def test_a_text_without_a_break_is_refused(sample: ReviewScreen, type_in: Callab
 
     assert answer.status_code == 422
     assert answer.json()["detail"] == (
-        "This text goes on too long without a full stop or a new row. "
+        "This text goes on too long without a period or a new row. "
         "Start each instruction on a new row."
     )
+
+
+@in_every_place
+def test_the_page_learns_that_the_text_was_refused(
+    sample: ReviewScreen, type_in: Callable  # noqa: F811
+):
+    assert type_in(sample, TOO_LONG).json()["isTextNotRead"]
 
 
 @in_every_place

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Optional
 
-from core.checks.steps_up import allows_more_than
+from core.checks.steps_up import allows_more_than, says_nothing_new
 from core.checks.subjects import Subject, mentions
 from core.named_stages import (
     NamedStages,
@@ -85,8 +85,8 @@ class StageRule:
         if self._gives_way_to(later):
             return False
         if self._limits_lifting_unlike(later):
-            begin_at_once = max(self.stage.first, 1) == max(later.stage.first, 1)
-            return not begin_at_once  # "no lifting for 2 weeks" can be the stricter part of 6
+            stricter, looser = sorted((self, later), key=lambda rule: rule._most_to_lift)
+            return not stricter._can_be_a_part_of(looser)
         return self._bans_what_is_allowed_in(later) or later._bans_what_is_allowed_in(self)
 
     def leads_to(self, later: StageRule) -> bool:
@@ -101,6 +101,12 @@ class StageRule:
             return True
         allows_more = later.weight is not None or self._bans_more_lifting_than(later)
         return self.weight is None and allows_more
+
+    def _can_be_a_part_of(self, looser: StageRule) -> bool:
+        """ "No lifting for 2 weeks" and "You may lift up to 10 pounds for 6 weeks"."""
+        begin_at_once = max(self.stage.first, 1) == max(looser.stage.first, 1)
+        leaves_some_of_it = self.stage.last < looser.stage.last or not looser._is_a_permission
+        return begin_at_once and leaves_some_of_it
 
     def _gives_way_to(self, later: StageRule) -> bool:
         """ "Up to 10 pounds after 2 weeks" is over when "up to 20 after 6 weeks" begins."""
@@ -125,8 +131,16 @@ class StageRule:
     def _allows_less_than(self, later: StageRule) -> bool:
         """ "You may drive" and "You can get back to driving" may be two starts for one thing."""
         if later.weight:
-            return self.weight is not None and self.weight.high < later.weight.low
-        return self.weight is not None or allows_more_than(self.stage.rule, later.stage.rule)
+            is_heavier = self.weight is not None and self.weight.high < later.weight.low
+            return is_heavier and self._has_all_words_of(later)
+        if self.weight:
+            return self._has_all_words_of(later)
+        return allows_more_than(self.stage.rule, later.stage.rule)
+
+    def _has_all_words_of(self, later: StageRule) -> bool:
+        """Apart from the weight, as in "You may lift up to 20 pounds"."""
+        amount = later.weight.words if later.weight else ""
+        return says_nothing_new(self.stage.rule, later.stage.rule.replace(amount, ""))
 
     def _has_the_same_words_as(self, other: StageRule) -> bool:
         has_the_same_words = content_words(self.stage.rule) == content_words(other.stage.rule)
@@ -154,7 +168,8 @@ class StageRule:
 
     def _things_banned(self) -> list[frozenset[str]]:
         """Two in "Do not shower or bathe", one in "Do not drive or ride at night"."""
-        parts = [content_words(part) - _SAYS_NOT for part in _OR.split(self.stage.rule)]
+        said = donts(self.stage.rule) or [self.stage.rule]  # "Keep the cuts dry" says no "don't"
+        parts = [content_words(part) - _SAYS_NOT for each in said for part in _OR.split(each)]
         if all(len(words) == 1 for words in parts):
             return parts
         whole = frozenset().union(*parts)
@@ -166,6 +181,12 @@ class StageRule:
     @cached_property
     def _is_a_permission(self) -> bool:
         return not self._is_a_ban and _begins_something(self.stage.rule)
+
+    @cached_property
+    def _most_to_lift(self) -> float:
+        if self.weight:
+            return self.weight.high
+        return 0 if self._bans_all_lifting else math.inf  # nobody knows what a coffee cup weighs
 
     @cached_property
     def _bans_all_lifting(self) -> bool:

@@ -47,6 +47,8 @@ SLOW_ROWS = {
     "the same first word": ["Driving #"],
     "the same last word": ["# lifting"],
     "crosses": ["and # ✗"],
+    "rows that allow something": ["Work #: OK after 1 week", "Lifting #"],
+    "reasons to get help below a time": ["Week 1 #:", "• Call us if you have a fever #."],
     "one long paragraph": ["drive and do not #,"],
     "one long heading": ["  For your family #,"],
     "lists in lists": ["1. drive # ✗", "• drink or.", "\tdrive and Diet #.", "Ø Wound care:"],
@@ -60,6 +62,14 @@ SLOW_RULES = {
     "crosses behind amounts": ["1. 10 lb @ ✗"],
     "fevers without a temperature": ["Ø Fever # or"],
 }
+# Words that could open a don't, each time anew, in a sentence that goes on below this row.
+LONG_ROW = "Before you take the medicine that your doctor has given you for the pain and the\n"
+SLOW_BELOW_A_LONG_ROW = [
+    "wait stop # or",
+    "before surgery until the",
+    "for and",
+    "if before the or",
+]
 SLOW_WITHOUT_A_BREAK = {
     "dates": "1/2/",
     "spaces": " ",
@@ -123,6 +133,14 @@ def test_guides_of_many_rules_are_checked_in_seconds(rows: list[str]):
     guide = next(sorted_guides(sheet_of(rows)))
 
     assert seconds_to_check(guide) < MAX_SECONDS_TO_CHECK
+
+
+@pytest.mark.parametrize("row", SLOW_BELOW_A_LONG_ROW)
+def test_long_sentences_are_cut_in_seconds(row: str):
+    sheet = (LONG_ROW + sheet_of([row], MAX_ROWS - 1))[:MAX_SHEET_LENGTH]
+
+    assert why_it_is_not_read(sheet) is None
+    assert seconds_to_cut(sheet) < MAX_SECONDS
 
 
 @pytest.mark.parametrize("unit", SLOW_WITHOUT_A_BREAK.values(), ids=SLOW_WITHOUT_A_BREAK)
@@ -195,7 +213,7 @@ def test_empty_rows_do_not_count():
 @pytest.mark.parametrize("unit", SLOW_WITHOUT_A_BREAK.values(), ids=SLOW_WITHOUT_A_BREAK)
 def test_a_text_without_any_break_is_refused(unit: str):
     text = f"a{unit * MAX_SHEET_LENGTH}"[: MAX_SHEET_LENGTH - 1] + "a"
-    assert "goes on too long without a full stop" in why_it_is_not_read(text)
+    assert "goes on too long without a period" in why_it_is_not_read(text)
 
 
 def test_a_sheet_with_too_many_rows_never_reaches_the_model(

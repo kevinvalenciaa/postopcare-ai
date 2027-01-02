@@ -141,6 +141,8 @@ class Problem:
     suggested_lines: tuple[SuggestedLine, ...] = ()  # sourced lines that would settle it
     left_out: tuple[LeftOut, ...] = ()  # it is settled once each of these has an answer
     fill_in: Optional[FillIn] = None  # set when a number settles it
+    bare_items: tuple[str, ...] = ()  # of a table, in a line that says nothing about them
+    has_open_rows: bool = False  # beside a row that says OK, to be written out as lines
     disagreement: Optional[str] = None  # the question that published sources answer differently
     ai_finding: Optional[AiFinding] = None  # empty: a rule found it
     # The exact words that a rule means, for the rules on mistakes that an AI model also reports.

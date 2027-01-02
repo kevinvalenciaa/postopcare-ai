@@ -13,19 +13,33 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from typing import Iterator, Optional
 
-from core.answers import has_an_answer
+from core.allowed_rows import (
+    allows_it_with_limits,
+    allows_one_thing,
+    belongs_below,
+    may_allow_something,
+)
+from core.answers import has_an_answer, is_an_answer
 from core.cases import is_advice_for_a_case, is_surely_advice_for_a_case, names_a_case
 from core.cut_donts import is_surely_the_rest, stops_in_a_dont
 from core.introductions import has_a_null_sign, starts_with_a_null_sign
 from core.limiting_headings import names_a_limit
 from core.list_headings import side_of_items_below
+from core.rows_below import (
+    has_its_own_advice,
+    has_words_of_its_own,
+    may_be_nested_below,
+    may_belong_below,
+)
 from core.sheets.arrows import without_arrows
 from core.sheets.block import Block
 from core.sheets.blocks import read_blocks
 from core.sheets.limiting_blocks import with_limiting_headings_marked
+from core.sheets.open_boxes import with_open_boxes_whole
 from core.sheets.page_breaks import on_one_page
 from core.sheets.page_rows import is_a_contact
 from core.sheets.tables import Table
+from core.sheets.ticked_answers import with_ticked_answers
 from core.sheets.unclear_headings import with_unclear_headings_marked
 from core.sheets.wording import (
     allows_a_list,
@@ -93,8 +107,9 @@ class Piece:
 
 
 def split_into_pieces(text: str) -> list[Piece]:
-    sheet = on_one_page(text)
-    blocks = _with_page_headers_marked(without_arrows(read_blocks(sheet.text)))
+    sheet = on_one_page(with_ticked_answers(text))
+    blocks = with_open_boxes_whole(read_blocks(sheet.text))
+    blocks = _with_page_headers_marked(without_arrows(blocks))
     blocks = with_limiting_headings_marked(with_unclear_headings_marked(blocks))
     reader = _Reader()
     for block, following in zip(blocks, [*blocks[1:], None]):
@@ -132,7 +147,13 @@ def _keeps_a_ban_from_its_items(
 
 def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
     """ "Call 911" with nothing below it is a line. So is "2 weeks" under "Driving"."""
-    finished_rules = {piece.number for piece in pieces if is_advice_for_a_case(piece.text)}
+    finished_rules = {
+        piece.number
+        for piece in pieces
+        if is_advice_for_a_case(piece.text)
+        or allows_one_thing(piece.text)
+        or has_words_of_its_own(piece.text)
+    }
     introducing = {
         introduction.number
         for piece in pieces
@@ -141,7 +162,8 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
         or introduction.number not in finished_rules
     }
     return [
-        replace(piece, kind=Kind.text)
+        # As an item, so that no model can put the next row into its line.
+        replace(piece, kind=Kind.text, is_item=piece.is_item or allows_one_thing(piece.text))
         if piece.kind is Kind.introduction
         and piece.number not in introducing
         and _says_something(piece)
@@ -151,8 +173,10 @@ def _with_lone_introductions_as_text(pieces: list[Piece]) -> list[Piece]:
 
 
 def _says_something(piece: Piece) -> bool:
-    is_a_rule = stands_alone(piece.text) or is_advice_for_a_case(piece.text.rstrip(" :"))
-    return is_a_rule or _is_an_answer(piece) or has_a_null_sign(piece.text)
+    is_for_a_case = is_advice_for_a_case(piece.text.rstrip(" :"))
+    is_a_rule = stands_alone(piece.text) or is_for_a_case or has_words_of_its_own(piece.text)
+    allows_it = allows_one_thing(piece.text) or allows_it_with_limits(piece.text)
+    return is_a_rule or allows_it or _is_an_answer(piece) or has_a_null_sign(piece.text)
 
 
 def _is_an_answer(piece: Piece) -> bool:
@@ -253,6 +277,7 @@ class _Reader:
         self._heading: Optional[Piece] = None
         self._blocks_read = 0
         self._pieces_up_to_a_table = 0
+        self._allowing: set[int] = set()  # the numbers of rows such as "Activity: OK after 2 weeks"
 
     def add_page_furniture(self, row: str) -> None:
         self._add_apart(row, Kind.page_furniture)
@@ -376,7 +401,7 @@ class _Reader:
         for sentence in [block.text] if changes_its_meaning else _sentences(block):
             is_item = block.is_item or has_an_answer(sentence)
             piece = self._add_piece(sentence, Kind.text, introductions, is_item)
-        if block.is_item:
+        if block.is_item or has_its_own_advice(piece.text):
             self._scopes.append(_Scope(piece, block, opens=False))
 
     def _add_piece(
@@ -397,6 +422,8 @@ class _Reader:
             is_next_step=is_next_step(text) and not has_a_cross(text),
         )
         self.pieces.append(piece)
+        if may_allow_something(text):
+            self._allowing.add(piece.number)
         return piece
 
     def _heading_for(self, text: str, introductions: tuple[Introduction, ...]) -> Optional[int]:
@@ -416,10 +443,13 @@ class _Reader:
             certainty = _certainty(scope, block)
             if certainty is None:
                 break
+            if certainty is Certainty.likely and self._surely_allows(scope, block):
+                certainty = Certainty.sure
             if scope.is_unsure_for_some and certainty is not Certainty.no:
                 certainty = Certainty.unlikely  # so "Walk every day" is for everyone
             is_apart = certainty in (Certainty.unlikely, Certainty.no)
-            scope.is_in_doubt |= is_apart and not block.may_be_page_header
+            may_end_it = is_apart and not self._reads_each_row_by_itself(scope)
+            scope.is_in_doubt |= may_end_it and not block.may_be_page_header
             scope.add(block)
             still_open.append(scope)
             if certainty is not Certainty.no:
@@ -428,6 +458,15 @@ class _Reader:
                 introductions.append(Introduction(scope.piece.number, certainty))
         self._scopes = still_open
         return tuple(introductions)
+
+    def _surely_allows(self, scope: _Scope, block: Block) -> bool:
+        """ "Golf" below "Activity: OK after 2 weeks", even if "Rest at home." comes in between."""
+        is_open = not (scope.is_in_doubt or scope.may_have_ended)
+        reads_it = is_open and self._reads_each_row_by_itself(scope)
+        return reads_it and belongs_below(scope.piece.text, block.text)
+
+    def _reads_each_row_by_itself(self, scope: _Scope) -> bool:
+        return scope.piece.number in self._allowing and allows_one_thing(scope.piece.text)
 
     def _needed(self, introductions: tuple[Introduction, ...], text: str) -> Iterator[Introduction]:
         """Without those that the words after them make superfluous.
@@ -446,11 +485,17 @@ class _Reader:
                 or (is_a_ban(words[index]) and (has_its_own_ban(text) or is_marked_too))
             )
             is_a_limit = gives_a_time(words[index]) or names_a_limit(words[index])
-            if is_a_limit or not is_repeated:
+            is_wanted = is_a_limit or not is_repeated
+            above = self.pieces[introduction.number - 1]
+            is_nested = above.kind is Kind.text and above.is_item
+            may_belong = may_be_nested_below if is_nested else may_belong_below
+            if is_wanted and may_belong(above.text, text):
                 yield introduction
 
     def _is_heading(self, block: Block, following: Optional[Block]) -> bool:
         if block.is_item or has_a_null_sign(block.text) or is_advice_for_a_case(block.text):
+            return False
+        if is_an_answer(block.text) or has_its_own_advice(block.text):
             return False
         if side_of_mark(block.text) is Side.do:
             return True
@@ -464,7 +509,15 @@ class _Reader:
 
 
 def _opens_a_list(block: Block) -> bool:
-    return opens_a_list(block.text) or block.limits_its_rows
+    could_open_one = opens_a_list(block.text) or block.limits_its_rows
+    is_finished = has_its_own_advice(block.text)
+    return _allows_what_is_below(block) or (could_open_one and not is_finished)
+
+
+def _allows_what_is_below(block: Block) -> bool:
+    """ "You may shower after 2 days" above "• Golf", even without its colon."""
+    is_finished = block.is_item or ends_sentence(block.text)
+    return allows_one_thing(block.text) and not is_finished
 
 
 def _sentences(block: Block) -> list[str]:
@@ -502,7 +555,12 @@ def _certainty(scope: _Scope, block: Block) -> Optional[Certainty]:
         return None
     if scope.block.is_item:
         return _certainty_under_item(scope, block)
-    if _opens_a_list(block) and not block.is_item:
+    starts_a_list = _opens_a_list(block) and not block.is_item
+    if has_its_own_advice(scope.piece.text):
+        is_apart = starts_a_list or block.is_unclear_heading
+        goes_on = not is_apart and may_belong_below(scope.piece.text, block.text)
+        return Certainty.sure if goes_on else None
+    if starts_a_list:
         return _certainty_for_opening(scope, block)
     if scope.piece.text.endswith("?") and scope.followers and not block.is_item:
         return None
@@ -629,10 +687,17 @@ def _is_a_new_paragraph(scope: _Scope, block: Block) -> bool:
 
 
 def _may_start_another_list(scope: _Scope, block: Block) -> bool:
-    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is."""
+    """An empty line between "• Empty it" and "• Walk". What follows is as unsure as "Walk" is.
+
+    So is "1. Wash your hands" after "1. Drive" and "2. Swim", which can be the steps of a list
+    whose heading got lost.
+    """
     if scope.is_for_some and scope.followers:
         return _may_end_a_list_for_some(scope, block)
-    return block.is_item and bool(scope.followers) and _leaves_a_new_gap(scope, block)
+    if not (block.is_item and scope.followers):
+        return False
+    may_be_steps = is_a_ban(scope.piece.text) and block.counts_from_one_again(scope.followers[-1])
+    return may_be_steps or _leaves_a_new_gap(scope, block)
 
 
 def _may_end_a_list_for_some(scope: _Scope, block: Block) -> bool:

@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { API_URL } from '@/lib/apiUrl';
+import { API_URL, HAS_ENDED } from '@/lib/apiUrl';
 import { PatientGuide } from '@/types/patientGuide';
 
 const API_TIMEOUT_MS = 10_000;
@@ -16,6 +16,7 @@ export const loadPatientGuide = cache(
         { cache: 'no-store', signal: AbortSignal.timeout(API_TIMEOUT_MS) }
       );
       if (response.ok) return await response.json();
+      if (response.status === HAS_ENDED) return { status: 'ended' };
       console.error(`Patient guide not loaded: the API returned ${response.status}`);
     } catch (error) {
       console.error('Patient guide not loaded', error);
