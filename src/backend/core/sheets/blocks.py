@@ -12,8 +12,10 @@ from dataclasses import replace
 from itertools import takewhile
 from typing import Iterator
 
+from core.allowed_rows import allows_one_thing
 from core.answers import starts_with_an_answer
 from core.introductions import CROSSES, TICKS, WORD_CROSSES, WORD_TICKS
+from core.known_steps import asks_for_something
 from core.list_headings import (
     may_head_donts,
     names_an_activity,
@@ -38,6 +40,7 @@ from core.sheets.wording import (
 )
 from core.sides import Side, side_of_heading, side_of_mark, without_marks
 from core.tick_boxes import ticks_only_some
+from core.wording import split_dont
 
 _WORD_MARK = re.compile(
     rf"(?P<start>^[ ]*|\t[ ]*|[ ]{{2,}})(?P<mark>[{WORD_TICKS}{WORD_CROSSES}])(?=[ \t]|$)",
@@ -60,6 +63,7 @@ _BULLET_IN_A_ROW = re.compile(r"(?<=\S)[ ]+(?=[•●▪■][ ](?!(?:yes|no)\b(?
 # These say something, so they stay in the text: "☐ No lifting", "✗ Driving", "Ø driving".
 _KEPT_MARK = re.compile(rf"(?P<mark>[☐☑☒□❏❑❒∅{CROSSES}]|\[[ xX]?\]|\([ xX]\)|[Øø](?=\s))\s*(?=\S)")
 _DIVIDER = re.compile(r"\s*(?P<sign>[*•·∙-])(?: ?(?P=sign)){2,}\s*")  # "* * *" between two lists
+_ENDS_WITH_A_TIME = re.compile(r"\b(?:hours?|days?|weeks?|months?|today|tomorrow)$", re.IGNORECASE)
 _NOT_SHOWN = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufe0f\ufeff"))
 _MAX_WORDS_OF_AN_ITEM = 6
 _NEARLY_FULL = 0.75  # of the longest row. Letters differ in width, so a full row can be shorter
@@ -259,8 +263,15 @@ def _continues(blocks: list[Block], below: list[Block], full_length: float) -> b
         return False
     if above.is_item and row.indent > above.indent:
         return True
-    goes_on = starts_mid_sentence(row.text)
+    goes_on = starts_mid_sentence(row.text) and not _is_a_dont_of_its_own(above, row)
     return goes_on and (is_full or not _is_in_a_list_without_marks(blocks))
+
+
+def _is_a_dont_of_its_own(above: Block, row: Block) -> bool:
+    """ "no lifting for 6 weeks" below "You may shower after 2 days", unlike below "You can eat"."""
+    if split_dont(row.text) is None or _ENDS_WITH_A_TIME.search(above.text) is None:
+        return False
+    return allows_one_thing(above.text) or asks_for_something(above.text)
 
 
 def _kept_together(above: Block, row: Block) -> Block:

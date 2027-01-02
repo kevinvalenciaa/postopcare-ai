@@ -9,6 +9,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
+from core.answers import GIVES_A_REASON
 from core.introductions import (
     CROSSES,
     LEAD_IN,
@@ -18,6 +19,8 @@ from core.introductions import (
     read_through_introduction,
     without_listed_signs,
 )
+from core.often_banned import is_often_banned
+from core.quotes import straight_quotes
 from core.short_forms import ENDS_NO_SHORT_FORM
 
 
@@ -104,10 +107,14 @@ NO_WITHOUT_A_BAN = (
 )
 
 _ABILITY = r"(?:can't|cannot|can\s+not|won't\s+be\s+able\s+to|will\s+not\s+be\s+able\s+to)"
+_TOO_HEAVY = (
+    r"(?:baby|child(?:ren)?|kids?|toddler|grandchild(?:ren)?|pets?|dog|cat|groceries|laundry)\b"
+)
 # "You can't drive" forbids it. "You can't feel your arm" and "you can't lift your arm" describe.
 CAN_BE_FORBIDDEN = (
     r"(?:(?:drive|shower|bathe|swim|soak|submerge|smoke|vape|fly|jog|golf|exercise|squat|kneel"
-    r"|climb|travel|operate|sign|return\s+to|play|lift(?!\s+(?:your|the)\b)|run(?!\s+(?:as|out)\b)"
+    r"|climb|travel|operate|sign|return\s+to|play|run(?!\s+(?:as|out)\b)"
+    rf"|lift(?!\s+(?:your|the)\b(?!\s+{_TOO_HEAVY}))"
     r"|drink(?!\s+(?:enough|much)\b)|eat(?!\s+(?:much|enough|as|well)\b)"
     r"|have\s+(?:sex|alcohol|intercourse)|take\s+(?:an?\s+)?(?:\w+\s+)?(?:baths?|showers?)"
     r"|go\s+(?:back\s+to|swimming|in(?:to)?|to\s+(?:work|school|the\s+gym))"
@@ -126,6 +133,7 @@ _COMMAND = (
     r"|under\s+no\s+circumstances\s+(?:(?:should|may|must|can)\s+you\s+)?"
     rf"|{_FORBIDDEN}|{_NOTHING}|you(?:'re|\s+are)\s+not\s+to\s+(?!blame\b)"
 )
+_WEAR_NO = rf"(?:wear|use|apply|put|bring)\s+no\s+(?!{NO_WITHOUT_A_BAN})"  # "Wear no jewelry"
 # "You should not feel pain" describes.
 _HOW_IT_FEELS = (
     r"(?:feel|need|notice|have\s+(?:\w+\s+)?(?:pain|fever|bleeding|trouble|problems?))\b"
@@ -137,7 +145,7 @@ ADVICE = (
     rf"|(?:\b{_YOU_SHOULD})?\b(?:try|need|want|have|best|important|sure)\s+to\s+avoid\s+"
     r"|\b(?:it\s+is|it's)\s+(?:also\s+)?a\s+good\s+idea\s+to\s+avoid\s+"
     rf"|(?:\b{_YOU_SHOULD})?(?:\b(?:it\s+is|it's|be|make|take)\s+)?"
-    r"\b(?:try|best|important|sure|careful|care|remember)\s+(?:not\s+to|to\s+not)\s+"
+    rf"\b(?:try|best|important|sure|careful|care|remember)\s+(?:not\s+to|to\s+not)\s+(?!{REASSURANCE})"
     r"|\b(?:make|be)\s+sure\s+(?:that\s+)?you\s+(?:do\s+not|don't|never)\s+"
     rf"(?!{REASSURANCE}|{_HOW_IT_FEELS})"
     rf"|(?:\b(?:you|your\s+child)\s+)?\b(?:must|should)(?:\s+(?:not|never)|n't)\s+(?!{_HOW_IT_FEELS})"
@@ -157,17 +165,26 @@ _COMMAND_START = (
     rf"(?:^{LEAD_IN}|[,(/]\s*(?:please\s+)?|\b(?:please|then|just|also|you|and|or|so|sure)\s+)"
 )
 _DONT = re.compile(
-    rf"{_COMMAND_START}(?:{_COMMAND}|{_COMMAND_TO_SKIP})|{ADVICE}|{_LESS_CLEAR}", re.IGNORECASE
+    rf"{_COMMAND_START}(?:{_COMMAND}|{_WEAR_NO}|{_COMMAND_TO_SKIP})|{ADVICE}|{_LESS_CLEAR}",
+    re.IGNORECASE,
 )
 # "Driving is not allowed for 2 days", "Any sports where you could fall are off limits"
 _IS_NOT_ALLOWED = (
-    r"(?:(?:(?!(?:and|or|but|is|are|if|when|whether|that|until)\b)[\w'/-]+\s+){1,4}"
+    rf"(?:(?:(?!(?:and|or|but|is|are|whether|that|until|{GIVES_A_REASON})\b)[\w'/-]+\s+){{1,4}}"
     rf"|\w+ing\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?\s"
     rf"|(?:any|all)\s+(?:(?!\b(?:is|are|if|when|until|unless)\b|{STEP})[^.,;:])+?)(?:is|are)\s+"
     r"(?:not\s+(?:allowed|permitted|recommended|safe)|off[\s-]limits)\b"
 )
 _OPENS_WITH_A_DONT = re.compile(
-    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}(?:{_COMMAND}|{ADVICE}|{_IS_NOT_ALLOWED})", re.IGNORECASE
+    rf"(?:to\s+be\s+safe,\s+)?{LEAD_IN}"
+    rf"(?:{_COMMAND}|{_WEAR_NO}|{ADVICE}|{_IS_NOT_ALLOWED})",
+    re.IGNORECASE,
+)
+# "Skip hot tubs for 2 weeks", unlike "skip the gym and rest"
+_SKIPS_ONE_THING = re.compile(
+    rf"(?P<opening>{LEAD_IN}skip\s+)(?P<thing>(?:(?!\b(?:and|or|but|for|until)\b)[^,;])+)"
+    r"(?:\s*\b(?:for|until)\b[^,;]*)?",
+    re.IGNORECASE,
 )
 # "Call us if you can't stop vomiting" describes a symptom.
 _SYMPTOM_LEAD_IN = re.compile(r".*\b(?:if|when|whether|that|which)\b", re.IGNORECASE)
@@ -184,8 +201,12 @@ def donts(text: str) -> tuple[str, ...]:
 
 def split_dont(instruction: str) -> Optional[tuple[str, str]]:
     """ "Do not " and "drive for 2 days", if a clear "don't" opens the instruction."""
-    opening = _OPENS_WITH_A_DONT.match(instruction)
-    return (opening[0], instruction[opening.end() :]) if opening else None
+    if opening := _OPENS_WITH_A_DONT.match(instruction):
+        return opening[0], instruction[opening.end() :]
+    skips = _SKIPS_ONE_THING.fullmatch(instruction)
+    if skips is None or not is_often_banned(skips["thing"]):
+        return None
+    return skips["opening"], instruction[skips.end("opening") :]
 
 
 def instructions(text: str) -> list[str]:
@@ -250,7 +271,3 @@ def _stem(word: str) -> str:
 
 
 _COMMON_STEMS = frozenset(_stem(word) for word in _COMMON_WORDS)
-
-
-def straight_quotes(text: str) -> str:
-    return text.translate({ord("’"): "'", ord("‘"): "'", ord("“"): '"', ord("”"): '"'})

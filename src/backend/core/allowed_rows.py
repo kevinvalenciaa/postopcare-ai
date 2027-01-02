@@ -41,7 +41,7 @@ _HAS_LIMITS = re.compile(  # "You may return to work with restrictions", not "wi
     re.IGNORECASE,
 )
 _PART_BREAK = re.compile(r"[.,;(]\s*(?=\w)|\s[-–—]\s|\bbut\b", re.IGNORECASE)
-_STOPS = re.compile(r"\W*(?:stop|discontinue)\b", re.IGNORECASE)
+_STOPS = re.compile(r"\W*(?:stop|discontinue|not)\b", re.IGNORECASE)
 _WALK = re.compile(
     r"\W*(?:(?:take|an?|short|long|daily|regular|gentle|light|slow|brief)\s+)*walk(?:s|ing)?\b",
     re.IGNORECASE,
@@ -60,9 +60,17 @@ def may_allow_something(row: str) -> bool:
 @lru_cache(maxsize=4096)
 def allows_one_thing(row: str) -> bool:
     """ "Activity: OK after 2 weeks" and "You may shower after 2 days:", unlike "You may:"."""
+    return _allows_it(row) and not goes_on_below(row)
+
+
+def allows_it_with_limits(row: str) -> bool:
+    """ "Work: OK with restrictions", which can be a line even if none of its rows are left."""
+    return _HAS_LIMITS.search(row) is not None and _allows_it(row)
+
+
+def _allows_it(row: str) -> bool:
     says_it = says_ok(row) and not only_says_ok(row)
-    allows_it = says_it or allows_an_activity(_TIME_IN_FRONT.sub("", row))
-    return allows_it and not goes_on_below(row)
+    return says_it or allows_an_activity(_TIME_IN_FRONT.sub("", row))
 
 
 def goes_on_below(row: str) -> bool:
@@ -97,7 +105,7 @@ def names_what_can_be_allowed(row: str) -> bool:
 
 
 def _could_be_allowed(row: str) -> bool:
-    """ "Short walks" and "Return to work", unlike "Stop if it hurts"."""
+    """ "Short walks" and "Return to work", unlike "Stop if it hurts" and "Not before week 6"."""
     is_an_activity = _WALK.match(row) is not None or allows_an_activity(f"you may {row}")
     return is_an_activity and _STOPS.match(row) is None
 

@@ -72,6 +72,8 @@ class _Takes(Enum):
 
 def may_belong_below(above: str, row: str) -> bool:
     takes = _takes(above)
+    if has_words_of_its_own(above) and (_sends_for_help(row) or is_avoid_line(row)):
+        return False
     if takes is _Takes.everything:
         return True
     if _sends_for_help(row):
@@ -89,7 +91,7 @@ def may_be_nested_below(above: str, row: str) -> bool:
     """For a row set further in than the bullet above it, such as "Golf" below "Activity: light"."""
     if _takes(above) is not _Takes.only_its_rest:
         return may_belong_below(above, row)
-    return not (_sends_for_help(row) or has_its_own_advice(row))
+    return not (_sends_for_help(row) or is_avoid_line(row) or has_its_own_advice(row))
 
 
 def surely_needs_nothing_from(above: str, row: str) -> bool:
@@ -97,6 +99,8 @@ def surely_needs_nothing_from(above: str, row: str) -> bool:
     takes = _takes(above)
     if _sends_for_help(row) and takes is not _Takes.everything:
         return True
+    if has_words_of_its_own(above) and is_avoid_line(row):
+        return not points_back(row)
     if takes not in (_Takes.only_its_rest, _Takes.its_own_activities):
         return False
     if has_its_own_advice(row) or is_surely_apart_from(above, row):
@@ -139,6 +143,18 @@ def has_its_own_advice(row: str) -> bool:
     gives_an_amount = any(each.measure is not Measure.time for each in quantities(row))
     is_advice = not is_a_ban(row) and _is_advice(parts["advice"], parts["label"])
     return gives_an_amount or is_advice
+
+
+@lru_cache(maxsize=4096)
+def has_words_of_its_own(above: str) -> bool:
+    """ "Sex: wait 6 weeks", even if no rule can read it, unlike "Activity: Week 1" and "Do not:"."""
+    if has_its_own_advice(above):
+        return True
+    parts = _LABEL_AND_ADVICE.fullmatch(above)
+    if parts is None or above.endswith((":", "?")) or goes_on_below(above):
+        return False
+    only_heads_a_list = only_gives_a_time(parts["advice"]) or names_what_is_below(parts["advice"])
+    return _names_a_subject(parts["label"]) and not only_heads_a_list
 
 
 def _has_its_own_label(row: str) -> bool:

@@ -264,6 +264,23 @@ def test_a_dont_and_a_step_in_one_sentence_are_a_problem(dont: str, break_: str)
 
 
 @pytest.mark.parametrize(
+    "sentence",
+    [
+        "Driving is not allowed, take a taxi.",
+        "Driving has to wait, so take a taxi.",
+        "Driving is off limits – use a taxi.",
+        "Driving is forbidden and take a taxi instead.",
+    ],
+)
+def test_a_step_behind_any_ban_is_a_problem(sentence: str):
+    assert is_a_problem(sentence)
+
+
+def test_a_ban_with_only_its_time_behind_it_is_no_problem():
+    assert not is_a_problem("Driving has to wait until your visit.")
+
+
+@pytest.mark.parametrize(
     "rest", ["for 2 weeks", "until your visit", "while you take opioids", "if you feel dizzy"]
 )
 @pytest.mark.parametrize("no", ["is not", "isn't"])

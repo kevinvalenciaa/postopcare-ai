@@ -16,6 +16,7 @@ from core.answers import (
     is_not_ok,
     points_back,
     rules_something_out,
+    words_behind_a_ban,
 )
 from core.avoid_rule import is_avoid_line, is_clear_dont, read_line
 from core.checks.symptom_lists import lists_only_symptoms
@@ -23,6 +24,7 @@ from core.columns import has_columns
 from core.cut_donts import is_cut_in_two
 from core.dont_lists import read_dont_list
 from core.introductions import WORD_CROSSES, WORD_TICKS, crosses_out_something, has_a_null_sign
+from core.known_steps import asks_for_something
 from core.list_headings import heading_and_items, unclear_heading_of
 from core.named_stages import is_only_a_time
 from core.quantities import DASH, LONG_DASH
@@ -117,6 +119,9 @@ _ANOTHER_PART = re.compile(
     r"|in|at|on|by|with|without|not|nor?|or|and|but|even|only|also|especially|including|except)\b)",
     re.IGNORECASE,
 )
+_GOES_ON = re.compile(
+    rf"(?:{_BREAK}|,|\band\b)\s*(?:(?:and|so|then|instead|please)\b,?\s*)*", re.IGNORECASE
+)
 _SIGNS_CAN_BE_CROSSED = {ActionLevel.call_911, ActionLevel.call_clinic}  # "Call 911 for: ✗ Fever"
 
 
@@ -165,6 +170,8 @@ def _says_when_to_get_help(sentence: str) -> bool:
 
 def _goes_on_behind_a_no(sentence: str) -> bool:
     """ "Driving is not safe – use a taxi", unlike "Driving is not safe – no biking"."""
+    if any(map(asks_for_something, _GOES_ON.split(words_behind_a_ban(sentence))[1:])):
+        return True
     parts = [part.strip() for part in _ANOTHER_PART.split(sentence)]
     return any(
         (_has_an_unclear_no(part) or is_not_ok(part) and is_avoid_line(part))

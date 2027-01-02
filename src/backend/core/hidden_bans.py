@@ -45,8 +45,8 @@ _NEGATION = re.compile(
 )
 
 _CLAUSE = (  # "if it does not hurt" and "pain that won't go away"
-    r"\b(?:as|because|how|if|in\s+case|once|since|that|unless|until|what|when|where|whether|which"
-    r"|who)\b"
+    r"\b(?:as|because|how|if|in\s+case|once|since|that|unless|until|what|when(?:ever)?|where|whether"
+    r"|which|who)\b"
     r"[^,;:.()]*"
 )
 _NOT = r"(?:\s+not|n't)"
@@ -76,7 +76,7 @@ _DESCRIBES = (
     rf"|\bnot\s+(?:get|(?:being\s+)?able\s+to(?!\s+{CAN_BE_FORBIDDEN}))\b"
 )
 _SAYS_NOTHING_ELSE = (
-    rf"(?:do{_NOT}|never)\s+{REASSURANCE}|no\s+(?:{NO_WITHOUT_A_BAN})"
+    rf"(?:do{_NOT}|never|not\s+to|to\s+not)\s+{REASSURANCE}|no\s+(?:{NO_WITHOUT_A_BAN})"
     r"|(?:no|not)\s+(?:more|less|later|fewer)\s+than|not\s+(?:only|just|so\s+much\s+that)\b"
     r"|\(not\s+\w+\)"
     r"|nothing\s+(?:is\s+wrong|to\s+worry)"
