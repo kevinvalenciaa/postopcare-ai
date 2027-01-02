@@ -50,6 +50,7 @@ _YES_AND_NO = re.compile(
     rf"(?:{_YES}(?P<marks>{_MARKS}){_NO}|{_NO}(?P<other_marks>{_MARKS}){_YES})(?P<rest>.*)",
     re.IGNORECASE,
 )
+_Y_AND_N = re.compile(rf"(?<![^\W_])y{_MARKS}n(?![^\W_])", re.IGNORECASE)
 _ANSWERS_IN_TWO_ROWS = re.compile(  # "<x> Yes" above "< > No"
     rf"^(?![^\n]*{BOX})(?P<first>{_MARKS}(?:{_YES}{_MARKS}(?=\n{_MARKS}{_NO}{_MARKS}$)"
     rf"|{_NO}{_MARKS}(?=\n{_MARKS}{_YES}{_MARKS}$)))\n",
@@ -99,7 +100,9 @@ def offers_a_choice(row: str) -> bool:
 
 
 def _offers_yes_and_no(row: str) -> bool:
-    """ "Yes <x> No" and "Yes / No", unlike "Walking: Yes, no stairs"."""
+    """ "Yes <x> No", "Yes / No" and "Y N (circle one)", unlike "Walking: Yes, no stairs"."""
+    if _Y_AND_N.search(row) is not None:
+        return True
     pair = _YES_AND_NO.search(row)
     if pair is None:
         return False
