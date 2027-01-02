@@ -582,11 +582,19 @@ DONTS_ABOUT_ONE_THING = [
     "Please skip hot tubs until your visit.",
     "Skip the gym for 2 weeks.",
 ]
+BANS_WITH_MORE_WORDS_IN_THE_MIDDLE = [
+    "Foods such as nuts are not allowed.",
+    "Drinks such as soda are off limits.",
+    "Medicines such as ibuprofen are not recommended.",
+    "Diet: foods such as nuts are not allowed",
+    "The gym when you have a drain is off limits.",
+]
 # Only the reason says what isn't OK.
 STEPS_WITH_A_BAN_AS_THEIR_REASON = [
     "Use a walker if walking is not safe.",
     "Stay home because driving is not allowed.",
     "Take a taxi while driving is off limits.",
+    "Take a taxi as driving is not allowed.",
 ]
 STEPS_THAT_REASSURE = [
     "Remember not to hesitate to call us.",
@@ -812,6 +820,7 @@ def test_plain_dont_is_no_unsure_one(text: str):
         *DONTS_WITH_WHAT_COULD_HAPPEN,
         *DONTS_JOINED_TO_AN_UNKNOWN_REASON,
         *DONTS_ABOUT_ONE_THING,
+        *BANS_WITH_MORE_WORDS_IN_THE_MIDDLE,
     ],
 )
 def test_dont_in_a_known_form_needs_no_question(text: str):

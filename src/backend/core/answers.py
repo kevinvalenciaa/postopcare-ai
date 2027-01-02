@@ -7,7 +7,9 @@ import re
 from core.headings import ACTIVITIES, ACTIVITY_VERBS, TIME_WORDS
 from core.often_banned import ACTIVITY, is_often_banned
 
-GIVES_A_REASON = r"if|when(?:ever)?|because|since|while|as|where|unless"
+# "As driving is not allowed", unlike "foods such as nuts" and "pools as well as hot tubs"
+_AS = r"(?<!\bsuch\s)(?<!\bwell\s)as(?!\s+well\b)"
+GIVES_A_REASON = rf"if|when(?:ever)?|because|since|while|{_AS}|where|unless"
 _OK = r"(?:allowed|fine|ok|okay|safe|permitted|recommended)"
 _NOT_OK = rf"\s+not\s+(?:yet\s+)?{_OK}(?:\s+yet)?"
 _BANNED = r"(?:strictly\s+)?(?:off[\s-]limits|forbidden|prohibited)"
@@ -49,7 +51,8 @@ _IS_A_NO = re.compile(
 )
 # "Stay home because driving is not allowed", unlike "Driving if you feel dizzy is not safe"
 _STEP_WITH_A_REASON = re.compile(
-    rf"(?:.*:\s)?(?!(?:hot\s+)?(?:{ACTIVITIES}|{ACTIVITY}|\w+ing)\b)[\w'-]+\b[^:;.?!]*"
+    r"(?:.*:\s)?(?!(?:the|an?|any|all|your|this|these|those)\b)"  # "The gym" is no order
+    rf"(?!(?:hot\s+)?(?:{ACTIVITIES}|{ACTIVITY}|\w+ing)\b)[\w'-]+\b[^:;.?!]*"
     rf"\s(?:{GIVES_A_REASON})\s[^:;.?!]*\s(?:is|are)(?:{_NOT_OK}|\s+{_BANNED})\W*",
     re.IGNORECASE,
 )
